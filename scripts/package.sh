@@ -19,7 +19,7 @@ case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) platform=darwin-arm64 machine='arm64' ;;
   *) fail "no release platform for $(uname -s) $(uname -m)" ;;
 esac
-[ -x "$built" ] && [ -s dist/THIRD_PARTY_NOTICES.txt ] || fail 'run sh scripts/build.sh first'
+if [ ! -x "$built" ] || [ ! -s dist/THIRD_PARTY_NOTICES.txt ]; then fail 'run sh scripts/build.sh first'; fi
 file -b "$built" | grep -q "$machine" || fail "$built is not a $platform executable: $(file -b "$built")"
 stage=$(mktemp -d "${TMPDIR:-/tmp}/iglo-package.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
