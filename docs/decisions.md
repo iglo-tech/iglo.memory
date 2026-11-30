@@ -93,7 +93,7 @@ and vector/HyDE variants (cosine). Reciprocal-rank fusion uses constant 60, with
 weight 2 for the original lists and 1 for expanded lists, protects the union of
 both original top eights and fills up to 40 candidates. The Voyage
 `rerank-2.5` reranker then orders those candidates by itself, and up to eight
-results above the inclusive cutoff `0.435546875` are returned with ordinal
+results at or above the cutoff `0.435546875` are returned with ordinal
 scores. The [retrieval design](retrieval-v2-design.md) records the details and
 how the cutoff was chosen. Snippets contain at most 400 code points plus
 ellipses; this bounds output, not accepted document length. There is no

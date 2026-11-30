@@ -153,8 +153,12 @@ copied into the repository. Cancellation or a failed save preserves the previous
 key. `init` does not test the key against OpenRouter.
 
 `OPENROUTER_API_KEY` overrides the saved key without changing it.
-`iglo.memory init --reset-credentials` replaces the saved key interactively. The
-tool trusts other processes running as your OS user; it is not a secret vault.
+`iglo.memory init --reset-credentials` replaces the saved key interactively. It
+checks the existing `~/.config/iglo.memory` folder and file before prompting,
+so it does not repair them: if they have unsafe permissions
+(`CREDENTIALS_INVALID`), run
+`chmod 700 ~/.config/iglo.memory && chmod 600 ~/.config/iglo.memory/credentials.json`,
+or delete a damaged file and run `init` again. The tool trusts other processes running as your OS user; it is not a secret vault.
 Keep your home and credentials directory outside Git repositories.
 
 `prepare` and `search` never prompt. They need a key only when making a provider

@@ -16,20 +16,51 @@ process. Results come back as JSON, so agents can read them directly.
 curl -fsSL https://raw.githubusercontent.com/iglo-tech/iglo.memory/main/install.sh | sh
 ```
 
-This installs `iglo.memory` to `~/.local/bin`. Check it with
+This installs `iglo.memory` to `~/.local/bin`. If that folder isn't on your
+`PATH`, the installer prints the line to add. Check it with
 `iglo.memory --version`. Works on Linux (x64 and arm64, glibc) and macOS (Intel
 and Apple silicon). See [other install options](#other-install-options).
 
-You also need an [OpenRouter API key](https://openrouter.ai/settings/keys).
+You also need an [OpenRouter API key](https://openrouter.ai/settings/keys) with
+credit on the account. OpenRouter bills each request; the embedding,
+query-rewriting and reranking models are all paid.
 
 ## Quick start
 
-Inside any Git repository:
+Inside any Git repository, run `init` yourself in a terminal. It creates
+`.agent/` and asks for your OpenRouter key once, with input hidden. Without a
+terminal it fails with `API_KEY_MISSING`. After that, you and your agents can
+run `prepare` and `search` without prompts.
 
 ```sh
-iglo.memory init       # sets up .agent/ and asks for your OpenRouter key once
-# write notes in .agent/knowledge/ and .agent/decisions/
-iglo.memory prepare    # indexes your notes
+iglo.memory init
+```
+
+Add a first note. Later, write your own in `.agent/knowledge/` and
+`.agent/decisions/`.
+
+```sh
+mkdir -p .agent/knowledge && cat > .agent/knowledge/auth.md <<'EOF'
+# Authentication
+
+## Sessions
+
+The web client keeps a short-lived access token in memory and a refresh
+token in an HttpOnly cookie. Access tokens expire after 15 minutes.
+
+## Refresh tokens
+
+When the access token expires, the web client calls `POST /auth/refresh`.
+The server rotates the refresh token on every use and revokes the whole
+token family if an old refresh token is reused. Refresh tokens expire after
+30 days of inactivity.
+EOF
+```
+
+Index your notes, then search them:
+
+```sh
+iglo.memory prepare
 iglo.memory search "How do refresh tokens work?"
 ```
 
@@ -38,11 +69,11 @@ iglo.memory search "How do refresh tokens work?"
 ```json
 {
   "project": "my-app",
-  "preparedAt": "2026-11-30T18:12:16.874Z",
-  "documents": 4,
-  "chunks": 6,
+  "preparedAt": "2026-11-30T18:23:57.894Z",
+  "documents": 1,
+  "chunks": 3,
   "reusedVectors": 0,
-  "embeddedVectors": 6
+  "embeddedVectors": 3
 }
 ```
 
@@ -54,24 +85,25 @@ iglo.memory search "How do refresh tokens work?"
   "responseVersion": 2,
   "scoreKind": "ordinal",
   "retrievalRevision": "qwen-luna-voyage-v2",
-  "preparedAt": "2026-11-30T18:12:16.874Z",
+  "preparedAt": "2026-11-30T18:23:57.894Z",
   "results": [
     {
       "score": 1,
-      "passageId": "sha256:c3de68c5…",
+      "passageId": "sha256:fb8952093c92…",
       "source": ".agent/knowledge/auth.md",
       "heading": "Refresh tokens",
       "startLine": 8,
       "endLine": 13,
-      "snippet": "## Refresh tokens\n\nWhen the access token expires, the web client calls `POST /auth/refresh`.\nThe server rotates the refresh token on every use and revokes the whole\ntoken family if an old refresh token is reused. Refresh tokens expire after\n30 days of inactivity.\n",
-      "snippetSpan": { "start": 177, "end": 441, "startLine": 8, "startColumn": 1, "endLine": 14, "endColumn": 1 }
+      "snippet": "## Refresh tokens\n\nWhen the access token expires, the web client calls …",
+      "snippetSpan": { "start": 172, "end": 436, "startLine": 8, … }
     },
     { "score": 0.5, "source": ".agent/knowledge/auth.md", "heading": "Sessions", … }
   ]
 }
 ```
 
-That is real output from a small demo repository with four notes.
+That is real output from a repository named `my-app` with just this note,
+shortened where you see `…`.
 
 ## Is it a good fit?
 
@@ -136,7 +168,9 @@ Every command prints one JSON object. Errors print
   mixes keyword and meaning-based matching, tries a few rephrasings of your
   question, then a hosted model picks the best passages.
 - All models run on OpenRouter, not on your machine. See [Privacy](#privacy).
-- Each Git worktree has its own index. Commit it, or add it to `.gitignore`.
+- Each Git worktree has its own index. Committing it lets teammates and CI
+  search without running `prepare` (with the default model, each passage's vector takes about 16 KiB);
+  otherwise add it to `.gitignore`.
 
 Details: [how it works](docs/how-it-works.md).
 
@@ -148,7 +182,8 @@ it to the company that runs each model. Their data policies apply.
 - **`prepare`** sends each new or changed passage for embedding
   (`qwen/qwen3-embedding-8b`). Each passage includes your project name, file
   path and headings.
-- **`search`** sends your question for embedding and to a query-rewriting model
+- **`search`** sends your question (and rephrasings generated from it) for
+  embedding, and your question to a query-rewriting model
   (`openai/gpt-5.6-luna`). It then sends your question plus up to 40 complete
   candidate passages (with project name, path and headings) to a reranking
   model (`voyageai/rerank-2.5`).
@@ -199,28 +234,28 @@ index fresh, run `prepare` from your own cron job or Git hook
 
 ## Troubleshooting
 
-| Error code                | What it means                                                           | What to do                                                                                            |
-| ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `REPOSITORY_INVALID`      | You are not inside a Git repository.                                    | `cd` into your repository and retry.                                                                  |
-| `CONFIG_INVALID`          | `.agent/memory.json` is missing or broken.                              | Run `iglo.memory init`, or fix the JSON (see [Configuration](#configuration)).                        |
-| `ARGUMENT_INVALID`        | Unknown command, or a bad or missing search question.                   | Check the [commands](#commands). Quote the question. It cannot start with `-`.                        |
-| `INDEX_NOT_READY`         | This worktree has no index yet.                                         | Run `iglo.memory prepare`.                                                                            |
-| `INDEX_INVALID`           | The index is damaged or incomplete.                                     | Run `iglo.memory prepare`.                                                                            |
-| `INDEX_INCOMPATIBLE`      | The index was built with other settings or by an older version.         | Run `iglo.memory prepare`.                                                                            |
-| `INDEX_BUSY`              | Another `prepare`, `search`, `status` or `gc` is using the index.       | Wait for it to finish and retry.                                                                      |
-| `INDEX_WRITE_FAILED`      | `prepare` or `gc` could not write to `.agent/memory-index/`.            | Check folder permissions and free disk space, then run `prepare`.                                     |
-| `SOURCE_INVALID`          | A note could not be read.                                               | Look for symlinks (not allowed), unreadable files or files that are not UTF-8 in the indexed folders. |
-| `API_KEY_MISSING`         | No OpenRouter key is set.                                               | Run `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`.                                    |
-| `CREDENTIALS_INVALID`     | The saved key file, or its folder, is broken or has unsafe permissions. | Run `iglo.memory init --reset-credentials`, or set `OPENROUTER_API_KEY`.                              |
-| `CREDENTIALS_SAVE_FAILED` | The key could not be saved.                                             | Check that `~/.config` is writable, then run `init` again.                                            |
-| `SETUP_REQUIRES_TTY`      | `--reset-credentials` was run without a terminal.                       | Run it in an interactive terminal.                                                                    |
-| `SETUP_CANCELLED`         | You cancelled the key prompt.                                           | Nothing changed. Run `init` again when ready.                                                         |
-| `EMBEDDING_FAILED`        | The embedding request to OpenRouter failed.                             | Check your key, credit and network. If you changed `embedding.model`, check that name.                |
-| `EXPANSION_FAILED`        | The query-rewriting request failed.                                     | Check your network and OpenRouter status, then retry.                                                 |
-| `RERANK_FAILED`           | The reranking request failed.                                           | Check your network and OpenRouter status, then retry.                                                 |
-| `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                     | Retry.                                                                                                |
-| `QUERY_TOO_LARGE`         | The question is too long.                                               | Ask a shorter question.                                                                               |
-| `INTERNAL_ERROR`          | Something unexpected failed.                                            | Retry. If it keeps happening, [open an issue](https://github.com/iglo-tech/iglo.memory/issues).       |
+| Error code                | What it means                                                           | What to do                                                                                                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `REPOSITORY_INVALID`      | You are not inside a Git repository.                                    | `cd` into your repository and retry.                                                                                                                                                 |
+| `CONFIG_INVALID`          | `.agent/memory.json` is missing or broken.                              | Run `iglo.memory init`, or fix the JSON (see [Configuration](#configuration)).                                                                                                       |
+| `ARGUMENT_INVALID`        | Unknown command, or a bad or missing search question.                   | Check the [commands](#commands). Quote the question. It cannot start with `-`.                                                                                                       |
+| `INDEX_NOT_READY`         | This worktree has no index yet.                                         | Run `iglo.memory prepare`.                                                                                                                                                           |
+| `INDEX_INVALID`           | The index is damaged or incomplete.                                     | Run `iglo.memory prepare`.                                                                                                                                                           |
+| `INDEX_INCOMPATIBLE`      | The index was built with other settings or by an older version.         | Run `iglo.memory prepare`.                                                                                                                                                           |
+| `INDEX_BUSY`              | Another `prepare`, `search`, `status` or `gc` is using the index.       | Wait for it to finish and retry.                                                                                                                                                     |
+| `INDEX_WRITE_FAILED`      | `prepare` or `gc` could not write to `.agent/memory-index/`.            | Check folder permissions and free disk space, then run `prepare`.                                                                                                                    |
+| `SOURCE_INVALID`          | A note could not be read.                                               | Look for symlinks (not allowed), unreadable files or files that are not UTF-8 in the indexed folders.                                                                                |
+| `API_KEY_MISSING`         | No OpenRouter key is set.                                               | Run `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`.                                                                                                                   |
+| `CREDENTIALS_INVALID`     | The saved key file, or its folder, is broken or has unsafe permissions. | Fix permissions: `chmod 700 ~/.config/iglo.memory && chmod 600 ~/.config/iglo.memory/credentials.json`. Or delete the broken file and run `init` again, or set `OPENROUTER_API_KEY`. |
+| `CREDENTIALS_SAVE_FAILED` | The key could not be saved.                                             | Check free disk space and the permissions of `~/.config/iglo.memory`, then run `init` again.                                                                                         |
+| `SETUP_REQUIRES_TTY`      | `--reset-credentials` was run without a terminal.                       | Run it in an interactive terminal.                                                                                                                                                   |
+| `SETUP_CANCELLED`         | You cancelled the key prompt.                                           | Nothing changed. Run `init` again when ready.                                                                                                                                        |
+| `EMBEDDING_FAILED`        | The embedding request to OpenRouter failed.                             | Check your key, credit and network. If you changed `embedding.model`, check that name.                                                                                               |
+| `EXPANSION_FAILED`        | The query-rewriting request failed.                                     | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
+| `RERANK_FAILED`           | The reranking request failed.                                           | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
+| `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                     | Retry.                                                                                                                                                                               |
+| `QUERY_TOO_LARGE`         | The question is too long.                                               | Ask a shorter question.                                                                                                                                                              |
+| `INTERNAL_ERROR`          | Something unexpected failed.                                            | Retry. If it keeps happening, [open an issue](https://github.com/iglo-tech/iglo.memory/issues).                                                                                      |
 
 Errors from OpenRouter also include `stage` (`embedding`, `expansion` or
 `rerank`) and `reason` (`transport`, `rate_limit`, `provider`,
