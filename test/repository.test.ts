@@ -1,12 +1,21 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, readFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  realpathSync,
+  writeFileSync,
+  rmSync,
+  symlinkSync,
+  readFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { resolveWorktree } from '@/src/repository';
 import { readConfig, validateConfig } from '@/src/config';
 
 const fixtures: string[] = [];
 function fixture() {
-  const path = mkdtempSync('/tmp/iglo-t01-');
+  // Physical path: macOS /tmp is a symlink and worktree discovery reports physical roots.
+  const path = mkdtempSync(join(realpathSync('/tmp'), 'iglo-t01-'));
   fixtures.push(path);
   return path;
 }

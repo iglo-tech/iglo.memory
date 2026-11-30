@@ -1,7 +1,8 @@
 """Exercise the compiled binary with disposable Git repositories and PTYs."""
 import json, os, pathlib, pty, select, shutil, subprocess, sys, tempfile, termios, time
 binary = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'dist/iglo.memory').resolve()
-with tempfile.TemporaryDirectory(prefix='iglo-terminal-',dir='/tmp') as temp:
+# Physical path: macOS /tmp is a symlink, and credential storage rejects symlinked ancestors.
+with tempfile.TemporaryDirectory(prefix='iglo-terminal-',dir=os.path.realpath('/tmp')) as temp:
     base=pathlib.Path(temp); home=base/'home';home.mkdir();repo=base/'repo';repo.mkdir()
     subprocess.run(['git','init','--quiet',str(repo)],check=True)
     env={**os.environ,'HOME':str(home),'PATH':'/nonexistent'};env.pop('OPENROUTER_API_KEY',None)

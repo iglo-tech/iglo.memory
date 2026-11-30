@@ -10,6 +10,8 @@ set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 name=iglo.memory
 temp=$(mktemp -d "${TMPDIR:-/tmp}/iglo-install-qa.XXXXXX")
+# Physical path: macOS TMPDIR has a symlinked ancestor, which credential storage rejects.
+temp=$(cd "$temp" && pwd -P)
 trap 'rm -rf "$temp"' EXIT
 trap 'exit 1' HUP INT TERM
 

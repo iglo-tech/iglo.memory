@@ -1,8 +1,9 @@
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 export const fixtures: string[] = [];
 export function fixture() {
-  const root = mkdtempSync('/tmp/iglo-test-');
+  // Physical path: macOS /tmp is a symlink, and credential storage rejects symlinked ancestors.
+  const root = mkdtempSync(join(realpathSync('/tmp'), 'iglo-test-'));
   fixtures.push(root);
   return root;
 }
