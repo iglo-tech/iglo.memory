@@ -1,9 +1,10 @@
 // Controlled transport fixture through the real CLI entry point. Never installed
 // in the product launcher; the production endpoint remains fixed to OpenRouter.
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { sha256 } from '@/src/chunks';
-const temp = mkdtempSync('/tmp/iglo-cli-qa-');
+// Physical path: macOS /tmp is a symlink, and credential storage rejects symlinked ancestors.
+const temp = mkdtempSync(join(realpathSync('/tmp'), 'iglo-cli-qa-'));
 try {
   const root = join(temp, 'repo');
   const home = join(temp, 'home');

@@ -91,11 +91,26 @@ all vectors into boxed numbers: measured full-CLI runs at 10,000 chunks and
 3,072 dimensions exceeded one second before this change. See the
 [verification guide](verification.md) for the measurement method and limits.
 
-Linux x86_64 is the supported build. The executable embeds Bun and the lock
-binding and requires the target OS C runtime, but no separately installed
-Bun, Node, npm or Git. Other OS/CPU ports need their own native-lock, terminal
-and clean-machine proof before support is advertised. Builds and the supported
-source launcher disable repository dotenv and Bun configuration/preload loading.
+Release builds are produced for linux-x64, linux-arm64, darwin-x64 and
+darwin-arm64, each on a native GitHub-hosted runner for that OS and CPU. The
+executable embeds Bun and the lock binding and requires the target OS C runtime
+(glibc on Linux), but no separately installed Bun, Node, npm or Git. Every
+platform's CI runs the full test suite, including the native-lock tests, the
+source CLI flows, the PTY terminal harness against the packaged executable and
+an installer round trip with a fixture-repository smoke test. Clean-machine
+proof (networkless container without runtimes or Git) is Linux-only because it
+needs Docker; for macOS the owner verifies a released build by hand on real
+hardware. Other OS/CPU combinations, musl Linux and Windows are not supported.
+The [release guide](releasing.md) lists the exact steps. Builds and the
+supported source launcher disable repository dotenv and Bun
+configuration/preload loading.
+
+Release assets are GitHub Release tarballs with a combined `SHA256SUMS`. The
+installer is a POSIX shell script that refuses to install anything whose
+checksum entry is missing or does not match. It installs into the user's home
+without root and needs no API token. Node-API headers are a pinned dev
+dependency rather than system packages, so every platform compiles the lock
+binding against the same header version.
 
 ## Bun APIs and imports
 
@@ -161,3 +176,33 @@ Deliberate differences from QMD, as implemented here:
   mode.
 - It ships as one self-contained executable with one search mode and one JSON
   response format; QMD is installed as an npm package that runs on Node or Bun.
+
+## Ship retrieval v2 as the 0.x default despite the failed frozen gates
+
+The frozen held-out evaluation recorded `NO_ROLLOUT`
+([held-out results](evaluation/retrieval-v2-heldout.md),
+[release gates](evaluation/retrieval-v2-release-gates.md)). A failed embedding
+transport attempt, retried successfully, left its bill unknown; the budget guard
+then skipped 42 questions, so the unknown-cost and completion gates failed. In the supplemental
+diagnostic, 2 of the 10 successful unsupported questions returned results; the
+frozen maximum is one. The 4096-dimension scale, clean-machine and release checks
+were not performed.
+
+The owner delegated release judgment (2026-11-30). A three-model review chose to
+ship v2 as the default for pre-1.0 releases, starting with v0.1.0 as a normal
+(latest) release:
+
+- On the same held-out set, v2 returned useful evidence for 38 of 39 answerable
+  questions, against 23 for the native baseline and 17 for stock full QMD. The
+  lower bounds of both paired 95% intervals are positive (+20.51 and +35.90
+  points), and no misleading result was judged among the successful unsupported
+  observations.
+- The in-tree fusion-only `rank()` path is used only by tests and benchmarks.
+  It has not been evaluated as a product mode, so it is not a safer fallback.
+- A GitHub prerelease would break the installer's `releases/latest` default.
+
+This is not a gate pass and asserts no parity with QMD. Open caveats: one of 50
+actual searches failed in expansion (a generated query dropped the protected
+`SHA-256` literal); per-search cost is not certified, because four transport
+bills are unknown; there is no 4096-dimension scale check. Roadmap U1 stays open:
+1.0 requires a fresh frozen evaluation that passes its gates.

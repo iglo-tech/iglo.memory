@@ -1,6 +1,6 @@
 const messages = {
   ARGUMENT_INVALID:
-    'Use iglo.memory init [--reset-credentials], prepare, search "<query>", status, or gc.',
+    'Use iglo.memory init [--reset-credentials], prepare, search "<query>", status, gc, or --version.',
   REPOSITORY_INVALID: 'Run iglo.memory inside a valid Git worktree.',
   CONFIG_INVALID:
     'Invalid or missing .agent/memory.json. Run iglo.memory init or repair the configuration.',
