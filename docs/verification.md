@@ -1,9 +1,9 @@
 # Reproducing verification
 
 Run from the repository root on Linux or macOS (x64 or arm64). Build
-prerequisites and the pinned Bun version are in the
-[README](../README.md#build-and-verification). The per-platform release matrix
-is described in [releasing](releasing.md).
+prerequisites and the pinned Bun version are in
+[CONTRIBUTING](../CONTRIBUTING.md#build). The per-platform release matrix is
+described in [releasing](releasing.md).
 
 ## Tests and command flows
 

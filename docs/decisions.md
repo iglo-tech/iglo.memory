@@ -1,8 +1,9 @@
 # Design decisions
 
 These accepted decisions explain the implementation and supersede conflicting
-chunk-size and overlap rules in the original [PRD](../PRD.md). Operating commands
-and configuration are documented in the [README](../README.md).
+chunk-size and overlap rules in the original [PRD](../PRD.md). Usage is in the
+[README](../README.md); detailed command behavior, configuration and credential
+handling are in [how it works](how-it-works.md).
 
 ## Shared credentials without a secret-management service
 
@@ -42,30 +43,36 @@ that does not mean the file was an unsafe hardlink.
 ## One Markdown pipeline without hard input limits
 
 Use the same heading/paragraph/code-block processing for every file. Group
-complete blocks toward a soft 5,000-code-point target and retain an indivisible
-oversized block intact. Do not reject inputs by length, truncate them, classify
-files by size or enforce fixed overlap. This replaces the original PRD's hard
-5,000-character maximum and exact 500-character overlap, which conflict with
-preserving arbitrary complete blocks and the owner's requested behavior.
+complete blocks toward a soft size target. Do not reject inputs by length,
+truncate them, classify files by size or enforce fixed overlap. This replaces
+the original PRD's hard 5,000-character maximum and exact 500-character overlap,
+which conflict with preserving arbitrary complete blocks and the owner's
+requested behavior.
 
-Headings accompany embedding inputs and results. The chunker identity is
-`markdown-blocks-v1`. Provider limits can still reject an input; preparation
-then fails without replacing the prior snapshot. Changing chunking changes
-embedding inputs and requires preparation again.
+The first implementation (`markdown-blocks-v1`) used a soft 5,000-code-point
+target and kept an indivisible oversized block intact. Retrieval v2 superseded
+those details: the chunker identity is `markdown-lossless-v2`, the soft target
+is 500 Qwen body tokens, and a block too large for the embedding input limit is
+split at source boundaries without dropping text (see the
+[retrieval design](retrieval-v2-design.md#preparation-and-storage)).
+
+Headings accompany embedding inputs and results. Provider limits can still
+reject an input; preparation then fails without replacing the prior snapshot.
+Changing chunking changes embedding inputs and requires preparation again.
 
 ## Explicit snapshots and worktree-local coordination
 
 Preparation owns source scanning, change detection and document embedding.
-Search owns one query embedding and ranking over the last published snapshot.
-It never checks source freshness, repairs data or falls back to lexical search
-when embedding fails. This keeps agent search predictable and allows it to work
+Search owns query-side retrieval (embedding, expansion and reranking) over the
+last published snapshot. It never checks source freshness, repairs data or falls
+back to lexical-only search when a provider call fails. This keeps agent search predictable and allows it to work
 when source Markdown has changed or cannot be read.
 
 Each worktree owns its index. Preparation, snapshot loading, status and GC use
 a bounded exclusive OS lock on the worktree directory. A small embedded Node-API
 binding supplies POSIX flock; closing the descriptor or process exit releases
 ownership. There is no stale-PID lockfile recovery or age-based lock theft.
-Search releases the lock after loading all required data, before its API call.
+Search releases the lock after loading all required data, before its provider calls.
 GC uses published references, not current Markdown, as deletion authority.
 
 Validated vector files and receipts are written before atomic snapshot
@@ -78,12 +85,20 @@ both snapshot and vectors, or guaranteed power-loss/network-filesystem durabilit
 
 ## Ranking, binary loading and runtime scope
 
-Ranking uses cosine similarity weighted 0.80, plus exact phrase 0.10,
-text-token 0.06, heading-token 0.03 and filename-token 0.01 bonuses. The minimum
-score is 0.25. Stable source/line/hash ties and file deduplication precede the
-top-eight limit. Snippets contain at most 400 code points plus an ellipsis;
-this bounds output, not accepted document length. There is no full-document
-retrieval mode; a short passage may fit entirely within an excerpt.
+Retrieval v2 replaced the original ranking (cosine similarity weighted 0.80
+plus fixed exact-phrase, text, heading and filename token bonuses, with a 0.25
+minimum score). The original question now drives both cosine retrieval over Qwen
+vectors and prepared BM25. Typed query expansion adds lexical variants (BM25)
+and vector/HyDE variants (cosine). Reciprocal-rank fusion uses constant 60, with
+weight 2 for the original lists and 1 for expanded lists, protects the union of
+both original top eights and fills up to 40 candidates. The Voyage
+`rerank-2.5` reranker then orders those candidates by itself, and up to eight
+results above the inclusive cutoff `0.435546875` are returned with ordinal
+scores. The [retrieval design](retrieval-v2-design.md) records the details and
+how the cutoff was chosen. Snippets contain at most 400 code points plus
+ellipses; this bounds output, not accepted document length. There is no
+full-document retrieval mode; a short passage may fit entirely within an
+excerpt.
 
 Keep validated little-endian float32 bytes as typed-array views where alignment
 and host byte order allow, with explicit decoding otherwise. Avoid expanding
