@@ -121,18 +121,30 @@ forked from. The first commit (`57105f9`) adds only the PRD, which already names
 `inbox` layout and the single cosine-plus-bonus ranking appear there without a
 cited source.
 
-QMD is the only external retrieval tool the history references in detail. It
-became the evaluation comparator for retrieval v2: stock full QMD at commit
-`dbfd0b4736aeaf761d1a16ca8e424f071df8feb9` (pinned in
-`scripts/retrieval-eval/cli.ts`), with the owner's stated target of quality "at
-least as good as stock full QMD" (commit `7c9209f`) and corpus-specific gates in
-the [release gates](evaluation/retrieval-v2-release-gates.md). Reusing QMD as the
-product was considered and rejected because it needs local models (retrieval-v2
-brief, commit `e1c8538`). The typed lexical/vector/HyDE query expansion follows
-QMD's documented routing, which the expansion research cited (commit `8d52b0b`).
-The hybrid BM25, vector and rerank pipeline has the same shape, and fusion uses
-QMD's documented reciprocal-rank constant 60 with double weight for the original
-query. The history does not say whether those constants were copied from QMD.
+QMD is the only external retrieval tool the history evaluates or compares
+against. The retrieval-v2 brief (commit `d965d18`, later removed in `2c45625`)
+made QMD's full retrieval mode "a measured comparator, not an architectural
+definition of success", pinned at QMD commit
+`dbfd0b4736aeaf761d1a16ca8e424f071df8feb9` (still pinned in
+`scripts/retrieval-eval/cli.ts`). The owner then set the target of quality "at
+least as good as stock full QMD" (commit `7c9209f`), with corpus-specific gates in
+the [release gates](evaluation/retrieval-v2-release-gates.md). Adopting QMD as
+the product runtime was considered and rejected because its local-model runtime
+conflicts with the standalone executable and its no-local-model constraint
+(commits `d965d18` and `e1c8538`).
+
+Query expansion and reranking arrived with retrieval v2, after QMD became the
+comparator: the same brief records that the v2 request supersedes the PRD's
+exclusion of expansion and reranking (the [PRD](../PRD.md) says "No reranking
+LLM is used"). That brief listed QMD's typed expansion, file candidate selection
+and local `rankAll` reranker as differences from the proposal. Typed
+lexical/vector/HyDE expansion was adopted later, when the expansion research
+cited QMD's documented routing of `lex` variants to BM25 and `vec`/`hyde`
+variants to vector search (commit `8d52b0b`). The hybrid BM25, vector and rerank
+pipeline has the same shape. Fusion uses the standard reciprocal-rank fusion
+constant 60 (commit `ea684fc`) with double weight for the original query (commit
+`8d52b0b`), which QMD's README also documents; the history does not record
+whether these values were taken from QMD.
 
 Deliberate differences from QMD, as implemented here:
 
