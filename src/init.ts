@@ -27,7 +27,7 @@ export async function initialize(root: string, reset: boolean) {
       directory(join(root, '.agent', name), true);
     const credentials = await setupCredentials(reset);
     process.stderr.write(
-      'Run iglo.mem prepare before first search, and again when Markdown changes.\n',
+      'Run iglo.memory prepare before first search, and again when Markdown changes.\n',
     );
     return { project: config.project, ...credentials };
   } catch (error) {

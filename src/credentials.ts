@@ -4,7 +4,15 @@ import { dirname, join } from 'node:path';
 import { AppError } from '@/src/errors';
 import { atomicWrite, checkAncestors, directory, exists, readBytes, record } from '@/src/files';
 
-export type Credential = { key: string; source: 'environment' | 'saved' | 'entered' };
+export type Credential = {
+  key: string;
+  source: 'environment' | 'saved' | 'entered';
+  /** Physical path of the saved file that supplied the key. */
+  path?: string;
+};
+const APP = 'iglo.memory';
+// Read-only fallback for keys saved before the CLI was renamed; never written.
+const LEGACY_APP = 'iglo.mem';
 function secure(path: string, kind: 'file' | 'directory') {
   const s = lstatSync(path);
   // A concurrent atomic replacement can unlink the inode returned by lstat (nlink 0).
@@ -15,12 +23,12 @@ function secure(path: string, kind: 'file' | 'directory') {
   )
     throw new AppError('CREDENTIALS_INVALID');
 }
-function location(home: string, create: boolean): string {
+function location(home: string, create: boolean, name = APP): string {
   try {
     checkAncestors(home);
     const physical = realpathSync(home);
     const config = join(physical, '.config');
-    const app = join(config, 'iglo.mem');
+    const app = join(config, name);
     checkAncestors(app);
     for (let part = app; ; part = dirname(part)) {
       if (exists(join(part, '.git'))) throw new AppError('CREDENTIALS_INVALID');
@@ -45,8 +53,15 @@ export function resolveCredential(
 ): Credential | undefined {
   const override = environment?.trim();
   if (override) return { key: override, source: 'environment' };
-  const path = location(home, false);
-  if (!exists(path)) return undefined;
+  // The new location wins. The legacy file is consulted, with the same checks,
+  // only when the new file is absent; an unsafe legacy file is an error.
+  for (const name of [APP, LEGACY_APP]) {
+    const path = location(home, false, name);
+    if (exists(path)) return { key: readSaved(path), source: 'saved', path };
+  }
+  return undefined;
+}
+function readSaved(path: string): string {
   try {
     const value: unknown = JSON.parse(readBytes(path).toString('utf8'));
     if (
@@ -56,7 +71,7 @@ export function resolveCredential(
       !value.openrouter.apiKey.trim()
     )
       throw new Error();
-    return { key: value.openrouter.apiKey.trim(), source: 'saved' };
+    return value.openrouter.apiKey.trim();
   } catch {
     throw new AppError('CREDENTIALS_INVALID');
   }
@@ -72,6 +87,14 @@ export function saveCredential(key: string, home = homedir()): void {
     atomicWrite(path, JSON.stringify({ openrouter: { apiKey: key.trim() } }) + '\n', 0o600);
   } catch {
     throw new AppError('CREDENTIALS_SAVE_FAILED');
+  }
+}
+function legacyPath(home: string): string | undefined {
+  try {
+    const path = join(realpathSync(home), '.config', LEGACY_APP, 'credentials.json');
+    return exists(path) ? path : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -135,6 +158,14 @@ export async function setupCredentials(
         process.stderr.write(
           'Using OPENROUTER_API_KEY; it has not been saved for other processes.\n',
         );
+      else {
+        const target = location(homedir(), false);
+        process.stderr.write(
+          current.path === target
+            ? `Using the saved key from ${target}.\n`
+            : `Using the saved key from legacy location ${current.path}.\nNew saves go to ${target}; run iglo.memory init --reset-credentials to store a key there.\n`,
+        );
+      }
       return { credentialSource: current.source, credentialsSaved: false };
     }
   }
@@ -146,6 +177,9 @@ export async function setupCredentials(
   );
   const key = await hiddenEntry();
   saveCredential(key);
+  const legacy = legacyPath(homedir());
+  if (legacy)
+    process.stderr.write(`${legacy} is no longer read; delete it once no older binary needs it.\n`);
   if (reset)
     process.stderr.write(
       'Credentials replaced. OPENROUTER_API_KEY still takes precedence when set.\n',

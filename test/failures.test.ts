@@ -10,7 +10,7 @@ afterEach(cleanup);
 test('failed credential save retains old bytes and leaves no temporary file', () => {
   const home = fixture();
   saveCredential('old-dummy', home);
-  const dir = join(home, '.config/iglo.mem');
+  const dir = join(home, '.config/iglo.memory');
   const path = join(dir, 'credentials.json');
   const old = readFileSync(path);
   chmodSync(dir, 0o500);
