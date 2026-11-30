@@ -20,6 +20,11 @@ with tempfile.TemporaryDirectory(prefix='iglo-terminal-',dir=os.path.realpath('/
             while termios.tcgetattr(slave)[3]&termios.ECHO:
                 assert time.monotonic()<deadline;time.sleep(.01)
             os.write(master,entry)
+            # Keep draining the terminal until exit so prompt writes can never block the child.
+            deadline=time.monotonic()+10
+            while proc.poll() is None:
+                assert time.monotonic()<deadline,('entry timeout',captured.decode(errors='replace'))
+                if select.select([master],[],[],.1)[0]: captured+=os.read(master,65536)
             output=proc.communicate(timeout=10)[0]
             while select.select([master],[],[],0)[0]:
                 captured+=os.read(master,65536)
