@@ -141,10 +141,12 @@ and local `rankAll` reranker as differences from the proposal. Typed
 lexical/vector/HyDE expansion was adopted later, when the expansion research
 cited QMD's documented routing of `lex` variants to BM25 and `vec`/`hyde`
 variants to vector search (commit `8d52b0b`). The hybrid BM25, vector and rerank
-pipeline has the same shape. Fusion uses the standard reciprocal-rank fusion
-constant 60 (commit `ea684fc`) with double weight for the original query (commit
-`8d52b0b`), which QMD's README also documents; the history does not record
-whether these values were taken from QMD.
+pipeline has the same shape. The reciprocal-rank fusion constant 60 and double
+weight for the original query were first specified in commit `d965d18`
+(`docs/specs/retrieval-v2.md`), the same commit that pinned QMD as comparator and
+linked its fusion implementation. QMD's README documents the same k=60 and ×2
+original-query weight; the history does not record whether these values were
+taken from QMD.
 
 Deliberate differences from QMD, as implemented here:
 
@@ -156,6 +158,8 @@ Deliberate differences from QMD, as implemented here:
   in the user's cache directory and offers an MCP server with a daemon mode.
 - Reranking uses a hosted Voyage model and keeps reranker order; QMD blends
   a local Qwen3 reranker score with its fusion rank.
+- Fusion adds no top-rank bonus; QMD documents one for documents ranked first
+  to third in any list.
 - Freshness is explicit: only `prepare` scans and embeds; `search` never
   updates or repairs the index.
 - One standalone executable, one search mode and one JSON response format.
