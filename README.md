@@ -171,11 +171,13 @@ for the reasoning behind credentials, chunking, snapshots and locking.
 
 ## Prior art
 
-iglo.memory was written from its own design document; it is not a fork of
-another project. Its second retrieval version was evaluated against
-[QMD](https://github.com/tobi/qmd), which served as that version's quality
-comparator, and its typed lexical/vector/HyDE query expansion was adopted after
-citing QMD's documented query routing. Unlike QMD, inference runs remotely
-through OpenRouter and the index is an explicitly prepared file snapshot in each
-worktree, with no SQLite database or daemon. See
-[provenance and prior art](docs/decisions.md#provenance-and-prior-art).
+iglo.memory is modeled on [QMD](https://github.com/tobi/qmd) and differs from it
+on purpose:
+
+- The index is a snapshot in each worktree under `.agent/memory-index/`, which
+  can be committed, rather than a user-level index by default.
+- One explicit `prepare` command scans and embeds; `search` never refreshes the index.
+- Embeddings, query expansion and reranking run remotely through OpenRouter,
+  not on local models.
+- There is no daemon or MCP server, and it ships as a single self-contained
+  executable. See [provenance and prior art](docs/decisions.md#provenance-and-prior-art).
