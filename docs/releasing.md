@@ -9,16 +9,16 @@ Releases are GitHub Releases built by
 Each release has four tarballs, plus one `SHA256SUMS` file (in `sha256sum` format)
 that covers all of them:
 
-| Asset                              | Built and verified on              |
-| ---------------------------------- | ---------------------------------- |
-| `iglo.memory-linux-x64.tar.gz`     | `ubuntu-24.04` (x86_64, glibc)     |
-| `iglo.memory-linux-arm64.tar.gz`   | `ubuntu-24.04-arm` (aarch64)       |
-| `iglo.memory-darwin-x64.tar.gz`    | `macos-15-intel` (Intel)           |
-| `iglo.memory-darwin-arm64.tar.gz`  | `macos-15` (Apple silicon)         |
+| Asset                             | Built and verified on          |
+| --------------------------------- | ------------------------------ |
+| `iglo.memory-linux-x64.tar.gz`    | `ubuntu-24.04` (x86_64, glibc) |
+| `iglo.memory-linux-arm64.tar.gz`  | `ubuntu-24.04-arm` (aarch64)   |
+| `iglo.memory-darwin-x64.tar.gz`   | `macos-15-intel` (Intel)       |
+| `iglo.memory-darwin-arm64.tar.gz` | `macos-15` (Apple silicon)     |
 
 Each tarball holds the executable `iglo.memory` (mode 0755) and
 `THIRD_PARTY_NOTICES.txt`. The Linux builds need glibc; musl distributions are
-not supported. The Linux x64 executable uses Bun's default x64 runtime, which
+not supported. The x64 executables use Bun's default (non-baseline) x64 runtime, which
 needs a CPU with AVX2. For each platform, `scripts/native.sh` compiles the native
 lock binding natively against the pinned `node-api-headers` devDependency.
 
@@ -42,6 +42,7 @@ lock binding natively against the pinned `node-api-headers` devDependency.
 
    `package.sh` also checks that the executable's architecture matches the
    platform name.
+
 3. `assemble` needs all four platforms. It downloads their tarballs, writes
    `SHA256SUMS`, and installs linux-x64 from that combined directory.
 4. `publish` runs only for a tag push, and it is the only job with

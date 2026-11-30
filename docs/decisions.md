@@ -91,11 +91,26 @@ all vectors into boxed numbers: measured full-CLI runs at 10,000 chunks and
 3,072 dimensions exceeded one second before this change. See the
 [verification guide](verification.md) for the measurement method and limits.
 
-Linux x86_64 is the supported build. The executable embeds Bun and the lock
-binding and requires the target OS C runtime, but no separately installed
-Bun, Node, npm or Git. Other OS/CPU ports need their own native-lock, terminal
-and clean-machine proof before support is advertised. Builds and the supported
-source launcher disable repository dotenv and Bun configuration/preload loading.
+Release builds are produced for linux-x64, linux-arm64, darwin-x64 and
+darwin-arm64, each on a native GitHub-hosted runner for that OS and CPU. The
+executable embeds Bun and the lock binding and requires the target OS C runtime
+(glibc on Linux), but no separately installed Bun, Node, npm or Git. Every
+platform's CI runs the full test suite, including the native-lock tests, the
+source CLI flows, the PTY terminal harness against the packaged executable and
+an installer round trip with a fixture-repository smoke test. Clean-machine
+proof (networkless container without runtimes or Git) is Linux-only because it
+needs Docker; for macOS the owner verifies a released build by hand on real
+hardware. Other OS/CPU combinations, musl Linux and Windows are not supported.
+The [release guide](releasing.md) lists the exact steps. Builds and the
+supported source launcher disable repository dotenv and Bun
+configuration/preload loading.
+
+Release assets are GitHub Release tarballs with a combined `SHA256SUMS`. The
+installer is a POSIX shell script that refuses to install anything whose
+checksum entry is missing or does not match. It installs into the user's home
+without root and needs no API token. Node-API headers are a pinned dev
+dependency rather than system packages, so every platform compiles the lock
+binding against the same header version.
 
 ## Bun APIs and imports
 

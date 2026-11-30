@@ -3,6 +3,19 @@
 Repository-local semantic search for Markdown. Prepare a snapshot when your
 knowledge changes, then search it from an agent or a terminal.
 
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/iglo-tech/iglo.memory/main/install.sh | sh
+```
+
+This installs the latest release for Linux or macOS (x64 or arm64) to
+`~/.local/bin/iglo.memory`, after checking it against the release's
+`SHA256SUMS`. Set `IGLO_MEMORY_VERSION=v0.1.0` to pin a version or
+`IGLO_MEMORY_INSTALL_DIR` to choose another directory. Tarballs and checksums
+are also on the [releases page](https://github.com/iglo-tech/iglo.memory/releases).
+See [releasing](docs/releasing.md) for what each platform's build verifies.
+
 ```sh
 iglo.memory init
 iglo.memory prepare
@@ -123,18 +136,11 @@ For cron, configure your own working directory and use the saved key:
 
 ## Build and verification
 
-The supported build for this PR is Linux x86_64. Other platforms remain
-unverified and are not advertised as supported. No tagged release is published
-before PR approval/merge.
-
-The **Check and build Linux executable** GitHub Actions run attaches
-`iglo.memory-linux-x64.tar.gz`, containing the single executable with its executable
-permission preserved. Download it from the run's Artifacts section, then:
-
-```sh
-tar -xzf iglo.memory-linux-x64.tar.gz
-./iglo.memory init
-```
+Release builds for linux-x64, linux-arm64, darwin-x64 and darwin-arm64 are
+produced and verified by the release workflow; see [releasing](docs/releasing.md).
+Each **Check and build Linux executable** run also attaches
+`iglo.memory-linux-x64.tar.gz`, containing the single executable with its
+executable permission preserved, and its third-party notices.
 
 PR artifacts expire after 14 days; rerunning the build creates a fresh download.
 The native build needs a C compiler and Node-API headers; these are build-time
@@ -156,8 +162,8 @@ publication. The standalone executable embeds this data and never downloads a
 tokenizer at runtime. Before direct `bun test` or source development, run
 `bun run tokenizers` once. Keep the generated cache for offline builds.
 
-On Linux the default header location is `/usr/include/node`; override
-`NODE_INCLUDE_DIR` if needed. Run the resulting `dist/iglo.memory` from your worktree. Distribute it with generated
+Node-API headers come from the pinned `node-api-headers` dev dependency;
+override `NODE_INCLUDE_DIR` if needed. Run the resulting `dist/iglo.memory` from your worktree. Distribute it with generated
 `dist/THIRD_PARTY_NOTICES.txt`; see the [license record](docs/third-party.md).
 Builds also need Git and the pinned notice-archive commit available.
 For source development use the absolute path to `scripts/run.sh`. The supported

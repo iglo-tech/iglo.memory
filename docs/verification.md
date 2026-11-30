@@ -1,7 +1,9 @@
 # Reproducing verification
 
-Run from the repository root on Linux x86_64. Build prerequisites and the pinned
-Bun version are in the [README](../README.md#build-and-verification).
+Run from the repository root on Linux or macOS (x64 or arm64). Build
+prerequisites and the pinned Bun version are in the
+[README](../README.md#build-and-verification). The per-platform release matrix
+is described in [releasing](releasing.md).
 
 ## Tests and command flows
 
@@ -45,6 +47,23 @@ python3 scripts/qa-clean.py /absolute/path/to/iglo.memory
 The [CI workflow](../.github/workflows/check.yml) runs tests, builds, terminal and
 clean-container checks, then packages the executable with its permissions.
 Fixtures use disposable repositories/homes and dummy credentials.
+
+`qa-clean.py` is Linux-only because it needs Docker; the other harnesses also
+run on macOS. The [release workflow](../.github/workflows/release.yml) runs all
+of them on every release platform. To test the installer and a packaged build:
+
+```sh
+sh scripts/package.sh dist/release
+sh scripts/qa-install.sh dist/release
+```
+
+`qa-install.sh` checks a verified install, a reinstall, and refusals for a
+tampered tarball, a missing checksum entry, a missing `SHA256SUMS`, an invalid
+version and a non-HTTPS URL. Each refusal must leave the existing install
+untouched. With a release directory, it then installs the real tarball and runs
+`--version`, `init`, `prepare`, `search`, `status` and `gc` in a fixture
+repository. `EXPECT_VERSION` makes it also require that `--version` reports that
+version.
 
 ## Search performance
 
