@@ -168,3 +168,13 @@ Tests use disposable repositories, homes and dummy credentials. See
 [reproducing verification](docs/verification.md) for CLI, terminal, clean-machine,
 benchmark and live-provider checks, and [design decisions](docs/decisions.md)
 for the reasoning behind credentials, chunking, snapshots and locking.
+
+## Prior art
+
+The history starts from a PRD written in this repository, not from a fork.
+Retrieval v2 was evaluated against [QMD](https://github.com/tobi/qmd), its
+stated quality comparator, and its typed lexical/vector/HyDE query expansion
+follows QMD's documented design. Unlike QMD, inference runs remotely through
+OpenRouter and the index is an explicitly prepared file snapshot in each
+worktree, with no SQLite database or daemon. See
+[provenance and prior art](docs/decisions.md#provenance-and-prior-art).

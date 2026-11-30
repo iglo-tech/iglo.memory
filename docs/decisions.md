@@ -111,3 +111,43 @@ the rule and oxfmt keeps layout consistent. Builtins and packages retain their
 normal names. The sole `require` exception is `@/dist/lock.node`, because Bun
 requires `require()` to load Node-API addons; the alias remains statically
 resolvable and the compiled executable embeds the addon.
+
+## Provenance and prior art
+
+The repository records no single upstream that this project was copied or
+forked from. The first commit (`57105f9`) adds only the PRD, which already names
+[QMD](https://github.com/tobi/qmd) among things the tool must not require
+([PRD](../PRD.md), "Scope"). The original `.agent/knowledge`, `decisions` and
+`inbox` layout and the single cosine-plus-bonus ranking appear there without a
+cited source.
+
+QMD is the only external retrieval tool the history references in detail. It
+became the evaluation comparator for retrieval v2: stock full QMD at commit
+`dbfd0b4736aeaf761d1a16ca8e424f071df8feb9` (pinned in
+`scripts/retrieval-eval/cli.ts`), with the owner's stated target of quality "at
+least as good as stock full QMD" (commit `7c9209f`) and corpus-specific gates in
+the [release gates](evaluation/retrieval-v2-release-gates.md). Reusing QMD as the
+product was considered and rejected because it needs local models (retrieval-v2
+brief, commit `e1c8538`). The typed lexical/vector/HyDE query expansion follows
+QMD's documented routing, which the expansion research cited (commit `8d52b0b`).
+The hybrid BM25, vector and rerank pipeline has the same shape, and fusion uses
+QMD's documented reciprocal-rank constant 60 with double weight for the original
+query. The history does not say whether those constants were copied from QMD.
+
+Deliberate differences from QMD, as implemented here:
+
+- All embedding, expansion and reranking run remotely through OpenRouter
+  ([retrieval design](retrieval-v2-design.md)); QMD defaults to local GGUF
+  models through node-llama-cpp.
+- The index is a validated file snapshot under `.agent/memory-index/` in each
+  worktree, with no SQLite, vector database or daemon; QMD keeps a SQLite index
+  in the user's cache directory and offers an MCP server with a daemon mode.
+- Reranking uses a hosted Voyage model and keeps reranker order; QMD blends
+  a local Qwen3 reranker score with its fusion rank.
+- Freshness is explicit: only `prepare` scans and embeds; `search` never
+  updates or repairs the index.
+- One standalone executable, one search mode and one JSON response format.
+
+Open question for the owner: did a specific project, article or convention
+inspire the original PRD, in particular the `.agent/` folder layout and the
+explicit prepare/search split? Record the answer here if one exists.
