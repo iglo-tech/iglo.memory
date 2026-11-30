@@ -1,0 +1,163 @@
+name: Release executables
+# Tags v* build, verify and publish every platform. Pull requests touching the
+# release path and manual runs build and verify the same matrix without publishing.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - install.sh
+      - native/**
+      - src/lock.ts
+      - scripts/build.sh
+      - scripts/check.sh
+      - scripts/native.sh
+      - scripts/package.sh
+      - scripts/qa-*
+      - scripts/third-party-notices.ts
+      - scripts/tokenizer-assets.ts
+      - package.json
+      - bun.lock
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        name: Read package version and match it against a release tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$REF_TYPE" = tag ] && [ "${REF_NAME#v}" != "$version" ]; then
+            echo "::error::Tag $REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - name: Lint shell scripts
+        run: shellcheck install.sh scripts/native.sh scripts/package.sh scripts/qa-install.sh
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+          - platform: darwin-x64
+            runner: macos-15-intel
+          - platform: darwin-arm64
+            runner: macos-15
+    name: build (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      EXPECT_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Notices are restored from a pinned historical commit.
+          fetch-depth: 0
+      - name: Install pinned dependencies and Node-API headers
+        run: npx --yes bun@1.4.2 install --frozen-lockfile
+      - name: Lint, format, test and typecheck
+        run: sh scripts/check.sh
+      - name: Build standalone executable
+        run: sh scripts/build.sh
+      - name: Package executable and notices
+        run: |
+          sh scripts/package.sh dist/release
+          test -f "dist/release/iglo.memory-${{ matrix.platform }}.tar.gz"
+          mkdir "$RUNNER_TEMP/packaged"
+          tar -xzf "dist/release/iglo.memory-${{ matrix.platform }}.tar.gz" -C "$RUNNER_TEMP/packaged"
+      - name: Verify source CLI flows
+        run: npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
+      - name: Verify packaged executable in terminals
+        run: python3 scripts/qa-terminal.py "$RUNNER_TEMP/packaged/iglo.memory"
+      - name: Verify packaged executable on a clean machine
+        if: runner.os == 'Linux'
+        run: python3 scripts/qa-clean.py "$RUNNER_TEMP/packaged/iglo.memory"
+      - name: Install from the packaged tarball and smoke-test it
+        run: sh scripts/qa-install.sh dist/release
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: dist/release/iglo.memory-${{ matrix.platform }}.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+  assemble:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EXPECT_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: iglo.memory-*.tar.gz
+          path: release
+          merge-multiple: true
+      - name: Require every platform and write SHA256SUMS
+        working-directory: release
+        run: |
+          ls -l
+          for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            test -s "iglo.memory-$platform.tar.gz"
+          done
+          test "$(ls | wc -l)" -eq 4
+          sha256sum iglo.memory-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+      - name: Install from the assembled release directory
+        run: sh scripts/qa-install.sh release
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-assets
+          path: release/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd release
+          sha256sum --check --strict SHA256SUMS
+          set --
+          case "$TAG" in *-*) set -- --prerelease ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$TAG" --generate-notes "$@" \
+            iglo.memory-*.tar.gz SHA256SUMS

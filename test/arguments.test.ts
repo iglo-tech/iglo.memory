@@ -9,6 +9,7 @@ describe('command contract', () => {
       name: 'init',
       resetCredentials: true,
     });
+    expect(parseArguments(['--version'])).toEqual({ name: 'version' });
     for (const name of ['prepare', 'status', 'gc'] as const)
       expect(parseArguments([name])).toEqual({ name });
     expect(parseArguments(['search', '  auth tokens  '])).toEqual({
@@ -20,6 +21,8 @@ describe('command contract', () => {
     for (const args of [
       [],
       ['help'],
+      ['version'],
+      ['--version', 'extra'],
       ['init', '--api-key', 'DUMMY_SECRET'],
       ['prepare', '--reset-credentials'],
       ['search'],

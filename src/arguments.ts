@@ -2,11 +2,12 @@ import { AppError } from '@/src/errors';
 
 export type Command =
   | { name: 'init'; resetCredentials: boolean }
-  | { name: 'prepare' | 'status' | 'gc' }
+  | { name: 'prepare' | 'status' | 'gc' | 'version' }
   | { name: 'search'; query: string };
 
 export function parseArguments(args: readonly string[]): Command {
   const [name, value] = args;
+  if (name === '--version' && args.length === 1) return { name: 'version' };
   if (
     name === 'init' &&
     (args.length === 1 || (args.length === 2 && value === '--reset-credentials'))

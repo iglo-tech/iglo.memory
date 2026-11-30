@@ -13,11 +13,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Install build headers and pinned dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes libnode-dev
-          npx --yes bun@1.4.2 install --frozen-lockfile
+      - name: Install pinned dependencies and Node-API headers
+        run: npx --yes bun@1.4.2 install --frozen-lockfile
       - name: Lint, format, test and typecheck
         run: sh scripts/check.sh
       - name: Build standalone executable
@@ -28,10 +25,12 @@ jobs:
           python3 scripts/qa-terminal.py
           python3 scripts/qa-clean.py
       - name: Package executable with its permissions
-        run: tar -C dist -czf dist/iglo.memory-linux-x64.tar.gz iglo.memory THIRD_PARTY_NOTICES.txt
+        run: sh scripts/package.sh dist/release
+      - name: Install from the package and smoke-test it
+        run: sh scripts/qa-install.sh dist/release
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          path: dist/iglo.memory-linux-x64.tar.gz
+          path: dist/release/iglo.memory-linux-x64.tar.gz
           archive: false
           if-no-files-found: error
           retention-days: 14
