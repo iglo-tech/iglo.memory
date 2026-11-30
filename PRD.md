@@ -1,25 +1,25 @@
-# PRD: iglo.mem — Repo-Local Semantic Memory CLI
+# PRD: iglo.memory — Repo-Local Semantic Memory CLI
 
 ## 1. Product Summary
 
-Build a standalone CLI called `iglo.mem`.
+Build a standalone CLI called `iglo.memory`.
 
 It indexes Markdown files inside a Git repository, generates embeddings through OpenRouter's embeddings API, persists a searchable snapshot inside the repository, and returns the most relevant Markdown sections for a natural-language query.
 
 The tool is designed for AI coding agents working in Git worktrees.
 
-Run `iglo.mem init` to set up a repository. On first interactive setup, it asks for an OpenRouter API key if none is available and saves it outside the repository for reuse by all worktrees and repositories belonging to the same OS user.
+Run `iglo.memory init` to set up a repository. On first interactive setup, it asks for an OpenRouter API key if none is available and saves it outside the repository for reuse by all worktrees and repositories belonging to the same OS user.
 
 Prepare data once after creating a worktree, and rerun preparation whenever the index should be refreshed, including from an external cron job:
 
 ```bash
-iglo.mem prepare
+iglo.memory prepare
 ```
 
 The agent then searches the prepared data:
 
 ```bash
-iglo.mem search "How does authentication work?"
+iglo.memory search "How does authentication work?"
 ```
 
 `prepare` owns source scanning, change detection, chunking, and document embedding. `search` only embeds the query and searches the last successfully prepared snapshot. It never checks Markdown files for changes, updates the index, or repairs missing data. If it cannot search, it returns a JSON error and exits nonzero.
@@ -162,8 +162,9 @@ Response vectors must be associated with their inputs using `index`, rather than
 Resolve the OpenRouter key in this order:
 
 1. A non-empty `OPENROUTER_API_KEY` environment variable.
-2. `openrouter.apiKey` from `~/.config/iglo.mem/credentials.json`.
-3. If neither exists, interactive `init` prompts for it; commands that require an API request fail with `API_KEY_MISSING` and setup instructions.
+2. `openrouter.apiKey` from `~/.config/iglo.memory/credentials.json`.
+3. Only when the step-2 file is absent, the same field from the pre-rename credentials file (see the README migration note and `docs/decisions.md`). It is read in place, never written, and passes the same safety checks; an unsafe or malformed legacy file or location produces `CREDENTIALS_INVALID`.
+4. If none exists, interactive `init` prompts for it; commands that require an API request fail with `API_KEY_MISSING` and setup instructions.
 
 The credentials file has this format:
 
@@ -209,7 +210,7 @@ Vectors from different profiles must never be compared.
 
 The dimensions are discovered from the first successful API response during preparation and then enforced for all subsequent document and query vectors. An empty snapshot may record null dimensions until documents are prepared.
 
-Search validates the stored profile and project against the current configuration and supported implementation versions. Incompatible settings require `iglo.mem prepare`; search never rebuilds or compares incompatible vectors.
+Search validates the stored profile and project against the current configuration and supported implementation versions. Incompatible settings require `iglo.memory prepare`; search never rebuilds or compares incompatible vectors.
 
 ## 7. Markdown Chunking
 
@@ -289,7 +290,7 @@ Source paths, line ranges, headings, and snippets describe the last prepared con
 
 ## 9. Explicit Data Preparation
 
-`iglo.mem prepare` performs incremental indexing as a finite, non-interactive command suitable for worktree setup scripts and periodic cron execution.
+`iglo.memory prepare` performs incremental indexing as a finite, non-interactive command suitable for worktree setup scripts and periodic cron execution.
 
 The synchronization process:
 
@@ -323,7 +324,7 @@ Preparation runs from the target worktree's working directory and exits after co
 The application exposes one search command:
 
 ```bash
-iglo.mem search "natural language query"
+iglo.memory search "natural language query"
 ```
 
 The application internally performs:
@@ -405,26 +406,26 @@ Errors return JSON to stdout and a nonzero exit code, for example:
 {
   "error": {
     "code": "INDEX_NOT_READY",
-    "message": "No prepared index found. Run iglo.mem prepare in this worktree."
+    "message": "No prepared index found. Run iglo.memory prepare in this worktree."
   }
 }
 ```
 
-Use stable error codes for a missing index (`INDEX_NOT_READY`), corrupt or incomplete index (`INDEX_INVALID`), incompatible profile or project (`INDEX_INCOMPATIBLE`), missing credentials (`API_KEY_MISSING`), invalid credential storage (`CREDENTIALS_INVALID`), credential-save failure (`CREDENTIALS_SAVE_FAILED`), canceled setup (`SETUP_CANCELLED`), embedding failure (`EMBEDDING_FAILED`), and lock contention (`INDEX_BUSY`). Missing, invalid, or incompatible index errors direct the caller to run `iglo.mem prepare`; none trigger automatic repair.
+Use stable error codes for a missing index (`INDEX_NOT_READY`), corrupt or incomplete index (`INDEX_INVALID`), incompatible profile or project (`INDEX_INCOMPATIBLE`), missing credentials (`API_KEY_MISSING`), invalid credential storage (`CREDENTIALS_INVALID`), credential-save failure (`CREDENTIALS_SAVE_FAILED`), canceled setup (`SETUP_CANCELLED`), embedding failure (`EMBEDDING_FAILED`), and lock contention (`INDEX_BUSY`). Missing, invalid, or incompatible index errors direct the caller to run `iglo.memory prepare`; none trigger automatic repair.
 
 ## 12. CLI Commands
 
 Only the following commands exist:
 
 ```bash
-iglo.mem init
-iglo.mem prepare
-iglo.mem search "<query>"
-iglo.mem status
-iglo.mem gc
+iglo.memory init
+iglo.memory prepare
+iglo.memory search "<query>"
+iglo.memory status
+iglo.memory gc
 ```
 
-### `iglo.mem init`
+### `iglo.memory init`
 
 Creates:
 
@@ -443,15 +444,15 @@ Credential setup:
 1. Reuse an available environment or saved key without asking again. Report only its source (`environment` or `saved`), never its value. When using an environment key, explain that it has not been saved for other processes.
 2. If no key exists and stdin and stderr are terminals, show where to create one (`https://openrouter.ai/settings/keys`) and explain the shared save location before asking `OpenRouter API key:`. Hide all entered characters, trim surrounding whitespace, and reject empty input.
 3. Save the entered key with the permissions and atomic-write requirements in section 5. Report success only after saving succeeds; a write failure returns `CREDENTIALS_SAVE_FAILED`. Cancellation or end-of-input returns `SETUP_CANCELLED` without writing credentials. Always restore terminal echo after success, failure, or cancellation.
-4. Without an interactive terminal, never prompt or wait for input. Reuse existing credentials or return `API_KEY_MISSING` with instructions to run `iglo.mem init` interactively or supply `OPENROUTER_API_KEY`.
+4. Without an interactive terminal, never prompt or wait for input. Reuse existing credentials or return `API_KEY_MISSING` with instructions to run `iglo.memory init` interactively or supply `OPENROUTER_API_KEY`.
 
-`iglo.mem init --reset-credentials` explicitly prompts for and replaces the saved key, even when one already exists or an environment override is set. It requires an interactive terminal and preserves the previous saved key if canceled or saving fails. Explain that an environment override still takes precedence for subsequent commands.
+`iglo.memory init --reset-credentials` explicitly prompts for and replaces the saved key, even when one already exists or an environment override is set. It requires an interactive terminal and preserves the previous saved key if canceled or saving fails. Explain that an environment override still takes precedence for subsequent commands.
 
-Initialization makes no API calls; successful setup means a credential is available, not that OpenRouter has accepted it. Authentication failures during later API requests direct users to check the environment override or rerun `iglo.mem init --reset-credentials`. No other command prompts for replacement credentials. Partial repository setup is safe to rerun after a credential error.
+Initialization makes no API calls; successful setup means a credential is available, not that OpenRouter has accepted it. Authentication failures during later API requests direct users to check the environment override or rerun `iglo.memory init --reset-credentials`. No other command prompts for replacement credentials. Partial repository setup is safe to rerun after a credential error.
 
-Initialization does not scan sources or generate a searchable snapshot. Run `iglo.mem prepare` before the first search.
+Initialization does not scan sources or generate a searchable snapshot. Run `iglo.memory prepare` before the first search.
 
-### `iglo.mem prepare`
+### `iglo.memory prepare`
 
 Scans sources, reuses valid embeddings, generates missing embeddings through OpenRouter, and publishes the searchable snapshot. Repeated runs are safe, and failed runs preserve the last successful snapshot. Missing or corrupt derived data is rebuilt from Markdown by this command.
 
@@ -468,11 +469,11 @@ Returns a JSON summary, for example:
 }
 ```
 
-### `iglo.mem search "<query>"`
+### `iglo.memory search "<query>"`
 
 The agent-facing search command. It validates the prepared index, embeds only the query, searches stored chunks, ranks, and returns JSON. It searches the last successfully prepared data regardless of subsequent source changes, or fails clearly if that data cannot be searched.
 
-### `iglo.mem status`
+### `iglo.memory status`
 
 Reports the prepared snapshot and referenced vector availability without scanning Markdown, calling the API, or changing the index. It does not report source freshness. Returns JSON containing:
 
@@ -488,7 +489,7 @@ Reports the prepared snapshot and referenced vector availability without scannin
 }
 ```
 
-### `iglo.mem gc`
+### `iglo.memory gc`
 
 Removes vector files that are no longer referenced by the published snapshot. It does not scan current Markdown to decide what to delete: source changes alone must not invalidate the prepared index. A missing or invalid snapshot causes an error without deleting anything.
 
@@ -507,7 +508,7 @@ The application must:
 - load one complete snapshot from that worktree, without combining it with another worktree's data;
 - treat the vector cache as content-addressed and reusable.
 
-Each worktree owns its snapshot and vector files. Run `iglo.mem prepare` after creating a worktree or switching branches to align the snapshot with its sources; a valid committed snapshot can also be searched as-is. Search does not verify branch freshness. New or modified Markdown creates new content-addressed vector files only during preparation.
+Each worktree owns its snapshot and vector files. Run `iglo.memory prepare` after creating a worktree or switching branches to align the snapshot with its sources; a valid committed snapshot can also be searched as-is. Search does not verify branch freshness. New or modified Markdown creates new content-addressed vector files only during preparation.
 
 Concurrent processes must not corrupt the index.
 
@@ -560,7 +561,7 @@ The application may use npm packages at build time, but the final executable mus
 Build command:
 
 ```bash
-bun build --compile src/cli.ts --outfile dist/iglo.mem
+bun build --compile src/cli.ts --outfile dist/iglo.memory
 ```
 
 The resulting executable must run without requiring the user to install Bun, Node.js, or project dependencies.
@@ -643,7 +644,7 @@ The implementation uses a linear cosine scan for this scope.
 
 - Markdown remains readable and editable by humans.
 - Embeddings are stored inside `.agent/memory-index/`.
-- Removing the index makes search fail; running `iglo.mem prepare` rebuilds it from Markdown.
+- Removing the index makes search fail; running `iglo.memory prepare` rebuilds it from Markdown.
 - Garbage collection preserves all vectors referenced by the published snapshot, including when Markdown has since changed or been deleted.
 - No external vector database is required.
 
@@ -651,11 +652,11 @@ The implementation uses a linear cosine scan for this scope.
 
 The project is complete when:
 
-1. `iglo.mem init` creates a usable repository configuration and guides first-time credential setup, saving the key for reuse across worktrees.
-2. `iglo.mem search "<query>"` works as the only agent-facing search workflow.
+1. `iglo.memory init` creates a usable repository configuration and guides first-time credential setup, saving the key for reuse across worktrees.
+2. `iglo.memory search "<query>"` works as the only agent-facing search workflow.
 3. Document and query embeddings are generated through OpenRouter's embeddings API.
 4. Embeddings are persisted as content-addressed binary files.
-5. `iglo.mem prepare` performs incremental indexing explicitly and can be run during worktree setup or from cron.
+5. `iglo.memory prepare` performs incremental indexing explicitly and can be run during worktree setup or from cron.
 6. Search returns ranked results with Markdown source locations and text from the last prepared snapshot, without source scanning or index mutation.
 7. Multiple Git worktrees remain isolated.
 8. The executable runs without runtime installation.

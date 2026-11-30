@@ -1,14 +1,14 @@
-# iglo.mem
+# iglo.memory
 
 Repository-local semantic search for Markdown. Prepare a snapshot when your
 knowledge changes, then search it from an agent or a terminal.
 
 ```sh
-iglo.mem init
-iglo.mem prepare
-iglo.mem search "How do refresh tokens work?"
-iglo.mem status
-iglo.mem gc
+iglo.memory init
+iglo.memory prepare
+iglo.memory search "How do refresh tokens work?"
+iglo.memory status
+iglo.memory gc
 ```
 
 Run commands from anywhere inside the target Git worktree. Every command emits
@@ -17,9 +17,9 @@ status 1. Initialization preserves existing configuration and Markdown.
 
 ## Credentials
 
-Run `iglo.mem init` in a terminal. If no key is available, it asks for an
+Run `iglo.memory init` in a terminal. If no key is available, it asks for an
 OpenRouter key with input hidden and saves it to
-`~/.config/iglo.mem/credentials.json`. Create a key at
+`~/.config/iglo.memory/credentials.json`. Create a key at
 <https://openrouter.ai/settings/keys>.
 
 This is one plaintext file shared by your repositories and worktrees. Its
@@ -27,13 +27,29 @@ permissions are private to your OS user. The key is never copied into the
 repository. Cancellation or a failed save preserves the previous key.
 
 `OPENROUTER_API_KEY` overrides the saved key without changing it. Use
-`iglo.mem init --reset-credentials` to replace the saved key interactively.
+`iglo.memory init --reset-credentials` to replace the saved key interactively.
 The tool trusts other processes running as your OS user; it is not a secret
 vault. Keep your home and credentials directory outside Git repositories.
 
 Prepare and search never prompt. They need a key only when making an embedding
 request. Empty prepared snapshots can be searched without a key or network.
 Initialization does not test the key against OpenRouter.
+
+### Migrating from iglo.mem
+
+The CLI was renamed from `iglo.mem`. When
+`~/.config/iglo.memory/credentials.json` is absent, the key saved at
+`~/.config/iglo.mem/credentials.json` is still read, with the same ownership,
+permission, link and repository checks; it is never written or copied. The new
+file wins when both exist. `init` names the file in use. To move the key, run
+`iglo.memory init --reset-credentials`, then delete the old file. To move it by
+hand, keep the new directory 0700 (a plain `mkdir` is usually 0755 and fails):
+
+```sh
+install -d -m 700 ~/.config/iglo.memory
+mv ~/.config/iglo.mem/credentials.json ~/.config/iglo.memory/
+chmod 600 ~/.config/iglo.memory/credentials.json
+```
 
 ## Sources and freshness
 
@@ -102,7 +118,7 @@ The tool does not install schedules, hooks, watchers, or background services.
 For cron, configure your own working directory and use the saved key:
 
 ```cron
-0 * * * * cd /absolute/path/to/worktree && /absolute/path/to/iglo.mem prepare
+0 * * * * cd /absolute/path/to/worktree && /absolute/path/to/iglo.memory prepare
 ```
 
 ## Build and verification
@@ -112,12 +128,12 @@ unverified and are not advertised as supported. No tagged release is published
 before PR approval/merge.
 
 The **Check and build Linux executable** GitHub Actions run attaches
-`iglo.mem-linux-x64.tar.gz`, containing the single executable with its executable
+`iglo.memory-linux-x64.tar.gz`, containing the single executable with its executable
 permission preserved. Download it from the run's Artifacts section, then:
 
 ```sh
-tar -xzf iglo.mem-linux-x64.tar.gz
-./iglo.mem init
+tar -xzf iglo.memory-linux-x64.tar.gz
+./iglo.memory init
 ```
 
 PR artifacts expire after 14 days; rerunning the build creates a fresh download.
@@ -141,7 +157,7 @@ tokenizer at runtime. Before direct `bun test` or source development, run
 `bun run tokenizers` once. Keep the generated cache for offline builds.
 
 On Linux the default header location is `/usr/include/node`; override
-`NODE_INCLUDE_DIR` if needed. Run the resulting `dist/iglo.mem` from your worktree. Distribute it with generated
+`NODE_INCLUDE_DIR` if needed. Run the resulting `dist/iglo.memory` from your worktree. Distribute it with generated
 `dist/THIRD_PARTY_NOTICES.txt`; see the [license record](docs/third-party.md).
 Builds also need Git and the pinned notice-archive commit available.
 For source development use the absolute path to `scripts/run.sh`. The supported

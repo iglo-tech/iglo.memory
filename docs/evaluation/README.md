@@ -10,7 +10,7 @@ record the acceptance values chosen before held-out access.
 ## Corpus and reproduction
 
 [corpus.json](corpus.json) freezes 34 documents (485,578 original bytes): four
-iglo.mem design/usage documents, all 21 Fastify Reference Markdown documents,
+iglo.memory design/usage documents, all 21 Fastify Reference Markdown documents,
 and all nine uv project-concept documents. Whole directories provide distractors
 without selecting for observed retrieval wins. Fastify Server.md supplies a natural
 long document. The collections include tables, fences, API names and error codes.
@@ -21,7 +21,7 @@ contains only reviewed evidence excerpts.
 The manifest records immutable upstream commits, original byte hashes and hashes
 of UTF-8 text after CRLF/CR normalization to LF. Invalid UTF-8 is rejected. Upstream
 license files are checked and copied into the materialized corpus directory.
-See [the license record](../third-party.md). The iglo.mem comparator pin has no
+See [the license record](../third-party.md). The iglo.memory comparator pin has no
 license file; its user-owned material is used locally and must not be redistributed
 as an externally licensed corpus. No source acquisition changes this status.
 

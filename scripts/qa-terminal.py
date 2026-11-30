@@ -1,6 +1,6 @@
 """Exercise the compiled binary with disposable Git repositories and PTYs."""
 import json, os, pathlib, pty, select, shutil, subprocess, sys, tempfile, termios, time
-binary = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'dist/iglo.mem').resolve()
+binary = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'dist/iglo.memory').resolve()
 with tempfile.TemporaryDirectory(prefix='iglo-terminal-',dir='/tmp') as temp:
     base=pathlib.Path(temp); home=base/'home';home.mkdir();repo=base/'repo';repo.mkdir()
     subprocess.run(['git','init','--quiet',str(repo)],check=True)
@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(prefix='iglo-terminal-',dir='/tmp') as temp:
             os.close(master);os.close(slave)
     first=tty(['init'],b'  dummy-shared-key  \r',0,b'dummy-shared-key')
     assert first['credentialSource']=='entered' and first['credentialsSaved'] is True
-    saved=home/'.config/iglo.mem/credentials.json';old=saved.read_bytes()
+    saved=home/'.config/iglo.memory/credentials.json';old=saved.read_bytes()
     assert saved.stat().st_mode&0o777==0o600
     assert tty(['init','--reset-credentials'],b'partial\x03',1)['error']['code']=='SETUP_CANCELLED'
     assert saved.read_bytes()==old
@@ -58,4 +58,13 @@ with tempfile.TemporaryDirectory(prefix='iglo-terminal-',dir='/tmp') as temp:
     for command in [['prepare'],['search','query'],['status'],['gc']]:
         result=subprocess.run([str(binary),*command],cwd=linked,env={**env,'OPENROUTER_API_KEY':''},stdin=subprocess.DEVNULL,capture_output=True,check=True)
         assert isinstance(json.loads(result.stdout),dict)
-    print(json.dumps({'terminal':'PASS','hidden_entry':'PASS','cancel_eof_restore':'PASS','reset':'PASS','saved_reuse_linked_worktree':'PASS','startup_isolation':'PASS','five_commands_no_runtime_on_PATH':'PASS','cleanup':'temporary fixtures removed on exit'}))
+    # Keys at the legacy location are reused without prompting; a reset saves only to the new location.
+    legacy_home=base/'legacy-home';legacy_dir=legacy_home/'.config/iglo.mem';legacy_dir.mkdir(parents=True,mode=0o700)
+    legacy_file=legacy_dir/'credentials.json';legacy_file.write_text('{"openrouter":{"apiKey":"legacy-key"}}\n');legacy_file.chmod(0o600)
+    legacy_bytes=legacy_file.read_bytes();env={**env,'HOME':str(legacy_home)}
+    result=subprocess.run([str(binary),'init'],cwd=repo,env=env,stdin=subprocess.DEVNULL,capture_output=True,check=True)
+    assert json.loads(result.stdout)['credentialSource']=='saved' and b'legacy location' in result.stderr and b'legacy-key' not in result.stdout+result.stderr
+    assert tty(['init','--reset-credentials'],b'migrated-key\r',0,b'migrated-key')['credentialsSaved'] is True
+    assert json.loads((legacy_home/'.config/iglo.memory/credentials.json').read_text())['openrouter']['apiKey']=='migrated-key'
+    assert legacy_file.read_bytes()==legacy_bytes
+    print(json.dumps({'terminal':'PASS','legacy_reuse_and_reset':'PASS','hidden_entry':'PASS','cancel_eof_restore':'PASS','reset':'PASS','saved_reuse_linked_worktree':'PASS','startup_isolation':'PASS','five_commands_no_runtime_on_PATH':'PASS','cleanup':'temporary fixtures removed on exit'}))

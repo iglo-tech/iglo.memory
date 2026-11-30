@@ -39,7 +39,7 @@ the binary without network, language runtimes, Git or a separately mounted addon
 To test a downloaded build, extract its archive and pass the executable's path:
 
 ```sh
-python3 scripts/qa-clean.py /absolute/path/to/iglo.mem
+python3 scripts/qa-clean.py /absolute/path/to/iglo.memory
 ```
 
 The [CI workflow](../.github/workflows/check.yml) runs tests, builds, terminal and

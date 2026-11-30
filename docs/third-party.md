@@ -17,7 +17,7 @@ This is a record of the checked components, not a perpetual blanket clearance.
 Full license copies are generated artifacts, not maintained source files.
 `scripts/build.sh` restores the four tokenizer component notices from immutable
 repository commit `005b7a2771c7f756ea652a45cb59e7bca8cc26e7` into ignored
-`dist/THIRD_PARTY_NOTICES.txt`. Keep this file with distributions of `dist/iglo.mem`;
+`dist/THIRD_PARTY_NOTICES.txt`. Keep this file with distributions of `dist/iglo.memory`;
 a summary or a URL does not replace required license text. Builds need Git and
 that historical commit available, including in shallow checkouts. Preserve the
 commit or replace it with a pinned archive before rewriting repository history.

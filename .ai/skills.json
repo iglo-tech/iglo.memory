@@ -3,7 +3,7 @@
   "commands": {
     "validation": [
       "sh scripts/check.sh",
-      "npx --yes bun@1.4.2 /home/cezar/cezar/projects/iglo.mem/.agents/skills/setup/scripts/check.ts --require-setup",
+      "npx --yes bun@1.4.2 .agents/skills/setup/scripts/check.ts --require-setup",
       "git diff --check"
     ],
     "feedback": [

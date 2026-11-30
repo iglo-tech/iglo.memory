@@ -24,7 +24,7 @@ The bilingual supplement uses three authored Polish documents and eight separate
 
 ## Measurement and limitations
 
-- Corpus:34 pinned Markdown documents from iglo.mem, uv and Fastify;602 prepared Qwen passages. Fastify is benchmark documentation, not a product framework dependency. Corpus mapping and commit/license provenance are in `corpus.json`.
+- Corpus:34 pinned Markdown documents from iglo.memory, uv and Fastify;602 prepared Qwen passages. Fastify is benchmark documentation, not a product framework dependency. Corpus mapping and commit/license provenance are in `corpus.json`.
 - Displayed excerpts and complete passages are judged separately. Initial full-passage calibration found useful evidence for26/26 answerable questions, but stricter displayed review found19/26. A relevant retrieved passage can still yield an incomplete400-codepoint excerpt.
 - The common scorer uses versioned `unit-novelty-ndcg-v1`: gains0/1/3, only incremental unit gains, maximum gain per result, and shared canonical target units for the ideal. This is not conventional document nDCG. Bundled evidence can score lower than separate ideal units. Span recall is pooled source-span recall, not complete-corpus recall. Original/native metrics remain retained separately.
 - Two proposal review passes omitted model names/scores but inherited orchestration context and retained result ordering. They were independent judgments, not strictly blinded. The232 new ablation excerpts had two isolated reviewers and shuffled order; one disagreement was adjudicated. Canonical evidence identity received independent review and four corrections before scoring.

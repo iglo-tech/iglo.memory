@@ -1,23 +1,23 @@
 const messages = {
   ARGUMENT_INVALID:
-    'Use iglo.mem init [--reset-credentials], prepare, search "<query>", status, or gc.',
-  REPOSITORY_INVALID: 'Run iglo.mem inside a valid Git worktree.',
+    'Use iglo.memory init [--reset-credentials], prepare, search "<query>", status, or gc.',
+  REPOSITORY_INVALID: 'Run iglo.memory inside a valid Git worktree.',
   CONFIG_INVALID:
-    'Invalid or missing .agent/memory.json. Run iglo.mem init or repair the configuration.',
+    'Invalid or missing .agent/memory.json. Run iglo.memory init or repair the configuration.',
   API_KEY_MISSING:
-    'No API key is available. Run iglo.mem init interactively or supply OPENROUTER_API_KEY.',
+    'No API key is available. Run iglo.memory init interactively or supply OPENROUTER_API_KEY.',
   CREDENTIALS_INVALID:
-    'Saved credentials or their location are invalid. Repair ~/.config/iglo.mem/credentials.json and its owner-only permissions, or use OPENROUTER_API_KEY.',
+    'Saved credentials or their location are invalid. Repair ~/.config/iglo.memory/credentials.json and owner-only permissions, or use OPENROUTER_API_KEY. If the new file is absent, legacy ~/.config/iglo.mem is checked: repair or remove it, or run iglo.memory init --reset-credentials to save a key to the new location.',
   CREDENTIALS_SAVE_FAILED:
     'Could not save credentials. Check the user credentials directory and try init again.',
   SETUP_REQUIRES_TTY:
-    'Credential reset requires an interactive terminal. Run iglo.mem init --reset-credentials interactively.',
+    'Credential reset requires an interactive terminal. Run iglo.memory init --reset-credentials interactively.',
   SETUP_CANCELLED: 'Credential setup was cancelled. Previous saved credentials were preserved.',
-  INDEX_NOT_READY: 'No prepared index found. Run iglo.mem prepare in this worktree.',
-  INDEX_INVALID: 'The prepared index is invalid or incomplete. Run iglo.mem prepare.',
-  INDEX_INCOMPATIBLE: 'The prepared index uses incompatible settings. Run iglo.mem prepare.',
+  INDEX_NOT_READY: 'No prepared index found. Run iglo.memory prepare in this worktree.',
+  INDEX_INVALID: 'The prepared index is invalid or incomplete. Run iglo.memory prepare.',
+  INDEX_INCOMPATIBLE: 'The prepared index uses incompatible settings. Run iglo.memory prepare.',
   INDEX_WRITE_FAILED:
-    'Could not update the index. Check repository permissions and run iglo.mem prepare.',
+    'Could not update the index. Check repository permissions and run iglo.memory prepare.',
   SOURCE_INVALID:
     'Could not read the configured Markdown sources. Check their permissions and symlinks.',
   QUERY_TOO_LARGE:
@@ -27,7 +27,7 @@ const messages = {
     'The reranking request failed. Check the model, input limits and OpenRouter connectivity.',
   SEARCH_TIMEOUT: 'The search exceeded its total deadline. Retry the operation.',
   EMBEDDING_FAILED:
-    'The embedding request failed. Check OPENROUTER_API_KEY or run iglo.mem init --reset-credentials; also check model, provider input limits and connectivity.',
+    'The embedding request failed. Check OPENROUTER_API_KEY or run iglo.memory init --reset-credentials; also check model, provider input limits and connectivity.',
   INDEX_BUSY: 'The index is busy. Retry after the other operation finishes.',
   INTERNAL_ERROR: 'The operation failed.',
 } as const;

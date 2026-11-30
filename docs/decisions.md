@@ -7,10 +7,30 @@ and configuration are documented in the [README](../README.md).
 ## Shared credentials without a secret-management service
 
 Users need to configure one key and reuse it across repositories and worktrees.
-Store it in `~/.config/iglo.mem/credentials.json`, outside Git repositories, with
+Store it in `~/.config/iglo.memory/credentials.json`, outside Git repositories, with
 0700 directory and 0600 file permissions. `OPENROUTER_API_KEY` takes precedence;
 interactive init/reset hides input. Save through a private temporary file and
 atomic replacement, preserving the previous value if saving fails.
+
+The CLI rename moved this directory. Keys saved under the pre-rename directory
+(see the README migration note) remain usable through a read-only fallback
+rather than a migration. Copying or moving a secret would add a second write
+path, a window with two live copies or none, and cleanup decisions for a file
+the user may still need for an older binary; reading in place has no race and
+writes nothing. Resolution order is: the environment override; the new file;
+the legacy file, only when the new file is absent. The legacy path passes the
+same ownership, permission, symlink, hardlink, ancestor and repository checks.
+An unsafe or malformed legacy file is `CREDENTIALS_INVALID`, never silently
+skipped, because skipping would make a broken key look missing and prompt for
+a new one. An invalid new location also fails rather than falling back. All
+saves, including first-time init and `--reset-credentials`, write only the new
+location; reset does not read either file, so it is also the recovery path when
+the legacy file is unsafe. This deliberately includes an unsafe legacy
+directory or path with no credentials file (for example a shared-mode directory
+or a regular file in its place): first-time `init` and `prepare` fail with
+`CREDENTIALS_INVALID`, whose hint offers reset or repairing/removing that path.
+`init` prints which saved file it used and, after
+saving, notes that a remaining legacy file is no longer read.
 
 Trust other processes running as the same OS user. Static ownership, symlink,
 hardlink and repository-containment checks catch ordinary unsafe locations;
