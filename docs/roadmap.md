@@ -1,0 +1,417 @@
+# Roadmap candidates
+
+Researched 2026-11-30. This is a list of candidates for the maintainers to choose
+from. **None of it is committed or scheduled work.** It collects three inputs:
+
+- upstream [QMD](https://github.com/tobi/qmd) changes since the pinned comparator
+  commit `dbfd0b4`;
+- features of comparable repo-local and agent-memory search tools;
+- an audit of this repository at `a68a44d` (after the `iglo.memory` rename).
+
+**How to read it.** The [ranked summary](#ranked-summary) lists every item.
+The sections below it give each item's details: **What**, **Why** (user value or
+the [PRD](../PRD.md) principle it serves), **Effort** (S under a day, M a few days,
+L a week or more) and **Source**. `file:line` sources refer to `a68a44d`. Items
+marked _needs decision_ conflict with a PRD rule or an accepted design decision
+and need the owner to amend it first. Anything inferred rather than verified is
+labelled. Work already in open PRs is excluded: release binaries, the installer
+and `--version` ([#6](https://github.com/iglo-tech/iglo.memory/pull/6)), and the
+provenance notes ([#7](https://github.com/iglo-tech/iglo.memory/pull/7)).
+
+## Ranked summary
+
+| Rank | ID  | Item                                                                  | Priority | Effort |
+| ---: | --- | --------------------------------------------------------------------- | -------- | ------ |
+|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      |
+|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      |
+|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    |
+|    4 | M1  | Ship an agent usage guide and skill file, including folder roles      | P1       | S      |
+|    5 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P2       | M      |
+|    6 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      |
+|    7 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      |
+|    8 | A1  | Refuse to publish when a source root disappears                       | P2       | S      |
+|    9 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      |
+|   10 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    |
+|   11 | U8  | Decide how to handle an expansion that fails literal validation       | P2       | M      |
+|   12 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      |
+|   13 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      |
+|   14 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      |
+|   15 | U11 | Report preparation progress on stderr                                 | P3       | S      |
+|   16 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    |
+|   17 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      |
+|   18 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    |
+|   19 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      |
+|   20 | M6  | Return folder context from index files                                | P3       | M      |
+
+## Adopt from upstream
+
+QMD moved from the pin `dbfd0b4` (2026-08-18) to `8be0c42` (2026-11-20): 141
+commits and one release,
+[v2.9.0](https://github.com/tobi/qmd/releases/tag/v2.9.0). Most of the changes
+concern SQLite, MCP and local models, which this project rejects (see
+[Considered and rejected](#considered-and-rejected)).
+
+### A1. Refuse to publish when a source root disappears — P2
+
+- **What:** Fail `prepare`, or require an explicit acknowledgement, when
+  `.agent/knowledge` or `.agent/decisions` held documents in the previous
+  snapshot but is now missing. Today a missing root is skipped and the next
+  snapshot silently drops all of its documents.
+- **Why:** A sparse checkout, a mistaken rename or a half-finished branch switch
+  can wipe search results without any error. Agents then get confident empty
+  answers. This protects PRD principle 1: Markdown is the source of truth, but
+  only once it is actually present.
+- **Effort:** S. The check is local to `scanSources`, plus one previous-snapshot
+  comparison and a test.
+- **Source:** `src/chunks.ts:283-284` (the `exists()` guard). Upstream:
+  [20fa36e](https://github.com/tobi/qmd/commit/20fa36e42bd0f0aa870b9d2aafb1107a51e03cdd)
+  ("leave the index unchanged when a collection root is missing", PR #990).
+
+### A2. Skip expansion when the lexical signal is already strong — P3
+
+- **What:** Evaluate a QMD-style shortcut that skips LLM expansion, and possibly
+  its extra embeddings, when original-query BM25 already has a decisive top hit.
+- **Why:** Search latency is 10× the v1 baseline: median 5.53 s and p95 13.53 s,
+  against 0.55 s and 0.71 s. Every expansion call also costs money, and some
+  bills are unknown. Exact-identifier queries are the main agent use case named
+  in PRD §10.
+- **Effort:** M–L. The code change is small, but it changes ranking, so it needs
+  fresh held-out evidence under the project's own evaluation rules.
+- **Source:** `docs/evaluation/retrieval-v2-heldout.md:13-14` (latency) and `:56-57`
+  (QMD used its strong-BM25 shortcut on 3 of 50 held-out queries).
+  `docs/evaluation/README.md` covers the re-evaluation rules.
+
+### A3. Skip re-reading unchanged files during `prepare` — P3
+
+- **What:** Record each source's size and mtime in the snapshot. Skip reading and
+  re-tokenizing a file whose size and mtime are unchanged, and trust that record
+  only while its content hash still validates.
+- **Why:** Every `prepare`, including cron runs with no edits, reads, decodes,
+  chunks and token-counts every source file. Content hashing already avoids
+  repeat API calls, so this saves local CPU only. _Unverified:_ no measurement
+  shows this cost matters at the PRD's 10,000-chunk scale. Measure first.
+- **Effort:** M. It adds snapshot schema fields and tricky invalidation (files
+  modified during the scan, clock skew), and it must keep the lossless coverage
+  checks intact.
+- **Source:** `src/chunks.ts:271-277` (unconditional read and chunk). Upstream:
+  [21a0b28](https://github.com/tobi/qmd/commit/21a0b289779e62558bf5c2bc70c693852cc004de)
+  (mtime and size fast path, PR #962).
+
+### Already covered here (no action)
+
+- **Duplicate expansions.** QMD now drops repeated expansion lines
+  ([42fb497](https://github.com/tobi/qmd/commit/42fb497c26ffc079a44ea5738fe76ad887201259)).
+  Variants are already deduplicated per channel here: `src/expansion.ts:178`.
+- **Quoted hyphenated terms** returned zero rows in QMD
+  ([8db1821](https://github.com/tobi/qmd/commit/8db18218a391381643448110e2ce21b1119881d7)).
+  There is no query syntax here. The tokenizer keeps whole identifiers and adds
+  their separator parts: `src/lexical.ts:19-34`.
+- **Model-specific chunk tokenization**
+  ([143176f](https://github.com/tobi/qmd/commit/143176f8ae0b99628c5f412d74206d6b8ace81df)).
+  The configured model is already passed to chunking: `src/prepare.ts:30`.
+- **Embedding-space identity**
+  ([8631f68](https://github.com/tobi/qmd/commit/8631f687b3d0b9b83d3b490d60ed85b67989230b)).
+  It is already bound into the profile hash: `src/store.ts:49-64`.
+- **Deterministic tie-breaks.** Ties are already ordered by source, offsets and
+  passage ID: `src/search.ts:20-27`.
+
+## Missing functionality
+
+Compared tools:
+
+- [QMD](https://github.com/tobi/qmd);
+- [memsearch](https://github.com/zilliztech/memsearch);
+- [thr](https://github.com/Chadi00/thr);
+- [basic-memory](https://github.com/basicmachines-co/basic-memory);
+- [ck](https://github.com/BeaconBay/ck);
+- [mgrep](https://github.com/mixedbread-ai/mgrep).
+
+Folder conventions come from the
+[potomak gist](https://gist.github.com/potomak/ce2dfa068750fff04dd55b0609f77764)
+and [agentic-kb](https://wlfghdr.github.io/agentic-kb/). Feature claims come from
+each project's README or docs. None of these tools was run.
+
+### M1. Ship an agent usage guide and skill file — P1
+
+- **What:** Add a documentation-only `SKILL.md` or `AGENTS.md` snippet that users
+  can copy. It should cover:
+  - when to run `search` and how to read `results`;
+  - when to run `prepare`;
+  - how to act on each error code;
+  - that `.agent/inbox` holds unverified notes and `knowledge`/`decisions` hold
+    canonical ones, and how a human or agent promotes a note between them.
+
+  Do not add an installer that writes into `~/.claude` or other agent configs.
+
+- **Why:** Agents are the target user (PRD §1), but the README is written for
+  humans. The PRD defines folder roles but leaves the promotion workflow to
+  people. Comparable tools ship this guidance.
+- **Effort:** S. It is documentation only, with a `skills/` entry or README
+  section.
+- **Source:**
+  - `PRD.md:9`, `:65`, `:104`.
+  - thr [Agents](https://github.com/Chadi00/thr#agents) (`thr setup claude-code`).
+  - mgrep
+    [Using it with Coding Agents](https://github.com/mixedbread-ai/mgrep#using-it-with-coding-agents).
+  - agentic-kb
+    [REFERENCE.md](https://github.com/wlfghdr/agentic-kb/blob/main/docs/REFERENCE.md)
+    (review and promote workflow).
+
+### M2. `get <passageId>` returns the full prepared passage — P2, _needs decision_
+
+- **What:** A read-only command that prints the stored passage text and
+  coordinates for a `passageId` from the last snapshot. Search already returns
+  `passageId`. It makes no API calls and reads no source files.
+- **Why:** Snippets are capped at 400 code points, and the design itself notes
+  that "a useful full passage can lose decisive conditions in the displayed
+  window". Reading the source file instead can be stale. Snapshot text keeps the
+  "search without source access" guarantee.
+- **Effort:** M. It adds a command, a lock-protected snapshot read, tests, and a
+  PRD amendment (§12 says "Only the following commands exist").
+- **Source:**
+  - `docs/retrieval-v2-design.md:73`, `src/search.ts:281`, `PRD.md:399`, `:418`.
+  - memsearch
+    [`expand`](https://github.com/zilliztech/memsearch/blob/main/docs/cli.md#memsearch-expand).
+  - QMD [`get` and `multi-get`](https://github.com/tobi/qmd#quick-start).
+
+### M3. Return read-only frontmatter metadata with results — P2
+
+- **What:** Builds on U3. Parse YAML frontmatter during `prepare` and store it
+  per document. Return a small `metadata` object, such as `status` or `date`,
+  with each result. Do not filter on it yet.
+- **Why:** Knowledge and decision conventions track status and maturity
+  (accepted or superseded, raw or durable). An agent should not cite a
+  superseded decision as current. Exposing the metadata without a filter keeps
+  one search workflow.
+- **Effort:** M. It touches snapshot schema, chunking and the response shape.
+  The response is versioned through `responseVersion`.
+- **Source:**
+  - QMD [Metadata Filtering](https://github.com/tobi/qmd#metadata-filtering) and
+    [6f423b2](https://github.com/tobi/qmd/commit/6f423b2d6b577a052bd27cacf7f57fd99ade488b).
+  - basic-memory
+    [metadata-search.md](https://github.com/basicmachines-co/basic-memory/blob/main/docs/metadata-search.md).
+  - agentic-kb [REFERENCE.md](https://github.com/wlfghdr/agentic-kb/blob/main/docs/REFERENCE.md)
+    (`Status`, `Maturity`).
+
+### M4. Scope search to a path prefix, with an optional result count — P3, _needs decision_
+
+- **What:** Add an optional `--path <prefix>` filter, for example
+  `.agent/decisions/`, and possibly `-n <k>` with a maximum of 8. Both would be
+  parameters of the same pipeline, not new modes.
+- **Why:** Agents often want "decisions only". _Inference:_ filtering after
+  fusion could under-fill results, so filtering needs to happen before
+  candidate selection, as QMD learned
+  ([ba2a2db](https://github.com/tobi/qmd/commit/ba2a2db2fb0d0904c51c7af6d9767a7d99d70621)).
+- **Effort:** S–M. The arguments and filter are simple. The PRD fixes the top 8
+  and one workflow (`PRD.md:31`, `:339`).
+- **Source:** QMD [Options](https://github.com/tobi/qmd#options) (`-c`, `-n`).
+  memsearch [cli.md](https://github.com/zilliztech/memsearch/blob/main/docs/cli.md)
+  (`--top-k`).
+
+### M5. Find near-duplicates of a file — P3, _needs decision_
+
+- **What:** A read-only query by example. It returns existing knowledge passages
+  similar to a given inbox file, so whoever promotes the note can merge instead
+  of duplicating. The tool would not decide anything.
+- **Why:** It supports the inbox-to-knowledge flow without breaking PRD
+  principle 10 or the rule that the tool does not decide what becomes knowledge
+  (`PRD.md:65`). _Inference:_ no user has asked for this.
+- **Effort:** M. It needs a document-embedding call at query time, which PRD
+  principle 7 currently reserves for `prepare`.
+- **Source:** basic-memory
+  [similar notes on write](https://github.com/basicmachines-co/basic-memory/blob/main/docs/semantic-search.md#similar-notes-on-write)
+  (it writes into the note; only the read-only form fits here).
+
+### M6. Return folder context from index files — P3
+
+- **What:** When a folder's `README.md` or `index.md` describes its contents,
+  attach that description to results from the folder, as QMD's context tree
+  does. Read the description from Markdown, not from new config.
+- **Why:** QMD calls context "the key feature" for LLM document selection.
+  _Unverified_ for this corpus; it needs evaluation.
+- **Effort:** M.
+- **Source:** QMD [Context Management](https://github.com/tobi/qmd#context-management)
+  (`qmd context add`).
+
+## Unfinished or inconsistent in this repository
+
+### U1. Decide the release status of retrieval v2 before shipping binaries — P1
+
+- **What:** Either run a fresh frozen held-out evaluation that passes gates, or
+  record an explicit owner decision in `docs/decisions.md` accepting v2 despite
+  the failed gates. Then complete the release checks the report lists as not
+  performed: 4096-dimension scale, clean machine and release.
+- **Why:** The evaluation records `NO_ROLLOUT` and says "no default rollout
+  follows from this report". The code nevertheless ships v2 as the only default,
+  and PR #6 is about to publish release binaries. Users need to know what
+  quality claim a release makes.
+- **Effort:** M. Most of the cost is evaluation and documentation, not code.
+- **Source:**
+  - `docs/evaluation/README.md:4-5`.
+  - `docs/evaluation/retrieval-v2-heldout.md:6-7`, `:39-41` (unsupported-answer
+    gate exceeded), `:68-71`.
+  - `src/config.ts:6-7`, `src/search.ts:273`.
+
+### U2. Disclose that search sends stored passages to the reranker — P1
+
+- **What:** Update the README privacy note. Search sends the query to the
+  expansion model, and up to 40 complete stored passages to the reranker, both
+  through OpenRouter.
+- **Why:** The README says providers receive only "query text during search".
+  PRD §14 requires clearly documenting what providers receive, and users decide
+  what to index on that basis.
+- **Effort:** S. A two-sentence documentation change.
+- **Source:** `README.md:115-116`, `PRD.md:542`, `docs/retrieval-contracts.md:43-44`,
+  `docs/retrieval-v2-design.md:60`.
+
+### U3. Stop YAML frontmatter from being chunked as a heading — P1
+
+- **What:** Recognize a leading `---` YAML block before heading parsing. The
+  closing `---` currently matches the setext H2 rule. Probing
+  `chunkSource` with `---\ntitle: Auth\nstatus: accepted\n---\n# Auth…` produced:
+  - a passage `---\ntitle: Auth\n` with no heading;
+  - a passage whose heading is `status: accepted`.
+- **Why:** Junk headings appear in results and in embedding context. Metadata
+  fragments compete with real passages. Frontmatter is common in knowledge-base
+  conventions (see M3).
+- **Effort:** S–M. The parser fix is small, but it changes the chunker identity
+  (`markdown-lossless-v2`), so every user re-embeds on the next `prepare`.
+- **Source:** `src/chunks.ts:87-93`, `src/chunks.ts:7`.
+
+### U4. Reconcile README, decisions and PRD with the shipped v2 pipeline — P2
+
+- **What:** Bring the maintained documentation in line with v2 and say which
+  document is authoritative. This overlaps with the planned README rewrite.
+- **Why:** These documents still describe the v1 behaviour, and agents and users
+  will configure and debug from them.
+- **Effort:** M. It spans three documents, and the PRD needs either amendments
+  or a clear "superseded by" pointer.
+- **Source:**
+  - **Default model.** `README.md:97` and `PRD.md:595` say
+    `openai/text-embedding-3-small`. The code default is
+    `qwen/qwen3-embedding-8b` (`src/config.ts:6`).
+  - **Ranking.** `README.md:73-74` and `docs/decisions.md:79-84` describe cosine
+    plus lexical bonuses with a 0.25 minimum. v2 uses RRF and rerank with cutoff
+    0.435546875 (`src/search.ts:273`). `PRD.md:360` says "No reranking LLM is
+    used".
+  - **Batch size.** `README.md:66` says batches of 64. The Qwen limit is 32
+    (`docs/retrieval-contracts.md:30-32`).
+  - **Chunker identity.** `docs/decisions.md:52` names `markdown-blocks-v1`. The
+    code uses `markdown-lossless-v2` (`src/chunks.ts:7`).
+  - **Error codes.** The README list omits `EXPANSION_FAILED`, `RERANK_FAILED`,
+    `SEARCH_TIMEOUT`, `QUERY_TOO_LARGE`, `SOURCE_INVALID`, `CONFIG_INVALID`,
+    `REPOSITORY_INVALID`, `ARGUMENT_INVALID`, `SETUP_REQUIRES_TTY` and
+    `INDEX_WRITE_FAILED` (`src/errors.ts:1-33`).
+  - **Config.** The optional `retrieval.model` setting is undocumented
+    (`src/config.ts:11`, `:39-47`).
+
+### U5. Name the offending file in `SOURCE_INVALID` — P2
+
+- **What:** Add the repo-relative path and a reason (symlink, invalid UTF-8,
+  unreadable) to the error details. Repository paths are not secrets.
+- **Why:** One symlink or one non-UTF-8 file fails the whole `prepare` with no
+  hint of which file. Reproduced with the built binary, for both a symlink and
+  `\xff\xfe` bytes. Agents cannot repair what they cannot locate.
+- **Effort:** S. Add a typed details field, as other errors already have.
+- **Source:** `src/chunks.ts:269`, `:285-287` (the catch-all rethrow),
+  `src/errors.ts:21-22`, `:38-44`.
+
+### U6. Add `--help`, and accept queries that start with `-` — P2
+
+- **What:** `--help`, `-h` and `help` should print usage. Today they fail with
+  `ARGUMENT_INVALID` and exit 1. `search "-v flag meaning"` is rejected, and
+  there is no `--` separator.
+- **Why:** These are first-contact UX for people and agents probing the tool.
+  Flags and options are legitimate query text. PR #6 adds only `--version`, and
+  its tests keep `help` invalid.
+- **Effort:** S. Usage text must stay JSON on stdout (PRD §11), or the PRD
+  amended to allow human help text.
+- **Source:** `src/arguments.ts:8-28` (`!value.startsWith('-')` at `:24`).
+  Exercised with the built `dist/iglo.memory`.
+
+### U7. Re-measure search performance at 4096 dimensions on the product path — P2
+
+- **What:** Rerun the 10,000-chunk benchmark at 4096 dimensions, the production
+  default, through the compiled CLI with expansion and rerank stubbed, and
+  publish the numbers.
+- **Why:** The published maxima (524 ms and 629 ms) are for 1,536 and 3,072
+  dimensions. The in-process benchmark mode times the unused v1-style `rank()`
+  rather than `search()`. PRD §16 requires under one second for local work.
+- **Effort:** S–M. The scripts exist, but `docs/verification.md` needs updating.
+- **Source:** `docs/verification.md:57-60`, `:72`. `scripts/benchmark.ts:20`, `:91`.
+  `docs/evaluation/retrieval-v2-heldout.md:70`. `PRD.md:576`.
+
+### U8. Decide how to handle an expansion that fails literal validation — P2, _needs decision_
+
+- **What:** Options:
+  - one constrained retry of expansion;
+  - continue with original-query retrieval only, adding an explicit
+    `expansion: "skipped"` field;
+  - keep the current error.
+- **Why:** The only held-out product failure was an expansion that dropped the
+  protected literal `SHA-256`. That failed the whole search, although the
+  original query alone would still have been answerable. The current behaviour
+  is a deliberate design choice, which is why this needs a decision.
+- **Effort:** M. It touches design, tests and possibly re-evaluation.
+- **Source:** `docs/evaluation/retrieval-v2-heldout.md:33-35`,
+  `docs/retrieval-v2-design.md:81-82`.
+
+### U9. Remove dead ranking code, unused exports and duplicate helpers — P3
+
+- **What:**
+  - Delete `rank()` and `presentCandidates()`. The production path does not use
+    them, the comment still says "T05 reranks", and only tests and benchmarks
+    call them.
+  - Un-export `EXPANSION_PROMPT_VERSION` and `LEXICAL_PROFILE`, which are not
+    imported anywhere.
+  - Merge the three `record()` helpers and the two ENOENT helpers.
+- **Why:** Less surface to keep consistent. Dead code also skews benchmarks
+  (U7).
+- **Effort:** S.
+- **Source:**
+  - `src/search.ts:122-145`, `src/expansion.ts:8`, `src/lexical.ts:4`.
+  - `src/config.ts:14`, `src/files.ts:78`, `src/lexical.ts:104`.
+  - `src/files.ts:15`, `src/repository.ts:14`.
+  - Unused exports found with `knip` and confirmed with `grep`.
+
+### U10. Remove or populate the stray tracked `.agent/memory.json` — P3
+
+- **What:** The repository tracks `.agent/memory.json` with a UUID project name
+  and the old `openai/text-embedding-3-small` model. There are no knowledge
+  folders. An autosave commit added it. Either delete it, or dogfood the tool by
+  moving `docs/decisions.md` content into `.agent/decisions/`.
+- **Why:** It looks like a template for users but carries a non-default model.
+  Running `prepare` in this repository would silently use it.
+- **Effort:** S.
+- **Source:** `.agent/memory.json`, commit `cccbfbe`.
+
+### U11. Report preparation progress on stderr — P3
+
+- **What:** Print scan and batch progress on stderr only when stderr is a
+  terminal.
+- **Why:** A first `prepare` of a large knowledge base runs many sequential
+  embedding batches without any output. The PRD allows progress on stderr.
+- **Effort:** S.
+- **Source:** `src/prepare.ts:72-90` (batch loop, no output), `PRD.md:368`.
+
+## Considered and rejected
+
+Each item conflicts with a principle in the PRD, so none should be built unless
+that principle changes.
+
+| Candidate                                                 | Seen in                                                                                                                   | Reason                                                                                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local embedding, reranking or GGUF/ONNX models            | QMD ([fda5e5f](https://github.com/tobi/qmd/commit/fda5e5fdaf79d5472cd28dbaca5e82fabaed35e1)), thr, memsearch, ck          | No local models; OpenRouter only (`PRD.md:62`, `:67`).                                                                                                       |
+| MCP or HTTP server, daemon mode                           | QMD [MCP Server](https://github.com/tobi/qmd#mcp-server), ck `--serve`, basic-memory                                      | No daemon or persistent process (`PRD.md:63`, `:580`). Agent integration is covered by the CLI plus M1.                                                      |
+| File watchers, auto-reindex on search                     | memsearch `watch`, mgrep `watch`, ck                                                                                      | Freshness is controlled only by `prepare` (principle 11; `PRD.md:69`).                                                                                       |
+| Hooks that capture or summarize sessions                  | memsearch [plugins](https://github.com/zilliztech/memsearch#how-plugins-work-claude-code-as-example), basic-memory plugin | No auto-summarizing, no deciding what becomes knowledge, no hook installation (`PRD.md:64-65`, `:69`).                                                       |
+| Commands that write or edit memories                      | thr `add`/`edit`/`forget`, basic-memory `write`                                                                           | The tool never modifies Markdown (principle 10).                                                                                                             |
+| Extra output formats (Markdown, CSV, XML, JSONL)          | QMD `--format`, ck `--jsonl`                                                                                              | One response format (principle 5).                                                                                                                           |
+| `--no-rerank`, vector-only or lexical-only modes          | QMD `search`/`vsearch`/`query`                                                                                            | One search workflow (`PRD.md:66`).                                                                                                                           |
+| LLM answer synthesis or agentic multi-query               | mgrep `--answer`, `--agentic`                                                                                             | Second workflow with generated content (`PRD.md:362`).                                                                                                       |
+| SQLite, FTS5 or sqlite-vec storage                        | QMD PRs #1021, #1024, #1025                                                                                               | No database (`PRD.md:63`). Snapshot files are the design.                                                                                                    |
+| Per-collection document processors (non-Markdown sources) | QMD [5cb6d33](https://github.com/tobi/qmd/commit/5cb6d33d729fd89af7ceddee53b066a1fe0aff34)                                | Markdown-only scope. Adds an execution and trust surface.                                                                                                    |
+| Per-file size cap (`FILE_TOO_LARGE`)                      | QMD [92ac75a](https://github.com/tobi/qmd/commit/92ac75a0108ddfe419c5b8269eeda5ec1dd75ec9)                                | The accepted decision is no local length rejection (`docs/decisions.md:42-50`).                                                                              |
+| Freshness warnings in search output                       | QMD moved-file notice, thr `warnings`                                                                                     | Search must not inspect sources (principle 11, PRD §8).                                                                                                      |
+| Caching expansion and rerank responses                    | QMD [2cfaa6a](https://github.com/tobi/qmd/commit/2cfaa6a94e9c11929e750a8bd58463ed85045f20)                                | Rejected for now. It gives search a write path and persists queries and passages on disk. Revisit only with latency evidence (A2 is the cheaper first step). |
+| Link-graph traversal                                      | basic-memory [Relations](https://github.com/basicmachines-co/basic-memory#relations)                                      | A second search workflow. Returning extracted links as result fields could fit later, but there is no evidence of need yet.                                  |
