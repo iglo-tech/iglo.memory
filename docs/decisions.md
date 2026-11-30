@@ -25,7 +25,11 @@ skipped, because skipping would make a broken key look missing and prompt for
 a new one. An invalid new location also fails rather than falling back. All
 saves, including first-time init and `--reset-credentials`, write only the new
 location; reset does not read either file, so it is also the recovery path when
-the legacy file is unsafe. `init` prints which saved file it used and, after
+the legacy file is unsafe. This deliberately includes an unsafe legacy
+directory or path with no credentials file (for example a shared-mode directory
+or a regular file in its place): first-time `init` and `prepare` fail with
+`CREDENTIALS_INVALID`, whose hint offers reset or repairing/removing that path.
+`init` prints which saved file it used and, after
 saving, notes that a remaining legacy file is no longer read.
 
 Trust other processes running as the same OS user. Static ownership, symlink,

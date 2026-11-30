@@ -42,8 +42,14 @@ The CLI was renamed from `iglo.mem`. When
 `~/.config/iglo.mem/credentials.json` is still read, with the same ownership,
 permission, link and repository checks; it is never written or copied. The new
 file wins when both exist. `init` names the file in use. To move the key, run
-`iglo.memory init --reset-credentials`, or move the file into a new 0700
-`~/.config/iglo.memory` directory; then delete the old file.
+`iglo.memory init --reset-credentials`, then delete the old file. To move it by
+hand, keep the new directory 0700 (a plain `mkdir` is usually 0755 and fails):
+
+```sh
+install -d -m 700 ~/.config/iglo.memory
+mv ~/.config/iglo.mem/credentials.json ~/.config/iglo.memory/
+chmod 600 ~/.config/iglo.memory/credentials.json
+```
 
 ## Sources and freshness
 

@@ -240,6 +240,22 @@ test('unsafe legacy credentials fail as CREDENTIALS_INVALID when the new file is
   const result = await cli(repository(), home, ['init']);
   expect(result.exit).toBe(1);
   expect(result.value.error.code).toBe('CREDENTIALS_INVALID');
+  // An unsafe legacy path without a credentials file still fails closed; the
+  // message points at reset, which never reads the legacy location.
+  const files: Record<string, (home: string) => void> = {
+    'shared empty directory': (home) =>
+      mkdirSync(join(home, '.config/iglo.mem'), { recursive: true, mode: 0o755 }),
+    'regular file': (home) => {
+      mkdirSync(join(home, '.config'), { mode: 0o700 });
+      writeFileSync(join(home, '.config/iglo.mem'), '');
+    },
+  };
+  for (const [name, corrupt] of Object.entries(files)) {
+    const home = fixture();
+    corrupt(home);
+    chmodSync(join(home, '.config/iglo.mem'), 0o755);
+    expect(() => resolveCredential(home, ''), name).toThrow('init --reset-credentials');
+  }
 });
 
 test('init reports the saved key location and reuses legacy credentials without prompting', async () => {

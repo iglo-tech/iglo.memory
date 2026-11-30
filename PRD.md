@@ -163,7 +163,8 @@ Resolve the OpenRouter key in this order:
 
 1. A non-empty `OPENROUTER_API_KEY` environment variable.
 2. `openrouter.apiKey` from `~/.config/iglo.memory/credentials.json`.
-3. If neither exists, interactive `init` prompts for it; commands that require an API request fail with `API_KEY_MISSING` and setup instructions.
+3. Only when the step-2 file is absent, the same field from the pre-rename credentials file (see the README migration note and `docs/decisions.md`). It is read in place, never written, and passes the same safety checks; an unsafe or malformed legacy file or location produces `CREDENTIALS_INVALID`.
+4. If none exists, interactive `init` prompts for it; commands that require an API request fail with `API_KEY_MISSING` and setup instructions.
 
 The credentials file has this format:
 

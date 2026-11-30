@@ -7,7 +7,7 @@ const messages = {
   API_KEY_MISSING:
     'No API key is available. Run iglo.memory init interactively or supply OPENROUTER_API_KEY.',
   CREDENTIALS_INVALID:
-    'Saved credentials or their location are invalid. Repair ~/.config/iglo.memory/credentials.json (or legacy ~/.config/iglo.mem/credentials.json when the new file is absent) and owner-only permissions, or use OPENROUTER_API_KEY.',
+    'Saved credentials or their location are invalid. Repair ~/.config/iglo.memory/credentials.json and owner-only permissions, or use OPENROUTER_API_KEY. If the new file is absent, legacy ~/.config/iglo.mem is checked: repair or remove it, or run iglo.memory init --reset-credentials to save a key to the new location.',
   CREDENTIALS_SAVE_FAILED:
     'Could not save credentials. Check the user credentials directory and try init again.',
   SETUP_REQUIRES_TTY:
