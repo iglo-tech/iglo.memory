@@ -264,6 +264,8 @@ each project's README or docs. None of these tools was run.
   follows from this report". The code nevertheless ships v2 as the only default,
   and PR #6 is about to publish release binaries. Users need to know what
   quality claim a release makes.
+- **Status:** v0.x decision recorded in `docs/decisions.md`; remains open for
+  1.0.
 - **Effort:** M. Most of the cost is evaluation and documentation, not code.
 - **Source:**
   - `docs/evaluation/README.md:4-5`.

@@ -176,3 +176,33 @@ Deliberate differences from QMD, as implemented here:
   mode.
 - It ships as one self-contained executable with one search mode and one JSON
   response format; QMD is installed as an npm package that runs on Node or Bun.
+
+## Ship retrieval v2 as the 0.x default despite the failed frozen gates
+
+The frozen held-out evaluation recorded `NO_ROLLOUT`
+([held-out results](evaluation/retrieval-v2-heldout.md),
+[release gates](evaluation/retrieval-v2-release-gates.md)). A failed embedding
+transport attempt, retried successfully, left its bill unknown; the budget guard
+then skipped 42 questions, so the unknown-cost and completion gates failed. In the supplemental
+diagnostic, 2 of the 10 successful unsupported questions returned results; the
+frozen maximum is one. The 4096-dimension scale, clean-machine and release checks
+were not performed.
+
+The owner delegated release judgment (2026-11-30). A three-model review chose to
+ship v2 as the default for pre-1.0 releases, starting with v0.1.0 as a normal
+(latest) release:
+
+- On the same held-out set, v2 returned useful evidence for 38 of 39 answerable
+  questions, against 23 for the native baseline and 17 for stock full QMD. The
+  lower bounds of both paired 95% intervals are positive (+20.51 and +35.90
+  points), and no misleading result was judged among the successful unsupported
+  observations.
+- The in-tree fusion-only `rank()` path is used only by tests and benchmarks.
+  It has not been evaluated as a product mode, so it is not a safer fallback.
+- A GitHub prerelease would break the installer's `releases/latest` default.
+
+This is not a gate pass and asserts no parity with QMD. Open caveats: one of 50
+actual searches failed in expansion (a generated query dropped the protected
+`SHA-256` literal); per-search cost is not certified, because four transport
+bills are unknown; there is no 4096-dimension scale check. Roadmap U1 stays open:
+1.0 requires a fresh frozen evaluation that passes its gates.
