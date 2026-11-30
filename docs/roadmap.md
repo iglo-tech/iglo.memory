@@ -7,17 +7,19 @@ The list collects three inputs:
 
 - upstream QMD changes since the pinned comparator commit `dbfd0b4`;
 - features of comparable repo-local and agent-memory search tools;
-- an audit of this repository at `a68a44d` (after the `iglo.memory` rename).
+- an audit of this repository at `a68a44d` (after the `iglo.memory` rename),
+  re-checked at `16cbe17` (after the provenance notes).
 
 **How to read it.** The [ranked summary](#ranked-summary) lists every item.
 The sections below it give each item's details: **What**, **Why** (user value or
 the [PRD](../PRD.md) principle it serves), **Effort** (S under a day, M a few days,
-L a week or more) and **Source**. `file:line` sources refer to `a68a44d`. Items
+L a week or more) and **Source**. `file:line` sources refer to `16cbe17`. Items
 marked _needs decision_ conflict with a PRD rule or an accepted design decision
 and need the owner to amend it first. Anything inferred rather than verified is
 labelled. Work already in open PRs is excluded: release binaries, the installer
-and `--version` ([#6](https://github.com/iglo-tech/iglo.memory/pull/6)), and the
-provenance notes ([#7](https://github.com/iglo-tech/iglo.memory/pull/7)).
+and `--version` ([#6](https://github.com/iglo-tech/iglo.memory/pull/6)). The
+provenance notes ([#7](https://github.com/iglo-tech/iglo.memory/pull/7)) are
+merged and are cited below where they bear on an item.
 
 ## Ranked summary
 
@@ -279,6 +281,11 @@ each project's README or docs. None of these tools was run.
   - `README.md:115-116`: providers receive "query text during search";
   - `PRD.md:343`: search's "only remote operation is query embedding";
   - `PRD.md:542`: providers receive "queries during search".
+
+  The README's own "Prior art" section (`README.md:180-181`, from #7) already
+  says expansion and reranking run through OpenRouter, so the README now
+  contradicts its line 72.
+
 - **Why:** PRD §14 requires clearly documenting what providers receive, and
   users decide what to index on that basis. Today every maintained document
   understates it.
@@ -320,9 +327,10 @@ each project's README or docs. None of these tools was run.
   - **Ranking.** `README.md:73-74` and `docs/decisions.md:79-84` describe cosine
     plus lexical bonuses with a 0.25 minimum. v2 uses RRF and rerank with cutoff
     0.435546875 (`src/search.ts:273`). `PRD.md:360` says "No reranking LLM is
-    used".
+    used"; `docs/decisions.md:135-137` (from #7) now records that the v2 brief
+    supersedes that exclusion, but the PRD itself still says it.
   - **Batch size.** `README.md:66` says batches of 64. The Qwen limit is 32
-    (`docs/retrieval-contracts.md:32-33`).
+    (`docs/retrieval-contracts.md:31-32`).
   - **Chunker identity.** `docs/decisions.md:52` names `markdown-blocks-v1`, and
     `PRD.md:196` names `markdown-sections-v1`. The code uses
     `markdown-lossless-v2` (`src/chunks.ts:7`).
@@ -406,7 +414,10 @@ each project's README or docs. None of these tools was run.
     call them.
   - Delete `EXPANSION_PROMPT_VERSION`, which is referenced nowhere.
   - Un-export `LEXICAL_PROFILE`, which is used only inside `src/lexical.ts`.
-  - Merge the three `record()` helpers and the two ENOENT helpers.
+  - Merge the two `record()` type guards (`src/config.ts`, `src/files.ts`) and
+    make the `src/lexical.ts` `record()`, which returns the value and throws
+    `INDEX_INVALID`, a wrapper around the shared guard. Merge the two ENOENT
+    helpers.
 - **Why:** Less surface to keep consistent. Dead code also skews benchmarks
   (U7).
 - **Effort:** S.
@@ -443,11 +454,14 @@ each project's README or docs. None of these tools was run.
   loaded. Removing it is simpler while only one reranker is supported.
 - **Why:** The config accepts any well-formed string. Search passes it to the
   reranker, which throws `RERANK_FAILED` with reason `provider` for anything but
-  the default. So any other value breaks every search that has candidates, and
-  the error points at the provider instead of the config. Documenting the
-  setting as it stands (U4) would invite that failure.
+  the default. So any other value breaks every search that has candidates. The
+  `RERANK_FAILED` message does say "Check the model", but its details carry
+  `reason: 'provider'`, which points at the provider rather than the config.
+  Documenting the setting as it stands (U4) would invite that failure.
 - **Effort:** S. A config check or removal, plus tests.
-- **Source:** `src/config.ts:7`, `:11`, `:38-48` (accepts any text),
+- **Source:** `src/config.ts:7`, `:11`, `:18-26` (`validText`, which accepts any
+  well-formed single-line string), `:38-42` and `:47` (validates and returns
+  `retrieval.model` with only that check), `src/errors.ts:27` (message),
   `src/search.ts:264-267` (passes it to rerank), `src/rerank.ts:12-14` (rejects
   it).
 
@@ -479,7 +493,7 @@ that principle changes.
 | LLM answer synthesis or agentic multi-query               | mgrep `--answer`, `--agentic`                                                                                                                                                                  | Second workflow with generated content (`PRD.md:362`).                                                                                                                              |
 | SQLite, FTS5 or sqlite-vec storage                        | QMD [Data Storage](https://github.com/tobi/qmd#data-storage), PRs [#1024](https://github.com/tobi/qmd/pull/1024), [#1025](https://github.com/tobi/qmd/pull/1025)                               | No database (`PRD.md:63`). Snapshot files are the design.                                                                                                                           |
 | Per-collection document processors (non-Markdown sources) | QMD [5cb6d33](https://github.com/tobi/qmd/commit/5cb6d33d729fd89af7ceddee53b066a1fe0aff34)                                                                                                     | Markdown-only scope. Adds an execution and trust surface.                                                                                                                           |
-| Per-file size cap (`FILE_TOO_LARGE`)                      | QMD [92ac75a](https://github.com/tobi/qmd/commit/92ac75a0108ddfe419c5b8269eeda5ec1dd75ec9)                                                                                                     | The accepted decision is no local length rejection (`docs/decisions.md:42-50`).                                                                                                     |
+| Deactivating a document whose file grows past 10 MB       | QMD [92ac75a](https://github.com/tobi/qmd/commit/92ac75a0108ddfe419c5b8269eeda5ec1dd75ec9)                                                                                                     | The accepted decision is no local length rejection (`docs/decisions.md:42-50`).                                                                                                     |
 | Freshness warnings in search output                       | QMD moved-file notice, thr `warnings`                                                                                                                                                          | Search must not inspect sources (principle 11, PRD §8).                                                                                                                             |
 | Caching expansion responses and rerank scores             | QMD `llm_cache` table ([Data Storage](https://github.com/tobi/qmd#data-storage)), rerank score cache in [2cfaa6a](https://github.com/tobi/qmd/commit/2cfaa6a94e9c11929e750a8bd58463ed85045f20) | Rejected for now. It gives search a write path and persists queries, and results derived from passages, on disk. Revisit only with latency evidence (A2 is the cheaper first step). |
 | Link-graph traversal                                      | basic-memory [Relations](https://github.com/basicmachines-co/basic-memory#relations)                                                                                                           | A second search workflow. Returning extracted links as result fields could fit later, but there is no evidence of need yet.                                                         |
