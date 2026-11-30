@@ -7,8 +7,11 @@
 #   IGLO_MEMORY_VERSION       release tag to install, e.g. v0.1.0 (default: latest)
 #   IGLO_MEMORY_INSTALL_DIR   executable directory (default: ~/.local/bin)
 #   IGLO_MEMORY_DOWNLOAD_URL  directory holding the release assets and SHA256SUMS,
-#                             https:// or file:// (for testing local builds)
+#                             https:// or file:// (for testing local builds); when
+#                             set, IGLO_MEMORY_VERSION is ignored
 #
+# Downloads need curl; wget is not used because it may follow a redirect from
+# https to http, and some builds do not verify TLS certificates.
 # The tarball is installed only after its SHA-256 matches the SHA256SUMS entry.
 set -eu
 
@@ -41,6 +44,10 @@ detect_platform() {
   fi
 }
 
+require_curl() {
+  command -v curl >/dev/null 2>&1 || fail 'curl is required to download releases over https.'
+}
+
 # fetch URL DESTINATION
 fetch() {
   case "$1" in
@@ -53,14 +60,33 @@ fetch() {
       ;;
     *) fail "download URL must use https:// or file://: $1" ;;
   esac
-  if command -v curl >/dev/null 2>&1; then
-    curl --proto '=https,file' --tlsv1.2 --fail --silent --show-error --location \
-      --retry 3 --output "$2" "$1" || fail "download failed: $1"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -q -O "$2" "$1" || fail "download failed: $1"
-  else
-    fail 'curl or wget is required.'
-  fi
+  require_curl
+  curl --proto '=https,file' --tlsv1.2 --fail --silent --show-error --location \
+    --retry 3 --output "$2" "$1" || fail "download failed: $1"
+}
+
+# Print the tag that github.com/<repository>/releases/latest redirects to.
+latest_tag() {
+  require_curl
+  latest="https://github.com/$repository/releases/latest"
+  resolved=$(curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+    --retry 3 --head --output /dev/null --write-out '%{url_effective}' "$latest") ||
+    fail "cannot resolve the latest release from $latest; set IGLO_MEMORY_VERSION."
+  case "$resolved" in
+    "https://github.com/$repository/releases/tag/"?*) printf '%s\n' "${resolved##*/}" ;;
+    *) fail "no published release found at $latest (resolved to $resolved); set IGLO_MEMORY_VERSION." ;;
+  esac
+}
+
+# check_version TAG SOURCE
+check_version() {
+  case "$1" in
+    v*) ;;
+    *) fail "invalid $2: $1" ;;
+  esac
+  case "$1" in
+    *[!A-Za-z0-9._-]*) fail "invalid $2: $1" ;;
+  esac
 }
 
 sha256() {
@@ -78,19 +104,27 @@ main() {
   asset="$name-$os-$arch.tar.gz"
 
   version=${IGLO_MEMORY_VERSION:-latest}
-  case "$version" in
-    latest | v*) ;;
-    *) version="v$version" ;;
-  esac
-  case "$version" in
-    *[!A-Za-z0-9._-]*) fail "invalid IGLO_MEMORY_VERSION: $version" ;;
-  esac
+  if [ "$version" != latest ]; then
+    case "$version" in
+      v*) ;;
+      *) version="v$version" ;;
+    esac
+    check_version "$version" IGLO_MEMORY_VERSION
+  fi
   if [ -n "${IGLO_MEMORY_DOWNLOAD_URL:-}" ]; then
     base=${IGLO_MEMORY_DOWNLOAD_URL%/}
-  elif [ "$version" = latest ]; then
-    base="https://github.com/$repository/releases/latest/download"
+    from=$base
+    if [ -n "${IGLO_MEMORY_VERSION:-}" ]; then
+      printf 'IGLO_MEMORY_DOWNLOAD_URL is set; ignoring IGLO_MEMORY_VERSION=%s\n' "$IGLO_MEMORY_VERSION"
+    fi
   else
+    if [ "$version" = latest ]; then
+      # One resolution, so the tarball and SHA256SUMS come from the same release.
+      version=$(latest_tag) || exit 1
+      check_version "$version" 'latest release tag'
+    fi
     base="https://github.com/$repository/releases/download/$version"
+    from=$version
   fi
 
   if [ -n "${IGLO_MEMORY_INSTALL_DIR:-}" ]; then
@@ -107,7 +141,7 @@ main() {
   trap 'rm -rf "$temp"; if [ -n "$staged" ]; then rm -f "$staged"; fi' EXIT
   trap 'exit 1' HUP INT TERM
 
-  printf 'Downloading %s (%s)\n' "$asset" "$version"
+  printf 'Downloading %s (%s)\n' "$asset" "$from"
   fetch "$base/$asset" "$temp/$asset"
   fetch "$base/SHA256SUMS" "$temp/SHA256SUMS"
 
@@ -135,7 +169,7 @@ main() {
   cp "$temp/extract/$name" "$staged"
   chmod 755 "$staged"
   "$staged" --version >/dev/null 2>&1 ||
-    fail "the downloaded executable does not run on this system; nothing was installed."
+    fail "the downloaded executable does not run on this system, or $install_dir does not allow executables (noexec); nothing was installed."
   mv -f "$staged" "$target"
   staged=''
 

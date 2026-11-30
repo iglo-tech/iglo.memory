@@ -58,9 +58,57 @@ grep -q "export PATH=\"$home/bin:\$PATH\"" "$temp/out" || fail 'missing PATH gui
 grep -q "$name init" "$temp/out" || fail 'missing next step'
 before=$(sha256 "$bin")
 
-# Reinstall over an existing executable; a bare version gains its v prefix.
+# A download URL wins over IGLO_MEMORY_VERSION, and the banner says where from.
 install "$home" "$fake" IGLO_MEMORY_VERSION=0.0.0 || fail 'reinstall'
+grep -q "ignoring IGLO_MEMORY_VERSION=0.0.0" "$temp/out" || fail 'ignored version not reported'
+grep -q "(file://$fake)" "$temp/out" || fail 'download URL not shown'
+
+# GitHub release paths, served offline by a fake curl that only knows these URLs.
+shim="$temp/shim"
+mkdir -p "$shim"
+cat >"$shim/curl" <<'SHIM'
+#!/bin/sh
+out='' url=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --output) out=$2 && shift ;;
+    --proto | --retry | --write-out) shift ;;
+    -*) ;;
+    *) url=$1 ;;
+  esac
+  shift
+done
+printf '%s\n' "$url" >>"$FAKE_LOG"
+releases=https://github.com/iglo-tech/iglo.memory/releases
+case "$url" in
+  "$releases/latest") printf '%s' "$releases${FAKE_LATEST:+/tag/$FAKE_LATEST}" ;;
+  "$releases/download/$FAKE_TAG/"*) cp "$FAKE_RELEASE/${url##*/}" "$out" || exit 22 ;;
+  *) echo "curl: (22) unexpected URL $url" >&2 && exit 22 ;;
+esac
+SHIM
+chmod 755 "$shim/curl"
+github() {
+  target_home=$1
+  shift
+  : >"$temp/curl.log"
+  install "$target_home" "$fake" IGLO_MEMORY_DOWNLOAD_URL= PATH="$shim:/usr/bin:/bin:/usr/sbin:/sbin" \
+    FAKE_LOG="$temp/curl.log" FAKE_RELEASE="$fake" "$@"
+}
+# An explicit bare version gains its v prefix and is downloaded without resolution.
+github "$home" FAKE_TAG=v0.0.0 IGLO_MEMORY_VERSION=0.0.0 || {
+  cat "$temp/out" >&2
+  fail 'install of an explicit release version'
+}
 grep -q '(v0.0.0)' "$temp/out" || fail 'version normalization'
+if grep -q /latest "$temp/curl.log"; then fail 'explicit version resolved latest'; fi
+# The default resolves the latest tag once, then fetches both files from that tag.
+github "$home" FAKE_TAG=v0.0.0 FAKE_LATEST=v0.0.0 || {
+  cat "$temp/out" >&2
+  fail 'install of the latest release'
+}
+grep -q '(v0.0.0)' "$temp/out" || fail 'resolved version not shown'
+[ "$(grep -c /latest "$temp/curl.log")" -eq 1 ] || fail 'latest not resolved exactly once'
+[ "$(grep -c /download/v0.0.0/ "$temp/curl.log")" -eq 2 ] || fail 'assets not fetched from the resolved tag'
 
 # Each refusal must leave the installed executable and its directory untouched.
 refuse() {
@@ -81,6 +129,10 @@ for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
   tar -C "$tampered/stage" -czf "$tampered/$name-$platform.tar.gz" "$name" THIRD_PARTY_NOTICES.txt
 done
 refuse 'tampered tarball' 'checksum mismatch' "$tampered"
+refuse 'unpublished latest release' 'no published release' "$fake" IGLO_MEMORY_DOWNLOAD_URL= \
+  PATH="$shim:/usr/bin:/bin:/usr/sbin:/sbin" FAKE_LOG="$temp/curl.log" FAKE_TAG=v0.0.0
+refuse 'malformed latest tag' 'invalid latest release tag' "$fake" IGLO_MEMORY_DOWNLOAD_URL= \
+  PATH="$shim:/usr/bin:/bin:/usr/sbin:/sbin" FAKE_LOG="$temp/curl.log" FAKE_LATEST='v1;rm'
 missing="$temp/missing"
 cp -R "$fake" "$missing"
 : >"$missing/SHA256SUMS"
@@ -89,7 +141,7 @@ rm "$fake/SHA256SUMS"
 refuse 'release without SHA256SUMS' 'download failed|cannot read' "$fake"
 refuse 'invalid version' 'invalid IGLO_MEMORY_VERSION' "$fake" IGLO_MEMORY_VERSION='v1;rm'
 refuse 'insecure URL' 'https:// or file://' "$fake" IGLO_MEMORY_DOWNLOAD_URL=http://example.invalid
-printf '{"installer":"PASS","verifiedInstall":"PASS","tamperedRefused":"PASS","missingChecksumRefused":"PASS"}\n'
+printf '{"installer":"PASS","verifiedInstall":"PASS","latestTag":"PASS","tamperedRefused":"PASS","missingChecksumRefused":"PASS"}\n'
 
 [ $# -gt 0 ] || exit 0
 

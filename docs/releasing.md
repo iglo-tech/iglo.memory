@@ -46,19 +46,26 @@ lock binding natively against the pinned `node-api-headers` devDependency.
 3. `assemble` needs all four platforms. It downloads their tarballs, writes
    `SHA256SUMS`, and installs linux-x64 from that combined directory.
 4. `publish` runs only for a tag push, and it is the only job with
-   `contents: write`. It re-checks the sums and runs `gh release create` with
-   generated notes. A tag containing `-` (for example `v0.2.0-rc.1`) creates a
-   pre-release.
+   `contents: write`. It re-checks the sums, attests build provenance for every
+   tarball listed in `SHA256SUMS` (`actions/attest`), and runs
+   `gh release create`. Notes are the curated `docs/release-notes/<tag>.md` when
+   that file exists, followed by GitHub's generated change list. A tag containing
+   `-` (for example `v0.2.0-rc.1`) creates a pre-release.
+
+On a tag push, `version` also refuses a tag whose commit is not on `main`.
 
 If any platform fails, nothing is published. There are no partial releases.
-Pull requests that change the release path (workflow, installer, build/QA
-scripts, native code, `package.json`, `bun.lock`) run steps 1–3 without
-publishing. The workflow can also be started by hand from the Actions tab.
+Every push to `main`, and pull requests that change the release path (workflow,
+installer, build/QA scripts, native code, `package.json`, `bun.lock`), run steps
+1–3 without publishing. The workflow can also be started by hand from the
+Actions tab.
 
 ## Cutting a release
 
 1. Open a PR that sets `"version"` in `package.json` (for example `0.2.0`) and
-   merge it after CI passes. `iglo.memory --version` reports this value.
+   adds `docs/release-notes/v0.2.0.md` (optional, but keep it short: what to
+   install, platforms, caveats). Merge it after CI passes.
+   `iglo.memory --version` reports this value.
 2. Tag the merged commit on `main` and push the tag:
 
    ```sh
@@ -77,6 +84,7 @@ publishing. The workflow can also be started by hand from the Actions tab.
 ```sh
 gh release download v0.2.0 --repo iglo-tech/iglo.memory --dir "$TMPDIR/iglo-release"
 cd "$TMPDIR/iglo-release" && sha256sum --check SHA256SUMS   # macOS: shasum -a 256 -c SHA256SUMS
+gh attestation verify iglo.memory-linux-x64.tar.gz --repo iglo-tech/iglo.memory
 IGLO_MEMORY_VERSION=v0.2.0 IGLO_MEMORY_INSTALL_DIR="$TMPDIR/iglo-bin" \
   sh -c "$(curl -fsSL https://raw.githubusercontent.com/iglo-tech/iglo.memory/main/install.sh)"
 "$TMPDIR/iglo-bin/iglo.memory" --version
@@ -91,8 +99,13 @@ IGLO_MEMORY_DOWNLOAD_URL="file://$PWD/dist/release" IGLO_MEMORY_INSTALL_DIR="$TM
 sh scripts/qa-install.sh dist/release   # automated version of the same check
 ```
 
-The installer needs `curl` (or `wget`), `tar`, and `sha256sum` or `shasum`.
-It installs nothing unless the tarball's SHA-256 matches its `SHA256SUMS` entry.
+The installer needs `curl`, `tar`, and `sha256sum` or `shasum`. It does not use
+`wget`, which may follow a redirect from https to http, and which in some builds
+(such as BusyBox) does not verify TLS certificates. Without
+`IGLO_MEMORY_VERSION`, it resolves `releases/latest` to a tag once and downloads
+the tarball and `SHA256SUMS` from that tag. `IGLO_MEMORY_DOWNLOAD_URL` overrides
+`IGLO_MEMORY_VERSION`. It installs nothing unless the tarball's SHA-256 matches
+its `SHA256SUMS` entry.
 It runs the staged executable once with `--version`, then renames it into place.
 The executable goes to `~/.local/bin` (override with `IGLO_MEMORY_INSTALL_DIR`).
 The notices go to `${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`.
