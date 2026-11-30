@@ -4,7 +4,9 @@ The Qwen/BM25/Luna/Voyage stack returned useful displayed evidence for 38 of 39
 answerable questions in the supplemental diagnostic, compared with 23 for the
 native baseline and 17 for stock full QMD. This is a result on this documentation
 corpus, not a general benchmark ranking. The original frozen evaluation did not
-pass release gates; no default rollout follows from this report.
+pass release gates; no default rollout follows from this report. The later
+decision to ship v2 as the 0.x default anyway is recorded in
+[design decisions](../decisions.md#ship-retrieval-v2-as-the-0x-default-despite-the-failed-frozen-gates).
 
 | Measure                                 | Baseline | Full QMD | Proposal diagnostic |
 | --------------------------------------- | -------: | -------: | ------------------: |

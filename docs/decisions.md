@@ -200,8 +200,10 @@ The frozen held-out evaluation recorded `NO_ROLLOUT`
 transport attempt, retried successfully, left its bill unknown; the budget guard
 then skipped 42 questions, so the unknown-cost and completion gates failed. In the supplemental
 diagnostic, 2 of the 10 successful unsupported questions returned results; the
-frozen maximum is one. The 4096-dimension scale, clean-machine and release checks
-were not performed.
+frozen maximum is one. The evaluation did not perform its 4096-dimension
+scale, clean-machine or release checks. Separately, the release workflow now
+runs `scripts/qa-clean.py` for each Linux platform in CI
+([releasing](releasing.md#workflow)).
 
 The owner delegated release judgment (2026-11-30). A three-model review chose to
 ship v2 as the default for pre-1.0 releases, starting with v0.1.0 as a normal

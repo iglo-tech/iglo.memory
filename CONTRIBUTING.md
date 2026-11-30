@@ -22,7 +22,7 @@ bun run format        # writes formatting changes
 ```
 
 Before direct `bun test` or other source development, run `bun run tokenizers`
-once (see [tokenizer data](#tokenizer-data)).
+once (see [pinned build inputs](#pinned-build-inputs)).
 
 ## Build
 
@@ -36,37 +36,49 @@ want to index. Distribute it with the generated notices; see the
 [license record](docs/third-party.md). Builds also need Git and the pinned
 notice-archive commit available.
 
-The native build needs a C compiler and Node-API headers. These are build-time
-requirements only. On Linux the default header location is `/usr/include/node`;
-set `NODE_INCLUDE_DIR` if your headers are elsewhere.
+The native build needs a C compiler. These are build-time requirements only.
+`scripts/native.sh` compiles the lock binding against the Node-API headers from
+the pinned `node-api-headers` dev dependency, installed by `bun install`; set
+`NODE_INCLUDE_DIR` to use other headers.
 
 The executable embeds Bun and the small OS-lock binding. It does not need Bun,
 Node.js, npm, Git or a lock executable at runtime, but it does need the target
-OS C runtime. Platform support is recorded in
+OS C runtime (glibc on Linux). Platform support is recorded in
 [design decisions](docs/decisions.md#ranking-binary-loading-and-runtime-scope).
 
-### Tokenizer data
+### Pinned build inputs
 
-Build and check scripts prepare the pinned tokenizer JSON in an ignored local
-cache. The first run downloads about 11.43 MB of tokenizer data from Hugging
-Face; later runs verify the cache and work offline. Downloads are hash-checked
-before publication. The standalone executable embeds this data and never
-downloads a tokenizer at runtime. Keep the generated cache for offline builds.
-Provenance and hashes are in [provider contracts](docs/retrieval-contracts.md#asset-provenance).
+Build and check scripts fetch pinned, hash-checked inputs into ignored local
+caches. The tokenizer JSON goes to `assets/tokenizers/`: the first run
+downloads about 11.43 MB from Hugging Face, and later runs verify the cache and
+work offline. The standalone executable embeds this data and never downloads a
+tokenizer at runtime. Provenance and hashes are in
+[provider contracts](docs/retrieval-contracts.md#asset-provenance). The
+third-party notice inputs are cached in `.cache/`; see the
+[license record](docs/third-party.md). Downloads are hash-checked before use.
+Keep both caches for offline builds.
 
-### CI builds
+### CI and releases
 
-The **Check and build Linux executable** GitHub Actions run attaches
-`iglo.memory-linux-x64.tar.gz`, containing the single executable with its
-executable permission preserved. Download it from the run's Artifacts section,
-then:
+The **Check and build Linux executable** workflow runs on every push and pull
+request. It checks, builds, runs the QA harnesses, packages the executable and
+installs it with `scripts/qa-install.sh`. The run attaches
+`iglo.memory-linux-x64.tar.gz` (executable and notices) as an artifact for 14
+days; rerunning the build creates a fresh download.
+
+The **Release executables** workflow builds and verifies linux-x64,
+linux-arm64, darwin-x64 and darwin-arm64, each on a native runner, then writes
+one `SHA256SUMS`. A `v<version>` tag on `main` publishes a GitHub Release with
+build provenance attestations. If any platform fails, nothing is published.
+[Releasing](docs/releasing.md) describes each job, how to cut a release and how
+to verify one.
+
+To try the installer against a local build:
 
 ```sh
-tar -xzf iglo.memory-linux-x64.tar.gz
-./iglo.memory init
+sh scripts/build.sh && sh scripts/package.sh dist/release
+sh scripts/qa-install.sh dist/release
 ```
-
-PR artifacts expire after 14 days; rerunning the build creates a fresh download.
 
 ## Running from source
 
@@ -87,7 +99,10 @@ sh scripts/build.sh
 python3 scripts/qa-terminal.py
 python3 scripts/qa-clean.py
 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
+sh scripts/package.sh dist/release && sh scripts/qa-install.sh dist/release
 ```
+
+`qa-clean.py` needs Docker, so it runs on Linux only.
 
 Tests and QA harnesses use disposable repositories, homes and dummy
 credentials, and make no paid API calls. See

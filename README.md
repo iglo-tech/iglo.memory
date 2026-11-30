@@ -16,8 +16,9 @@ curl -fsSL https://raw.githubusercontent.com/iglo-tech/iglo.memory/main/install.
 ```
 
 That's it. `iglo.memory` lands in `~/.local/bin`. If that folder isn't on your
-`PATH`, the installer prints the line to add. Check it with
-`iglo.memory --version`. Runs on Linux (x64 and arm64, glibc) and macOS (Intel
+`PATH`, the installer prints the line to add, then your next step:
+`iglo.memory init`. Check the install with `iglo.memory --version`, which prints
+`{"version":"0.1.0"}`. Runs on Linux (x64 and arm64, glibc) and macOS (Intel
 and Apple silicon). See [other install options](#other-install-options).
 
 You also need an [OpenRouter API key](https://openrouter.ai/settings/keys) with
@@ -236,18 +237,26 @@ retried automatically before you see an error.
 
 ## Other install options
 
-- **Pin a version:** `IGLO_MEMORY_VERSION=v0.1.0` before `sh`.
-- **Choose a folder:** `IGLO_MEMORY_INSTALL_DIR=/some/bin` before `sh`.
-- **Manual download:** each
-  [release](https://github.com/iglo-tech/iglo.memory/releases) has
-  `iglo.memory-<os>-<arch>.tar.gz` files (`linux-x64`, `linux-arm64`,
-  `darwin-x64`, `darwin-arm64`) and a `SHA256SUMS` file. Check the sum, unpack,
-  and put `iglo.memory` on your `PATH`.
+Set these before `sh`:
 
-The installer checks the download's SHA-256 before installing. It needs `curl`,
-`tar`, and `sha256sum` or `shasum`. x64 builds need a CPU with AVX2.
-Alpine and other musl-based Linux systems are not supported. To build from
-source, see [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Pin a version:** `IGLO_MEMORY_VERSION=v0.1.0`.
+- **Choose a folder:** `IGLO_MEMORY_INSTALL_DIR=/some/bin`.
+- **Install from your own copy:** `IGLO_MEMORY_DOWNLOAD_URL` points at a folder
+  (`https://` or `file://`) holding the tarballs and `SHA256SUMS`. It overrides
+  `IGLO_MEMORY_VERSION`.
+
+Or download by hand: each
+[release](https://github.com/iglo-tech/iglo.memory/releases) has
+`iglo.memory-<os>-<arch>.tar.gz` files (`linux-x64`, `linux-arm64`,
+`darwin-x64`, `darwin-arm64`) and a `SHA256SUMS` file. Check the sum, unpack,
+and put `iglo.memory` on your `PATH`. Each tarball also carries build
+provenance you can check with `gh attestation verify`; see
+[verifying a release](docs/releasing.md#verifying-a-release).
+
+The installer installs nothing unless the download's SHA-256 matches. It needs
+`curl` (not `wget`), `tar`, and `sha256sum` or `shasum`. x64 builds need a CPU
+with AVX2. Alpine and other musl-based Linux systems are not supported. To
+build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Migrating from iglo.mem
 
@@ -297,6 +306,7 @@ See [provenance and prior art](docs/decisions.md#provenance-and-prior-art).
 - [Retrieval design](docs/retrieval-v2-design.md) and
   [provider contracts](docs/retrieval-contracts.md).
 - [Roadmap candidates](docs/roadmap.md).
-- [Contributing](CONTRIBUTING.md): build, tests and QA.
+- [Contributing](CONTRIBUTING.md): build, tests and QA, and
+  [releasing](docs/releasing.md).
 - [Reproducing verification](docs/verification.md) and the
   [third-party license record](docs/third-party.md).
