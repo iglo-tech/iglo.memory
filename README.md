@@ -168,3 +168,16 @@ Tests use disposable repositories, homes and dummy credentials. See
 [reproducing verification](docs/verification.md) for CLI, terminal, clean-machine,
 benchmark and live-provider checks, and [design decisions](docs/decisions.md)
 for the reasoning behind credentials, chunking, snapshots and locking.
+
+## Prior art
+
+iglo.memory is modeled on [QMD](https://github.com/tobi/qmd) and differs from it
+on purpose:
+
+- The index is a snapshot in each worktree under `.agent/memory-index/`, which
+  can be committed, rather than a user-level index by default.
+- One explicit `prepare` command scans and embeds; `search` never refreshes the index.
+- Embeddings, query expansion and reranking run remotely through OpenRouter,
+  not on local models.
+- There is no daemon or MCP server, and it ships as a single self-contained
+  executable. See [provenance and prior art](docs/decisions.md#provenance-and-prior-art).

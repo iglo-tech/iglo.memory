@@ -111,3 +111,53 @@ the rule and oxfmt keeps layout consistent. Builtins and packages retain their
 normal names. The sole `require` exception is `@/dist/lock.node`, because Bun
 requires `require()` to load Node-API addons; the alias remains statically
 resolvable and the compiled executable embeds the addon.
+
+## Provenance and prior art
+
+iglo.memory is modeled on [QMD](https://github.com/tobi/qmd) (confirmed by the
+owner, 2026-11-30). It is a separate implementation rather than a fork, and it
+departs from QMD where the constraints below require.
+
+The history supports this. The first commit (`57105f9`) adds only the PRD, which
+already names QMD among things the tool must not require ([PRD](../PRD.md),
+"Scope"). The retrieval-v2 brief (commit `d965d18`, later removed in `2c45625`)
+made QMD's full retrieval mode "a measured comparator, not an architectural
+definition of success", pinned at QMD commit
+`dbfd0b4736aeaf761d1a16ca8e424f071df8feb9` (still pinned in
+`scripts/retrieval-eval/cli.ts`), and linked its hybrid search implementation,
+including fusion. The owner then set the target of quality "at least as good as
+stock full QMD" (commit `7c9209f`), with corpus-specific gates in the
+[release gates](evaluation/retrieval-v2-release-gates.md). Adopting QMD as the
+product runtime was considered and rejected because its local-model runtime
+conflicts with the standalone executable and its no-local-model constraint
+(commits `d965d18` and `e1c8538`).
+
+Query expansion and reranking arrived with retrieval v2; the same brief records
+that the v2 request supersedes the PRD's exclusion of them (the [PRD](../PRD.md)
+says "No reranking LLM is used"). Typed lexical/vector/HyDE expansion was
+adopted when the expansion research cited QMD's documented routing of `lex`
+variants to BM25 and `vec`/`hyde` variants to vector search (commit `8d52b0b`).
+The reciprocal-rank fusion constant 60 and double weight for the original query
+were first specified in commit `d965d18` (`docs/specs/retrieval-v2.md`); QMD's
+README documents the same values.
+
+Deliberate differences from QMD, as implemented here:
+
+- The index is a validated file snapshot under `.agent/memory-index/` in each
+  worktree, which can be committed and searched as-is, with no SQLite or vector
+  database. QMD keeps a SQLite index in the user's cache directory by default,
+  with an optional project-local `.qmd/` index.
+- Freshness is one explicit step: only `prepare` scans and embeds, and `search`
+  never updates or repairs the index. QMD splits indexing into `update` and
+  `embed` commands.
+- All embedding, expansion and reranking run remotely through OpenRouter
+  ([retrieval design](retrieval-v2-design.md)); QMD defaults to local GGUF
+  models through node-llama-cpp.
+- Reranking uses a hosted Voyage model and keeps reranker order; QMD blends
+  a local Qwen3 reranker score with its fusion rank.
+- Fusion adds no top-rank bonus; QMD documents one for documents ranked first
+  to third in any list.
+- There is no daemon or MCP server; QMD offers an MCP server with an HTTP daemon
+  mode.
+- It ships as one self-contained executable with one search mode and one JSON
+  response format; QMD is installed as an npm package that runs on Node or Bun.
