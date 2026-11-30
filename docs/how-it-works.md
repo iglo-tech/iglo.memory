@@ -106,7 +106,8 @@ anything. It decides from the published snapshot, not from current Markdown.
 
 Run `prepare` after edits, or when a new worktree needs a fresh snapshot. A
 valid committed snapshot can also be searched as-is. Each worktree has its own
-index; sibling worktrees are not combined.
+index; sibling worktrees are not combined. If you commit the index, budget for
+its size: with the default model, each passage's vector takes about 16 KiB.
 
 Preparation, snapshot loading, `status` and `gc` take an exclusive OS lock on
 the worktree directory and wait up to five seconds for it before failing with
@@ -158,8 +159,9 @@ checks the existing `~/.config/iglo.memory` folder and file before prompting,
 so it does not repair them: if they have unsafe permissions
 (`CREDENTIALS_INVALID`), run
 `chmod 700 ~/.config/iglo.memory && chmod 600 ~/.config/iglo.memory/credentials.json`,
-or delete a damaged file and run `init` again. The tool trusts other processes running as your OS user; it is not a secret vault.
-Keep your home and credentials directory outside Git repositories.
+or delete a damaged file and run `init` again. The tool trusts other processes
+running as your OS user; it is not a secret vault. Keep your home and
+credentials directory outside Git repositories.
 
 `prepare` and `search` never prompt. They need a key only when making a provider
 request, so an empty prepared snapshot can be searched without a key or network.
