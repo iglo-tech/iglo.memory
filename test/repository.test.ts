@@ -91,6 +91,20 @@ test('configuration read preserves bytes and ignores unsupported fields', () => 
   expect(readFileSync(path, 'utf8')).toBe(bytes);
 });
 
+test('the supported reranker model is accepted', () => {
+  expect(
+    validateConfig({
+      project: 'p',
+      embedding: { model: 'm' },
+      retrieval: { model: 'voyageai/rerank-2.5' },
+    }),
+  ).toEqual({
+    project: 'p',
+    embedding: { model: 'm' },
+    retrieval: { model: 'voyageai/rerank-2.5' },
+  });
+});
+
 test('invalid configuration values fail', () => {
   for (const value of [
     null,
@@ -101,6 +115,10 @@ test('invalid configuration values fail', () => {
     { project: 'p\ninjected', embedding: { model: 'm' } },
     { project: 'p', embedding: { model: '' } },
     { project: 'p', embedding: { model: 'm\0' } },
+    { project: 'p', embedding: { model: 'm' }, retrieval: null },
+    { project: 'p', embedding: { model: 'm' }, retrieval: {} },
+    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'cohere/rerank-v3.5' } },
+    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'voyageai/rerank-2.5 ' } },
   ]) {
     expect(() => validateConfig(value)).toThrow('configuration');
   }
