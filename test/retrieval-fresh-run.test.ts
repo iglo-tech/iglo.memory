@@ -142,6 +142,8 @@ echo '{"status":"FAIL","requests":[{"endpoint":"https://openrouter.ai/api/v1/emb
     credential: () => 'test-key',
     request: Object.assign(
       async (url: RequestInfo | URL, init?: RequestInit) => {
+        if (String(url) === 'https://openrouter.ai/api/v1/key')
+          return Response.json({ data: { usage: 0.5, usage_daily: 0.25 } });
         requests.push(String(url));
         const model = /models\/(.+)\/endpoints$/.exec(String(url))?.[1];
         if (model)

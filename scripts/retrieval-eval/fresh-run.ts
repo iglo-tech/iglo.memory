@@ -2,7 +2,12 @@ import { mkdir, mkdtemp, open, readdir, rm, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { proposalExcerpts } from '@/scripts/retrieval-eval/proposal';
-import { proposalObserver } from '@/scripts/retrieval-eval/proposal-observation';
+import {
+  proposalObserver,
+  variantEnvironment,
+  type ProposalVariant,
+} from '@/scripts/retrieval-eval/proposal-observation';
+import { keyDelta, readKeyUsage, type KeyUsage } from '@/scripts/retrieval-eval/key-usage';
 import {
   check,
   hash,
@@ -95,6 +100,12 @@ export type FreshConfig = {
   corpusManifest?: string;
   /** Measurement only: spending cap replacing the frozen one. */
   capUsd?: number;
+  /**
+   * Measurement only: another expansion or rerank model for the proposal, or
+   * `null` to turn that stage off. A model without a frozen price is priced
+   * from the public price list before the preflight.
+   */
+  proposal?: ProposalVariant;
 };
 export type Loaded = {
   config: FreshConfig;
@@ -128,9 +139,21 @@ export function parseFreshConfig(value: unknown): FreshConfig {
   );
   if (c.mode !== 'measurement')
     check(
-      c.questions === undefined && c.corpusManifest === undefined && c.capUsd === undefined,
-      'Only a measurement run may replace questions, corpus or cap',
+      c.questions === undefined &&
+        c.corpusManifest === undefined &&
+        c.capUsd === undefined &&
+        c.proposal === undefined,
+      'Only a measurement run may replace questions, corpus, cap or models',
     );
+  if (c.proposal !== undefined) {
+    const variant = object(c.proposal);
+    for (const [field, value] of Object.entries(variant))
+      check(
+        (field === 'expansionModel' || field === 'rerankModel') &&
+          (value === null || (typeof value === 'string' && /^[\w.-]+\/[\w.:-]+$/.test(value))),
+        `Invalid proposal variant ${field}`,
+      );
+  }
   check(
     c.capUsd === undefined ||
       (typeof c.capUsd === 'number' && Number.isFinite(c.capUsd) && c.capUsd > 0),
@@ -515,7 +538,7 @@ async function setup(
         evidence.push(row);
         prepared = row.outcome === 'prepared';
         log(
-          `prepare ${system}/${project.id} attempt ${attempt}: ${row.outcome}, charged $${chargeTotal(outcome.charge).toFixed(6)}`,
+          `prepare ${system}/${project.id} attempt ${attempt}: ${row.outcome}, billed ${row.spentUsd === undefined ? 'unknown' : `$${row.spentUsd.toFixed(6)}`} (cap charge $${chargeTotal(outcome.charge).toFixed(6)})`,
         );
       }
       check(prepared, `Prepare failed ${attempts} times: ${system}/${project.id}`);
@@ -708,15 +731,30 @@ async function describeProduct(loaded: Loaded) {
 
 const stoppedPath = (loaded: Loaded) => join(loaded.config.storage, 'product-changed.json');
 
-/** The frozen prices cover only the frozen models: the build must use exactly those. */
+/**
+ * The frozen prices cover only the frozen models: the build must use exactly
+ * those, except for a stage a measurement variant replaces or turns off.
+ */
 export function checkModels(loaded: Loaded) {
   const proposal = loaded.freeze.systems.proposal;
+  const variant = loaded.config.proposal ?? {};
   check(
     proposal.embeddingModel === DEFAULT_MODEL &&
-      proposal.expansionModel === EXPANSION_MODEL &&
-      proposal.rerankModel === DEFAULT_RERANK_MODEL,
+      (variant.expansionModel !== undefined || proposal.expansionModel === EXPANSION_MODEL) &&
+      (variant.rerankModel !== undefined || proposal.rerankModel === DEFAULT_RERANK_MODEL),
     'The product uses models the freeze does not price',
   );
+}
+
+/** The proposal's expansion and rerank models in this run; `null` is off. */
+export function proposalModels(loaded: Loaded) {
+  const frozen = loaded.freeze.systems.proposal;
+  const variant = loaded.config.proposal ?? {};
+  return {
+    expansion:
+      variant.expansionModel === undefined ? frozen.expansionModel : variant.expansionModel,
+    rerank: variant.rerankModel === undefined ? frozen.rerankModel : variant.rerankModel,
+  };
 }
 
 /** Dependencies must install from the pinned lockfile without change. */
@@ -772,6 +810,25 @@ export async function runFresh(
   const existing = await identityFolders(loaded.config.storage);
   check(existing.length <= 1, 'Storage holds more than one run identity; a rerun is not allowed');
   const cap = new SpendingCap(loaded.config.capUsd ?? loaded.freeze.spending.capUsd);
+  const variant = loaded.config.proposal;
+  const models = proposalModels(loaded);
+  if (variant) {
+    // A variant model the freeze does not price gets today's listed price
+    // (a free public lookup) as its bound; nothing paid has happened yet.
+    const prices = structuredClone(loaded.freeze.spending.prices);
+    const missing = {
+      embedding: [],
+      chat: models.expansion && !prices.chat[models.expansion] ? [models.expansion] : [],
+      rerank: models.rerank && !prices.rerank[models.rerank] ? [models.rerank] : [],
+    };
+    if (missing.chat.length || missing.rerank.length) {
+      const listed = await currentPrices(missing, deps.request);
+      Object.assign(prices.chat, listed.chat);
+      Object.assign(prices.rerank, listed.rerank);
+    }
+    loaded.freeze = { ...loaded.freeze, spending: { ...loaded.freeze.spending, prices } };
+    log(`variant: expansion ${models.expansion ?? 'off'}, rerank ${models.rerank ?? 'off'}`);
+  }
   const frozen = loaded.freeze.spending.prices;
   const cache = new PaidCache(loaded.config.cache ?? null);
   const systems = loaded.freeze.systems;
@@ -787,8 +844,8 @@ export async function runFresh(
     models: {
       baseline: systems.baseline.embeddingModel,
       proposal: systems.proposal.embeddingModel,
-      expansion: systems.proposal.expansionModel,
-      rerank: systems.proposal.rerankModel,
+      expansion: models.expansion,
+      rerank: models.rerank,
     },
   });
   loaded.skipped = new Map(
@@ -818,11 +875,20 @@ export async function runFresh(
       upstream: deps.request,
     });
   }
+  // The provider's own bill for this invocation: the key's usage before and
+  // after. It also counts attempts no response reported, and any other use of
+  // the key meanwhile.
+  const keyBefore = await readKeyUsage(deps.request, deps.credential);
+  log(`billing: key usage before $${keyBefore.usageUsd.toFixed(6)}`);
+  let reportedUsd: number | null = null;
   try {
-    return await runUnits();
+    const result = await runUnits();
+    reportedUsd = result.costs.spentUsd;
+    return result;
   } finally {
     await proxy?.stop();
     if (proxyDirectory) await rm(proxyDirectory, { recursive: true, force: true });
+    await recordBilling(loaded, log, deps, keyBefore, reportedUsd);
   }
 
   async function runUnits() {
@@ -850,6 +916,7 @@ export async function runFresh(
       mode: loaded.config.mode ?? 'frozen',
       paidCache: Boolean(loaded.config.cache),
       skippedDocuments: [...(loaded.skipped?.keys() ?? [])].sort(),
+      ...(variant ? { proposalVariant: models } : {}),
     };
     const outputs = join(loaded.config.storage, 'observations');
     const identity = hash(serialize(inputs));
@@ -917,7 +984,7 @@ export async function runFresh(
         pendingUsd += estimate;
       }
     log(
-      `preflight: searches estimated $${pendingUsd.toFixed(6)} after setup; $${cap.spentUsd.toFixed(6)} charged so far`,
+      `preflight: searches estimated $${pendingUsd.toFixed(6)} after setup (estimate); cap charge so far $${cap.spentUsd.toFixed(6)}`,
     );
     check(
       cap.spentUsd + pendingUsd <= cap.capUsd,
@@ -954,11 +1021,12 @@ export async function runFresh(
         const env =
           system === 'baseline'
             ? environment(proxy?.env)
-            : environment(
-                loaded.config.cache
+            : environment({
+                ...(loaded.config.cache
                   ? { IGLO_MEMORY_CACHE_DIR: loaded.config.cache }
-                  : { IGLO_MEMORY_CACHE: 'off' },
-              );
+                  : { IGLO_MEMORY_CACHE: 'off' }),
+                ...variantEnvironment(variant),
+              });
         const before = proxy?.attempts.length ?? 0;
         const mark = proxy?.cache.mark();
         let observation: Observation | null = null;
@@ -987,8 +1055,12 @@ export async function runFresh(
         records.set(unit, { observation, kind: observation ? 'actual' : 'interrupted' });
         const charge = chargeOf(unit, observation);
         cap.charge(chargeTotal(charge));
+        const billed =
+          system === 'baseline'
+            ? ledgers.get(unit)?.spentUsd
+            : observedUsage(observation)?.spentUsd;
         log(
-          `${unit}: ${observation ? `exit ${observation.exitCode}` : 'interrupted'}, charged $${chargeTotal(charge).toFixed(6)}, total $${cap.spentUsd.toFixed(6)}`,
+          `${unit}: ${observation ? `exit ${observation.exitCode}` : 'interrupted'}, billed ${billed === undefined ? 'unknown' : `$${billed.toFixed(6)}`} (cap charge $${chargeTotal(charge).toFixed(6)}, cap total $${cap.spentUsd.toFixed(6)})`,
         );
       }
     const observations: FreshObservation[] = [];
@@ -1017,18 +1089,8 @@ export async function runFresh(
         const ledger = ledgers.get(unit);
         return ledger ? { ...row, ...ledger, system } : row;
       }
-      try {
-        const output = object(JSON.parse(observation!.stdout));
-        const usage = object(output.usage);
-        return {
-          ...row,
-          calls: usage.calls as CallCounts,
-          spentUsd: usage.spentUsd as number,
-          unknownCostRequests: usage.unknownCostRequests as number,
-        };
-      } catch {
-        return row;
-      }
+      const usage = observedUsage(observation);
+      return usage ? { ...row, ...usage } : row;
     };
     // Canonical order (setup, then label order) keeps the recorded total stable.
     let chargedUsd = setupEvidence.reduce((n, row) => n + chargeTotal(row.charge), 0);
@@ -1082,14 +1144,68 @@ export async function runFresh(
   }
 }
 
-export const pricedModels = (loaded: Loaded) => ({
-  embedding: [
-    loaded.freeze.systems.baseline.embeddingModel,
-    loaded.freeze.systems.proposal.embeddingModel,
-  ],
-  chat: [loaded.freeze.systems.proposal.expansionModel],
-  rerank: [loaded.freeze.systems.proposal.rerankModel],
-});
+/** The proposal observer's metered usage (billed `usage.cost` per call type), if readable. */
+function observedUsage(observation: Observation | null) {
+  try {
+    const usage = object(object(JSON.parse(observation!.stdout)).usage);
+    check(typeof usage.spentUsd === 'number', 'No usage');
+    return {
+      calls: usage.calls as CallCounts,
+      spentUsd: usage.spentUsd as number,
+      unknownCostRequests: usage.unknownCostRequests as number,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export const pricedModels = (loaded: Loaded) => {
+  const { expansion, rerank } = proposalModels(loaded);
+  return {
+    embedding: [
+      loaded.freeze.systems.baseline.embeddingModel,
+      loaded.freeze.systems.proposal.embeddingModel,
+    ],
+    chat: expansion ? [expansion] : [],
+    rerank: rerank ? [rerank] : [],
+  };
+};
+
+/**
+ * Reads the key's usage after an invocation and publishes both readings with
+ * the billed cost the responses reported. The key never leaves `readKeyUsage`.
+ * A failed reading is logged, never thrown over the run's own outcome.
+ */
+async function recordBilling(
+  loaded: Loaded,
+  log: (line: string) => void,
+  deps: FreshDeps,
+  before: KeyUsage,
+  reportedUsd: number | null,
+) {
+  let after: KeyUsage;
+  try {
+    after = await readKeyUsage(deps.request, deps.credential);
+  } catch (error) {
+    log(`billing: key usage after could not be read: ${(error as Error).message}`);
+    return;
+  }
+  const deltaUsd = keyDelta(before, after);
+  const record = {
+    version: 1,
+    keyBefore: before,
+    keyAfter: after,
+    keyDeltaUsd: deltaUsd,
+    reportedUsd,
+    rule: 'keyDeltaUsd is the provider-billed change in the key usage over this invocation, including attempts no response reported and any other use of the key meanwhile. reportedUsd sums the usage.cost of every response in the summary (null when the run did not finish).',
+  };
+  log(
+    `billing: key usage after $${after.usageUsd.toFixed(6)}; billed delta $${deltaUsd.toFixed(6)}; responses reported ${reportedUsd === null ? 'n/a' : `$${reportedUsd.toFixed(6)}`}`,
+  );
+  const directory = join(loaded.config.storage, 'billing');
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  await publishOnce(join(directory, `${before.at.replaceAll(':', '-')}.json`), record);
+}
 
 /**
  * Blind review packet: every distinct displayed excerpt per question, without

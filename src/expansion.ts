@@ -15,7 +15,8 @@ const bytes = (value: string) => Buffer.byteLength(value, 'utf8');
 const failure = (reason: 'budget' | 'invalid_response' = 'invalid_response') =>
   new AppError('EXPANSION_FAILED', { stage: 'expansion', reason });
 
-export function expansionRequest(query: string) {
+/** `model` exists for evaluation variants; the product always uses EXPANSION_MODEL. */
+export function expansionRequest(query: string, model: string = EXPANSION_MODEL) {
   if (
     !query.isWellFormed() ||
     !query.trim() ||
@@ -30,7 +31,7 @@ export function expansionRequest(query: string) {
     items: { type: 'string', minLength: 1, maxLength: 512 },
   });
   const payload = {
-    model: EXPANSION_MODEL,
+    model,
     reasoning: { effort: 'low' },
     max_tokens: 1024,
     provider: { require_parameters: true },
@@ -54,6 +55,15 @@ export function expansionRequest(query: string) {
   };
   if (bytes(JSON.stringify(payload)) > 65536) throw failure('budget');
   return payload;
+}
+
+/**
+ * The product model must answer as itself. Another model (an evaluation
+ * variant) may answer under a dated or versioned form of its requested ID.
+ */
+function respondedBy(answered: unknown, model: string) {
+  if (answered === model) return true;
+  return model !== EXPANSION_MODEL && typeof answered === 'string' && answered.startsWith(model);
 }
 
 // Protect recognizable code and quantities, not ordinary title-cased prose.
@@ -112,10 +122,14 @@ function containsLiteral(text: string, literal: string): boolean {
   return false;
 }
 
-export function parseExpansion(body: unknown, query: string): ValidatedExpansion {
+export function parseExpansion(
+  body: unknown,
+  query: string,
+  model: string = EXPANSION_MODEL,
+): ValidatedExpansion {
   if (
     !record(body) ||
-    body.model !== EXPANSION_MODEL ||
+    !respondedBy(body.model, model) ||
     !Array.isArray(body.choices) ||
     body.choices.length !== 1
   )
@@ -216,9 +230,10 @@ export async function expand(
   key: string,
   options: { deadline: number; signal?: AbortSignal },
   request: typeof fetch = fetch,
+  model: string = EXPANSION_MODEL,
 ): Promise<ValidatedExpansion> {
   if (performance.now() >= options.deadline) throw new AppError('SEARCH_TIMEOUT');
-  const payload = expansionRequest(query);
+  const payload = expansionRequest(query, model);
   const body = await requestSearchJson(
     `${BASE_URL}/chat/completions`,
     {
@@ -230,7 +245,7 @@ export async function expand(
     request,
   );
   try {
-    const result = parseExpansion(body, query);
+    const result = parseExpansion(body, query, model);
     if (performance.now() >= options.deadline) throw new AppError('SEARCH_TIMEOUT');
     return result;
   } catch (error) {

@@ -9,8 +9,13 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
 const failure = (reason: 'provider' | 'budget' | 'invalid_response' = 'invalid_response') =>
   new AppError('RERANK_FAILED', { stage: 'rerank', reason });
-function supported(model: string) {
-  if (model !== DEFAULT_RERANK_MODEL) throw failure('provider');
+/**
+ * The product reranks only with DEFAULT_RERANK_MODEL. An evaluation variant
+ * (`variant: true`) may name another provider model ID.
+ */
+function supported(model: string, variant = false) {
+  if (variant ? !/^[\w.-]+\/[\w.:-]+$/.test(model) : model !== DEFAULT_RERANK_MODEL)
+    throw failure('provider');
 }
 
 function fitsBudget(query: string, documents: string[], count: (text: string) => number) {
@@ -28,8 +33,9 @@ export function rerankRequest(
   query: string,
   documents: string[],
   model: string = DEFAULT_RERANK_MODEL,
+  variant = false,
 ) {
-  supported(model);
+  supported(model, variant);
   if (!query.isWellFormed() || !query.trim() || bytes(JSON.stringify(query)) > 16384)
     throw new AppError('QUERY_TOO_LARGE');
   if (!withinTokens(query, 2048, voyageTokens)) throw new AppError('QUERY_TOO_LARGE');
@@ -50,14 +56,15 @@ export function parseRerank(
   body: unknown,
   documents: string[],
   model: string = DEFAULT_RERANK_MODEL,
+  variant = false,
 ): { index: number; score: number }[] {
-  supported(model);
+  supported(model, variant);
   if (
     !documents.length ||
     documents.length > 40 ||
     !record(body) ||
     Object.hasOwn(body, 'error') ||
-    (body.model !== model && body.model !== 'rerank-2.5') ||
+    (body.model !== model && body.model !== model.slice(model.indexOf('/') + 1)) ||
     !Array.isArray(body.results) ||
     body.results.length !== documents.length
   )
@@ -104,12 +111,13 @@ export async function rerank(
   documents: string[],
   model: string,
   key: string,
-  options: { deadline: number },
+  options: { deadline: number; variant?: boolean },
   request: typeof fetch = fetch,
 ): Promise<{ index: number; score: number }[]> {
+  const { variant, ...transport } = options;
   try {
     if (performance.now() >= options.deadline) throw new AppError('SEARCH_TIMEOUT');
-    const payload = rerankRequest(query, documents, model);
+    const payload = rerankRequest(query, documents, model, variant);
     const body = await requestSearchJson(
       `${BASE_URL}/rerank`,
       {
@@ -117,10 +125,10 @@ export async function rerank(
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       },
-      { ...options, maxBytes: MAX_BYTES, code: 'RERANK_FAILED' },
+      { ...transport, maxBytes: MAX_BYTES, code: 'RERANK_FAILED' },
       request,
     );
-    const result = parseRerank(body, documents, model);
+    const result = parseRerank(body, documents, model, variant);
     if (performance.now() >= options.deadline) throw new AppError('SEARCH_TIMEOUT');
     return result;
   } catch (error) {

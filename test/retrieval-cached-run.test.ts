@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { chmodSync, existsSync, mkdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   PIN_KEYS,
@@ -159,6 +159,8 @@ echo '{"status":"FAIL","requests":[]}'
   });
   /** Every paid input the provider received, per request. */
   const paid: string[][] = [];
+  /** What the fake provider has billed the key so far. */
+  let billed = 0;
   const requests: string[] = [];
   const prices = freeze.spending.prices;
   const listed: Record<string, { prompt: number; completion: number }> = {
@@ -175,6 +177,8 @@ echo '{"status":"FAIL","requests":[]}'
     request: Object.assign(
       async (url: RequestInfo | URL, init?: RequestInit) => {
         requests.push(String(url));
+        if (String(url) === 'https://openrouter.ai/api/v1/key')
+          return Response.json({ data: { usage: billed, usage_daily: billed } });
         const model = /models\/(.+)\/endpoints$/.exec(String(url))?.[1];
         if (model)
           return Response.json({
@@ -194,6 +198,7 @@ echo '{"status":"FAIL","requests":[]}'
         paid.push(input);
         if (input.some((text) => text.includes('POISON')))
           return Response.json({ error: { message: 'invalid input' } }, { status: 400 });
+        billed += 1e-6 * input.length;
         const dimensions = body.model === 'qwen/qwen3-embedding-8b' ? 4096 : 3;
         return Response.json({
           data: input.map((_, index) => ({
@@ -256,6 +261,21 @@ test('a second run in fresh storage pays for nothing the first one paid for', as
   expect(after.costs.spentUsd).toBe(0);
   expect(after.costs.byCallType.embedding).toMatchObject({ cached: 7, paid: 0, requests: 0 });
   expect(after.spending.chargedUsd).toBe(0);
+  // Each invocation records the key's billed delta next to what responses reported.
+  const billing = await Promise.all(
+    ['run-1', 'run-2'].map(async (run) => {
+      const directory = join(h.base, run, 'billing');
+      const [name] = readdirSync(directory);
+      return (await Bun.file(join(directory, name!)).json()) as {
+        keyDeltaUsd: number;
+        reportedUsd: number;
+      };
+    }),
+  );
+  expect(billing.map((row) => [row.keyDeltaUsd, row.reportedUsd])).toEqual([
+    [0.000007, before.costs.spentUsd],
+    [0, 0],
+  ]);
   // The stock baseline really ran again; the cache answered it.
   expect(await h.baselineLog()).toEqual(
     [...Array(2)].flatMap(() => ['prepare', 'search', 'search', 'search']),

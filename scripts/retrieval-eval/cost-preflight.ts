@@ -35,8 +35,9 @@ export type Preflight = {
 export type PreflightModels = {
   baseline: string;
   proposal: string;
-  expansion: string;
-  rerank: string;
+  /** `null`: the stage is off in this variant and costs nothing. */
+  expansion: string | null;
+  rerank: string | null;
 };
 /** Most rerank documents one proposal search sends (src/search.ts). */
 const RERANK_DOCUMENTS = 40;
@@ -175,11 +176,13 @@ export async function preflight(options: {
     search.baseline.usd += baseline;
     const budget = counters.proposal;
     const original = budget.formatQuery(question.question);
-    const payload = expansionRequest(question.question);
-    const stored = cache.lookup(`${BASE_URL}/chat/completions`, payload);
     let estimate = embeddingUsd([original], models.proposal);
-    if (stored !== undefined) {
-      const expansion = parseExpansion(JSON.parse(stored), question.question);
+    const payload = models.expansion && expansionRequest(question.question, models.expansion);
+    const stored = payload ? cache.lookup(`${BASE_URL}/chat/completions`, payload) : undefined;
+    if (!payload || !models.expansion) {
+      // Expansion off: the question alone is embedded.
+    } else if (stored !== undefined) {
+      const expansion = parseExpansion(JSON.parse(stored), question.question, models.expansion);
       estimate += embeddingUsd(
         [...expansion.vec.map((variant) => budget.formatQuery(variant)), ...expansion.hyde],
         models.proposal,
@@ -192,10 +195,11 @@ export async function preflight(options: {
       estimate += VARIANTS * (budget.count(original) + 64) * prices.embedding[models.proposal]!;
     }
     const queryTokens = budget.count(question.question);
-    const rerank =
-      RERANK_DOCUMENTS *
-      ((averageTokens.get(question.project) ?? 0) + queryTokens) *
-      prices.rerank[models.rerank]!;
+    const rerank = models.rerank
+      ? RERANK_DOCUMENTS *
+        ((averageTokens.get(question.project) ?? 0) + queryTokens) *
+        prices.rerank[models.rerank]!
+      : 0;
     searchUsd.set(question.id, { baseline, proposal: estimate + rerank });
     if (estimate) search.proposal.uncachedQuestions++;
     search.proposal.usd += estimate + rerank;
