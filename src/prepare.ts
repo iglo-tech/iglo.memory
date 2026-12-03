@@ -15,6 +15,7 @@ import {
   saveVector,
   profileFor,
   publish,
+  publishedSources,
   type Receipt,
   type Snapshot,
 } from '@/src/store';
@@ -39,6 +40,11 @@ export async function prepare(
   return withIndexLock(root, async () => {
     ensureIndex(root);
     const sources = scanSources(root, config.project, config.embedding.model);
+    // Git does not keep empty folders, so a missing root is often just empty. It is an
+    // error only when the published snapshot holds documents from it (they would vanish).
+    const published = sources.missing.length ? publishedSources(root) : [];
+    if (sources.missing.some((dir) => published.some((path) => path.startsWith(dir + '/'))))
+      throw new AppError('SOURCE_MISSING');
     let dimensions: number | null = null;
     let old: Snapshot | undefined;
     try {

@@ -26,7 +26,7 @@ export const usage = {
     { command: 'iglo.memory --help', description: 'Print this usage.' },
   ],
   output:
-    'Every command prints one JSON object to stdout. Errors print {"error":{"code","message"}} and exit with status 1.',
+    'Every command prints one JSON object to stdout. Errors print {"error":{"code":"…","message":"…"}} and exit with status 1.',
 };
 
 function searchQuery(args: readonly string[]): string | undefined {

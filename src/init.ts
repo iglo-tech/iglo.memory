@@ -25,6 +25,20 @@ export async function initialize(root: string, reset: boolean) {
     const config = readConfig(root);
     for (const name of ['knowledge', 'decisions', 'inbox', 'memory-index'])
       directory(join(root, '.agent', name), true);
+    // Git drops empty folders; a placeholder keeps source roots present in new clones.
+    for (const name of ['knowledge', 'decisions']) {
+      try {
+        closeSync(
+          openSync(
+            join(root, '.agent', name, '.gitkeep'),
+            constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL,
+            0o644,
+          ),
+        );
+      } catch (error) {
+        if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+      }
+    }
     const credentials = await setupCredentials(reset);
     process.stderr.write(
       'Run iglo.memory prepare before first search, and again when Markdown changes.\n',

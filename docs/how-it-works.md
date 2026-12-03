@@ -9,17 +9,17 @@ and provider limits are in the [retrieval design](retrieval-v2-design.md) and
 
 Run commands from anywhere inside the target Git worktree. A missing Git
 executable does not prevent worktree discovery. Every command writes one JSON
-object to stdout, including `--help` (also `-h` or `help`), which prints a
-usage object and exits 0. Prompts and progress use stderr. Use
-`search -- "<query>"` for a query that starts with `-`; unknown flags are
-rejected. Errors are JSON objects of
-the form `{"error":{"code","message"}}`, plus `stage` and `reason` for provider
-failures, and exit with status 1. Error messages never include arbitrary
+object to stdout. `--help` (also `-h` or `help`) prints a usage object and exits 0. Prompts and progress use stderr. For `search` only, `--` ends options, so
+`search -- "<query>"` accepts a query that starts with `-`. Unknown options are
+rejected. Errors are JSON objects of the form `{"error":{"code","message"}}`,
+plus `stage` and `reason` for provider failures, and exit with status 1. Error messages never include arbitrary
 exception text, provider bodies, source text or keys.
 
 `init` creates `.agent/memory.json` (only if it is absent) and the
 `.agent/knowledge`, `.agent/decisions`, `.agent/inbox` and `.agent/memory-index`
-directories. It preserves existing configuration and Markdown. It does not call
+directories. It adds an empty `.gitkeep` to `.agent/knowledge` and
+`.agent/decisions` when absent, so Git keeps them in new clones. It preserves
+existing configuration and Markdown. It does not call
 OpenRouter or build an index.
 
 ## Sources
@@ -28,9 +28,12 @@ Only `.agent/knowledge/**/*.md` and `.agent/decisions/**/*.md` are indexed.
 `.agent/inbox` (unverified notes), the index itself and entries named `.git`,
 `node_modules`, `dist`, `build`, `.env` or `.env.*` are excluded. Source symlinks
 are rejected. Unreadable files and invalid UTF-8 fail preparation with
-`SOURCE_INVALID`. If either source folder is missing, preparation fails with
-`SOURCE_MISSING` and the previous snapshot stays published; an existing empty
-folder simply adds no documents. Markdown is never modified.
+`SOURCE_INVALID`. If a source folder is missing while the published snapshot
+holds documents from it, preparation fails with `SOURCE_MISSING` and the
+snapshot stays published. A missing folder with no indexed documents counts as
+empty, because Git does not keep empty folders. An existing empty folder adds no
+documents, so recreating a folder empty drops its notes on purpose. Markdown is
+never modified.
 
 Every file uses the same Markdown heading, paragraph and code-block processing.
 Line endings are normalized for indexing. Complete blocks are grouped toward a

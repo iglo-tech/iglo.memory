@@ -411,7 +411,7 @@ Errors return JSON to stdout and a nonzero exit code, for example:
 }
 ```
 
-Use stable error codes for a missing index (`INDEX_NOT_READY`), corrupt or incomplete index (`INDEX_INVALID`), incompatible profile or project (`INDEX_INCOMPATIBLE`), missing credentials (`API_KEY_MISSING`), invalid credential storage (`CREDENTIALS_INVALID`), credential-save failure (`CREDENTIALS_SAVE_FAILED`), canceled setup (`SETUP_CANCELLED`), embedding failure (`EMBEDDING_FAILED`), a missing source folder (`SOURCE_MISSING`), and lock contention (`INDEX_BUSY`). Missing, invalid, or incompatible index errors direct the caller to run `iglo.memory prepare`; none trigger automatic repair.
+Use stable error codes for a missing index (`INDEX_NOT_READY`), corrupt or incomplete index (`INDEX_INVALID`), incompatible profile or project (`INDEX_INCOMPATIBLE`), missing credentials (`API_KEY_MISSING`), invalid credential storage (`CREDENTIALS_INVALID`), credential-save failure (`CREDENTIALS_SAVE_FAILED`), canceled setup (`SETUP_CANCELLED`), embedding failure (`EMBEDDING_FAILED`), a missing source folder that held indexed notes (`SOURCE_MISSING`), and lock contention (`INDEX_BUSY`). Missing, invalid, or incompatible index errors direct the caller to run `iglo.memory prepare`; none trigger automatic repair.
 
 ## 12. CLI Commands
 
@@ -425,7 +425,7 @@ iglo.memory status
 iglo.memory gc
 ```
 
-Amendment: the only flags are `init --reset-credentials`, `--version` and `--help` (also `-h` or `help`). `--help` prints a JSON usage object to stdout and exits 0. `search -- "<query>"` accepts a query that starts with `-`; without `--`, such a query is rejected with `ARGUMENT_INVALID`, as is any unknown flag.
+Amendment: `iglo.memory --help` prints a JSON usage object to stdout and exits 0; `-h` and the command alias `help` do the same. The only other options are `init --reset-credentials` and `--version`. For `search` only, `--` ends options, so `iglo.memory search -- "<query>"` accepts a query that starts with `-`. Without `--`, such a query is rejected with `ARGUMENT_INVALID`, as is any unknown option.
 
 ### `iglo.memory init`
 
@@ -439,7 +439,7 @@ Creates:
 .agent/memory-index/
 ```
 
-Preserves existing repository configuration and source files, creates missing setup directories, and continues to credential setup even when `.agent/memory.json` already exists.
+Preserves existing repository configuration and source files, creates missing setup directories (with an empty `.gitkeep` in `.agent/knowledge/` and `.agent/decisions/` when absent), and continues to credential setup even when `.agent/memory.json` already exists.
 
 Credential setup:
 
@@ -458,7 +458,7 @@ Initialization does not scan sources or generate a searchable snapshot. Run `igl
 
 Scans sources, reuses valid embeddings, generates missing embeddings through OpenRouter, and publishes the searchable snapshot. Repeated runs are safe, and failed runs preserve the last successful snapshot. Missing or corrupt derived data is rebuilt from Markdown by this command.
 
-If `.agent/knowledge/` or `.agent/decisions/` is missing, preparation fails with `SOURCE_MISSING` and keeps the last successful snapshot. An existing empty folder contributes zero documents. When stderr is a terminal, preparation reports scan and embedding-batch progress there; otherwise it writes no progress.
+If `.agent/knowledge/` or `.agent/decisions/` is missing while the published snapshot holds documents from it, preparation fails with `SOURCE_MISSING` and keeps that snapshot. A missing folder with no indexed documents is treated as empty, because Git does not keep empty folders. An existing empty folder contributes zero documents, so recreating a folder empty is how its notes are dropped on purpose. `init` adds an empty `.gitkeep` to both folders when absent so Git keeps them. When stderr is a terminal, preparation reports scan and embedding-batch progress there; otherwise it writes no progress.
 
 Returns a JSON summary, for example:
 

@@ -21,7 +21,7 @@ const messages = {
   SOURCE_INVALID:
     'Could not read the configured Markdown sources. Check their permissions and symlinks.',
   SOURCE_MISSING:
-    'A source folder (.agent/knowledge or .agent/decisions) is missing. Run iglo.memory init to recreate it, or restore the folder. The index was not updated.',
+    'A source folder (.agent/knowledge or .agent/decisions) that holds indexed notes is missing. Restore the folder, or run iglo.memory init to recreate it if its notes were removed on purpose. The previous index was kept.',
   QUERY_TOO_LARGE:
     'The complete question exceeds the supported request budget. Use a shorter question.',
   EXPANSION_FAILED: 'The query expansion request failed. Check OpenRouter connectivity and retry.',

@@ -3,7 +3,6 @@ import { mkdirSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { chunkMarkdown, chunkSource, formattedInput, scanSources, sha256 } from '@/src/chunks';
 import { budgetFor } from '@/src/token-budget';
-import { AppError } from '@/src/errors';
 import { fixture, cleanup } from '@/test/helpers';
 afterEach(cleanup);
 
@@ -30,21 +29,15 @@ test('fixed roots, exclusions, deterministic paths and source symlink rejection'
   expect(() => scanSources(root, 'p')).toThrow('Markdown sources');
 });
 
-test('a missing source root is SOURCE_MISSING; an empty one is valid', () => {
+test('missing source roots are reported; empty roots are valid; non-directories are invalid', () => {
   const root = fixture();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
-  let failure: unknown;
-  try {
-    scanSources(root, 'p');
-  } catch (error) {
-    failure = error;
-  }
-  expect(failure instanceof AppError && failure.code).toBe('SOURCE_MISSING');
+  writeFileSync(join(root, '.agent/knowledge/a.md'), 'hello');
+  expect(scanSources(root, 'p')).toMatchObject({ documents: 1, missing: ['.agent/decisions'] });
   mkdirSync(join(root, '.agent/decisions'));
-  expect(scanSources(root, 'p').documents).toBe(0);
+  expect(scanSources(root, 'p')).toMatchObject({ documents: 1, missing: [] });
   rmSync(join(root, '.agent/knowledge'), { recursive: true });
-  expect(() => scanSources(root, 'p')).toThrow('is missing');
-  // A non-directory root stays SOURCE_INVALID.
+  expect(scanSources(root, 'p')).toMatchObject({ documents: 0, missing: ['.agent/knowledge'] });
   writeFileSync(join(root, '.agent/knowledge'), '');
   expect(() => scanSources(root, 'p')).toThrow('Markdown sources');
 });

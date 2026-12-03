@@ -157,30 +157,62 @@ test('prepare reports progress only to a terminal', async () => {
   expect(result.stderr).toBe('');
 });
 
-test('a missing source root fails prepare and keeps the previous snapshot', async () => {
+test('a missing root that held indexed notes fails prepare and keeps the snapshot', async () => {
   const root = setup();
   const home = fixture();
   writeFileSync(join(root, '.agent/decisions/a.md'), '# Decision\nKeep the snapshot.');
   const embedding = async (inputs: string[]) => inputs.map(() => [1, 0]);
   expect((await prepare(root, config, embedding, () => 'dummy')).documents).toBe(1);
   const snapshot = join(indexPath(root), 'snapshot.json');
+  // A missing root with nothing indexed from it is treated as empty.
+  rmSync(join(root, '.agent/knowledge'), { recursive: true });
+  expect((await prepare(root, config, embedding, noCredential)).documents).toBe(1);
   const bytes = readFileSync(snapshot);
-  for (const missing of ['.agent/knowledge', '.agent/decisions']) {
-    const moved = join(root, '.agent/moved');
-    renameSync(join(root, missing), moved);
-    const result = await cli(root, home, ['prepare']);
-    expect(result.exit).toBe(1);
-    expect(result.value.error.code).toBe('SOURCE_MISSING');
-    expect(result.value.error.message).toContain('iglo.memory init');
-    expect(result.stdout).not.toContain(root);
-    await expect(prepare(root, config, embedding, noCredential)).rejects.toThrow('is missing');
-    expect(readFileSync(snapshot)).toEqual(bytes);
-    expect((await status(root, config)).documents).toBe(1);
-    renameSync(moved, join(root, missing));
-  }
-  // Existing empty roots still publish zero documents from them.
-  rmSync(join(root, '.agent/decisions/a.md'));
+  const moved = join(root, '.agent/moved');
+  renameSync(join(root, '.agent/decisions'), moved);
+  const result = await cli(root, home, ['prepare']);
+  expect(result.exit).toBe(1);
+  expect(result.value.error.code).toBe('SOURCE_MISSING');
+  expect(result.value.error.message).toContain('iglo.memory init');
+  expect(result.stdout).not.toContain(root);
+  await expect(prepare(root, config, embedding, noCredential)).rejects.toThrow('is missing');
+  // A snapshot from another profile still protects its documents.
+  const other: Config = { ...config, embedding: { model: 'fixture/other-model' } };
+  await expect(prepare(root, other, embedding, noCredential)).rejects.toThrow('is missing');
+  expect(readFileSync(snapshot)).toEqual(bytes);
+  expect((await status(root, config)).documents).toBe(1);
+  // Recreating the folder empty is the explicit way to drop its notes.
+  mkdirSync(join(root, '.agent/decisions'));
   expect((await prepare(root, config, embedding, noCredential)).documents).toBe(0);
+});
+
+test('a fresh worktree without an empty source folder still prepares', async () => {
+  const root = setup();
+  const home = fixture();
+  rmSync(join(root, '.agent/decisions'), { recursive: true });
+  writeFileSync(join(root, '.agent/knowledge/a.md'), '# Note\nIndexed.');
+  const embedding = async (inputs: string[]) => inputs.map(() => [1, 0]);
+  expect((await prepare(root, config, embedding, () => 'dummy')).documents).toBe(1);
+  const again = await cli(root, home, ['prepare']);
+  expect(again.exit).toBe(0);
+  expect(again.value.reusedVectors).toBe(1);
+});
+
+test('init adds .gitkeep to source folders without replacing existing files', async () => {
+  const root = repository();
+  const home = fixture();
+  mkdirSync(join(root, '.agent/decisions'), { recursive: true });
+  writeFileSync(join(root, '.agent/decisions/.gitkeep'), 'kept');
+  const result = await cli(root, home, ['init'], 'dummy-key');
+  expect(result.exit).toBe(0);
+  expect(Object.keys(result.value).sort()).toEqual([
+    'credentialSource',
+    'credentialsSaved',
+    'project',
+  ]);
+  expect(readFileSync(join(root, '.agent/knowledge/.gitkeep'), 'utf8')).toBe('');
+  expect(readFileSync(join(root, '.agent/decisions/.gitkeep'), 'utf8')).toBe('kept');
+  expect((await cli(root, home, ['init'], 'dummy-key')).exit).toBe(0);
 });
 
 test('missing vector status, corrupt vector failure, profile mismatch and safe GC authority', async () => {
