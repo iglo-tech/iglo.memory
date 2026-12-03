@@ -21,7 +21,8 @@ import { EXPANSION_ENABLED, readConfig } from '@/src/config';
 import { embed } from '@/src/embedding';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
-import { formattedInput } from '@/src/chunks';
+import { formattedInput, type Chunk } from '@/src/chunks';
+import { queryTerms, stem, tokenize } from '@/src/lexical';
 import { cacheDirectory, costSince, PaidCache } from '@/src/paid-cache';
 import { originalCandidates, search } from '@/src/search';
 import { loadVectors, readSnapshot } from '@/src/store';
@@ -40,9 +41,13 @@ export type CapturedCandidate = {
   endLine: number;
   rerank: number;
   cosine: number;
+  /** Rank in the original question's vector and BM25 lists (top 40), or null. */
   vectorRank: number | null;
   lexicalRank: number | null;
+  /** BM25 score (src/lexical.ts), or null outside the lexical top 40. */
   lexicalScore: number | null;
+  /** Content terms of the question (`queryTerms`) in the passage, as a word or a stem. */
+  matchedTerms?: number;
 };
 export type Capture = {
   id: string;
@@ -66,6 +71,8 @@ export type Capture = {
   cosineMean: number;
   cosineSd: number;
   topLexical: number | null;
+  /** Content terms of the question after filler words are dropped (src/lexical.ts). */
+  contentTerms?: number;
   /** Fused candidates in rerank order (highest first), as search scored them. */
   candidates: CapturedCandidate[];
   /** The top eight by rerank score, as displayed, before any cutoff or abstention. */
@@ -78,6 +85,17 @@ export type Capture = {
 };
 
 type Question = { id: string; project: string; query: string };
+
+/** How many of `terms` occur in the passage's body, headings or path as a word or a stem. */
+export function matchedTerms(chunk: Chunk, terms: string[]) {
+  const words = new Set([
+    ...tokenize(chunk.text),
+    ...tokenize(chunk.headings.join('\n')),
+    ...tokenize(chunk.source),
+  ]);
+  const stems = new Set([...words].map(stem));
+  return terms.filter((term) => words.has(term) || (stem(term) && stems.has(stem(term)))).length;
+}
 async function readQuestions(path: string, projects: string[]): Promise<Question[]> {
   const text = await Bun.file(path).text();
   if (path.endsWith('.jsonl')) {
@@ -207,6 +225,7 @@ export async function captureOne(
     const all = [...cosine.values()];
     const mean = all.reduce((sum, v) => sum + v, 0) / all.length;
     const sd = Math.sqrt(all.reduce((sum, v) => sum + (v - mean) ** 2, 0) / all.length);
+    const terms = queryTerms(question.query);
     const candidates = scored.scores.map(({ index, score }) => {
       const chunk = byInput.get(scored!.documents[index]!)!;
       return {
@@ -219,6 +238,7 @@ export async function captureOne(
         vectorRank: vectorRank.get(chunk.passageId) ?? null,
         lexicalRank: lexical.get(chunk.passageId)?.rank ?? null,
         lexicalScore: lexical.get(chunk.passageId)?.score ?? null,
+        matchedTerms: matchedTerms(chunk, terms),
       };
     });
     return {
@@ -231,6 +251,7 @@ export async function captureOne(
       cosineMean: mean,
       cosineSd: sd,
       topLexical: original.lexical[0]?.score ?? null,
+      contentTerms: terms.length,
       candidates,
       results: response.results.map((r) => ({
         passageId: r.passageId,

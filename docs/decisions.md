@@ -1018,3 +1018,132 @@ now runs the product's own stage.
 question at 0.601 and answers from 0.622. A near miss that the reranker scores
 above 0.61 would now return results. Only the opening words count, in Polish
 and English only.
+
+## Polish-aware lexical search (2026-12-03)
+
+Roadmap U23. **Question.** A survey of 16 agent-memory and retrieval tools
+found that every tool with a score floor lets lexical evidence override it,
+and none handles Polish morphology. It proposed, in order: (1) a strong
+lexical match keeps low-confidence results instead of abstaining; (3) a
+Polish-aware BM25 leg; (5) abstention profiles per question class; (6) a
+passage first in both retrieval lists is protected from abstention. Our own
+captures showed the remaining false empties are abstention, not recall: the
+answer is usually the best-reranked passage. This change measures all four
+on the existing sets, ships (3), and ships no abstention change, because no
+override passes the gates.
+
+**Enabling step.** `abstention-capture.ts` already recorded each
+candidate's vector rank, BM25 rank and BM25 score. It now also records how
+many of the question's content terms the passage holds as a word or a stem
+(`matchedTerms`, out of `contentTerms`). Any override built from these can be
+fitted offline at no cost: `scripts/retrieval-eval/abstention-veto-fit.ts`
+reads captures only.
+
+**Lexical leg.** `src/lexical.ts`, BM25 over body, headings and path as
+before, with three changes to the query side:
+
+- Words that frame a question rather than name its topic are dropped from
+  the BM25 query: Polish question words, modals, pronouns, particles and
+  prepositions (czy, mogę, wolno, jak, się, mi, po…) and their English
+  counterparts (how, can, should, the…). In a small, terse corpus they have a
+  high IDF and pull in unrelated bullets. If nothing else is left, they stay.
+- Each remaining word also matches other words with the same first six
+  letters (diacritics removed), at half weight: `deployować`, `deployuje`,
+  `deploymentu` and `deploy` meet at `deploy`, `Paragonu` and `Paragon` at
+  `parago`. The word as written never scores twice. This is a prefix, not a
+  Polish stemmer, which would need a dictionary.
+- A word that neither finds in any field matches up to three vocabulary
+  words that share at least half of its character trigrams (Dice), at 0.3
+  times their similarity: `autodeploy` for `deploy`.
+
+Stems and trigrams are derived from the stored postings at query time, so
+the index format and `lexicalProfile` (`identifier-bm25-v1`) are unchanged:
+**no rebuild is needed**. A test checks that an index prepared before the
+change scores with stems, and the replay fixture's prepare output and
+snapshot hash still match v0.1.2. Cost: one pass over the vocabulary per
+search (about 1 ms on 6,700 terms); the trigram fallback builds trigrams of
+the vocabulary on first use, about 100 ms cold for a 60,000-term vocabulary,
+and only when a word matches nothing. `RETRIEVAL_REVISION` is
+`qwen-voyage-v4`, because the candidates sent to the reranker change.
+
+Effect on the BM25 list alone (rank of the first passage holding the answer;
+MRR over the top 40; private: the best-reranked passage from an expected
+file):
+
+| Set                                         | In top 1 | In top 8 | MRR@40        |
+| ------------------------------------------- | -------- | -------- | ------------- |
+| notes (73 answerable)                       | 44 → 59  | 63 → 73  | 0.689 → 0.882 |
+| notes-flat (73)                             | 31 → 49  | 65 → 73  | 0.610 → 0.823 |
+| private real-world Polish notes corpus (92) | 25 → 28  | 60 → 75  | 0.395 → 0.474 |
+| g (39)                                      | 18 → 20  | 29 → 29  | 0.561 → 0.604 |
+| f (39)                                      | 22 → 23  | 34 → 35  | 0.665 → 0.690 |
+
+Each part adds to it. On the private set, filler removal alone lifts the
+answer into the BM25 top 8 for 11 more questions and the stem leg alone for 6.
+On the synthetic layouts the stem leg does most (notes-flat top 1: 31 → 42
+alone, 31 → 35 for filler removal alone), and the trigram fallback finds 3
+more answers in the top 40 of each layout.
+
+**End to end.** Real captures of every set with the new leg (expansion off,
+`mongodb/rerank-2.5`), against v0.1.7's captures. Answerable empty and
+unsupported with results are counts; useful@8 and nDCG@8 are over answerable
+questions (g and f: the adjudicated reviews, ungraded excerpts as 0;
+synthetic: evidence snippets, each one unit).
+
+| Set                  | Answerable empty | Unsupported with results | useful@8      | nDCG@8                                  |
+| -------------------- | ---------------- | ------------------------ | ------------- | --------------------------------------- |
+| g                    | 1/39 → 1/39      | 1/11 → 1/11              | 0.692 → 0.692 | 0.424 → 0.419 (−0.004, −0.013 to 0)     |
+| f                    | 1/39 → 1/39      | 3/11 → 3/11              | 0.615 → 0.615 | 0.534 → 0.535 (+0.001, −0.000 to 0.003) |
+| notes                | 2/73 → 2/73      | 2/31 → 2/31              | 0.973 → 0.973 | 0.955 → 0.955                           |
+| notes-flat           | 1/73 → 1/73      | 8/31 → 8/31              | 0.986 → 0.986 | 0.966 → 0.966                           |
+| private, 119 queries | 1/93 → 1/93      | 0/26 → 0/26              | —             | —                                       |
+
+The reranker decides what is shown, and the synthetic layouts have fewer
+than 40 passages, so every passage is reranked either way. On the private
+set an expected file is shown first for 90 of 92 answerable questions before
+and after. Both dog-food owner queries (how to deploy, and may I deploy, one
+site) are still answered from the right note, first. The g loss is one
+question, g10. The new leg brings in the passage that holds the answer, and
+the reranker puts it first. But its 400-character snippet ends one character
+before the answer sentence, and the review graded that excerpt 0. The
+reviewed answer that was first is now second. Choosing the snippet window by
+stems too would fix g10, but it moves 139 of 400 g snippets and 122 of 400 f
+snippets off the reviewed excerpts, so its effect cannot be measured without
+a new review. It is not part of this change.
+
+**Overrides (1, 5, 6): none passes.** After the new leg, the answerable
+questions left empty above the cutoff are g01, p43, y03 (in both layouts) and
+one private question. Every override was tried on the top passage (vector
+rank, BM25 rank, BM25 score relative to the best, share of content terms
+held), alone and per question kind:
+
+- vector and BM25 rank both ≤ 1, 2 or 3 (6);
+- BM25 rank ≤ 1 or 3 with at least 0.9 of the best BM25 score (1);
+- at least 60%, 75% or all of the content terms (1);
+- all of these limited to open questions, or to open and permission ones (5).
+
+Each override that answers anything leaks unsupported questions. The best
+answers p43 alone, and only when limited to open questions. It leaks two
+private near-misses: how-questions about a product whose deploy and setup
+are not in the notes. Their top passage is first in both lists and holds 55–63%
+of their content terms, as p43's does. The private gate is 0 leaks. A rule
+with four conditions could isolate p43, but one synthetic question cannot
+justify it. A near-miss is lexically the same as its answer: the question
+names the topic, and only the asked fact is missing. Lexical overlap cannot
+see that. The U22 classes (`open`, `permission`, `specific`) and thresholds
+stay as they are.
+
+**What it does not fix.** The remaining empties are a diluted passage (p43:
+the answer is one bullet in a long section), a yes/no question whose answer
+passage ranks low in both lists (y03), and two questions for one value (g01,
+one private question). Per-bullet passages (U18) come next. An answer judge
+for the grey zone is the next step if empties remain after that. The
+captures billed $0.287 (`usage.cost`); the key's usage rose by $0.297 in the
+same period, including other use of the key.
+
+**Tooling.** `variant-report.ts` scores the f set like g (with its own
+`--fresh`, `--baseline` and `--review`). It reports useful@8 and nDCG@8 for
+both synthetic layouts and lists the questions whose nDCG@8 changed against
+the reference. The replay fixture is now `test/fixtures/replay.json`: its
+searches were recorded again after this change, and its calls, prepare output
+and snapshot still match v0.1.2.

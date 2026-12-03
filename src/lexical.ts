@@ -159,28 +159,171 @@ export function validateLexical(value: unknown, chunks: Chunk[]): LexicalIndex {
   return value as LexicalIndex;
 }
 
+/**
+ * Words that frame a question instead of naming its topic: "czy mogę", "jak
+ * się", "how do I", "what is the". Folded (no diacritics, ł as l). A small,
+ * terse corpus gives them a high IDF, so a bullet that happens to contain "mi"
+ * or "po" would outrank the one about the asked topic. They are dropped from
+ * the lexical query only, never from the index or the reranked question.
+ */
+const FILLER = new Set(
+  [
+    // Polish: question words, modals, pronouns, particles, prepositions.
+    'czy jak jaki jaka jakie jakiego jakich jakim kto kogo komu co czego czym gdzie kiedy ktory ktora ktore ktorego ktorych czemu dlaczego ile',
+    'moge mozna mozemy mozesz moze wolno trzeba nalezy musze musimy musi powinienem powinnam powinnismy powinien powinna powinno mam mamy ma maja jest sa byl byla bylo byc',
+    'sie mi mnie nam nas ja my ty on ona ono oni to ten ta te tego tej tym jego jej ich moj moja moje nasz nasza nasze swoj swoja swoje',
+    'w we z ze na do od po o u za przy dla bez pod nad przez i a oraz albo lub ale czyli tez juz jeszcze teraz sam sama sami samemu tylko jako tak nie',
+    'zrobic robic robi',
+    // English.
+    'how what which who whom whose where when why can could may might must should shall would will do does did done am is are was were be been being have has had',
+    'i me my we us our you your it its they them their this that these those the a an of to in on at by for with from about into and or but not',
+  ]
+    .join(' ')
+    .split(' '),
+);
+/** Prefix length of the stem leg: Polish inflects at the end of a word. */
+const STEM_LENGTH = 6;
+/** Stem and trigram matches count less than the word as written. */
+const STEM_WEIGHT = 0.5;
+const TRIGRAM_WEIGHT = 0.3;
+const TRIGRAM_MINIMUM = 0.5;
+const TRIGRAM_TERMS = 3;
+
+/** Lowercase term without diacritics; ł has no decomposition, so it is mapped. */
+export function fold(term: string): string {
+  return term.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/gu, 'l');
+}
+/**
+ * The first six letters of a word of at least six letters: `deployować`,
+ * `deployuje`, `deploymentu` and `deploy` all become `deploy`. Not a Polish
+ * stemmer, which would need a dictionary: a prefix also joins some unrelated
+ * words, so a stem match weighs half as much as the written word.
+ */
+export function stem(term: string): string | undefined {
+  const letters = Array.from(fold(term));
+  if (letters.length < STEM_LENGTH || !/^\p{L}+$/u.test(letters.join(''))) return undefined;
+  return letters.slice(0, STEM_LENGTH).join('');
+}
+/** Distinct query terms for BM25: filler words removed, unless nothing else is left. */
+export function queryTerms(query: string): string[] {
+  const all = [...new Set(tokenize(query))];
+  const content = all.filter((term) => !FILLER.has(fold(term)));
+  return content.length ? content : all;
+}
+/** Trigrams of UTF-16 code units: folded terms are mostly ASCII, and both sides split alike. */
+function trigrams(term: string): Set<string> {
+  const padded = ` ${term} `;
+  const result = new Set<string>();
+  for (let i = 0; i + 3 <= padded.length; i++) result.add(padded.slice(i, i + 3));
+  return result;
+}
+/** Dice coefficient of two trigram sets. */
+function similarity(a: Set<string>, b: Set<string>): number {
+  let shared = 0;
+  for (const gram of a) if (b.has(gram)) shared++;
+  return (2 * shared) / (a.size + b.size);
+}
+
+/**
+ * Vocabulary terms per stem among `stems`, from the persisted postings, so an
+ * existing index needs no rebuild. One pass over the vocabulary; a term whose
+ * first letter starts no wanted stem is skipped before it is folded.
+ */
+function stemGroups(field: Field, stems: ReadonlySet<string>): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  if (!stems.size) return groups;
+  const firsts = new Set([...stems].map((key) => key[0]!));
+  for (const term of Object.keys(field.terms)) {
+    if (term.length < STEM_LENGTH || !firsts.has(fold(term[0]!))) continue;
+    const key = stem(term);
+    if (!key || !stems.has(key)) continue;
+    const group = groups.get(key);
+    if (group) group.push(term);
+    else groups.set(key, [term]);
+  }
+  return groups;
+}
+/** Trigrams of a field's vocabulary, built on first use: only a term nothing else finds needs them. */
+const fieldTrigrams = new WeakMap<Field, { term: string; grams: Set<string> }[]>();
+function vocabularyTrigrams(field: Field) {
+  let value = fieldTrigrams.get(field);
+  if (!value) {
+    value = Object.keys(field.terms).map((term) => ({ term, grams: trigrams(fold(term)) }));
+    fieldTrigrams.set(field, value);
+  }
+  return value;
+}
+
+/**
+ * BM25 over the body, heading and path fields with three legs per query term:
+ * the word as written; its six-letter stem, which joins the vocabulary terms
+ * that share it; and, only for a term that neither finds in any field,
+ * vocabulary terms that share most of its character trigrams (`autodeploy`
+ * for `deploy`).
+ */
 export function scoreLexical(
   index: LexicalIndex,
   query: string,
 ): { passageId: string; score: number }[] {
   const scores = new Map<string, number>();
-  const queryTerms = new Set(tokenize(query));
+  const terms = queryTerms(query);
+  if (!index.count) return [];
+  const add = (
+    name: (typeof fieldNames)[number],
+    postings: ReadonlyMap<string, number>,
+    weight: number,
+  ) => {
+    const field = index.fields[name];
+    const average = field.totalLength / index.count;
+    const idf = Math.log(1 + (index.count - postings.size + 0.5) / (postings.size + 0.5));
+    for (const [id, frequency] of postings) {
+      const length = own(field.lengths, id)!;
+      const score =
+        weight *
+        weights[name] *
+        idf *
+        ((frequency * 2.2) / (frequency + 1.2 * (0.25 + (0.75 * length) / average)));
+      scores.set(id, (scores.get(id) ?? 0) + score);
+    }
+  };
+  const unmatched = new Set(terms);
+  const stems = new Set(terms.map(stem).filter((key) => key !== undefined));
   for (const name of fieldNames) {
     const field = index.fields[name];
-    if (!field.totalLength || !index.count) continue;
-    const average = field.totalLength / index.count;
-    for (const token of queryTerms) {
+    if (!field.totalLength) continue;
+    const groups = stemGroups(field, stems);
+    for (const token of terms) {
       const term = own(field.terms, token);
-      if (!term) continue;
-      const idf = Math.log(1 + (index.count - term.df + 0.5) / (term.df + 0.5));
-      for (const [id, frequency] of term.postings) {
-        const length = own(field.lengths, id)!;
-        const score =
-          weights[name] *
-          idf *
-          ((frequency * 2.2) / (frequency + 1.2 * (0.25 + (0.75 * length) / average)));
-        scores.set(id, (scores.get(id) ?? 0) + score);
+      if (term) {
+        add(name, new Map(term.postings), 1);
+        unmatched.delete(token);
       }
+      // Other forms only: the word as written already scored above.
+      const key = stem(token);
+      const forms = ((key && groups.get(key)) || []).filter((member) => member !== token);
+      if (forms.length) {
+        const postings = new Map<string, number>();
+        for (const member of forms)
+          for (const [id, frequency] of own(field.terms, member)!.postings)
+            postings.set(id, (postings.get(id) ?? 0) + frequency);
+        add(name, postings, STEM_WEIGHT);
+        unmatched.delete(token);
+      }
+    }
+  }
+  for (const token of unmatched) {
+    const grams = trigrams(fold(token));
+    if (grams.size < 4) continue;
+    for (const name of fieldNames) {
+      const field = index.fields[name];
+      if (!field.totalLength) continue;
+      const near = vocabularyTrigrams(field)
+        .map((item) => ({ term: item.term, value: similarity(grams, item.grams) }))
+        .filter((item) => item.value >= TRIGRAM_MINIMUM)
+        .sort((a, b) => b.value - a.value || compareUtf8(a.term, b.term))
+        .slice(0, TRIGRAM_TERMS);
+      for (const { term, value } of near)
+        add(name, new Map(own(field.terms, term)!.postings), TRIGRAM_WEIGHT * value);
     }
   }
   return [...scores]

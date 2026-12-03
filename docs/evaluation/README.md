@@ -23,7 +23,11 @@ how to rescore a new run against an earlier review. Earlier results quoted cap
 charges as costs; they now give the billed cost.
 [Model replacement results](model-replacement-results.md) compare expansion
 models, expansion off, rerank off and five other rerankers (roadmap U20), with
-the [procedure](../model-replacement.md) to repeat it.
+the [procedure](../model-replacement.md) to repeat it. `variant-report.ts`
+scores captures of g or f against their reviews, and of the dog-food set by
+its evidence snippets. `abstention-veto-fit.ts` tests lexical overrides of
+abstention from the same captures, offline
+([decision](../decisions.md#polish-aware-lexical-search-2026-12-03)).
 
 ## Corpus and reproduction
 

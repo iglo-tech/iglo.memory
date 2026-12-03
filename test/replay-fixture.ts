@@ -1,7 +1,8 @@
 // Deterministic provider replay for the byte-identity test (test/replay.test.ts).
 // Every response is a pure function of its request, so two runs that send the same
-// requests see the same bytes. The golden file was written by `legacyReplay` on
-// v0.1.2 (cf29a2e), before the paid-call cache existed.
+// requests see the same bytes. The golden file (test/fixtures/replay.json) was
+// written by `legacyReplay` on v0.1.2 (cf29a2e), before the paid-call cache
+// existed; its searches were rewritten when the lexical leg changed.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setSystemTime } from 'bun:test';

@@ -87,8 +87,10 @@ $0.156 in total.
 expansion text and float results vary between calls. So ranking identity is
 proven offline instead. `test/replay.test.ts` replays a deterministic provider
 through the v0.1.2 call shape and through the cached path, cold and warm. Both
-must reproduce output recorded on v0.1.2 (`test/fixtures/replay-v0.1.2.json`)
-byte for byte. They do.
+must reproduce output recorded on v0.1.2 (`test/fixtures/replay.json`) byte
+for byte. They do. The Polish-aware lexical leg later changed the ranking on
+purpose, so the fixture's searches were recorded again; its provider calls,
+prepare output and snapshot still match v0.1.2.
 
 **Rescore.** `scripts/retrieval-eval/rescore.ts` scored S0 and S1 with the
 held-out-3 labels and the adjudicated review sidecar

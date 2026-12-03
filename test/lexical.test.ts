@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import type { Chunk } from '@/src/chunks';
-import { buildLexical, scoreLexical, tokenize, validateLexical } from '@/src/lexical';
+import {
+  buildLexical,
+  queryTerms,
+  scoreLexical,
+  stem,
+  tokenize,
+  validateLexical,
+} from '@/src/lexical';
 
 function chunk(passageId: string, text: string, source = '', headings: string[] = []): Chunk {
   return {
@@ -152,5 +159,67 @@ describe('prepared BM25', () => {
       mutate(value);
       expect(() => validateLexical(value, chunks)).toThrow('The prepared index is invalid');
     }
+  });
+});
+
+describe('Polish-aware query terms', () => {
+  test('filler words leave the BM25 query unless nothing else is left', () => {
+    expect(queryTerms('Czy mogę deployować lumo.dev?')).toEqual([
+      'deployować',
+      'lumo.dev',
+      'lumo',
+      'dev',
+    ]);
+    expect(queryTerms('jak się logować po ssh')).toEqual(['logować', 'ssh']);
+    expect(queryTerms('how do I rotate the keys')).toEqual(['rotate', 'keys']);
+    expect(queryTerms('czy jak')).toEqual(['czy', 'jak']);
+    // A filler word in the notes no longer pulls in an unrelated bullet.
+    const chunks = [chunk('rule', 'deploy po merge do main'), chunk('other', 'mogę zawsze pytać')];
+    expect(
+      scoreLexical(buildLexical(chunks), 'czy mogę deployować').map((x) => x.passageId),
+    ).toEqual(['rule']);
+  });
+
+  test('six-letter stems join inflected forms at half weight', () => {
+    expect(stem('deployować')).toBe('deploy');
+    expect(stem('deploymentu')).toBe('deploy');
+    expect(stem('deploy')).toBe('deploy');
+    expect(stem('paragonu')).toBe('parago');
+    expect(stem('łódzkie')).toBe('lodzki');
+    expect(stem('deplo')).toBeUndefined();
+    expect(stem('v0.1.6')).toBeUndefined();
+    expect(stem('e_auth_403')).toBeUndefined();
+    const chunks = [chunk('exact', 'deploy'), chunk('inflected', 'deployować'), chunk('none', 'x')];
+    const index = buildLexical(chunks);
+    const scores = new Map(scoreLexical(index, 'deploy').map((x) => [x.passageId, x.score]));
+    expect([...scores.keys()]).toEqual(['exact', 'inflected']);
+    // Same df and length: the stem form scores half of the written word.
+    expect(scores.get('inflected')!).toBeCloseTo(scores.get('exact')! / 2, 12);
+    // The written word never scores twice through its own stem.
+    const alone = buildLexical([chunk('a', 'common rare'), chunk('b', 'other')]);
+    const common = scoreLexical(alone, 'common')[0]!.score;
+    const rare = scoreLexical(alone, 'rare')[0]!.score;
+    expect(common).toBeCloseTo(rare, 12);
+  });
+
+  test('trigram fallback only for a term that no word or stem finds', () => {
+    const chunks = [
+      chunk('compound', 'autodeploy z GitHub Actions'),
+      chunk('other', 'backup co noc'),
+    ];
+    const index = buildLexical(chunks);
+    expect(scoreLexical(index, 'deploy').map((x) => x.passageId)).toEqual(['compound']);
+    expect(scoreLexical(index, 'kubernetes')).toEqual([]);
+    // A term found as a word gets no fuzzy matches on top.
+    const both = buildLexical([chunk('word', 'deploy'), chunk('compound', 'autodeploy')]);
+    expect(scoreLexical(both, 'deploy').map((x) => x.passageId)).toEqual(['word']);
+  });
+
+  test('an index prepared before the change scores with stems, no rebuild', () => {
+    const chunks = [chunk('a', 'Deploy Paragonu po merge'), chunk('b', 'backup co noc')];
+    const stored = JSON.parse(JSON.stringify(buildLexical(chunks)));
+    expect(stored.profile).toBe('identifier-bm25-v1');
+    const index = validateLexical(stored, chunks);
+    expect(scoreLexical(index, 'jak deployować Paragon').map((x) => x.passageId)).toEqual(['a']);
   });
 });

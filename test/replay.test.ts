@@ -7,7 +7,7 @@ import { PaidCache } from '@/src/paid-cache';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
 import { indexPath } from '@/src/store';
-import golden from '@/test/fixtures/replay-v0.1.2.json';
+import golden from '@/test/fixtures/replay.json';
 import { cleanup, fixture, repository } from '@/test/helpers';
 import {
   legacyReplay,
@@ -28,10 +28,12 @@ const V012_PREPARE_FIELDS = [
   'embeddedVectors',
 ];
 /**
- * The search output without the fields added after v0.1.2: `cost` (this
- * change) and `confidence` (v0.1.3), and with v0.1.2's revision name, which
- * changed when expansion was turned off (these replays turn it on). Ranking
- * and rendering must match.
+ * The search output without the fields added after v0.1.2: `cost` and
+ * `confidence` (v0.1.3), and with v0.1.2's revision name, which changed when
+ * expansion was turned off (these replays turn it on) and with the
+ * Polish-aware lexical leg. Ranking and rendering must match the golden
+ * searches, recorded after that lexical change; its calls, prepare output and
+ * snapshot are still those of v0.1.2, because the index format did not change.
  */
 const ranking = (output: string) => {
   const {
@@ -88,7 +90,7 @@ const throwing: ReplayProvider = {
   ),
 };
 
-test('the legacy call shape still reproduces v0.1.2 byte for byte', async () => {
+test('the legacy call shape still reproduces the recorded replay byte for byte', async () => {
   const root = repository();
   writeReplayRepository(root);
   const provider = replayProvider();
@@ -101,13 +103,13 @@ test('the legacy call shape still reproduces v0.1.2 byte for byte', async () => 
   );
 }, 60_000);
 
-test('cold and warm cache runs rank and render byte-identically to v0.1.2', async () => {
+test('cold and warm cache runs rank and render byte-identically to the recorded replay', async () => {
   const cache = new PaidCache(join(fixture(), 'cache'));
   const cold = repository();
   writeReplayRepository(cold);
   const provider = replayProvider();
   const first = await cachedReplay(cold, cache, provider);
-  // Cold: the same provider requests as v0.1.2, one for one.
+  // Cold: the same provider requests as v0.1.2 and the recording, one for one.
   expect(provider.calls.length).toBe(golden.calls);
   // Warm: fresh index storage, every paid call answered by the cache.
   const warm = repository();
