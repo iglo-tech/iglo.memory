@@ -5,8 +5,22 @@ export type SearchTransportOptions = {
   maxBytes: number;
   code: 'EMBEDDING_FAILED' | 'RERANK_FAILED' | 'EXPANSION_FAILED';
   signal?: AbortSignal;
+  /** Start the second request this many ms after the first while it is still pending. */
+  hedgeAfter?: number;
+  /** Per-request cut-off; defaults to ATTEMPT_LIMIT_MS. */
+  attemptLimit?: number;
 };
 type Reason = 'transport' | 'rate_limit' | 'provider' | 'invalid_response' | 'budget';
+type Outcome =
+  | { kind: 'value'; value: unknown }
+  | { kind: 'retry'; reason: Reason; delay: number }
+  | { kind: 'fatal'; error: unknown };
+type Attempt = { outcome: Promise<Outcome>; abort: () => void };
+
+/** Each request is cut off after this long, or at the total deadline. */
+export const ATTEMPT_LIMIT_MS = 10_000;
+/** One stage sends at most this many requests: a hedge or a retry, never both. */
+export const MAX_REQUESTS = 2;
 
 function checkDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
@@ -25,7 +39,104 @@ function cancel(body: ReadableStream<Uint8Array> | null) {
 }
 
 // The timer races body reads as well as fetch: an uncooperative stream cannot
-// keep search alive after the attempt deadline. No provider text escapes here.
+// keep search alive after the attempt deadline. Aborting settles the attempt at
+// once and cancels its body. No provider text escapes here.
+function startAttempt(
+  url: string,
+  init: RequestInit,
+  request: typeof fetch,
+  deadline: number,
+  maxBytes: number,
+  limit: number,
+  failure: (reason: Reason) => AppError,
+): Attempt {
+  const controller = new AbortController();
+  let response: Response | undefined;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let settle: ((outcome: Outcome) => void) | undefined;
+  let done = false;
+  const transport: Outcome = { kind: 'retry', reason: 'transport', delay: 250 };
+  const cleanup = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    controller.abort();
+    if (reader) void reader.cancel().catch(() => {});
+    else if (response) cancel(response.body);
+  };
+  const work = async (): Promise<Outcome> => {
+    response = await request(url, { ...init, redirect: 'error', signal: controller.signal });
+    if (controller.signal.aborted) {
+      cancel(response.body);
+      return transport;
+    }
+    if (!response.ok) {
+      cancel(response.body);
+      if (response.status === 429 || (response.status >= 500 && response.status <= 599))
+        return {
+          kind: 'retry',
+          reason: response.status === 429 ? 'rate_limit' : 'provider',
+          delay: retryAfter(response.headers.get('Retry-After')),
+        };
+      throw failure('provider');
+    }
+    const declared = response.headers.get('Content-Length');
+    if (declared !== null && Number(declared) > maxBytes) throw failure('budget');
+    const parts: Uint8Array[] = [];
+    let length = 0;
+    reader = response.body?.getReader();
+    if (reader) {
+      while (true) {
+        const part = await reader.read();
+        if (controller.signal.aborted) return transport;
+        if (part.done) break;
+        length += part.value.byteLength;
+        if (length > maxBytes) throw failure('budget');
+        parts.push(part.value);
+      }
+    }
+    checkDeadline(deadline);
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const part of parts) {
+      bytes.set(part, offset);
+      offset += part.byteLength;
+    }
+    try {
+      return {
+        kind: 'value',
+        value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
+      };
+    } catch {
+      throw failure('invalid_response');
+    }
+  };
+  const outcome = Promise.race([
+    work().catch((error): Outcome =>
+      error instanceof AppError ? { kind: 'fatal', error } : transport,
+    ),
+    new Promise<Outcome>((resolve) => {
+      settle = resolve;
+      timer = setTimeout(
+        () => resolve(transport),
+        Math.ceil(Math.min(limit, deadline - performance.now())),
+      );
+    }),
+  ]).finally(cleanup);
+  return {
+    outcome,
+    abort: () => {
+      settle?.(transport);
+      cleanup();
+    },
+  };
+}
+
+// One stage sends at most MAX_REQUESTS requests. The second starts when the
+// first fails transiently (after its retry delay) or, with `hedgeAfter`, when
+// the first is still pending. The first success wins and the rest are aborted.
+// A permanent failure from either request ends the stage.
 export async function requestSearchJson(
   url: string,
   init: RequestInit,
@@ -33,7 +144,8 @@ export async function requestSearchJson(
   request: typeof fetch = fetch,
   sleep?: (ms: number) => Promise<unknown>,
 ): Promise<unknown> {
-  const { deadline, maxBytes, code, signal } = options;
+  const { deadline, maxBytes, code, signal, hedgeAfter } = options;
+  const limit = options.attemptLimit ?? ATTEMPT_LIMIT_MS;
   const failure = (reason: Reason) =>
     new AppError(code, {
       stage:
@@ -50,127 +162,84 @@ export async function requestSearchJson(
   };
   checkActive();
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw failure('budget');
-  for (let attempt = 0; attempt < 2; attempt++) {
-    checkActive();
-    const controller = new AbortController();
-    let response: Response | undefined;
-    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let reason: Reason = 'transport';
-    let delay = 250;
-    let onAbort: (() => void) | undefined;
-    try {
-      const work = async () => {
-        response = await request(url, { ...init, redirect: 'error', signal: controller.signal });
-        if (controller.signal.aborted) {
-          cancel(response.body);
-          throw failure('transport');
-        }
-        if (!response.ok) {
-          cancel(response.body);
-          if (response.status === 429 || (response.status >= 500 && response.status <= 599)) {
-            reason = response.status === 429 ? 'rate_limit' : 'provider';
-            delay = retryAfter(response.headers.get('Retry-After'));
-            return { retry: true as const };
-          }
-          throw failure('provider');
-        }
-        const declared = response.headers.get('Content-Length');
-        if (declared !== null && Number(declared) > maxBytes) throw failure('budget');
-        const parts: Uint8Array[] = [];
-        let length = 0;
-        reader = response.body?.getReader();
-        if (reader) {
-          while (true) {
-            const part = await reader.read();
-            if (controller.signal.aborted) throw failure('transport');
-            if (part.done) break;
-            length += part.value.byteLength;
-            if (length > maxBytes) throw failure('budget');
-            parts.push(part.value);
-          }
-        }
-        checkActive();
-        const bytes = new Uint8Array(length);
-        let offset = 0;
-        for (const part of parts) {
-          bytes.set(part, offset);
-          offset += part.byteLength;
-        }
-        let value: unknown;
-        try {
-          value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-        } catch {
-          throw failure('invalid_response');
-        }
-        checkActive();
-        return { retry: false as const, value };
-      };
-      const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => {
-            controller.abort();
-            reject(new Error('Search attempt expired'));
-          },
-          Math.ceil(Math.min(10_000, deadline - performance.now())),
-        );
+  const running = new Set<Attempt>();
+  let started = 0;
+  let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+  let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+  let sleepTimer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const launch = () => {
+    started++;
+    running.add(startAttempt(url, init, request, deadline, maxBytes, limit, failure));
+  };
+  try {
+    const stopped = new Promise<never>((_, reject) => {
+      onAbort = () => reject(failure('transport'));
+      signal?.addEventListener('abort', onAbort, { once: true });
+      deadlineTimer = setTimeout(
+        () => reject(new AppError('SEARCH_TIMEOUT')),
+        Math.ceil(deadline - performance.now()),
+      );
+    });
+    stopped.catch(() => {});
+    launch();
+    let hedge: Promise<'hedge'> | undefined;
+    if (hedgeAfter !== undefined && Number.isFinite(hedgeAfter) && hedgeAfter >= 0)
+      hedge = new Promise((resolve) => {
+        hedgeTimer = setTimeout(() => resolve('hedge'), hedgeAfter);
       });
-      const aborted = new Promise<never>((_, reject) => {
-        onAbort = () => {
-          controller.abort();
-          reject(failure('transport'));
-        };
-        signal?.addEventListener('abort', onAbort, { once: true });
-        if (signal?.aborted) onAbort();
-      });
-      checkActive();
-      const result = await Promise.race([work(), timeout, aborted]);
-      checkActive();
-      if (!result.retry) return result.value;
-    } catch (error) {
-      checkActive();
-      if (error instanceof AppError) throw error;
-      reason = 'transport';
-    } finally {
-      clearTimeout(timer);
-      if (onAbort) signal?.removeEventListener('abort', onAbort);
-      controller.abort();
-      if (reader) void reader.cancel().catch(() => {});
-      else if (response) cancel(response.body);
-    }
-    checkActive();
-    if (attempt === 1 || delay >= deadline - performance.now()) throw failure(reason);
-    let delayTimer: ReturnType<typeof setTimeout> | undefined;
-    let sleepTimer: ReturnType<typeof setTimeout> | undefined;
-    let onDelayAbort: (() => void) | undefined;
-    try {
-      await Promise.race([
-        sleep
-          ? sleep(delay)
-          : new Promise<void>((resolve) => {
-              sleepTimer = setTimeout(resolve, delay);
-            }),
-        new Promise<never>((_, reject) => {
-          onDelayAbort = () => reject(failure('transport'));
-          signal?.addEventListener('abort', onDelayAbort, { once: true });
-          if (signal?.aborted) onDelayAbort();
-        }),
-        new Promise<never>((_, reject) => {
-          delayTimer = setTimeout(
-            () => reject(new AppError('SEARCH_TIMEOUT')),
-            Math.ceil(deadline - performance.now()),
-          );
-        }),
+    let wait: Promise<'retry'> | undefined;
+    while (true) {
+      const event = await Promise.race<'hedge' | 'retry' | { attempt: Attempt; outcome: Outcome }>([
+        stopped,
+        ...[...running].map((attempt) => attempt.outcome.then((outcome) => ({ attempt, outcome }))),
+        ...(hedge ? [hedge] : []),
+        ...(wait ? [wait] : []),
       ]);
-    } catch (error) {
       checkActive();
-      if (error instanceof AppError) throw error;
-      throw failure('transport');
-    } finally {
-      clearTimeout(delayTimer);
-      clearTimeout(sleepTimer);
-      if (onDelayAbort) signal?.removeEventListener('abort', onDelayAbort);
+      if (event === 'hedge') {
+        hedge = undefined;
+        if (started < MAX_REQUESTS && running.size) launch();
+        continue;
+      }
+      if (event === 'retry') {
+        wait = undefined;
+        launch();
+        continue;
+      }
+      const { attempt, outcome } = event;
+      running.delete(attempt);
+      if (outcome.kind === 'value') return outcome.value;
+      if (outcome.kind === 'fatal') throw outcome.error;
+      // The other request may still succeed.
+      if (running.size) continue;
+      if (started >= MAX_REQUESTS || outcome.delay >= deadline - performance.now())
+        throw failure(outcome.reason);
+      // A retry replaces the hedge; one stage never sends a third request.
+      clearTimeout(hedgeTimer);
+      hedge = undefined;
+      wait = (
+        sleep
+          ? sleep(outcome.delay)
+          : new Promise<void>((resolve) => {
+              sleepTimer = setTimeout(resolve, outcome.delay);
+            })
+      ).then(
+        () => 'retry' as const,
+        () => {
+          throw failure('transport');
+        },
+      );
+      wait.catch(() => {});
     }
+  } catch (error) {
+    checkActive();
+    throw error;
+  } finally {
+    clearTimeout(deadlineTimer);
+    clearTimeout(hedgeTimer);
+    clearTimeout(sleepTimer);
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
+    for (const attempt of running) attempt.abort();
   }
-  throw failure('transport');
 }

@@ -260,3 +260,44 @@ actual searches failed in expansion (a generated query dropped the protected
 `SHA-256` literal); per-search cost is not certified, because four transport
 bills are unknown; there is no 4096-dimension scale check. Roadmap U1 stays open:
 1.0 requires a fresh frozen evaluation that passes its gates.
+
+## Hedge search query embeddings (2026-12-03)
+
+Qwen query embeddings through OpenRouter have a long latency tail. In
+development smoke searches, 2 of 9 searches failed with `EMBEDDING_FAILED`
+after two 10-second attempts. In 30 pairs of simultaneous real requests, single
+latency had a median of 0.9 seconds, a 95th percentile of 6.0 seconds and a
+maximum of 21.0 seconds. Slow requests were mostly independent: 14 pairs had one
+request over 2 seconds, and only 3 had both. A retry after a 10-second timeout
+wastes those 10 seconds.
+
+Search now hedges query embeddings. If the first request has not answered after
+2 seconds, an identical second request starts. The first success wins and the
+other is aborted. A transient failure before the hedge starts gets the usual
+retry instead, so a stage still sends at most two requests. A permanent failure
+from either request ends the stage. The 10-second per-request limit, the
+30-second total deadline and `SEARCH_TIMEOUT` are unchanged. Hedging changes
+only transport: models, inputs, ranking and output are the same.
+
+The worst-case number of provider requests per search does not change. With
+the default Qwen profile it is 8: two each for the query embedding, expansion,
+generated-query embeddings (one batch) and rerank. Up to 4 requests can now be
+in flight at once instead of 2. Each aborted request has an unknown bill.
+
+Measured on development queries, alternating old and new transport (80 query
+embeddings each): old median 0.9 s, 95th percentile 6.3 s, maximum 11.1 s;
+hedged median 0.7 s, 95th percentile 3.1 s, maximum 4.6 s. Hedging sent 91
+requests for 80 embeddings. Neither arm failed.
+
+Alternatives not chosen:
+
+- A longer per-request limit keeps waiting on a request that may take
+  21 seconds and leaves less time for rerank.
+- OpenRouter provider preferences (`sort: "latency"`, `order`) appear in the
+  embeddings API schema, but the provider-routing guide lists them only for
+  Responses, Chat Completions and Messages. Sorting disables load balancing and
+  ties search to one provider's current performance.
+
+Expansion (0.9–1.5 s) and rerank (0.3–0.4 s) showed no tail in 14 real
+searches, so they are not hedged. Hedging expansion would also duplicate a
+costlier generated response.

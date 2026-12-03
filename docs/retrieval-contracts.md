@@ -34,6 +34,11 @@ Oversized original questions fail unchanged. Responses must map every input
 index to a finite, nonzero vector of the configured dimension; validate float32
 conversion too. Missing, duplicate or out-of-range responses fail.
 
+Search sends a second, identical query-embedding request after two seconds
+when the first has not answered. The first successful response is used and
+the other request is aborted, so its bill is unknown. Neither request sets
+provider preferences, so OpenRouter may route the two to different providers.
+
 Explicit OpenAI embedding configurations retain their known counting profile.
 Unknown models use one-input requests and a conservative 2048-byte policy;
 bytes are not claimed to be exact tokens. Existing explicit configs are preserved.

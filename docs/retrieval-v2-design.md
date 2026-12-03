@@ -75,11 +75,15 @@ Public scores are ordinal ranks, not calibrated relevance probabilities.
 
 ## Failures and boundaries
 
-One 30-second search deadline includes lock acquisition and all stages. Attempts
-are bounded by ten seconds and remaining time; transient failures get at most one
-retry. Failed parallel stages abort siblings and await settlement. Total timeout
-takes precedence. Invalid expansion/reranking produces an explicit error, never
-partial results or lexical fallback. Logs omit provider bodies, source text and keys.
+One 30-second search deadline includes lock acquisition and all stages. Each
+request is bounded by ten seconds and the remaining time. Each stage sends at most
+two requests. Query embeddings send a second, identical request when the first
+is still pending after two seconds; the first success wins and the other is
+aborted. Otherwise the second request is the one retry after a transient failure.
+Expansion and rerank are not hedged. Failed parallel stages abort siblings and
+await settlement. Total timeout takes precedence. Invalid expansion/reranking
+produces an explicit error, never partial results or lexical fallback. Logs omit
+provider bodies, source text and keys.
 
 Keep deterministic chunking, lexical scoring, fusion and presentation separate
 from network transport. Inline lexical statistics share the atomic snapshot;

@@ -2,6 +2,12 @@ import { AppError } from '@/src/errors';
 import { record } from '@/src/files';
 import { requestSearchJson } from '@/src/search-transport';
 export const BASE_URL = 'https://openrouter.ai/api/v1';
+/**
+ * Search starts a second, identical embedding request after this delay while
+ * the first is still pending. Qwen latency through OpenRouter has a long tail
+ * that is mostly independent between requests; see docs/decisions.md.
+ */
+export const SEARCH_EMBEDDING_HEDGE_MS = 2000;
 export function validVector(value: unknown, dimensions?: number): number[] {
   if (
     !Array.isArray(value) ||
@@ -33,7 +39,7 @@ export async function embed(
   dimensions?: number,
   request: typeof fetch = fetch,
   sleep?: (ms: number) => Promise<unknown>,
-  options?: { deadline: number; signal?: AbortSignal },
+  options?: { deadline: number; signal?: AbortSignal; hedgeAfter?: number },
 ): Promise<number[][]> {
   if (options) {
     const body = await requestSearchJson(
@@ -43,7 +49,12 @@ export async function embed(
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, input: inputs, encoding_format: 'float' }),
       },
-      { ...options, maxBytes: 512 * 1024, code: 'EMBEDDING_FAILED' },
+      {
+        hedgeAfter: SEARCH_EMBEDDING_HEDGE_MS,
+        ...options,
+        maxBytes: 512 * 1024,
+        code: 'EMBEDDING_FAILED',
+      },
       request,
       sleep,
     );
