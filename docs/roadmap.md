@@ -42,7 +42,7 @@ the item says so.
 |    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                                           |
 |    5 | U8  | Decide how to handle an expansion that fails literal validation       | P1       | M      | Done ([#20])                                           |
 |    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | Done ([#21])                                           |
-|    7 | U17 | Recalibrate abstention for recall on short Polish note queries        | P1       | S–M    | Done ([#PR])                                           |
+|    7 | U17 | Recalibrate abstention for recall on short Polish note queries        | P1       | S–M    | Done ([#28])                                           |
 |    8 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
 |    9 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
 |   10 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
@@ -637,7 +637,7 @@ each project's README or docs. None of these tools was run.
   rarely reach the 0.85 confident score, so they rest on lift alone, and 0.07
   cut into the weak answers.
 - **Effort:** S–M.
-- **Status:** Done 2026-12-03 in [#PR]. The lift threshold is now 0.025, and
+- **Status:** Done 2026-12-03 in [#28]. The lift threshold is now 0.025, and
   results kept by a lift below 0.07 carry `confidence: "low"`. On the synthetic
   Polish set ([dogfood-pl](evaluation/dogfood-pl/README.md)), answerable
   questions with no results fell from 5 to 2 of 45 (4 to 2 in flat lists). On g
@@ -661,7 +661,7 @@ each project's README or docs. None of these tools was run.
   (p37, "jak zrobić rollback lumo.dev"). This is unverified.
 - **Effort:** M. It needs a chunking change, new captures on both note layouts
   and the g corpus, and a refit of U17.
-- **Source:** U17 ([#PR]), `src/chunks.ts` (blocks merged up to 500 tokens),
+- **Source:** U17 ([#28]), `src/chunks.ts` (blocks merged up to 500 tokens),
   `docs/evaluation/abstention-recall.json` (`notes-flat` rows).
 
 ## Considered and rejected
@@ -698,3 +698,4 @@ that principle changes.
 [#21]: https://github.com/iglo-tech/iglo.memory/pull/21
 [#22]: https://github.com/iglo-tech/iglo.memory/pull/22
 [#23]: https://github.com/iglo-tech/iglo.memory/pull/23
+[#28]: https://github.com/iglo-tech/iglo.memory/pull/28
