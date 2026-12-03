@@ -4,7 +4,7 @@ import { formattedInput } from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
 import { embed } from '@/src/embedding';
-import { expand } from '@/src/expansion';
+import { expand, summarizeExpansion, type Expansion } from '@/src/expansion';
 import { budgetFor } from '@/src/token-budget';
 import { scoreLexical } from '@/src/lexical';
 import type { StoredChunk } from '@/src/store';
@@ -127,7 +127,8 @@ export async function search(
   credential = requireCredential,
   options: {
     deadline?: number;
-    expansion?: typeof expand;
+    // Test seam: a stub may omit `dropped`, which then counts as zero.
+    expansion?: (...args: Parameters<typeof expand>) => Promise<Expansion & { dropped?: number }>;
     reranking?: typeof rerank;
     minimumScore?: number;
   } = {},
@@ -269,6 +270,7 @@ export async function search(
       scoreKind: 'ordinal',
       retrievalRevision: 'qwen-luna-voyage-v2',
       preparedAt: snapshot.preparedAt,
+      expansion: summarizeExpansion(expansion),
       results,
     };
   } catch (error) {

@@ -127,8 +127,11 @@ Add this to your `AGENTS.md`, `CLAUDE.md` or similar:
 
 Each result names the file (`source`), the `heading` and the lines
 (`startLine`–`endLine`), with a short `snippet`. `score` is the rank, not a
-confidence. An empty `results` list means nothing relevant was found. Every
-field is described in [how it works](docs/how-it-works.md#search).
+confidence. An empty `results` list means nothing relevant was found.
+`expansion` says whether every rephrasing of the question was used
+(`complete`), some were dropped (`partial`), or all were dropped and only your
+question was searched (`skipped`). Every field is described in
+[how it works](docs/how-it-works.md#search).
 
 ## Commands
 
@@ -163,6 +166,7 @@ Every command prints one JSON object. Errors print
 - `search` reads only the index, so run `prepare` after you edit notes. It
   matches words and meaning, tries a few rephrasings of your question, and lets
   a hosted model put the best passages first. All of it runs through OpenRouter.
+  A rephrasing that changes an exact name, flag, path or number is dropped.
 - Each Git worktree has its own index. Commit it, and teammates and CI can
   search without running `prepare`. Or add it to `.gitignore`.
 - `init` puts an empty `.gitkeep` in `.agent/knowledge/` and
@@ -236,7 +240,7 @@ index fresh, run `prepare` from your own cron job or Git hook
 | `SETUP_REQUIRES_TTY`      | `--reset-credentials` was run without a terminal.                       | Run it in an interactive terminal.                                                                                                                                                   |
 | `SETUP_CANCELLED`         | You cancelled the key prompt.                                           | Nothing changed. Run `init` again when ready.                                                                                                                                        |
 | `EMBEDDING_FAILED`        | The embedding request to OpenRouter failed.                             | Check your key, credit and network. If you changed `embedding.model`, check that name.                                                                                               |
-| `EXPANSION_FAILED`        | The request that rephrases your question failed.                        | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
+| `EXPANSION_FAILED`        | The rephrasing request failed or returned an invalid reply.             | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
 | `RERANK_FAILED`           | The request that orders the results failed.                             | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
 | `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                     | Retry.                                                                                                                                                                               |
 | `QUERY_TOO_LARGE`         | The question is too long.                                               | Ask a shorter question.                                                                                                                                                              |

@@ -83,6 +83,10 @@ lexical and two vector strings, one HyDE topic, 512 code points per string and
 40 words per HyDE. Validate controls, Unicode, identifiers, quantities and exact
 protected literals before deduplication. Normalize outer whitespace; empty arrays
 are a valid no-op. Preserve the original query for original retrieval and rerank.
+The envelope and JSON shape (three arrays within their caps, string items) are
+a hard contract: a violation fails with `EXPANSION_FAILED`. A string that fails
+content validation drops only that variant; the search reports the count in
+`expansion` and continues, with the original query alone if nothing survives.
 
 Use the versioned prompt/model in `src/expansion.ts`, strict JSON schema,
 `max_tokens: 1024`, low reasoning and `provider.require_parameters: true`.

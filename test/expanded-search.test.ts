@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Config } from '@/src/config';
 import type { embed } from '@/src/embedding';
 import { AppError } from '@/src/errors';
-import type { expand } from '@/src/expansion';
+import { expand, EXPANSION_MODEL } from '@/src/expansion';
 import { prepare } from '@/src/prepare';
 import { fuseCandidates, search } from '@/src/search';
 import { requestSearchJson } from '@/src/search-transport';
@@ -14,7 +14,7 @@ import { cleanup, repository } from '@/test/helpers';
 
 const config: Config = { project: 'expanded fixture', embedding: { model: QWEN_MODEL } };
 const vector = () => [1, ...Array<number>(4095).fill(0)];
-const noOp: typeof expand = async () => ({ lex: [], vec: [], hyde: [] });
+const noOp: typeof expand = async () => ({ lex: [], vec: [], hyde: [], dropped: 0 });
 afterEach(cleanup);
 async function prepared() {
   const root = repository();
@@ -112,6 +112,63 @@ test('lex-only and all-empty expansion require only the original embedding', asy
   }
 });
 
+test('search reports dropped expansion variants and keeps searching with the rest', async () => {
+  const root = await prepared();
+  const respond = (value: unknown): typeof fetch =>
+    Object.assign(
+      async () =>
+        Response.json({
+          model: EXPANSION_MODEL,
+          choices: [
+            {
+              index: 0,
+              finish_reason: 'stop',
+              message: { role: 'assistant', content: JSON.stringify(value) },
+            },
+          ],
+        }),
+      { preconnect: fetch.preconnect },
+    );
+  const run = async (value: unknown) => {
+    const embedded: string[][] = [];
+    const result = await search(
+      root,
+      config,
+      'Where is settings.md?',
+      async (inputs) => {
+        embedded.push(inputs);
+        return inputs.map(vector);
+      },
+      () => 'fixture',
+      {
+        expansion: (query, key, options) => expand(query, key, options, respond(value)),
+        reranking: async (_query, documents) => documents.map((_, index) => ({ index, score: 1 })),
+        minimumScore: 0,
+      },
+    );
+    return { result, embedded };
+  };
+  const complete = await run({ lex: ['settings.md location'], vec: [], hyde: [] });
+  expect(complete.result.expansion).toEqual({ status: 'complete', variants: 1, dropped: 0 });
+  const partial = await run({
+    lex: ['settings.md location', 'config.md location'],
+    vec: ['Where is the settings file?'],
+    hyde: [],
+  });
+  expect(partial.result.expansion).toEqual({ status: 'partial', variants: 1, dropped: 2 });
+  expect(partial.embedded).toHaveLength(1);
+  // Every variant dropped: only the original question drives retrieval, and the
+  // response says so instead of failing the search.
+  const skipped = await run({ lex: ['config.md location'], vec: ['Where is the file?'], hyde: [] });
+  expect(skipped.result.expansion).toEqual({ status: 'skipped', variants: 0, dropped: 2 });
+  expect(skipped.embedded).toEqual([[budgetFor().formatQuery('Where is settings.md?')]]);
+  expect(skipped.result.results.some((item) => item.source.endsWith('settings.md'))).toBe(true);
+  // The envelope and JSON shape remain a hard contract.
+  await expect(run({ lex: ['one', 'two', 'three'], vec: [], hyde: [] })).rejects.toMatchObject({
+    code: 'EXPANSION_FAILED',
+  });
+});
+
 function untilAborted(signal: AbortSignal | undefined, settled: () => void): Promise<number[][]> {
   if (!signal) throw new Error('missing sibling cancellation signal');
   return new Promise((_, reject) => {
@@ -161,7 +218,7 @@ test('original embedding failure cancels and settles expansion, preserving causa
     await untilAborted(options.signal, () => {
       settled = true;
     });
-    return { lex: [], vec: [], hyde: [] };
+    return { lex: [], vec: [], hyde: [], dropped: 0 };
   };
   await expect(
     search(
@@ -216,7 +273,7 @@ test('total deadline aborts both inference branches and settles before search re
   };
   const expansion: typeof expand = async (_query, _key, options) => {
     await wait(options);
-    return { lex: [], vec: [], hyde: [] };
+    return { lex: [], vec: [], hyde: [], dropped: 0 };
   };
   await expect(
     search(root, config, 'settings', embedding, () => 'fixture', {

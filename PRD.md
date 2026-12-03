@@ -390,6 +390,15 @@ The user does not choose the ranking strategy.
 
 Search performs no source discovery, freshness checks, document embedding, index writes, or automatic preparation. Its remote operations are the embedding, expansion and reranking requests above, all through OpenRouter. A valid empty snapshot returns an empty result list without an API call. A missing or unusable index is an error, never an empty successful result or a partial search. Any embedding, expansion or reranking failure is an error; there is no lexical-only fallback.
 
+> **Amendment 2026-12-03 (A8).** A generated expansion variant that fails
+> validation (for example, it loses or invents a protected literal such as a
+> flag, path, identifier or number) is dropped, and search continues with the
+> variants that pass. If none pass, search continues with the original question
+> alone. This is never silent: the response reports it in `expansion` (§11).
+> A failed expansion request, or a response whose envelope or JSON shape is
+> invalid, is still an error. The reasons are in
+> [docs/decisions.md](docs/decisions.md#drop-expansion-variants-that-fail-validation-2026-12-03).
+
 The search must favor exact identifiers and technical terms when they appear, while still finding semantically related content when wording differs.
 
 No second search tool is required.
@@ -470,6 +479,14 @@ Use stable error codes for a missing index (`INDEX_NOT_READY`), corrupt or incom
 > `responseVersion`, `scoreKind` and `retrievalRevision`, and `score` is an
 > ordinal rank (`1`, `0.5`, `0.333333`…), not a similarity; see
 > [docs/how-it-works.md](docs/how-it-works.md#search).
+
+> **Amendment 2026-12-03 (A8).** A successful search of a non-empty snapshot
+> also carries `"expansion": { "status": "complete", "variants": 5, "dropped": 0 }`.
+> `status` is `complete` when no generated variant was dropped, `partial` when
+> some were dropped and others used, and `skipped` when all were dropped and
+> only the original question was searched. `variants` counts the distinct
+> variants used and `dropped` the rejected ones. The field is additive and
+> `responseVersion` stays `2`.
 
 ## 12. CLI Commands
 
@@ -717,7 +734,7 @@ The implementation uses a linear cosine scan for this scope.
 - Editing, adding, moving, or deleting Markdown after preparation leaves search results and stored locations unchanged until the next successful preparation.
 - Search succeeds from a valid snapshot even if source Markdown cannot be read.
 - Missing or corrupt referenced vectors and incompatible settings produce explicit errors without repairs or partial results.
-- Embedding, expansion and reranking failures produce explicit errors without a ranking fallback (amendment A5).
+- Embedding, expansion and reranking failures produce explicit errors without a ranking fallback (amendment A5). Single expansion variants that fail validation are dropped and reported in `expansion` (amendment A8).
 - A successfully prepared empty source set returns an empty result list without calling OpenRouter.
 - Search includes the snapshot's preparation timestamp and leaves index data unchanged.
 
@@ -757,3 +774,4 @@ Each amendment has a dated note in its main section; other sections it changes c
 | A5  | 2026-12-03 | §3, §10, §12, §17, §18 | Retrieval v2: BM25, query expansion, reciprocal-rank fusion and a hosted reranker replace cosine plus lexical bonuses. |
 | A6  | 2026-12-03 | §11                    | The full error-code list and the v2 search response fields.                                                            |
 | A7  | 2026-12-03 | §15                    | The build runs `scripts/build.sh`.                                                                                     |
+| A8  | 2026-12-03 | §10, §11, §17          | Expansion variants that fail validation are dropped and reported in `expansion`, instead of failing the search.        |

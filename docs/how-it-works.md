@@ -90,7 +90,10 @@ For a non-empty snapshot, search:
    score cutoff.
 
 Any provider failure, invalid provider output or timeout is an error. There is
-no partial result and no keyword-only fallback. One 30-second deadline covers
+no partial result and no keyword-only fallback. The one exception is a single
+generated variant that loses or invents an exact name, flag, path or number, or
+is otherwise malformed: search drops that variant and keeps the others. If all
+are dropped, it searches with the original question alone. One 30-second deadline covers
 lock wait, loading, all provider calls and output. Each provider request is
 limited to ten seconds and the remaining time. Each stage sends at most two
 requests. When a query embedding has not answered after two seconds, search
@@ -105,7 +108,11 @@ the window of the passage that best matches the question's terms; `…` marks
 text cut before or after it. `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
 carries `query`, `preparedAt`, `responseVersion`, `scoreKind` and
-`retrievalRevision`.
+`retrievalRevision`, and, for a non-empty snapshot, `expansion`:
+`{ "status", "variants", "dropped" }`. `status` is `complete` when no generated
+variant was dropped, `partial` when some were dropped and others used, and
+`skipped` when all were dropped and only the original question was searched.
+`variants` counts the variants used and `dropped` the rejected ones.
 
 ## Status and gc
 

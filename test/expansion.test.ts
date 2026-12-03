@@ -3,12 +3,19 @@ import {
   expand,
   expansionRequest,
   parseExpansion,
+  summarizeExpansion,
   EXPANSION_MODEL,
   EXPANSION_PROMPT,
 } from '@/src/expansion';
 import { errorResponse } from '@/src/errors';
 
 const empty = () => ({ lex: [], vec: [], hyde: [] });
+const none = (dropped = 0) => ({ ...empty(), dropped });
+const lexOnly = (value: string) => body({ lex: [value], vec: [], hyde: [] });
+// A variant that fails content validation is dropped; the rest of the search
+// continues (U8). Only the envelope and JSON shape still fail the expansion.
+const expectDropped = (value: string, query: string) =>
+  expect(parseExpansion(lexOnly(value), query)).toEqual(none(1));
 function body(value: unknown) {
   return {
     model: EXPANSION_MODEL,
@@ -46,13 +53,13 @@ test('typed request preserves untrusted query verbatim and uses approved Luna en
 });
 
 test('empty arrays, exact dedupe and unchanged-original removal are valid no-ops', () => {
-  expect(parseExpansion(body(empty()), '`' + 'x'.repeat(600) + '`')).toEqual(empty());
+  expect(parseExpansion(body(empty()), '`' + 'x'.repeat(600) + '`')).toEqual(none());
   expect(
     parseExpansion(
       body({ lex: ['Find settings', 'Find settings'], vec: ['settings'], hyde: [] }),
       'settings',
     ),
-  ).toEqual({ lex: ['Find settings'], vec: [], hyde: [] });
+  ).toEqual({ lex: ['Find settings'], vec: [], hyde: [], dropped: 0 });
   expect(
     parseExpansion(
       body({ lex: ['Czy to działa?'], vec: ['Does it work?'], hyde: [] }),
@@ -75,38 +82,31 @@ test('exact code literals and quantities survive every variant with bounded matc
     valid + ' --invented',
     valid + ' fake.md',
   ]) {
-    expect(() => parseExpansion(body({ lex: [bad], vec: [], hyde: [] }), query)).toThrow();
+    expectDropped(bad, query);
   }
-  expect(() =>
-    parseExpansion(body({ lex: ['Use 1 and 5 seconds'], vec: [], hyde: [] }), 'Use 1,5 seconds?'),
-  ).toThrow();
-  expect(() =>
-    parseExpansion(body({ lex: ['config.json.backup'], vec: [], hyde: [] }), 'config.json'),
-  ).toThrow();
-  expect(() =>
-    parseExpansion(body({ lex: ['How Does Search Work'], vec: [], hyde: [] }), 'Explain search'),
-  ).not.toThrow();
-  expect(() =>
-    parseExpansion(body({ lex: ['Use `other value`'], vec: [], hyde: [] }), 'Use `exact value`'),
-  ).toThrow();
+  expectDropped('Use 1 and 5 seconds', 'Use 1,5 seconds?');
+  expectDropped('config.json.backup', 'config.json');
+  expect(parseExpansion(lexOnly('How Does Search Work'), 'Explain search').dropped).toBe(0);
+  expectDropped('Use `other value`', 'Use `exact value`');
 });
 
-test('strict nested schema rejects hostile, malformed and oversized channel values', () => {
+test('strict nested schema fails the expansion; bad variant content drops only that variant', () => {
   const invalid: unknown[] = [
     null,
     [],
     {},
     { ...empty(), extra: [] },
     { ...empty(), lex: 'word' },
+    { ...empty(), lex: [1] },
     { ...empty(), lex: ['one', 'two', 'three'] },
     { ...empty(), hyde: ['one', 'two'] },
-    ...['', ' ', '...', '\ud800', 'one\ntwo', 'one\u0000two', 'x'.repeat(513)].map((text) => ({
-      ...empty(),
-      lex: [text],
-    })),
-    { ...empty(), hyde: ['word '.repeat(41).trim()] },
   ];
   for (const value of invalid) expect(() => parseExpansion(body(value), 'question')).toThrow();
+  for (const text of ['', ' ', '...', '\ud800', 'one\ntwo', 'one\u0000two', 'x'.repeat(513)])
+    expectDropped(text, 'question');
+  expect(
+    parseExpansion(body({ ...empty(), hyde: ['word '.repeat(41).trim()] }), 'question'),
+  ).toEqual(none(1));
   expect(parseExpansion(body({ ...empty(), lex: ['ą'.repeat(512)] }), 'question').lex).toHaveLength(
     1,
   );
@@ -155,7 +155,7 @@ test('expansion sends bounded authenticated request and exposes only safe provid
         return Response.json(body(empty()));
       }),
     ),
-  ).toEqual(empty());
+  ).toEqual(none());
   expect(calls).toBe(1);
   try {
     await expand(
@@ -207,14 +207,12 @@ test('maximal quantities preserve versions, signs and dates without overlapping 
     'docs/2026/09.md',
   ]) {
     const query = `Explain ${literal}`;
-    expect(parseExpansion(body({ lex: [query], vec: [], hyde: [] }), query)).toEqual(empty());
+    expect(parseExpansion(body({ lex: [query], vec: [], hyde: [] }), query)).toEqual(none());
     expect(
       parseExpansion(body({ lex: [`Find details about ${literal}`], vec: [], hyde: [] }), query)
         .lex,
     ).toEqual([`Find details about ${literal}`]);
-    expect(() =>
-      parseExpansion(body({ lex: ['Find details'], vec: [], hyde: [] }), query),
-    ).toThrow();
+    expectDropped('Find details', query);
   }
 });
 
@@ -222,18 +220,15 @@ test('sentence punctuation never hides changed or omitted quantities', () => {
   for (const literal of ['5', '-1', '1.2.3', '25%'])
     for (const punctuation of ['.', ':', ',']) {
       const query = `Keep ${literal}${punctuation}`;
-      expect(parseExpansion(body({ lex: [query], vec: [], hyde: [] }), query)).toEqual(empty());
-      for (const replacement of ['Keep the value', 'Keep 6.'])
-        expect(() =>
-          parseExpansion(body({ lex: [replacement], vec: [], hyde: [] }), query),
-        ).toThrow();
+      expect(parseExpansion(body({ lex: [query], vec: [], hyde: [] }), query)).toEqual(none());
+      for (const replacement of ['Keep the value', 'Keep 6.']) expectDropped(replacement, query);
     }
 });
 
 test('colon-qualified literals preserve exact originals and namespace identity', () => {
   const original = 'Does timeout:5 mean five seconds?';
   expect(parseExpansion(body({ lex: [original], vec: [original], hyde: [] }), original)).toEqual(
-    empty(),
+    none(),
   );
   for (const [literal, changed] of [
     ['timeout:5', 'timeout:6'],
@@ -244,28 +239,24 @@ test('colon-qualified literals preserve exact originals and namespace identity',
     ['port:8080', 'port:8081'],
   ]) {
     const query = `Explain ${literal}.`;
-    expect(parseExpansion(body({ lex: [query], vec: [query], hyde: [] }), query)).toEqual(empty());
+    expect(parseExpansion(body({ lex: [query], vec: [query], hyde: [] }), query)).toEqual(none());
     const variant = `Find documentation about ${literal}`;
     expect(parseExpansion(body({ lex: [variant], vec: [], hyde: [] }), query).lex).toEqual([
       variant,
     ]);
     for (const replacement of [changed, 'the setting'])
-      expect(() =>
-        parseExpansion(body({ lex: [`Explain ${replacement}`], vec: [], hyde: [] }), query),
-      ).toThrow();
+      expectDropped(`Explain ${replacement}`, query);
   }
 });
 
 test('numeric-bearing identifiers and scientific quantities are maximal satisfiable anchors', () => {
   for (const literal of ['UTF-8', '1e-3', '1E+3', 'HTTP2', 'v2', '5ms', '٣', '3,5', '25%']) {
     const query = `Explain ${literal}`;
-    expect(parseExpansion(body({ lex: [query], vec: [query], hyde: [] }), query)).toEqual(empty());
+    expect(parseExpansion(body({ lex: [query], vec: [query], hyde: [] }), query)).toEqual(none());
     expect(
       parseExpansion(body({ lex: [`Find ${literal}`], vec: [], hyde: [] }), query).lex,
     ).toEqual([`Find ${literal}`]);
-    expect(() =>
-      parseExpansion(body({ lex: ['Find something else'], vec: [], hyde: [] }), query),
-    ).toThrow();
+    expectDropped('Find something else', query);
   }
 });
 
@@ -279,7 +270,54 @@ test('outer whitespace in generated variants is normalized before dedupe without
       }),
       'Where is memory stored?',
     ),
-  ).toEqual({ lex: ['memory storage'], vec: ['Which location stores memory?'], hyde: [] });
+  ).toEqual({
+    lex: ['memory storage'],
+    vec: ['Which location stores memory?'],
+    hyde: [],
+    dropped: 0,
+  });
   for (const value of [' '.repeat(513) + 'word', '\nword', 'word\t', '   '])
-    expect(() => parseExpansion(body({ lex: [value], vec: [], hyde: [] }), 'question')).toThrow();
+    expectDropped(value, 'question');
+});
+
+test('expansion summary separates complete, partial and skipped expansions', () => {
+  expect(summarizeExpansion({ ...empty(), dropped: 0 })).toEqual({
+    status: 'complete',
+    variants: 0,
+    dropped: 0,
+  });
+  expect(summarizeExpansion({ lex: ['a'], vec: ['b'], hyde: [] })).toEqual({
+    status: 'complete',
+    variants: 2,
+    dropped: 0,
+  });
+  expect(summarizeExpansion({ lex: ['a'], vec: [], hyde: [], dropped: 3 })).toEqual({
+    status: 'partial',
+    variants: 1,
+    dropped: 3,
+  });
+  expect(summarizeExpansion({ ...empty(), dropped: 2 })).toEqual({
+    status: 'skipped',
+    variants: 0,
+    dropped: 2,
+  });
+});
+
+test('one bad variant leaves the valid ones in every channel', () => {
+  const query = 'Does `initialConfig` honour --cache?';
+  expect(
+    parseExpansion(
+      body({
+        lex: ['initialConfig --cache', 'initialConfig cache flag'],
+        vec: ['Is --cache honoured by initialConfig?', 'Is --cache honoured by initConfig?'],
+        hyde: ['Documentation of how initialConfig treats --cache and --no-cache.'],
+      }),
+      query,
+    ),
+  ).toEqual({
+    lex: ['initialConfig --cache'],
+    vec: ['Is --cache honoured by initialConfig?'],
+    hyde: [],
+    dropped: 3,
+  });
 });
