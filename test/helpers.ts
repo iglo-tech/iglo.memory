@@ -24,6 +24,11 @@ export async function cli(root: string, home: string, args: string[], key?: stri
     ...process.env,
     HOME: home,
     OPENROUTER_API_KEY: key,
+    // The paid-call cache must stay inside the fixture home.
+    XDG_CACHE_HOME: undefined,
+    IGLO_MEMORY_CACHE_DIR: undefined,
+    IGLO_MEMORY_CACHE: undefined,
+    IGLO_MEMORY_PREPARE_MAX_USD: undefined,
   };
   const child = Bun.spawn(
     [
