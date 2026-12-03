@@ -2,11 +2,45 @@ import { AppError } from '@/src/errors';
 
 export type Command =
   | { name: 'init'; resetCredentials: boolean }
-  | { name: 'prepare' | 'status' | 'gc' | 'version' }
+  | { name: 'prepare' | 'status' | 'gc' | 'version' | 'help' }
   | { name: 'search'; query: string };
+
+// Usage stays JSON on stdout, like every other command (PRD §11).
+export const usage = {
+  usage: 'iglo.memory <command>',
+  commands: [
+    { command: 'iglo.memory init', description: 'Create .agent/ and set up an OpenRouter key.' },
+    {
+      command: 'iglo.memory init --reset-credentials',
+      description: 'Replace the saved OpenRouter key.',
+    },
+    { command: 'iglo.memory prepare', description: 'Index the Markdown notes.' },
+    { command: 'iglo.memory search "<query>"', description: 'Search the prepared index.' },
+    {
+      command: 'iglo.memory search -- "<query>"',
+      description: 'Search for a query that starts with -.',
+    },
+    { command: 'iglo.memory status', description: 'Describe the prepared index.' },
+    { command: 'iglo.memory gc', description: 'Delete unused index files.' },
+    { command: 'iglo.memory --version', description: 'Print the installed version.' },
+    { command: 'iglo.memory --help', description: 'Print this usage.' },
+  ],
+  output:
+    'Every command prints one JSON object to stdout. Errors print {"error":{"code","message"}} and exit with status 1.',
+};
+
+function searchQuery(args: readonly string[]): string | undefined {
+  // `--` ends option parsing, so a query may start with `-`.
+  const [first, second] = args;
+  if (args.length === 1 && first !== undefined && !first.startsWith('-')) return first;
+  if (args.length === 2 && first === '--') return second;
+  return undefined;
+}
 
 export function parseArguments(args: readonly string[]): Command {
   const [name, value] = args;
+  if (args.length === 1 && (name === '--help' || name === '-h' || name === 'help'))
+    return { name: 'help' };
   if (name === '--version' && args.length === 1) return { name: 'version' };
   if (
     name === 'init' &&
@@ -17,14 +51,9 @@ export function parseArguments(args: readonly string[]): Command {
   if ((name === 'prepare' || name === 'status' || name === 'gc') && args.length === 1) {
     return { name };
   }
-  if (
-    name === 'search' &&
-    args.length === 2 &&
-    value !== undefined &&
-    value.trim() &&
-    !value.startsWith('-')
-  ) {
-    return { name, query: value };
+  if (name === 'search') {
+    const query = searchQuery(args.slice(1));
+    if (query?.trim()) return { name, query };
   }
   throw new AppError('ARGUMENT_INVALID');
 }

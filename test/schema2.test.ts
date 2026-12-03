@@ -15,6 +15,7 @@ afterEach(cleanup);
 function setup() {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   writeFileSync(join(root, '.agent/memory.json'), JSON.stringify(config));
   return root;
 }

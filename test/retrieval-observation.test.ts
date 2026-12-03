@@ -10,6 +10,7 @@ afterEach(cleanup);
 async function setup(populated = true) {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   await Bun.write(join(root, '.agent/memory.json'), JSON.stringify(config));
   if (populated)
     await Bun.write(join(root, '.agent/knowledge/a.md'), '# Refresh\nPrepare explicitly.');

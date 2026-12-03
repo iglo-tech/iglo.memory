@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, writeFileSync, symlinkSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { chunkMarkdown, chunkSource, formattedInput, scanSources, sha256 } from '@/src/chunks';
 import { budgetFor } from '@/src/token-budget';
+import { AppError } from '@/src/errors';
 import { fixture, cleanup } from '@/test/helpers';
 afterEach(cleanup);
 
@@ -15,6 +16,7 @@ test('Bun SHA-256 preserves existing string and binary cache identities', () => 
 test('fixed roots, exclusions, deterministic paths and source symlink rejection', () => {
   const root = fixture();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   mkdirSync(join(root, '.agent/inbox'));
   writeFileSync(join(root, '.agent/knowledge/a.md'), 'hello');
   writeFileSync(join(root, '.agent/inbox/ignored.md'), 'ignored');
@@ -25,6 +27,25 @@ test('fixed roots, exclusions, deterministic paths and source symlink rejection'
   writeFileSync(join(root, '.agent/knowledge/inbox/valid.md'), 'canonical nested content');
   expect(scanSources(root, 'p').documents).toBe(2);
   symlinkSync(join(root, '.agent/inbox/ignored.md'), join(root, '.agent/knowledge/escape.md'));
+  expect(() => scanSources(root, 'p')).toThrow('Markdown sources');
+});
+
+test('a missing source root is SOURCE_MISSING; an empty one is valid', () => {
+  const root = fixture();
+  mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  let failure: unknown;
+  try {
+    scanSources(root, 'p');
+  } catch (error) {
+    failure = error;
+  }
+  expect(failure instanceof AppError && failure.code).toBe('SOURCE_MISSING');
+  mkdirSync(join(root, '.agent/decisions'));
+  expect(scanSources(root, 'p').documents).toBe(0);
+  rmSync(join(root, '.agent/knowledge'), { recursive: true });
+  expect(() => scanSources(root, 'p')).toThrow('is missing');
+  // A non-directory root stays SOURCE_INVALID.
+  writeFileSync(join(root, '.agent/knowledge'), '');
   expect(() => scanSources(root, 'p')).toThrow('Markdown sources');
 });
 

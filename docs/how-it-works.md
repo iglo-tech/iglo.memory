@@ -9,7 +9,10 @@ and provider limits are in the [retrieval design](retrieval-v2-design.md) and
 
 Run commands from anywhere inside the target Git worktree. A missing Git
 executable does not prevent worktree discovery. Every command writes one JSON
-object to stdout. Prompts and progress use stderr. Errors are JSON objects of
+object to stdout, including `--help` (also `-h` or `help`), which prints a
+usage object and exits 0. Prompts and progress use stderr. Use
+`search -- "<query>"` for a query that starts with `-`; unknown flags are
+rejected. Errors are JSON objects of
 the form `{"error":{"code","message"}}`, plus `stage` and `reason` for provider
 failures, and exit with status 1. Error messages never include arbitrary
 exception text, provider bodies, source text or keys.
@@ -25,7 +28,9 @@ Only `.agent/knowledge/**/*.md` and `.agent/decisions/**/*.md` are indexed.
 `.agent/inbox` (unverified notes), the index itself and entries named `.git`,
 `node_modules`, `dist`, `build`, `.env` or `.env.*` are excluded. Source symlinks
 are rejected. Unreadable files and invalid UTF-8 fail preparation with
-`SOURCE_INVALID`. Markdown is never modified.
+`SOURCE_INVALID`. If either source folder is missing, preparation fails with
+`SOURCE_MISSING` and the previous snapshot stays published; an existing empty
+folder simply adds no documents. Markdown is never modified.
 
 Every file uses the same Markdown heading, paragraph and code-block processing.
 Line endings are normalized for indexing. Complete blocks are grouped toward a
@@ -53,6 +58,9 @@ from a failed preparation ("orphans") can be reused by the next run.
 Embedding requests retry temporary network failures, HTTP 429 and 5xx. They
 honor `Retry-After` and are bounded to four attempts and a two-minute budget per
 request. Permanent errors do not retry.
+
+When stderr is a terminal, `prepare` prints scan and per-batch progress there.
+Without a terminal (agents, cron) it prints no progress.
 
 Output: `project`, `preparedAt`, `documents`, `chunks`, `reusedVectors` and
 `embeddedVectors`.

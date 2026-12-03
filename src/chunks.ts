@@ -278,12 +278,16 @@ export function scanSources(
       }
     }
   }
+  const roots = ['.agent/knowledge', '.agent/decisions'];
   try {
     directory(join(root, '.agent'));
-    for (const relative of ['.agent/knowledge', '.agent/decisions'])
-      if (exists(join(root, relative))) scan(relative);
+    // A missing root would silently drop all of its documents from the next snapshot.
+    if (!roots.every((relative) => exists(join(root, relative))))
+      throw new AppError('SOURCE_MISSING');
+    for (const relative of roots) scan(relative);
     return { documents: sources.length, sources, chunks };
-  } catch {
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'SOURCE_MISSING') throw error;
     throw new AppError('SOURCE_INVALID');
   }
 }

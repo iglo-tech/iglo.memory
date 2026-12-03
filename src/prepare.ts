@@ -19,11 +19,22 @@ import {
   type Snapshot,
 } from '@/src/store';
 
+export type Progress = (message: string) => void;
+
+// Progress is for people at a terminal; agents and cron get silence on stderr.
+export function terminalProgress(stream: {
+  isTTY?: boolean;
+  write(text: string): unknown;
+}): Progress {
+  return stream.isTTY ? (message) => void stream.write(message + '\n') : () => {};
+}
+
 export async function prepare(
   root: string,
   config: Config,
   embedding = embed,
   credential = requireCredential,
+  progress: Progress = () => {},
 ) {
   return withIndexLock(root, async () => {
     ensureIndex(root);
@@ -68,6 +79,9 @@ export async function prepare(
         chunk,
       ]),
     );
+    progress(
+      `Scanned ${sources.documents} documents: ${sources.chunks.length} chunks, ${reused.size} reused, ${inputs.size} to embed.`,
+    );
     const budget = budgetFor(config.embedding.model);
     for (const inputBatch of budget.batches([...inputs.keys()])) {
       const batch = inputBatch.map((input) => inputs.get(input)!);
@@ -87,6 +101,7 @@ export async function prepare(
         receipts.set(chunk.chunkHash, saveVector(root, profile, chunk.chunkHash, checked[index]!)),
       );
       embeddedVectors += batch.length;
+      progress(`Embedded ${embeddedVectors} of ${inputs.size} chunks.`);
     }
     const profile = profileFor(config.embedding.model, dimensions);
     const snapshot: Snapshot = {
