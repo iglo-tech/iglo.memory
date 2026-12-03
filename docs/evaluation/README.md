@@ -11,7 +11,8 @@ The [fresh held-out freeze](retrieval-v2-fresh-freeze.md) defines a new
 [results](retrieval-v2-fresh-results.md) record `NO_ROLLOUT`. Its questions
 (f01–f50) were observed and now count as development data. The
 [third held-out freeze](retrieval-v2-heldout3-freeze.md) defines questions
-g01–g50 over an [extended corpus](corpus-heldout3.json) and has not been run.
+g01–g50 over an [extended corpus](corpus-heldout3.json). Its
+[results](retrieval-v2-heldout3-results.md) record `PASS`.
 
 ## Corpus and reproduction
 

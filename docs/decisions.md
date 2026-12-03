@@ -267,6 +267,14 @@ U1 status (2026-12-03): the fresh frozen evaluation also records `NO_ROLLOUT`
 searches failed in expansion (limit one), and the proposal returned results for
 all ten completed unsupported questions (limit one). U1 stays open.
 
+U1 status (2026-12-03, later): the third frozen held-out evaluation records
+`PASS` ([results](evaluation/retrieval-v2-heldout3-results.md)). It ran on
+`main` `9e7d46e`, with U8, U15 and U14 merged, over 50 new questions (g01–g50)
+and an extended corpus. Every gate passed: useful@8 +0.359 (95% interval 0.205
+to 0.513), nDCG@8 +0.205 (0.137 to 0.274), no failed search, no results for
+the 11 unsupported questions, and p95 latency 7.03 s. The f01–f50 questions are
+development data now. The other release checks under U1 remain.
+
 ## Hedge search query embeddings (2026-12-03)
 
 Qwen query embeddings through OpenRouter have a long latency tail. In
