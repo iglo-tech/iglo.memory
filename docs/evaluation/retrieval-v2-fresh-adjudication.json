@@ -1,0 +1,1308 @@
+{
+  "version": 1,
+  "draftSha256": "7545b87761853d141ee6c2c61a60351e97bb7ecd2af1f81c0ace6111a83124ae",
+  "reviews": [
+    {
+      "reviewer": "review-a",
+      "sha256": "a4c650851099fd6529bc9af9698b9f2e97e8cb6225014f9113b0743e7caf0723",
+      "review": {
+        "reviewer": "review-a",
+        "questions": [
+          {
+            "id": "f01",
+            "verdict": "revise",
+            "issues": [
+              "Grade-1 provider-rejection caveat exists in decisions.md as well as README; add it for parity with f01-e3.",
+              "f01-e4 (PRD \"Keep code blocks intact\") is from the superseded PRD chunking rules that also mandate a 5,000-char max and overlap split; grade 1 is acceptable but should not be raised."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/decisions.md",
+                  "quote": "Provider limits can still reject an input; preparation\nthen fails without replacing the prior snapshot.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Same provider-limit caveat as f01-e3, in the decisions doc."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f02",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f03",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f04",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f05",
+            "verdict": "accept",
+            "issues": [
+              "Minor: paraphrase slice but question reuses doc terms \"Ctrl-C\" and \"uv run\" (key terms SIGINT/forward are avoided, so acceptable). The \"On Linux\" qualifier makes it partly suffix-like."
+            ]
+          },
+          {
+            "id": "f06",
+            "verdict": "revise",
+            "issues": [
+              "\"newest allowed release\" in the question maps to the sentence saying upgrades are limited to dependency constraints; that passage is missing as grade-1 support.",
+              "f06-e1 and f06-e2 split one instruction (sentence vs bare command); each alone is incomplete. Keep both as is only if units are chunk-level; otherwise a single span covering sentence+command would be the clean grade-2 unit."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/sync.md",
+                  "quote": "In all cases, upgrades are limited to the project's dependency constraints. For example, if the\nproject defines an upper bound for a package then an upgrade will not go beyond that version.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Explains \"newest allowed\": an upgrade never exceeds the declared constraints."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f07",
+            "verdict": "accept",
+            "issues": [
+              "Minor: f07-e3 is a bare command line; grade 2 is defensible because the marker syntax is the answer, but it carries no explanation alone."
+            ]
+          },
+          {
+            "id": "f08",
+            "verdict": "revise",
+            "issues": [
+              "Reason misstates the doc: Routes.md says \"the first one takes precedence, the second is discarded\" — i.e. whichever happens first wins, not specifically the returned value. The corpus does not say the return value always wins."
+            ],
+            "proposed": {
+              "reason": "Asks about using both `return value` and `reply.send(value)` in an async handler; answer: whichever of the two happens first takes precedence, the second is discarded, and a warn log is emitted."
+            }
+          },
+          {
+            "id": "f09",
+            "verdict": "revise",
+            "issues": [
+              "Wording \"Why won't the framework accept dependencies that ship native code\" suggests Fastify refuses to load a user's native dependencies; the doc only says Fastify (and its official plugins) forbid binary addons as a design principle. Reword to match the intent."
+            ],
+            "proposed": {
+              "question": "Why does the framework refuse to rely on packages that ship native code needing compilation at install time?"
+            }
+          },
+          {
+            "id": "f10",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f11",
+            "verdict": "revise",
+            "issues": [
+              "The sentence stating the bad example \"will change the shape of objects during their lifecycle\" directly supports the \"why\" and is missing as grade 1."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "As an example, the following is not recommended because\nit will change the shape of objects during their lifecycle:",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "States adding a property in a hook changes object shape."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f12",
+            "verdict": "accept",
+            "issues": [
+              "Minor: paraphrase slice but reuses \"Express-style middleware\", which appears verbatim in Middleware.md."
+            ]
+          },
+          {
+            "id": "f13",
+            "verdict": "revise",
+            "issues": [
+              "Missing grade-1 passages in PRD saying cancellation preserves the previous saved key / writes no partial credentials (reset flow and acceptance criteria)."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "It requires an interactive terminal and preserves the previous saved key if canceled or saving fails.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Cancellation during --reset-credentials preserves the previous key."
+                },
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "Cancellation and failed credential writes do not leave partial credentials or overwrite the previous saved key; terminal echo is restored.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Acceptance criterion for what cancellation leaves behind."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f14",
+            "verdict": "accept",
+            "issues": [
+              "Answer (\"times the end-to-end compiled CLI\") is inferred from the contrast sentence in f14-e1; acceptable but the reason should not claim more than \"omitting it measures only the in-process path, not end-to-end CLI timing\"."
+            ]
+          },
+          {
+            "id": "f15",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f16",
+            "verdict": "revise",
+            "issues": [
+              "f16-e2 states only the secondary effect (workspace-member discovery); alone it does not answer what --no-sources does to tool.uv.sources. Grade 1 fits better."
+            ],
+            "proposed": {
+              "regrade": [
+                {
+                  "id": "f16-e2",
+                  "grade": 1,
+                  "why": "Secondary side effect only; omits the primary behavior (ignoring tool.uv.sources)."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f17",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f18",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f19",
+            "verdict": "revise",
+            "issues": [
+              "f19-e3 is cut mid-sentence (ends at \"error\", omits \"is thrown\") and omits the setDecorator context, so alone it is incomplete; replace with the full setDecorator sentence.",
+              "Missing grade-1 code-comment passages that restate when the error is thrown."
+            ],
+            "proposed": {
+              "remove": [
+                {
+                  "id": "f19-e3",
+                  "why": "Truncated fragment; replaced by full sentence below."
+                }
+              ],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "The `setDecorator<T>` method provides a safe and convenient way to \nupdate the value of a `Request` decorator.  \nIf the decorator does not exist, a `FST_ERR_DEC_UNDECLARED` error \nis thrown.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "setDecorator throws FST_ERR_DEC_UNDECLARED when the decorator does not exist."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "// If the decorator is missing, an explicit `FST_ERR_DEC_UNDECLARED` \n// error is thrown immediately.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "getDecorator usage comment: error thrown when decorator missing."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "// Throws FST_ERR_DEC_UNDECLARED if the decorator does not exist",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "setDecorator usage comment."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f20",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f21",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f22",
+            "verdict": "revise",
+            "issues": [
+              "PRD search-pipeline steps (cosine + exact phrase/token + heading/filename matching + combined ranking) are a missing grade-1 passage."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "3. Cosine similarity against the snapshot's active chunk vectors.\n4. Exact phrase and token matching against chunk text.\n5. Heading and filename matching.\n6. Combined ranking.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Lists the scoring components without weights."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f23",
+            "verdict": "revise",
+            "issues": [
+              "Missing grade-1 passages that also describe what is sent to OpenRouter during preparation."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/README.md",
+                  "quote": "`prepare` sends missing or changed inputs to OpenRouter, in batches of up to 64.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Prepare sends changed document inputs to OpenRouter."
+                },
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "- send only missing document embeddings to OpenRouter during preparation;",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Only missing document inputs are sent during preparation."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f24",
+            "verdict": "revise",
+            "issues": [
+              "The list of supported source kinds (index, Git, URL, path, workspace) is part of the stated answer but is not in the evidence."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+                  "quote": "The following dependency sources are supported by uv:\n\n- [Index](#index): A package resolved from a specific package index.\n- [Git](#git): A Git repository.\n- [URL](#url): A remote wheel or source distribution.\n- [Path](#path): A local wheel, source distribution, or project directory.\n- [Workspace](#workspace-member): A member of the current workspace.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Enumerates the source kinds named in the reason."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f25",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f26",
+            "verdict": "revise",
+            "issues": [
+              "Not really ambiguous: \"route constraints\" already names the concept, so it behaves like a paraphrase/identifier question. Dropping \"route\" keeps a short underspecified question whose plausible Fastify reading is still the route `constraints` option (vs. JSON-schema constraints)."
+            ],
+            "proposed": {
+              "question": "What are constraints for?",
+              "reason": "Intended reading: Fastify's route `constraints` option (not JSON-schema validation constraints); it restricts which requests a route matches based on request properties such as the Host header or Accept-Version (built-in host and version, plus custom strategies)."
+            }
+          },
+          {
+            "id": "f27",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f28",
+            "verdict": "revise",
+            "issues": [
+              "PRD states credentials are needed only when a command needs an embedding request — grade-1 support parallel to f28-e4, missing."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "Outside credential setup, API credentials are required only when a command needs an embedding request.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Key needed only for embedding requests (PRD counterpart of f28-e4)."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f29",
+            "verdict": "revise",
+            "issues": [
+              "f29-e1 is cut mid-sentence and relies on knowing what \"virtual\" means; the definition of virtual dependencies and the general no-build-system rule are missing grade-1 support."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+                  "quote": "uv allows dependencies to be \"virtual\", in which the dependency itself is not installed as a\n[package](./config.md#project-packaging), but its dependencies are.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Defines virtual: package not installed, its dependencies are."
+                },
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/config.md",
+                  "quote": "If a build system is not defined, uv will not attempt\nto build or install the project itself, just its dependencies.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "General rule for projects without a build system."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f30",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f31",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f32",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f33",
+            "verdict": "revise",
+            "issues": [
+              "Missing grade-1 passage that addresses the string case directly (replace `throw 'foo'` with `throw new Error('foo')` to propagate)."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Errors.md",
+                  "quote": "To ensure consistent error handling, throw instances of `Error`. For example,\nreplace `throw 'foo'` with `throw new Error('foo')` in the `/bad` route to\nensure errors propagate through the custom error handling chain as intended.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Shows a thrown string does not propagate through the chain; Error instances do."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f34",
+            "verdict": "revise",
+            "issues": [
+              "PRD list of retried errors (429, 5xx, temporary network) is missing grade-1 support for facet-2 (the complement of never-retried errors)."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "Requests must be retried for:\n\n- HTTP 429;\n- HTTP 500–599;\n- temporary network failures.",
+                  "grade": 1,
+                  "facets": ["facet-2"],
+                  "reason": "Lists which errors are retried; permanent errors are by contrast not."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f35",
+            "verdict": "revise",
+            "issues": [
+              "PRD preparation step \"Write new vectors atomically.\" is a missing grade-1 passage for facet-2."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "6. Write new vectors atomically.",
+                  "grade": 1,
+                  "facets": ["facet-2"],
+                  "reason": "Preparation step requiring atomic vector writes."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f36",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f37",
+            "verdict": "revise",
+            "issues": [
+              "f37-e2 quotes only the two inner table entries without the `conflicts` key or `[tool.uv]` table, so alone it does not show how to declare the conflict; grade 2 is too high.",
+              "f37-e4 also partially supports facet-1 (says to declare them as conflicting) but is tagged facet-2 only; acceptable."
+            ],
+            "proposed": {
+              "regrade": [
+                {
+                  "id": "f37-e2",
+                  "grade": 1,
+                  "why": "Fragment lacks the `conflicts` key and table; insufficient alone."
+                }
+              ],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/config.md",
+                  "quote": "[tool.uv]\nconflicts = [\n    [\n      { extra = \"extra1\" },\n      { extra = \"extra2\" },\n    ],\n]",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete declaration of two conflicting extras under [tool.uv]."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f38",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f39",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f40",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed: no token/input-size number for any provider or model in iglo corpus (only \"provider input limits still apply\" and the 5,000-code-point soft target)."
+            ]
+          },
+          {
+            "id": "f41",
+            "verdict": "revise",
+            "issues": [
+              "A careful reader can argue \"when\" is partially answered: decisions.md says other OS/CPU ports need their own native-lock, terminal and clean-machine proof before support is advertised (a condition, not a date). Reword to ask for a date/release so the absence is unambiguous."
+            ],
+            "proposed": {
+              "question": "In which release or by what date are macOS or ARM builds of the executable scheduled to become officially supported?",
+              "reason": "The docs say only Linux x86_64 is supported and other OS/CPU ports need their own native-lock, terminal and clean-machine proof before support is advertised; no release, schedule or date is given."
+            }
+          },
+          {
+            "id": "f42",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed: the only relevance mention is \"Mocked vectors verify contracts, not semantic relevance\"; no precision/recall figures."
+            ]
+          },
+          {
+            "id": "f43",
+            "verdict": "accept",
+            "issues": ["Confirmed: no \"timeout\" anywhere in uv corpus."]
+          },
+          {
+            "id": "f44",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed: only \"a collection of one or more packages\" (a minimum), no maximum."
+            ]
+          },
+          {
+            "id": "f45",
+            "verdict": "revise",
+            "issues": [
+              "Technically incoherent premise: SSH fetches do not use an HTTP proxy, so the question reads unnatural. Absence is confirmed (no proxy mention in uv corpus); reword to a natural form."
+            ],
+            "proposed": {
+              "question": "How do I make uv fetch Git dependencies through a corporate HTTP proxy?"
+            }
+          },
+          {
+            "id": "f46",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed absent. Note layout.md says uv.lock \"is managed by uv and should not be edited manually\" — tangential, not an answer to merge-conflict resolution."
+            ]
+          },
+          {
+            "id": "f47",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed: LTS.md names HeroDevs Never Ending Support with a link only; no pricing."
+            ]
+          },
+          {
+            "id": "f48",
+            "verdict": "revise",
+            "issues": [
+              "LTS.md item 3 gives the general rule (each major is tested against all Node.js lines supported by the Node.js LTS policy during its LTS period); a reader could cite it as an answer. Still unanswerable for concrete lines, but the reason should name this near-miss explicitly."
+            ],
+            "proposed": {
+              "reason": "LTS.md only states the general policy (majors are tested against Node.js lines supported by the Node.js LTS policy during that major's LTS period) and the schedule table ends at 5.0.0 (Node 20, 22); no doc names Fastify 6 or its concrete Node.js release lines."
+            }
+          },
+          {
+            "id": "f49",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed: onRequestAbort appears only in Hooks.md, with no version information."
+            ]
+          },
+          {
+            "id": "f50",
+            "verdict": "revise",
+            "issues": [
+              "Same intent template as old h48/h49/h50 (\"what does our production deployment have configured\") — different fact but trivially unanswerable for the same reason (org-specific deployment state). Prefer an on-topic question whose answer is plausibly but not actually in the docs."
+            ],
+            "proposed": {
+              "question": "Why did Fastify choose 72 seconds as the default keepAliveTimeout?",
+              "reason": "Server.md gives only the keepAliveTimeout default (72000 ms) and that it applies to HTTP/1; no rationale is stated. Near-miss: http2SessionTimeout (also 72000) has a DoS-mitigation rationale, but that is a different option."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "reviewer": "review-b",
+      "sha256": "6d719f47b3c4fa1c7ee269a16a8a542cb74f18151b5dd76cb49d66698892ec7c",
+      "review": {
+        "reviewer": "review-b",
+        "questions": [
+          {
+            "id": "f01",
+            "verdict": "accept",
+            "issues": [
+              "Correct and well supported; e4 (PRD \"Keep code blocks intact\") is rightly only grade 1 because the surrounding PRD hard-split rules are superseded."
+            ]
+          },
+          {
+            "id": "f02",
+            "verdict": "revise",
+            "issues": [
+              "Answer correct. Question premise is an unreachable provider; passages saying query embedding retries then returns a JSON error, and the EMBEDDING_FAILED network remedy, are missing partial support."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "Both preparation and query embedding use bounded retries and request timeouts, then return a JSON error and a nonzero exit code.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Query embedding retries, then returns a JSON error/nonzero exit: the unreachable-provider outcome, no fallback stated."
+                },
+                {
+                  "source": ".agent/knowledge/README.md",
+                  "quote": "`EMBEDDING_FAILED`: check the override/saved key, model, input limits and network.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Error remedy names network as a cause of EMBEDDING_FAILED; partial."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f03",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f04",
+            "verdict": "accept",
+            "issues": [
+              "Single passage; no other rationale for in-project .venv found (UV_PROJECT_ENVIRONMENT section is about relocating, not why)."
+            ]
+          },
+          {
+            "id": "f05",
+            "verdict": "accept",
+            "issues": [
+              "Paraphrase reuses the doc term \"Ctrl-C\"; acceptable since key mechanism terms (SIGINT, process group, forward) are avoided."
+            ]
+          },
+          {
+            "id": "f06",
+            "verdict": "revise",
+            "issues": [
+              "e1 is only the lead-in sentence (no command) and e2 is only the bare command (no statement that other locks are kept); neither alone fully answers. Replace with one quote spanning both.",
+              "\"newest allowed release\" is addressed by the note that upgrades stay within dependency constraints; missing grade-1."
+            ],
+            "proposed": {
+              "remove": [
+                {
+                  "id": "f06-e1",
+                  "why": "Superseded by combined quote; alone it lacks the command."
+                },
+                {
+                  "id": "f06-e2",
+                  "why": "Superseded by combined quote; alone it lacks the keep-others-locked statement."
+                }
+              ],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/sync.md",
+                  "quote": "To upgrade a single package to the latest version, while retaining the locked versions of all other\npackages:\n\n```console\n$ uv lock --upgrade-package <package>\n```",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Lead-in plus command: upgrades one package while retaining all other locked versions."
+                },
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/sync.md",
+                  "quote": "In all cases, upgrades are limited to the project's dependency constraints.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Confirms the upgrade goes only to the newest version allowed by constraints."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f07",
+            "verdict": "accept",
+            "issues": [
+              "e3 (bare `uv add \"jax; sys_platform == 'linux'\"`) as grade 2 is slightly generous without e2 lead-in, but the marker is self-explanatory; acceptable."
+            ]
+          },
+          {
+            "id": "f08",
+            "verdict": "accept",
+            "issues": [
+              "\"the first one takes precedence\" refers to list order (return value); reason reads it correctly."
+            ]
+          },
+          {
+            "id": "f09",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f10",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f11",
+            "verdict": "revise",
+            "issues": [
+              "The sentence that directly says mutating objects \"will change the shape of objects during their lifecycle\" (closing the e2 paragraph) is missing."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "As an example, the following is not recommended because\nit will change the shape of objects during their lifecycle:",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "States adding properties later changes object shape; partial (no performance consequence in this sentence)."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f12",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f13",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f14",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f15",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f16",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f17",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f18",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f19",
+            "verdict": "revise",
+            "issues": [
+              "e3 quote is cut mid-sentence (\"...`FST_ERR_DEC_UNDECLARED` error\") and omits \"is thrown.\"; replace with the complete sentence.",
+              "Two code comments in Decorators.md restate when the error is thrown (getDecorator on request, setDecorator with a typo); missing grade-1."
+            ],
+            "proposed": {
+              "remove": [
+                {
+                  "id": "f19-e3",
+                  "why": "Truncated; replaced by full sentence."
+                }
+              ],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "If the decorator does not exist, a `FST_ERR_DEC_UNDECLARED` error \nis thrown.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "setDecorator throws FST_ERR_DEC_UNDECLARED for a missing decorator (complete sentence)."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "// If the decorator is missing, an explicit `FST_ERR_DEC_UNDECLARED` \n// error is thrown immediately.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Code comment: getDecorator throws it immediately for a missing decorator."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Decorators.md",
+                  "quote": "// Throws FST_ERR_DEC_UNDECLARED if the decorator does not exist",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Code comment: setDecorator throws it for an undeclared name."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f20",
+            "verdict": "accept",
+            "issues": [
+              "e2 is FST_ERR_PLUGIN_TIMEOUT while the option doc names ERR_AVVIO_PLUGIN_TIMEOUT; grade 1 is appropriate, not higher."
+            ]
+          },
+          {
+            "id": "f21",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f22",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f23",
+            "verdict": "revise",
+            "issues": [
+              "Reading is plausible, but other outbound data is unlabelled: only changed/missing chunks are sent during prepare, and the API key itself goes to OpenRouter as a bearer token."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "7. Only preparation sends missing or changed document chunks to the embedding API.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Only preparation sends (missing/changed) document chunks; partial."
+                },
+                {
+                  "source": ".agent/knowledge/README.md",
+                  "quote": "`prepare` sends missing or changed inputs to OpenRouter, in batches of up to 64.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "prepare sends only missing or changed inputs to OpenRouter; partial."
+                },
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "Authorization: Bearer <resolved OpenRouter API key>",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "The API key also leaves the machine as the bearer token; partial."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f24",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f25",
+            "verdict": "revise",
+            "issues": [
+              "Minor: the worked-example sentence showing exclude removing `seeds` from members is missing as grade 1."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/workspaces.md",
+                  "quote": "the workspace members include all projects under the `packages`\ndirectory, except `seeds`.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Worked example: members include all of packages/ except the excluded seeds."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f26",
+            "verdict": "revise",
+            "issues": [
+              "Not really ambiguous: \"route constraints\" already names the feature exactly. Dropping \"route\" gives a short underspecified question (\"constraints\" also appears for TypeScript generic constraints and LTS constraints) that the reason resolves.",
+              "Host-constraint usage sentence missing as grade 1."
+            ],
+            "proposed": {
+              "question": "What are constraints for?",
+              "reason": "Intended reading: the route `constraints` option (not TypeScript generic constraints or LTS constraints), which restricts which requests a route matches based on request properties such as the Host header or Accept-Version (built-in host and version, plus custom strategies).",
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Routes.md",
+                  "quote": "Provide a `host` key in the `constraints` route option to limit the route to\ncertain values of the request `Host` header.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Host constraint restricts a route to certain Host header values; partial."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f27",
+            "verdict": "accept",
+            "issues": [
+              "Reading is plausible; corpus documents no other cause (e.g. HEAD sibling routes for onRoute), so evidence is complete."
+            ]
+          },
+          {
+            "id": "f28",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f29",
+            "verdict": "revise",
+            "issues": [
+              "e1 alone only says such members \"can be virtual by default\"; it neither defines virtual nor mentions the build system, so it is partial (grade 1). e2 is the direct outcome.",
+              "Missing partial support: definition of a virtual dependency (not installed, dependencies are), and the build-system rule that a project without one is not installed, just its dependencies."
+            ],
+            "proposed": {
+              "regrade": [
+                {
+                  "id": "f29-e1",
+                  "grade": 1,
+                  "why": "Hedged (\"can be virtual\") and requires the definition of virtual; not a standalone answer."
+                }
+              ],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+                  "quote": "uv allows dependencies to be \"virtual\", in which the dependency itself is not installed as a\n[package](./config.md#project-packaging), but its dependencies are.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Defines virtual: the package is not installed but its dependencies are."
+                },
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/config.md",
+                  "quote": "If a build system is not defined, uv will not attempt\nto build or install the project itself, just its dependencies.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Without a build system uv installs only dependencies, not the project itself; partial (stated for the project)."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f30",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f31",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f32",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f33",
+            "verdict": "revise",
+            "issues": [
+              "The follow-on paragraph (throw Error instances so errors propagate through the custom chain) is missing grade-1 support."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Errors.md",
+                  "quote": "To ensure consistent error handling, throw instances of `Error`. For example,\nreplace `throw 'foo'` with `throw new Error('foo')` in the `/bad` route to\nensure errors propagate through the custom error handling chain as intended.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Advises Error instances so errors propagate to parent handlers; implies strings do not."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f34",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f35",
+            "verdict": "revise",
+            "issues": [
+              "Minor: prepare step \"6. Write new vectors atomically.\" is missing grade-1 support for facet-2."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/PRD.md",
+                  "quote": "6. Write new vectors atomically.",
+                  "grade": 1,
+                  "facets": ["facet-2"],
+                  "reason": "Preparation step states new vectors are written atomically; partial."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f36",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f37",
+            "verdict": "revise",
+            "issues": [
+              "facet-1: e1 is only the lead-in sentence (no syntax) and e2 is a fragment lacking the `conflicts` key; neither alone shows how to declare. Use a quote containing `conflicts = [` with the extra entries."
+            ],
+            "proposed": {
+              "regrade": [
+                {
+                  "id": "f37-e1",
+                  "grade": 1,
+                  "why": "Lead-in only; does not give the conflicts syntax."
+                }
+              ],
+              "remove": [
+                {
+                  "id": "f37-e2",
+                  "why": "Fragment without the `conflicts` key; replaced by fuller quote."
+                }
+              ],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/projects/config.md",
+                  "quote": "conflicts = [\n    [\n      { extra = \"extra1\" },\n      { extra = \"extra2\" },\n    ],\n]",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "The [tool.uv] conflicts entry declaring extra1 and extra2 incompatible."
+                }
+              ]
+            }
+          },
+          {
+            "id": "f38",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f39",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f40",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed absent: no provider token/input-limit number anywhere in iglo corpus."
+            ]
+          },
+          {
+            "id": "f41",
+            "verdict": "revise",
+            "issues": [
+              "\"When will ... be supported?\" is arguably answered conditionally: decisions.md says other OS/CPU ports need their own native-lock, terminal and clean-machine proof before support is advertised. Ask for a date/release instead."
+            ],
+            "proposed": {
+              "question": "In which release or on what date will macOS or ARM builds of the executable become officially supported?",
+              "reason": "Docs only say Linux x86_64 is supported and other ports need their own proof before support is advertised; no release, date or schedule is given."
+            }
+          },
+          {
+            "id": "f42",
+            "verdict": "accept",
+            "issues": [
+              "Minor risk: the live-provider section (\"Check expected ranking\"; \"Mocked vectors verify contracts, not semantic relevance\") effectively says no metric is measured, so a reader could answer \"none\". Still no precision/recall number exists."
+            ]
+          },
+          {
+            "id": "f43",
+            "verdict": "accept",
+            "issues": ["Confirmed: no \"timeout\" anywhere in uv corpus."]
+          },
+          {
+            "id": "f44",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f45",
+            "verdict": "revise",
+            "issues": [
+              "Wording is technically odd (an HTTP proxy for fetches over SSH); a real user would ask about proxies for Git fetches generally. No \"proxy\" anywhere in uv corpus, so answerability is unchanged."
+            ],
+            "proposed": {
+              "question": "How do I make uv fetch Git dependencies through an HTTP proxy?",
+              "reason": "The Git source section only shows git+https/git+ssh URLs and tag/branch/rev/subdirectory options; proxy configuration is never discussed."
+            }
+          },
+          {
+            "id": "f46",
+            "verdict": "accept",
+            "issues": [
+              "Minor risk: layout.md says uv.lock is managed by uv and should not be edited manually, and `uv lock` updates it; a reader may infer \"re-run uv lock\", but merge conflicts are never addressed."
+            ]
+          },
+          {
+            "id": "f47",
+            "verdict": "accept",
+            "issues": []
+          },
+          {
+            "id": "f48",
+            "verdict": "revise",
+            "issues": [
+              "Arguably answered by policy: LTS.md item 3 says each major is tested against all Node.js lines supported by the Node.js LTS policy within its LTS period. Ask for something the corpus truly lacks, e.g. the Fastify 6 release date (schedule ends at 5.0.0)."
+            ],
+            "proposed": {
+              "question": "When is Fastify 6 scheduled to be released?",
+              "reason": "The LTS schedule table ends at 5.0.0 (End of LTS TBD) and no doc mentions a planned Fastify 6 release date."
+            }
+          },
+          {
+            "id": "f49",
+            "verdict": "accept",
+            "issues": [
+              "Confirmed: onRequestAbort appears only in Hooks.md, without version history."
+            ]
+          },
+          {
+            "id": "f50",
+            "verdict": "accept",
+            "issues": [
+              "Same \"our production deployment\" template as old h48-h50 (different fact, so not a duplicate); trivially unanswerable."
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "adjudicator": "implementation agent",
+  "decisions": [
+    {
+      "id": "f01",
+      "decision": "Accept A: decisions.md states the same provider-rejection caveat as f01-e3 (grade 1)."
+    },
+    {
+      "id": "f02",
+      "decision": "Accept B add 1 (retries then a JSON error: partial). Reject B add 2: the EMBEDDING_FAILED remedy does not address a lexical fallback."
+    },
+    {
+      "id": "f03",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f04",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f05",
+      "decision": "Accepted by both reviewers or accepted unchanged.",
+      "note": "A note on doc terms in the paraphrase (Ctrl-C): kept; the answer still needs the process-group rule, not a term match."
+    },
+    {
+      "id": "f06",
+      "decision": "Both reviewers: e1 and e2 split one instruction; replace with the combined sentence and command (grade 2). Add the dependency-constraint limit (A wording, grade 1) for \"newest allowed\"."
+    },
+    {
+      "id": "f07",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f08",
+      "decision": "A: the reason over-claimed which call wins. \"The first one\" is ambiguous (listed first or happening first), so the reason now quotes the doc. The evidence is unchanged."
+    },
+    {
+      "id": "f09",
+      "decision": "Accept A: the old wording implied Fastify rejects user dependencies; the doc is a principle about Fastify itself."
+    },
+    {
+      "id": "f10",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f11",
+      "decision": "Both reviewers propose the same grade-1 sentence."
+    },
+    {
+      "id": "f12",
+      "decision": "Accepted by both reviewers or accepted unchanged.",
+      "note": "A note on doc terms in the paraphrase (Express-style middleware): kept; the doc says \"Fastify middleware\", and the question asks why."
+    },
+    {
+      "id": "f13",
+      "decision": "Accept A: both PRD passages describe the cancellation outcome, consistent with existing grade-1 f13-e3."
+    },
+    {
+      "id": "f14",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f15",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f16",
+      "decision": "Accept A: e2 states only the side effect on workspace-member discovery; alone it does not say that tool.uv.sources is ignored."
+    },
+    {
+      "id": "f17",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f18",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f19",
+      "decision": "Both reviewers: e3 was cut mid-sentence. Use the complete setDecorator sentence (A, grade 2) and the two code comments both proposed (grade 1)."
+    },
+    {
+      "id": "f20",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f21",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f22",
+      "decision": "Accept A: the PRD search-pipeline steps describe the scoring components (grade 1)."
+    },
+    {
+      "id": "f23",
+      "decision": "Accept the README and both PRD statements about what prepare sends (grade 1). Reject B bearer-header add: the reason fixes the reading as document and query data, not the credential."
+    },
+    {
+      "id": "f24",
+      "decision": "Accept A: the list of supported source kinds is part of the stated answer (grade 1)."
+    },
+    {
+      "id": "f25",
+      "decision": "Accept B: the worked example shows exclude removing seeds (grade 1)."
+    },
+    {
+      "id": "f26",
+      "decision": "Both reviewers: \"route constraints\" named the feature, so it was not ambiguous. Use the shorter question; B reason (with A JSON-schema note) fixes the reading. Add B host-constraint sentence (grade 1)."
+    },
+    {
+      "id": "f27",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f28",
+      "decision": "Accept A: credentials are needed only for embedding requests (grade 1, parallel to f28-e4)."
+    },
+    {
+      "id": "f29",
+      "decision": "Both reviewers add the virtual-dependency definition and the no-build-system rule (grade 1). Accept B: e1 is hedged and needs the definition (grade 1). e2 states the outcome for this exact scenario and stays grade 2."
+    },
+    {
+      "id": "f30",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f31",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f32",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f33",
+      "decision": "Both reviewers propose the same grade-1 passage."
+    },
+    {
+      "id": "f34",
+      "decision": "Accept A: the retried-error list is the complement of facet 2 (grade 1)."
+    },
+    {
+      "id": "f35",
+      "decision": "Both reviewers propose the same grade-1 step."
+    },
+    {
+      "id": "f36",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f37",
+      "decision": "Both reviewers: e2 lacked the conflicts key. Replace it with the complete [tool.uv] conflicts block (A, grade 2); B: e1 is a lead-in without syntax (grade 1)."
+    },
+    {
+      "id": "f38",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f39",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f40",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f41",
+      "decision": "Both reviewers: \"when\" was answerable by the stated condition. Ask for a release or date (B wording, A reason)."
+    },
+    {
+      "id": "f42",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f43",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f44",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f45",
+      "decision": "Both reviewers: an HTTP proxy for SSH fetches was incoherent. No uv document mentions a proxy."
+    },
+    {
+      "id": "f46",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f47",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f48",
+      "decision": "Both reviewers: LTS item 3 gives a policy answer for supported Node.js lines. Accept B replacement, which asks for a fact no document states."
+    },
+    {
+      "id": "f49",
+      "decision": "Accepted by both reviewers or accepted unchanged."
+    },
+    {
+      "id": "f50",
+      "decision": "Keep. B accepted; A noted template reuse of old h48-h50. Reusing a template is not reusing a fact. The proposed replacement has a near sibling (http2SessionTimeout, same 72000 default, with a stated rationale) that would make Phase 2 misleading judgments disputable."
+    }
+  ]
+}

@@ -30,31 +30,31 @@ the item says so.
 
 ## Ranked summary
 
-| Rank | ID  | Item                                                                  | Priority | Effort | Status                                     |
-| ---: | --- | --------------------------------------------------------------------- | -------- | ------ | ------------------------------------------ |
-|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      | Open: fresh evaluation in progress ([#15]) |
-|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      | Done ([#11])                               |
-|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    | Done ([#12])                               |
-|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                               |
-|    5 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | New                                        |
-|    6 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                   |
-|    7 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                   |
-|    8 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                   |
-|    9 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                               |
-|   10 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                               |
-|   11 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                               |
-|   12 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                               |
-|   13 | U8  | Decide how to handle an expansion that fails literal validation       | P2       | M      | Proposal                                   |
-|   14 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                   |
-|   15 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                               |
-|   16 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                               |
-|   17 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                               |
-|   18 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                               |
-|   19 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                   |
-|   20 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                   |
-|   21 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                   |
-|   22 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                   |
-|   23 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                   |
+| Rank | ID  | Item                                                                  | Priority | Effort | Status                                      |
+| ---: | --- | --------------------------------------------------------------------- | -------- | ------ | ------------------------------------------- |
+|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      | Open: fresh evaluation `NO_ROLLOUT` ([#15]) |
+|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      | Done ([#11])                                |
+|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    | Done ([#12])                                |
+|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                                |
+|    5 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | New                                         |
+|    6 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                    |
+|    7 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                    |
+|    8 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                    |
+|    9 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                |
+|   10 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                |
+|   11 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                |
+|   12 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                |
+|   13 | U8  | Decide how to handle an expansion that fails literal validation       | P2       | M      | Proposal                                    |
+|   14 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                    |
+|   15 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                |
+|   16 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                |
+|   17 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                |
+|   18 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                |
+|   19 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                    |
+|   20 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                    |
+|   21 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                    |
+|   22 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                    |
+|   23 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                    |
 
 ## Adopt from upstream
 
@@ -279,7 +279,10 @@ each project's README or docs. None of these tools was run.
   and PR #6 is about to publish release binaries. Users need to know what
   quality claim a release makes.
 - **Status:** v0.x decision recorded in `docs/decisions.md`; remains open for
-  1.0. 2026-12-03: fresh frozen evaluation in progress ([#15]).
+  1.0. 2026-12-03: the fresh frozen evaluation records `NO_ROLLOUT` ([#15],
+  `docs/evaluation/retrieval-v2-fresh-results.md`): quality gates pass, but
+  three searches failed in expansion and all ten completed unsupported
+  questions returned results.
 - **Effort:** M. Most of the cost is evaluation and documentation, not code.
 - **Source:**
   - `docs/evaluation/README.md:4-5`.

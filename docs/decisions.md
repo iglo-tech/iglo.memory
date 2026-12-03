@@ -261,6 +261,12 @@ actual searches failed in expansion (a generated query dropped the protected
 bills are unknown; there is no 4096-dimension scale check. Roadmap U1 stays open:
 1.0 requires a fresh frozen evaluation that passes its gates.
 
+U1 status (2026-12-03): the fresh frozen evaluation also records `NO_ROLLOUT`
+([results](evaluation/retrieval-v2-fresh-results.md)). Quality gates passed
+(useful@8 +0.231, nDCG@8 +0.283, both lower bounds above 0). Three proposal
+searches failed in expansion (limit one), and the proposal returned results for
+all ten completed unsupported questions (limit one). U1 stays open.
+
 ## Hedge search query embeddings (2026-12-03)
 
 Qwen query embeddings through OpenRouter have a long latency tail. In

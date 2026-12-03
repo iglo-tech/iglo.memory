@@ -6,6 +6,9 @@ decision is `NO_ROLLOUT`; supplemental quality results do not replace it.
 [Development comparisons](retrieval-v2-development.md) explain calibration,
 expansion ablations and limited bilingual coverage. [Frozen release gates](retrieval-v2-release-gates.md)
 record the acceptance values chosen before held-out access.
+The [fresh held-out freeze](retrieval-v2-fresh-freeze.md) defines a new
+50-question evaluation of the shipped pipeline for 1.0 (roadmap U1). Its
+[results](retrieval-v2-fresh-results.md) record `NO_ROLLOUT`.
 
 ## Corpus and reproduction
 

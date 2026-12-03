@@ -16,8 +16,13 @@ type Attempt = {
   cost: number | null;
 };
 
-/** Observe only bytes the production consumer reads, with no read-ahead. */
-export function proposalObserver(originalFetch: typeof fetch) {
+/**
+ * Observe only bytes the production consumer reads, with no read-ahead.
+ * `retainBytes` defaults to the largest search response budget (rerank, 2 MiB).
+ * Prepare responses carry many 4096-dimension vectors and need a larger limit;
+ * a body above the limit is discarded and its cost stays unknown.
+ */
+export function proposalObserver(originalFetch: typeof fetch, retainBytes = 2 * 1024 * 1024) {
   const requests: Attempt[] = [];
   const observedFetch = Object.assign(
     async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -79,8 +84,8 @@ export function proposalObserver(originalFetch: typeof fetch) {
                 controller.close();
               } else {
                 size += part.value.byteLength;
-                // Largest production response budget; never retain an oversized body.
-                if (size > 2 * 1024 * 1024) discard();
+                // Never retain a body above the observation limit.
+                if (size > retainBytes) discard();
                 if (!discarded) parts.push(part.value.slice());
                 controller.enqueue(part.value);
               }

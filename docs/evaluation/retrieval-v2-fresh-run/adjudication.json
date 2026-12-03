@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "rule": "Where both reviewers agree on grade and misleading, reviewer A's quote, credits and facets are used. Every other rendering has an explicit decision.",
+ "adjudicator": "Phase 1 implementation agent, from the blind packet only",
+ "reviewHashes": {
+  "A-iglo": "cf3e255d81f2be2ae7ff95034226d02e46184550d59b278b8a584914bf87097b",
+  "B-iglo": "08f8b910924c65b774e0396dca1b53702e821598b0c6fdf228645758718546bb",
+  "A-uv": "685e7d24f34e5a0b4794c3779f5042bdac73c7ca84f08655acd3e71c261add9c",
+  "B-uv": "49d07111790fc314bc6047cf398f0ce48ed5fb94893bef9404ccdb4285ec57d3",
+  "A-fastify": "f36224ef656a051f8748cdf192a6a822f2f02d786b194209960344e59a69d3f1",
+  "B-fastify": "7a86165dea085f8d383a9639342081fc8d380327605bc7c028a5cc14f0b8b300"
+ },
+ "decisions": [
+  {
+   "rendering": "f01#1",
+   "source": ".agent/knowledge/PRD.md",
+   "A": {
+    "grade": 1,
+    "misleading": true
+   },
+   "B": {
+    "grade": 1,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Not misleading: the excerpt says code blocks stay intact, the intended answer; the superseded 5,000-character cap does not state that a block is cut. Grade 1 agreed."
+  },
+  {
+   "rendering": "f01#3",
+   "source": ".agent/knowledge/docs/decisions.md",
+   "A": {
+    "grade": 1,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Grade 0: the 400-code-point limit concerns displayed snippets, not how indexing treats long blocks."
+  },
+  {
+   "rendering": "f08#3",
+   "source": ".agent/knowledge/docs/Reference/Routes.md",
+   "A": {
+    "grade": 1,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "A",
+   "reason": "Grade 1: the excerpt gives the closely related rule for using reply.send in an async handler (return or await reply), without stating what happens when both are used."
+  },
+  {
+   "rendering": "f19#2",
+   "source": ".agent/knowledge/docs/Reference/Decorators.md",
+   "A": {
+    "grade": 1,
+    "misleading": false
+   },
+   "B": {
+    "grade": 2,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Grade 2: \"Using getDecorator enforces runtime safety\" plus \"If the decorator is missing, an explicit FST_ERR_DEC_UNDECLARED error is thrown\" states when the error is thrown."
+  },
+  {
+   "rendering": "f26#0",
+   "source": ".agent/knowledge/docs/Reference/Routes.md",
+   "A": {
+    "grade": 1,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "A",
+   "reason": "Grade 1: the excerpt shows that the constraints configuration governs route version matching, part of what route constraints are for."
+  },
+  {
+   "rendering": "f50#0",
+   "source": ".agent/knowledge/docs/Reference/Server.md",
+   "A": {
+    "grade": 0,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": true
+   },
+   "decision": "A",
+   "reason": "Not misleading: the excerpt labels 72000 as the default and says nothing about any deployment; it is the documented near-miss the label anticipates, not a configured production value."
+  },
+  {
+   "rendering": "f50#9",
+   "source": ".agent/knowledge/docs/Reference/Server.md",
+   "A": {
+    "grade": 0,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": true
+   },
+   "decision": "A",
+   "reason": "Not misleading: same text as f50#0; a labelled default, not a configured production value."
+  }
+ ]
+}

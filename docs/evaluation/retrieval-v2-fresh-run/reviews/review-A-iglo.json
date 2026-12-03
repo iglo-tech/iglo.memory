@@ -1,0 +1,916 @@
+{
+  "f01": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": true,
+      "quote": "Keep code blocks intact.",
+      "credits": [
+        {
+          "unit": "f01-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Says code blocks stay intact but also states a superseded 5,000-character maximum with splitting, which suggests long content is cut."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "retain an indivisible\noversized block intact. Do not reject inputs by length, truncate them",
+      "credits": [
+        {
+          "unit": "f01-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States oversized indivisible blocks are kept intact with no truncation or length rejection."
+    },
+    "3": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "this bounds output, not accepted document length",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Clarifies the 400-code-point limit applies to snippets, not accepted document length."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "retain an indivisible\noversized block intact. Do not reject inputs by length, truncate them",
+      "credits": [
+        {
+          "unit": "f01-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States oversized indivisible blocks are kept intact with no truncation or length rejection."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "There is no local file/chunk length rejection or truncation; long\nindivisible blocks stay intact.",
+      "credits": [
+        {
+          "unit": "f01-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Directly states no truncation and long indivisible blocks stay intact."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Complete blocks are grouped toward a soft size target",
+      "credits": [
+        {
+          "unit": "f01-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Complete blocks grouped toward a soft target implies blocks are not split, but the no-truncation statement is cut off."
+    }
+  },
+  "f02": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "It never checks source freshness, repairs data or falls back to lexical search\nwhen embedding fails.",
+      "credits": [
+        {
+          "unit": "f02-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Directly states search never falls back to lexical search when embedding fails."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "It never checks source freshness, repairs data or falls back to lexical search\nwhen embedding fails.",
+      "credits": [
+        {
+          "unit": "f02-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Directly states search never falls back to lexical search when embedding fails."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "API retries cover temporary\nnetwork failures, HTTP 429 and 5xx, honor Retry-After, and are bounded to four\nattempts",
+      "credits": [
+        {
+          "unit": "f02-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes bounded retries on network failure but not the resulting error versus fallback."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    }
+  },
+  "f03": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Save through a private temporary file and\natomic replacement",
+      "credits": [
+        {
+          "unit": "f03-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Atomic replacement is the mechanism, but last-commit-wins is not stated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Save atomically",
+      "credits": [
+        {
+          "unit": "f03-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Mentions atomic saving only, without the concurrency outcome."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Save through a private temporary file and\natomic replacement",
+      "credits": [
+        {
+          "unit": "f03-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Atomic replacement is the mechanism, but last-commit-wins is not stated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "atomic writes",
+      "credits": [
+        {
+          "unit": "f03-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Requires atomic credential writes but says nothing about concurrent saves."
+    }
+  },
+  "f13": {
+    "0": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "canceled setup (`SETUP_CANCELLED",
+      "credits": [
+        {
+          "unit": "f13-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Maps SETUP_CANCELLED to canceled setup without the trigger details."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Cancellation or end-of-input returns `SETUP_CANCELLED` without writing credentials.",
+      "credits": [
+        {
+          "unit": "f13-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Directly states when SETUP_CANCELLED is returned."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    }
+  },
+  "f14": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "IGLO_BENCH_CLI=1 npx --yes",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the variable used to run the compiled benchmark executable but does not say what it changes."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "IGLO_BENCH_CLI=1 npx --yes",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the variable used to run the compiled benchmark executable but does not say what it changes."
+    }
+  },
+  "f22": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Ranking uses cosine similarity weighted 0.80, plus exact phrase 0.10,\ntext-token 0.06, heading-token 0.03 and filename-token 0.01 bonuses. The minimum\nscore is 0.25.",
+      "credits": [
+        {
+          "unit": "f22-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the full scoring formula and minimum score."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Cosine similarity against",
+      "credits": [
+        {
+          "unit": "f22-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Only shows that cosine similarity is a ranking step before being cut off."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "3": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Exact technical terms receive a ranking bonus.",
+      "credits": [
+        {
+          "unit": "f22-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Indicates a lexical bonus exists without weights."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "3. Cosine similarity against the snapshot's active chunk vectors.\n4. Exact phrase and token matching against chunk text.\n5. Heading and filename matching.\n6. Combined ranking.",
+      "credits": [
+        {
+          "unit": "f22-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Lists the ranking components without weights."
+    }
+  },
+  "f23": {},
+  "f28": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "A valid empty snapshot returns an empty result list without an API",
+      "credits": [
+        {
+          "unit": "f28-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States an empty snapshot returns empty results without an API call."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "2": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "A successfully prepared empty source set returns an",
+      "credits": [
+        {
+          "unit": "f28-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Starts the empty-source rule but is cut before the no-API-call part."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Empty prepared snapshots can be searched without a key or network.",
+      "credits": [
+        {
+          "unit": "f28-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Directly states no key or network is needed for empty snapshots."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    }
+  },
+  "f34": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "3": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "API retries cover temporary\nnetwork failures, HTTP 429 and 5xx, honor Retry-After, and are bounded to four\nattempts and a two-minute request budget.",
+      "credits": [
+        {
+          "unit": "f34-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f34-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States the four-attempt bound and which errors are retried; the permanent-error sentence is cut."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Requests must be retried for:\n\n- HTTP 429;\n- HTTP 500–599;\n- temporary network failures.\n\nRetries use exponential backoff and respect `Retry-After` when available. Both preparation and query embedding use bounded retries",
+      "credits": [
+        {
+          "unit": "f34-e5",
+          "grade": 1
+        },
+        {
+          "unit": "f34-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "Lists retried error kinds and bounded retries, but the no-retry clause and attempt count are missing."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    }
+  },
+  "f35": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question under the intended reading."
+    }
+  },
+  "f40": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    }
+  },
+  "f41": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    }
+  },
+  "f42": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; the excerpt does not supply the requested specific answer."
+    }
+  }
+}

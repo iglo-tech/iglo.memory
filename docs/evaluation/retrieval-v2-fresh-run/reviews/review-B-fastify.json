@@ -1,0 +1,2144 @@
+{
+  "f08": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "unless you explicitly await or return `reply` in the handler.",
+      "credits": [
+        {
+          "unit": "f08-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the auto-send rule for resolved async handlers but not the both-used precedence rule."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f09": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "binary addons are forbidden because most JavaScript developers do\nnot have access to a compiler.",
+      "credits": [
+        {
+          "unit": "f09-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States binary addons are forbidden because developers lack a compiler."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "binary addons are forbidden because most JavaScript developers do\nnot have access to a compiler.",
+      "credits": [
+        {
+          "unit": "f09-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States binary addons are forbidden because developers lack a compiler."
+    }
+  },
+  "f10": {
+    "0": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Fastify's partner, HeroDevs, provides commercial security support through the\nOpenJS Ecosystem Sustainability Program for versions of Fastify that are EOL.",
+      "credits": [
+        {
+          "unit": "f10-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Covers commercial support beyond EOL, not the six-month window."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Major releases will receive security updates for an additional six months\n   from the release of the next major release. After this period we will still\n   review and release security fixes as long",
+      "credits": [
+        {
+          "unit": "f10-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States six months of security updates after the next major release."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f11": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "accomplished by defining the shape of all such object instances before they are\ninstantiated and used. As an example, the following is not recommended because\nit will change the shape of objects during their lifecycle:",
+      "credits": [
+        {
+          "unit": "f11-e3",
+          "grade": 1
+        },
+        {
+          "unit": "f11-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Explains shape-changing is not recommended but omits the deoptimization consequence."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f12": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Fastify middleware does not expose the `send` method or other methods",
+      "credits": [
+        {
+          "unit": "f12-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States middleware lacks send/Reply methods but is cut before the reason."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f18": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "<a id=\"FSTWRN002\">FSTWRN002</a> | The %s plugin being registered mixes",
+      "credits": [
+        {
+          "unit": "f18-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Row for FSTWRN002 is cut before what is mixed and the fix."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f19": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If the decorator is not defined, an\n`FST_ERR_DEC_UNDECLARED` error is thrown.",
+      "credits": [
+        {
+          "unit": "f19-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States getDecorator throws FST_ERR_DEC_UNDECLARED for undefined decorators."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Using `getDecorator` enforces runtime safety:\n\n```ts\n// If the decorator is missing, an explicit `FST_ERR_DEC_UNDECLARED` \n// error is thrown",
+      "credits": [
+        {
+          "unit": "f19-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States getDecorator throws the error when the decorator is missing."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If the decorator is not defined, an\n`FST_ERR_DEC_UNDECLARED` error is thrown.",
+      "credits": [
+        {
+          "unit": "f19-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States getDecorator throws FST_ERR_DEC_UNDECLARED for undefined decorators."
+    },
+    "7": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If the decorator does not exist, a `FST_ERR_DEC_UNDECLARED` error \nis thrown.",
+      "credits": [
+        {
+          "unit": "f19-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States setDecorator throws FST_ERR_DEC_UNDECLARED for missing decorators."
+    },
+    "8": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "// Throws FST_ERR_DEC_UNDECLARED",
+      "credits": [
+        {
+          "unit": "f19-e6",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows setDecorator throwing the error, cut before the condition."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f20": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "+ Default: `10000`\n\nThe maximum amount of time in *milliseconds* in which a plugin can load. If not,\n[`ready`](#ready) will complete with an `Error` with code\n`'ERR_AVVIO_PLUGIN_TIMEOUT'`. When set to `0`, disables this check.",
+      "credits": [
+        {
+          "unit": "f20-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the 10000 ms default and the ERR_AVVIO_PLUGIN_TIMEOUT outcome."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "+ Default: `10000`\n\nThe maximum amount of time in *milliseconds* in which a plugin can load. If not,\n[`ready`](#ready) will complete with an `Error` with code\n`'ERR_AVVIO_PLUGIN_TIMEOUT'`. When set to `0`, disables this check.",
+      "credits": [
+        {
+          "unit": "f20-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the 10000 ms default and the ERR_AVVIO_PLUGIN_TIMEOUT outcome."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f21": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `onRequestAbort` hook is executed when a client closes the connection before\nthe entire request has been processed. Therefore, you will not be able to send\ndata to the client.",
+      "credits": [
+        {
+          "unit": "f21-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States when onRequestAbort runs."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `onRequestAbort` hook is executed when a client closes the connection before\nthe entire request has been processed.",
+      "credits": [
+        {
+          "unit": "f21-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States when onRequestAbort runs."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f26": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Fastify's built-in route constraints are provided by `find-my-way`, which\nallows constraining routes by `version` or `host`.",
+      "credits": [
+        {
+          "unit": "f26-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Names the built-in route constraints, partial on purpose."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Fastify supports constraining routes to match certain requests based on\nproperties like the `Host` header or any other value via\n[`find-my-way`](https://github.com/delvedor/find-my-way) constraints.\nConstraints are specified in the `constraints` property of the route options.\nFastify has two built-in constraints: `version` and `host`.",
+      "credits": [
+        {
+          "unit": "f26-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f26-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States route constraints restrict matching by request properties like Host."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Provide a `host` key in the `constraints` route option to limit the route to\ncertain values of the request `Host` header.",
+      "credits": [
+        {
+          "unit": "f26-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes the host constraint, one example of purpose."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Fastify supports constraining routes to match certain requests based on\nproperties like the `Host` header or any other value via\n[`find-my-way`](https://github.com/delvedor/find-my-way) constraints.\nConstraints are specified in the `constraints` property of the route options.\nFastify has two built-in constraints: `version` and `host`.",
+      "credits": [
+        {
+          "unit": "f26-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f26-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States route constraints restrict matching by request properties like Host."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Fastify's built-in route constraints are provided by `find-my-way`, which\nallows constraining routes by `version` or `host`.",
+      "credits": [
+        {
+          "unit": "f26-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Names the built-in route constraints, partial on purpose."
+    }
+  },
+  "f27": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If you are sending a response without `await` on it, make sure to always `return\nreply`:",
+      "credits": [
+        {
+          "unit": "f27-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the return-reply rule without stating the double-execution consequence."
+    },
+    "11": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "When `reply.send()` is called\noutside of the promise chain, it is important to `return reply` otherwise the\nrequest will be executed twice",
+      "credits": [
+        {
+          "unit": "f27-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States not returning reply after out-of-chain send executes the request twice."
+    }
+  },
+  "f31": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "For microservices, HTTP2 can connect in plain text, but this is not\nsupported by browsers.",
+      "credits": [
+        {
+          "unit": "f31-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States plaintext HTTP2 is not supported by browsers."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f32": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Fastify will require a request `Accept-Version` header to be set if the route\nhas",
+      "credits": [
+        {
+          "unit": "f32-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Says the header is required but not what is returned."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If the request lacks an `Accept-Version` header, a 404 error will be returned.",
+      "credits": [
+        {
+          "unit": "f32-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States a 404 is returned without Accept-Version."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f33": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "a new error in a custom error handler will call the parent\n  `errorHandler`.",
+      "credits": [
+        {
+          "unit": "f33-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the general rethrow-to-parent rule without the non-Error exception."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If a plugin's error handler re-throws an error that is not an instance of\n[Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error),\nit will not propagate to the parent context error handler. Instead, it will be\ncaught by the default error handler.",
+      "credits": [
+        {
+          "unit": "f33-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States non-Error rethrows skip the parent handler."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f38": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The logger should have all these methods: `'info'`, `'error'`, `'debug'`, `'fatal'`, `'warn'`, `'trace'`, `'child'`.",
+      "credits": [
+        {
+          "unit": "f38-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "Lists the required logger methods."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "FST_ERR_LOG_LOGGER_AND_LOGGER_INSTANCE_PROVIDED</a> | You cannot provide both",
+      "credits": [
+        {
+          "unit": "f38-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Error code states both options cannot be provided."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The logger must be a Pino instance or conform to the\nPino interface by having the following methods: `info`, `error`, `debug`,\n`fatal`, `warn`, `trace`, `child`.",
+      "credits": [
+        {
+          "unit": "f38-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "Lists the methods a custom logger instance needs."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The logger must be a Pino instance or conform to the\nPino interface by having the following methods: `info`, `error`, `debug`,\n`fatal`, `warn`, `trace`, `child`.",
+      "credits": [
+        {
+          "unit": "f38-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "Lists the methods a custom logger instance needs."
+    },
+    "7": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "logger must conform to the Pino interface, with methods: `info`, `error`,\n`debug`, `fatal`, `warn`, `trace`, `silent`, `child`, and a string property\n`level`.",
+      "credits": [
+        {
+          "unit": "f38-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "Lists the methods a custom logger instance needs."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "logger must conform to the Pino interface, with methods: `info`, `error`,\n`debug`, `fatal`, `warn`, `trace`, `silent`, `child`, and a string property\n`level`.",
+      "credits": [
+        {
+          "unit": "f38-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "Lists the methods a custom logger instance needs."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f39": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If you are passing an error to `send` and the statusCode is less than\n> 400, Fastify will automatically set it at 500.",
+      "credits": [
+        {
+          "unit": "f39-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "States sub-400 status codes become 500."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "11": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If you pass to *send* an object that is an instance of *Error*, Fastify will\nautomatically create an error structured as the following:\n\n```js\n{\n  error: String        // the HTTP error message\n  code: String         // the Fastify error code\n  message: String      // the user error message\n  statusCode: Number   // the HTTP status code",
+      "credits": [
+        {
+          "unit": "f39-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Lists the error JSON fields."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    },
+    "14": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If the error `statusCode` is less than 400, Fastify will automatically\nset it to 500 before calling the error handler.",
+      "credits": [
+        {
+          "unit": "f39-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "States the 500 rule in the setErrorHandler context."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not state or support the answer."
+    }
+  },
+  "f47": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    }
+  },
+  "f48": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    }
+  },
+  "f49": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    }
+  },
+  "f50": {
+    "0": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported; shows the keepAliveTimeout default, which could be taken as the configured value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported; shows the keepAliveTimeout default, which could be taken as the configured value."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested answer."
+    }
+  }
+}

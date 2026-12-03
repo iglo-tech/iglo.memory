@@ -1,0 +1,808 @@
+import { mkdir, open, readdir, unlink } from 'node:fs/promises';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { proposalExcerpts } from '@/scripts/retrieval-eval/proposal';
+import { proposalObserver } from '@/scripts/retrieval-eval/proposal-observation';
+import {
+  check,
+  hash,
+  object,
+  parseCorpus,
+  serialize,
+  validateSources,
+} from '@/scripts/retrieval-eval/corpus';
+import {
+  chargeAttempts,
+  chargeTotal,
+  currentPrices,
+  priceIncreases,
+  SpendingCap,
+  type Charge,
+} from '@/scripts/retrieval-eval/fresh-cost';
+import {
+  FRESH_FREEZE_SHA256,
+  PIN_KEYS,
+  PIN_PATHS,
+  requireProductPin,
+  validateFreshFreeze,
+  validateFreshLabels,
+  verifyFrozenBytes,
+  type FreshFreeze,
+  type ProductPin,
+} from '@/scripts/retrieval-eval/fresh-contract';
+import {
+  computeFresh,
+  type FreshObservation,
+  type FreshSystem,
+} from '@/scripts/retrieval-eval/fresh-score';
+import type { Question } from '@/scripts/retrieval-eval/labels';
+import {
+  capture,
+  parseObservation,
+  publishOnce,
+  runUnit,
+  type Observation,
+} from '@/scripts/retrieval-eval/records';
+import { mapExcerpt, type Excerpt } from '@/scripts/retrieval-eval/scoring';
+import { readConfig } from '@/src/config';
+import { requireCredential } from '@/src/credentials';
+import { AppError } from '@/src/errors';
+import { embed } from '@/src/embedding';
+import { prepare } from '@/src/prepare';
+import { readSnapshot } from '@/src/store';
+
+export type FreshConfig = {
+  repository: string;
+  freeze: string;
+  freezeSha256: string;
+  corpusRoot: string;
+  storage: string;
+  baselineExecutable: string;
+  baselineExecutableSha256: string;
+  bun: string;
+};
+export type Loaded = {
+  config: FreshConfig;
+  freeze: FreshFreeze;
+  questions: Question[];
+  sources: Map<string, string>;
+  projects: { id: string; bytes: number }[];
+  hashes: { freeze: string; labels: string; corpus: string };
+};
+
+const absolute = (value: unknown) =>
+  typeof value === 'string' && isAbsolute(value) && resolve(value) === value;
+export function parseFreshConfig(value: unknown): FreshConfig {
+  const c = object(value);
+  for (const key of ['repository', 'corpusRoot', 'storage', 'baselineExecutable', 'bun'])
+    check(absolute(c[key]), `Config ${key} must be an absolute path`);
+  check(
+    typeof c.freeze === 'string' && !isAbsolute(c.freeze),
+    'Config freeze must be repository relative',
+  );
+  for (const key of ['freezeSha256', 'baselineExecutableSha256'])
+    check(typeof c[key] === 'string' && /^[a-f0-9]{64}$/.test(c[key]), `Invalid ${key}`);
+  return c as FreshConfig;
+}
+
+export async function loadFresh(config: FreshConfig): Promise<Loaded> {
+  check(config.freezeSha256 === FRESH_FREEZE_SHA256, 'Config names another freeze digest');
+  const freezeBytes = await Bun.file(join(config.repository, config.freeze)).bytes();
+  verifyFrozenBytes(freezeBytes, config.freezeSha256, 'Fresh freeze');
+  const freeze = validateFreshFreeze(JSON.parse(new TextDecoder().decode(freezeBytes)));
+  const corpusBytes = await Bun.file(join(config.repository, freeze.corpus.path)).bytes();
+  verifyFrozenBytes(corpusBytes, freeze.corpus.sha256, 'Corpus manifest');
+  const corpus = parseCorpus(JSON.parse(new TextDecoder().decode(corpusBytes)));
+  const sources = await validateSources(corpus, config.corpusRoot);
+  const labelBytes = await Bun.file(join(config.repository, freeze.labels.path)).bytes();
+  verifyFrozenBytes(labelBytes, freeze.labels.sha256, 'Fresh labels');
+  const labels = validateFreshLabels(JSON.parse(new TextDecoder().decode(labelBytes)), sources);
+  verifyFrozenBytes(
+    await Bun.file(config.baselineExecutable).bytes(),
+    config.baselineExecutableSha256,
+    'Baseline executable',
+  );
+  return {
+    config,
+    freeze,
+    questions: labels.questions,
+    sources,
+    projects: corpus.projects.map((p) => ({
+      id: p.id,
+      bytes: p.files.reduce((n, f) => n + f.bytes, 0),
+    })),
+    hashes: {
+      freeze: config.freezeSha256,
+      labels: freeze.labels.sha256,
+      corpus: freeze.corpus.sha256,
+    },
+  };
+}
+
+const environment = () => ({
+  PATH: process.env.PATH,
+  HOME: process.env.HOME,
+  LANG: process.env.LANG,
+});
+const root = (loaded: Loaded, system: FreshSystem, project: string) =>
+  join(loaded.config.storage, 'roots', system, project);
+const modelFor = (loaded: Loaded, system: FreshSystem) =>
+  loaded.freeze.systems[system].embeddingModel;
+/** Upper bound for a whole prepare: frozen multiplier × source bytes × price. */
+export const prepareReservation = (loaded: Loaded, system: FreshSystem, bytes: number) =>
+  loaded.freeze.spending.reservations.prepareBytesMultiplier *
+  bytes *
+  loaded.freeze.spending.prices.embedding[modelFor(loaded, system)]!;
+
+async function exists(path: string) {
+  try {
+    await readdir(path);
+    return true;
+  } catch {
+    return Bun.file(path).exists();
+  }
+}
+async function spawn(command: string[], cwd: string) {
+  const proc = Bun.spawn(command, { cwd, env: environment(), stdout: 'pipe', stderr: 'pipe' });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  return { stdout, stderr, code };
+}
+
+/** Each system gets its own copy of the validated sources and its own index. */
+async function createRoot(loaded: Loaded, system: FreshSystem, project: string) {
+  const directory = root(loaded, system, project);
+  check(!(await exists(directory)), `Root exists without setup evidence: ${directory}`);
+  for (const [key, text] of loaded.sources) {
+    if (!key.startsWith(`${project}/`)) continue;
+    await Bun.write(join(directory, key.slice(project.length + 1)), text);
+  }
+  for (const name of ['decisions', 'inbox']) await mkdir(join(directory, '.agent', name));
+  await Bun.write(
+    join(directory, '.agent/memory.json'),
+    JSON.stringify({ project, embedding: { model: modelFor(loaded, system) } }, null, 2) + '\n',
+  );
+  const init = await spawn(['git', 'init', '-q'], directory);
+  check(init.code === 0, `git init failed in ${directory}`);
+  return directory;
+}
+
+export type SetupEvidence = {
+  version: 1;
+  system: FreshSystem;
+  project: string;
+  attempt: number;
+  outcome: 'prepared' | 'failed';
+  failure: string | null;
+  elapsedMs: number;
+  result: unknown;
+  snapshotSha256: string | null;
+  charge: Charge;
+  chargeRule: string;
+};
+/** Paid transport and credential; tests replace them, a real run never does. */
+export type FreshDeps = { request: typeof fetch; credential: () => string };
+const defaultDeps = (): FreshDeps => ({ request: fetch, credential: requireCredential });
+
+async function prepareProposal(directory: string, loaded: Loaded, deps: FreshDeps) {
+  // Prepare responses hold up to 64 vectors of 4096 floats; keep them for cost.
+  const observer = proposalObserver(deps.request, 256 * 1024 * 1024);
+  const charge = () => chargeAttempts(observer.requests, loaded.freeze.spending.prices);
+  try {
+    const result = await prepare(
+      directory,
+      readConfig(directory),
+      (inputs, model, key, dimensions, _request, sleep, options) =>
+        embed(inputs, model, key, dimensions, observer.fetch, sleep, options),
+      deps.credential,
+    );
+    return { result, failure: null, charge: charge() };
+  } catch (error) {
+    return {
+      result: null,
+      failure: error instanceof AppError ? error.code : 'PREPARE_FAILED',
+      charge: charge(),
+    };
+  }
+}
+
+async function prepareBaseline(directory: string, loaded: Loaded, reservation: number) {
+  const run = await spawn([loaded.config.baselineExecutable, 'prepare'], directory);
+  let result: unknown = null,
+    failure: string | null = null;
+  try {
+    result = JSON.parse(run.stdout);
+  } catch {
+    failure = 'UNREADABLE_OUTPUT';
+  }
+  if (run.code !== 0) {
+    const code = (result as { error?: { code?: unknown } } | null)?.error?.code;
+    failure = typeof code === 'string' ? code : (failure ?? 'PREPARE_FAILED');
+    result = null;
+  }
+  // The pinned executable does not expose usage: charge the full reservation.
+  const charge: Charge = {
+    knownUsd: 0,
+    boundedUsd: reservation,
+    unknownAttempts: 0,
+    boundViolations: 0,
+    attempts: 0,
+  };
+  return { result, failure, charge };
+}
+
+/**
+ * Prepare each system and project once. A failed attempt is recorded and
+ * charged; the next attempt reuses the same root, up to the frozen limit. An
+ * interrupted attempt (claim without evidence) is never retried.
+ */
+async function setup(
+  loaded: Loaded,
+  cap: SpendingCap,
+  log: (line: string) => void,
+  deps: FreshDeps,
+  allowNewWork: boolean,
+  guard: () => Promise<void>,
+) {
+  const evidence: SetupEvidence[] = [];
+  await mkdir(join(loaded.config.storage, 'setup'), { recursive: true, mode: 0o700 });
+  for (const system of ['baseline', 'proposal'] as const)
+    for (const project of loaded.projects) {
+      let prepared = false;
+      // Pre-registered in the freeze: at most this many attempts per system and project.
+      const attempts = loaded.freeze.execution.prepareAttempts;
+      for (let attempt = 1; attempt <= attempts && !prepared; attempt++) {
+        const path = join(
+          loaded.config.storage,
+          'setup',
+          `${system}-${project.id}-${attempt}.json`,
+        );
+        if (await Bun.file(path).exists()) {
+          const saved = (await Bun.file(path).json()) as SetupEvidence;
+          cap.charge(chargeTotal(saved.charge));
+          evidence.push(saved);
+          prepared = saved.outcome === 'prepared';
+          continue;
+        }
+        check(
+          !(await Bun.file(`${path}.claim`).exists()),
+          `Interrupted prepare: ${system}/${project.id} attempt ${attempt}; investigate, do not retry`,
+        );
+        check(allowNewWork, 'Observations exist but setup is incomplete; a rerun is not allowed');
+        const reservation = prepareReservation(loaded, system, project.bytes);
+        check(cap.admits(reservation), `Spending cap stops prepare: ${system}/${project.id}`);
+        await guard();
+        const claim = await open(`${path}.claim`, 'wx', 0o600);
+        await claim.close();
+        const directory =
+          attempt === 1
+            ? await createRoot(loaded, system, project.id)
+            : root(loaded, system, project.id);
+        const started = performance.now();
+        const outcome =
+          system === 'baseline'
+            ? await prepareBaseline(directory, loaded, reservation)
+            : await prepareProposal(directory, loaded, deps);
+        cap.charge(chargeTotal(outcome.charge));
+        const row: SetupEvidence = {
+          version: 1,
+          system,
+          project: project.id,
+          attempt,
+          outcome: outcome.failure === null ? 'prepared' : 'failed',
+          failure: outcome.failure,
+          elapsedMs: performance.now() - started,
+          result: outcome.result,
+          snapshotSha256:
+            outcome.failure === null
+              ? hash(await Bun.file(join(directory, '.agent/memory-index/snapshot.json')).bytes())
+              : null,
+          charge: outcome.charge,
+          chargeRule:
+            system === 'baseline'
+              ? 'Stock executable: frozen reservation charged in full'
+              : 'Known billed cost plus upper bounds for attempts without known cost',
+        };
+        await publishOnce(path, row);
+        await unlink(`${path}.claim`);
+        evidence.push(row);
+        prepared = row.outcome === 'prepared';
+        log(
+          `prepare ${system}/${project.id} attempt ${attempt}: ${row.outcome}, charged $${chargeTotal(outcome.charge).toFixed(6)}`,
+        );
+      }
+      check(prepared, `Prepare failed ${attempts} times: ${system}/${project.id}`);
+    }
+  return evidence;
+}
+
+/** Baseline snippets repeat source text at times; the reported start line picks one. */
+export function freshBaselineExcerpts(
+  value: unknown,
+  project: string,
+  sources: Map<string, string>,
+): Excerpt[] {
+  const rootValue = object(value);
+  check(
+    Array.isArray(rootValue.results) && rootValue.results.length <= 8,
+    'Invalid baseline response',
+  );
+  return rootValue.results.map((item) => {
+    const r = object(item);
+    check(typeof r.source === 'string' && typeof r.snippet === 'string', 'Invalid result');
+    const chars = Array.from(r.snippet);
+    const text =
+      chars.length === 401 && chars[400] === '…' ? chars.slice(0, 400).join('') : r.snippet;
+    const body = sources.get(`${project}/${r.source}`);
+    const mapped = mapExcerpt(r.source, text, body);
+    if (mapped.mapping === 'exact' || !body || !Number.isSafeInteger(r.startLine)) return mapped;
+    const starts: number[] = [];
+    for (let at = body.indexOf(text); at !== -1; at = body.indexOf(text, at + 1)) {
+      const prefix = body.slice(0, at);
+      if (prefix.split('\n').length === r.startLine) starts.push(Array.from(prefix).length);
+    }
+    if (starts.length !== 1) return mapped;
+    return { ...mapped, start: starts[0]!, end: starts[0]! + Array.from(text).length };
+  });
+}
+
+type UnitRecord = { observation: Observation | null; kind: FreshObservation['kind'] };
+const unitName = (system: FreshSystem, question: string) => `${system}-${question}`;
+
+export function freshCharge(
+  loaded: Loaded,
+  system: FreshSystem,
+  observation: Observation | null,
+): Charge {
+  const reservations = loaded.freeze.spending.reservations;
+  const full = (usd: number): Charge => ({
+    knownUsd: 0,
+    boundedUsd: usd,
+    unknownAttempts: 0,
+    boundViolations: 0,
+    attempts: 0,
+  });
+  if (system === 'baseline') return full(reservations.baselineSearchUsd);
+  if (!observation) return full(reservations.proposalSearchUsd);
+  try {
+    const output = object(JSON.parse(observation.stdout));
+    check(Array.isArray(output.requests), 'Missing captured requests');
+    return chargeAttempts(output.requests as never, loaded.freeze.spending.prices);
+  } catch {
+    // A crashed observer leaves no request ledger; charge its whole reservation.
+    return full(reservations.proposalSearchUsd);
+  }
+}
+
+function excerptsFor(
+  loaded: Loaded,
+  system: FreshSystem,
+  question: Question,
+  observation: Observation,
+) {
+  if (observation.exitCode !== 0 || observation.timedOut) return { failed: true, excerpts: [] };
+  try {
+    if (system === 'baseline')
+      return {
+        failed: false,
+        excerpts: freshBaselineExcerpts(
+          JSON.parse(observation.stdout),
+          question.project,
+          loaded.sources,
+        ),
+      };
+    const directory = root(loaded, 'proposal', question.project);
+    const output = object(JSON.parse(observation.stdout));
+    check(output.status === 'PASS', 'Observer reported failure');
+    return {
+      failed: false,
+      excerpts: proposalExcerpts(
+        output.result,
+        readSnapshot(directory, readConfig(directory)),
+        loaded.sources,
+      ),
+    };
+  } catch {
+    return { failed: true, excerpts: [] };
+  }
+}
+
+async function identityFolders(storage: string) {
+  const directory = join(storage, 'observations');
+  if (!(await exists(directory))) return [];
+  return (await readdir(directory)).filter((name) => /^[a-f0-9]{64}$/.test(name)).sort();
+}
+async function summaryFiles(storage: string) {
+  if (!(await exists(storage))) return [];
+  return (await readdir(storage)).filter((n) => /^observations-[a-f0-9]{64}\.json$/.test(n)).sort();
+}
+
+/** Untracked build outputs the product loads at run time; hashed into the run inputs. */
+export const GENERATED_PATHS = [
+  'dist/lock.node',
+  'assets/tokenizers/qwen3-embedding/tokenizer.json',
+  'assets/tokenizers/qwen3-embedding/tokenizer_config.json',
+];
+
+async function readPin(repository: string): Promise<ProductPin> {
+  const ids = await spawn(
+    ['git', 'rev-parse', ...PIN_KEYS.map((key) => `HEAD:${PIN_PATHS[key]}`)],
+    repository,
+  );
+  const values = ids.stdout.trim().split('\n');
+  check(ids.code === 0 && values.length === PIN_KEYS.length, 'Cannot read the product build');
+  return Object.fromEntries(PIN_KEYS.map((key, i) => [key, values[i]!])) as ProductPin;
+}
+
+/**
+ * The checked-out product must be exactly the pinned build, with a clean tree.
+ * Returns what identifies it: the commit and the generated files it loads.
+ */
+async function checkProduct(loaded: Loaded) {
+  const repository = loaded.config.repository;
+  // No pathspec, and flags that override any status.showUntrackedFiles or
+  // submodule setting: every tracked change and untracked, unignored file counts.
+  const status = await spawn(
+    ['git', 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'],
+    repository,
+  );
+  check(
+    status.code === 0 && status.stdout === '',
+    'Commit or remove all changes before a fresh run',
+  );
+  const pin = requireProductPin(loaded.freeze.systems.proposal.build);
+  const current = await readPin(repository);
+  check(
+    PIN_KEYS.every((key) => current[key] === pin[key]),
+    'The checked-out product differs from the pinned build',
+  );
+  const generated: Record<string, string> = {};
+  for (const path of GENERATED_PATHS) {
+    const file = Bun.file(join(repository, path));
+    check(await file.exists(), `Missing generated product file: ${path}`);
+    generated[path] = hash(await file.bytes());
+  }
+  const head = await spawn(['git', 'rev-parse', 'HEAD'], repository);
+  check(head.code === 0, 'Cannot read HEAD');
+  return { head: head.stdout.trim(), generated };
+}
+
+const stoppedPath = (loaded: Loaded) => join(loaded.config.storage, 'product-changed.json');
+
+/** Dependencies must install from the pinned lockfile without change. */
+async function checkInstall(loaded: Loaded) {
+  const run = await spawn(
+    [loaded.config.bun, 'install', '--frozen-lockfile', '--dry-run'],
+    loaded.config.repository,
+  );
+  check(run.code === 0, 'The pinned lockfile does not install without change');
+  // Drop the timing line so a resumed run keeps the same identity.
+  return {
+    command: 'bun install --frozen-lockfile --dry-run',
+    exitCode: run.code,
+    output: run.stdout.split('\n').filter((line) => line.trim() && !/^\[[\d.]+m?s\]/.test(line)),
+  };
+}
+
+/** Per question: baseline, then proposal. Each unit runs at most once. */
+export async function runFresh(
+  loaded: Loaded,
+  log: (line: string) => void = console.error,
+  deps: FreshDeps = defaultDeps(),
+) {
+  // Before any paid call: pinned product, clean tree, one run identity, and
+  // prices no higher than the frozen values the bounds use.
+  check(
+    !(await Bun.file(stoppedPath(loaded)).exists()),
+    'The product changed during an earlier run in this storage; it cannot be resumed',
+  );
+  const product = await checkProduct(loaded);
+  // Code can change while the run is going: check again before every paid
+  // unit and before the summary. Any change stops the run without a summary.
+  const guard = async () => {
+    let now: Awaited<ReturnType<typeof checkProduct>>;
+    let reason: string | null = null;
+    try {
+      now = await checkProduct(loaded);
+      if (serialize(now) !== serialize(product)) reason = 'Build or generated files differ';
+    } catch (error) {
+      reason = (error as Error).message;
+    }
+    if (reason === null) return;
+    // A durable marker: this storage can never produce a summary afterwards.
+    await publishOnce(stoppedPath(loaded), { version: 1, reason, at: new Date().toISOString() });
+    throw new Error(`The product changed during the run: ${reason}`);
+  };
+  const install = await checkInstall(loaded);
+  const existing = await identityFolders(loaded.config.storage);
+  check(existing.length <= 1, 'Storage holds more than one run identity; a rerun is not allowed');
+  const cap = new SpendingCap(loaded.freeze.spending.capUsd);
+  const frozen = loaded.freeze.spending.prices;
+  const increases = priceIncreases(frozen, await currentPrices(pricedModels(loaded), deps.request));
+  check(!increases.length, `Prices rose above frozen values: ${increases.join(', ')}`);
+  const setupEvidence = await setup(loaded, cap, log, deps, existing.length === 0, guard);
+  const inputs = {
+    version: 1,
+    hashes: loaded.hashes,
+    repositoryHead: product.head,
+    productPin: loaded.freeze.systems.proposal.build,
+    generated: product.generated,
+    install,
+    baselineExecutableSha256: loaded.config.baselineExecutableSha256,
+    runnerBun: Bun.version,
+    observerBun: {
+      version: (
+        await spawn([loaded.config.bun, '--version'], loaded.config.repository)
+      ).stdout.trim(),
+      sha256: hash(await Bun.file(loaded.config.bun).bytes()),
+    },
+    setup: hash(serialize(setupEvidence)),
+  };
+  const outputs = join(loaded.config.storage, 'observations');
+  const identity = hash(serialize(inputs));
+  check(
+    existing.length === 0 || existing[0] === identity,
+    'Storage holds another run identity; a rerun is not allowed',
+  );
+  const summaries = await summaryFiles(loaded.config.storage);
+  check(
+    summaries.every((name) => name === `observations-${identity}.json`),
+    'Storage holds another run summary; a rerun is not allowed',
+  );
+  const directory = join(outputs, identity);
+  // Rebuild the ledger from durable files so a resumed run charges past work.
+  const records = new Map<string, UnitRecord>();
+  if (await exists(directory))
+    for (const name of (await readdir(directory)).sort()) {
+      const match = /^((?:baseline|proposal)-[a-z][0-9]{2})\.json(\.claim)?$/.exec(name);
+      if (!match) continue;
+      const unit = match[1]!;
+      if (match[2]) {
+        if (!(await Bun.file(join(directory, `${unit}.json`)).exists()))
+          records.set(unit, { observation: null, kind: 'interrupted' });
+      } else
+        records.set(unit, {
+          observation: parseObservation(
+            await Bun.file(join(directory, name)).json(),
+            identity,
+            unit,
+          ),
+          kind: 'actual',
+        });
+    }
+  for (const [unit, record] of records)
+    cap.charge(
+      chargeTotal(freshCharge(loaded, unit.split('-')[0] as FreshSystem, record.observation)),
+    );
+  let stopped = false;
+  for (const question of loaded.questions)
+    for (const system of ['baseline', 'proposal'] as const) {
+      const unit = unitName(system, question.id);
+      if (records.has(unit) || stopped) continue;
+      const reservation =
+        system === 'baseline'
+          ? loaded.freeze.spending.reservations.baselineSearchUsd
+          : loaded.freeze.spending.reservations.proposalSearchUsd;
+      if (!cap.admits(reservation)) {
+        stopped = true;
+        log(`spending cap reached before ${unit}; remaining units are not run`);
+        continue;
+      }
+      const cwd =
+        system === 'baseline'
+          ? root(loaded, 'baseline', question.project)
+          : loaded.config.repository;
+      const command =
+        system === 'baseline'
+          ? [loaded.config.baselineExecutable, 'search', question.question]
+          : [
+              loaded.config.bun,
+              join(loaded.config.repository, 'scripts/retrieval-eval/proposal-observation.ts'),
+              root(loaded, 'proposal', question.project),
+              question.question,
+            ];
+      await guard();
+      let observation: Observation | null = null;
+      try {
+        observation = await runUnit(outputs, inputs, unit, (id) =>
+          capture(command, cwd, id, unit, loaded.freeze.execution.timeoutMs, environment()),
+        );
+      } catch (error) {
+        // A held claim means an earlier runner died mid-unit: never repeat it.
+        if ((error as { code?: string }).code !== 'EEXIST') throw error;
+      }
+      records.set(unit, { observation, kind: observation ? 'actual' : 'interrupted' });
+      const charge = freshCharge(loaded, system, observation);
+      cap.charge(chargeTotal(charge));
+      log(
+        `${unit}: ${observation ? `exit ${observation.exitCode}` : 'interrupted'}, charged $${chargeTotal(charge).toFixed(6)}, total $${cap.spentUsd.toFixed(6)}`,
+      );
+    }
+  const observations: FreshObservation[] = [];
+  // Canonical order (setup, then label order) keeps the recorded total stable.
+  let chargedUsd = setupEvidence.reduce((n, row) => n + chargeTotal(row.charge), 0);
+  for (const question of loaded.questions)
+    for (const system of ['baseline', 'proposal'] as const) {
+      const record = records.get(unitName(system, question.id));
+      if (!record) {
+        observations.push({
+          question: question.id,
+          system,
+          kind: 'not-run',
+          elapsedMs: null,
+          failed: true,
+          excerpts: [],
+          charge: null,
+        });
+        continue;
+      }
+      chargedUsd += chargeTotal(freshCharge(loaded, system, record.observation));
+      const scored = record.observation
+        ? excerptsFor(loaded, system, question, record.observation)
+        : { failed: true, excerpts: [] };
+      observations.push({
+        question: question.id,
+        system,
+        kind: record.kind,
+        elapsedMs: record.observation?.elapsedMs ?? null,
+        failed: scored.failed,
+        excerpts: scored.excerpts,
+        charge: record.observation ? freshCharge(loaded, system, record.observation) : null,
+      });
+    }
+  const summary = {
+    version: 1,
+    identity,
+    inputs,
+    setup: setupEvidence,
+    spending: { capUsd: cap.capUsd, chargedUsd, stopped },
+    observations,
+  };
+  const path = join(loaded.config.storage, `observations-${identity}.json`);
+  await guard();
+  if (await Bun.file(path).exists())
+    check((await Bun.file(path).text()) === serialize(summary), 'Observation summary differs');
+  else await publishOnce(path, summary);
+  return { path, identity, spending: summary.spending };
+}
+
+export const pricedModels = (loaded: Loaded) => ({
+  embedding: [
+    loaded.freeze.systems.baseline.embeddingModel,
+    loaded.freeze.systems.proposal.embeddingModel,
+  ],
+  chat: [loaded.freeze.systems.proposal.expansionModel],
+  rerank: [loaded.freeze.systems.proposal.rerankModel],
+});
+
+/**
+ * Blind review packet: every distinct displayed excerpt per question, without
+ * system names or ranks, in a seeded shuffled order.
+ */
+export function reviewPacket(questions: Question[], observations: FreshObservation[]) {
+  let state = 20260905;
+  const random = () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  return questions.map((question) => {
+    const seen = new Map<string, Excerpt>();
+    for (const row of observations)
+      if (row.question === question.id && !row.failed)
+        for (const excerpt of row.excerpts.slice(0, 8))
+          seen.set(
+            JSON.stringify([excerpt.source, excerpt.start, excerpt.end, excerpt.text]),
+            excerpt,
+          );
+    const items = [...seen.values()];
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [items[i], items[j]] = [items[j]!, items[i]!];
+    }
+    return {
+      question: question.id,
+      project: question.project,
+      text: question.question,
+      answerable: question.answerable,
+      intendedReading: question.reason,
+      facets: question.facets,
+      renderings: items.map(({ source, text, start, end }) => ({ source, text, start, end })),
+    };
+  });
+}
+
+/**
+ * The only freeze change allowed after review: record the measured product
+ * build (HEAD) in the freeze, then rebind the freeze digest in the contract
+ * and the freeze document. Commit the result as one "pin product" commit.
+ */
+export async function pinProduct(repository = resolve(dirname(import.meta.path), '../..')) {
+  const freezePath = join(repository, 'docs/evaluation/retrieval-v2-fresh-freeze.json');
+  const contractPath = join(repository, 'scripts/retrieval-eval/fresh-contract.ts');
+  const docPath = join(repository, 'docs/evaluation/retrieval-v2-fresh-freeze.md');
+  const before = hash(await Bun.file(freezePath).bytes());
+  check(before === FRESH_FREEZE_SHA256, 'Freeze differs from the reviewed digest');
+  const freeze = validateFreshFreeze(await Bun.file(freezePath).json());
+  check(
+    Object.values(freeze.systems.proposal.build).every((id) => id === null),
+    'The product is already pinned',
+  );
+  freeze.systems.proposal.build = await readPin(repository);
+  validateFreshFreeze(freeze);
+  await Bun.write(freezePath, JSON.stringify(freeze, null, 2) + '\n');
+  const format = await spawn(
+    [join(repository, 'node_modules/.bin/oxfmt'), '--write', freezePath],
+    repository,
+  );
+  check(format.code === 0, 'Formatting the freeze failed');
+  const after = hash(await Bun.file(freezePath).bytes());
+  for (const path of [contractPath, docPath]) {
+    const text = await Bun.file(path).text();
+    check(text.split(before).length === 2, `Expected one freeze digest in ${path}`);
+    await Bun.write(path, text.replace(before, after));
+  }
+  return { status: 'PINNED', build: freeze.systems.proposal.build, freezeSha256: after };
+}
+
+export async function main(args: string[]) {
+  const [command, configPath, reviewPath] = args;
+  if (command === 'pin' && args.length === 1) return pinProduct();
+  check(
+    (command === 'run' || command === 'packet' || command === 'score') && configPath,
+    'Usage: bun scripts/retrieval-eval/fresh-run.ts pin | run|packet|score CONFIG.json [REVIEW.json]',
+  );
+  const loaded = await loadFresh(parseFreshConfig(await Bun.file(configPath).json()));
+  if (command === 'run') return runFresh(loaded);
+  // Packet and score accept only storage with exactly one run identity.
+  const folders = await identityFolders(loaded.config.storage);
+  const summaries = await summaryFiles(loaded.config.storage);
+  check(
+    folders.length === 1 &&
+      summaries.length === 1 &&
+      !(await Bun.file(stoppedPath(loaded)).exists()) &&
+      summaries[0] === `observations-${folders[0]}.json`,
+    'Expected exactly one run identity and its summary',
+  );
+  const summaryPath = join(loaded.config.storage, summaries[0]!);
+  const summaryBytes = await Bun.file(summaryPath).bytes();
+  const summary = JSON.parse(new TextDecoder().decode(summaryBytes));
+  if (command === 'packet') {
+    const path = join(loaded.config.storage, 'review-packet.json');
+    await publishOnce(path, {
+      version: 1,
+      observationsSha256: hash(summaryBytes),
+      questions: reviewPacket(loaded.questions, summary.observations),
+    });
+    return { path };
+  }
+  check(typeof reviewPath === 'string', 'Score needs the reviewed common sidecar');
+  const result = computeFresh(
+    loaded.freeze,
+    loaded.hashes.freeze,
+    loaded.questions,
+    await Bun.file(reviewPath).json(),
+    {
+      releaseFreeze: loaded.hashes.freeze,
+      labels: loaded.hashes.labels,
+      observations: hash(summaryBytes),
+    },
+    loaded.sources,
+    summary.observations,
+    summary.spending,
+    (summary.setup as SetupEvidence[]).map((row) => row.charge),
+  );
+  const path = join(dirname(summaryPath), 'results.json');
+  await publishOnce(path, result);
+  return { path, decision: result.decision };
+}
+
+if (import.meta.main) {
+  try {
+    console.log(serialize(await main(Bun.argv.slice(2))));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : 'Fresh evaluation failed');
+    process.exitCode = 1;
+  }
+}
