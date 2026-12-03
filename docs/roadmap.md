@@ -24,37 +24,40 @@ merged and are cited below where they bear on an item.
 **Status, 2026-12-03.** [#10] (MIT license) and [#11] to [#14] are merged. The
 last four resolve A1, U2, U3, U4, U6, U7 and U9–U13; each resolved item has a
 dated **Status** line that cites its PR. U1 is still open. U14 is new: it comes from the U7 measurement.
+After the fresh evaluation ([#15]), U8 is raised to P1 and U15 is new; both
+block U1.
 The other items are unchanged proposals. Their **What**, **Why** and
 **Source** text records the repository at `16cbe17`; where it no longer holds,
 the item says so.
 
 ## Ranked summary
 
-| Rank | ID  | Item                                                                  | Priority | Effort | Status                                      |
-| ---: | --- | --------------------------------------------------------------------- | -------- | ------ | ------------------------------------------- |
-|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      | Open: fresh evaluation `NO_ROLLOUT` ([#15]) |
-|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      | Done ([#11])                                |
-|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    | Done ([#12])                                |
-|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                                |
-|    5 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | New                                         |
-|    6 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                    |
-|    7 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                    |
-|    8 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                    |
-|    9 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                |
-|   10 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                |
-|   11 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                |
-|   12 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                |
-|   13 | U8  | Decide how to handle an expansion that fails literal validation       | P2       | M      | Proposal                                    |
-|   14 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                    |
-|   15 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                |
-|   16 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                |
-|   17 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                |
-|   18 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                |
-|   19 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                    |
-|   20 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                    |
-|   21 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                    |
-|   22 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                    |
-|   23 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                    |
+| Rank | ID  | Item                                                                  | Priority | Effort | Status                                       |
+| ---: | --- | --------------------------------------------------------------------- | -------- | ------ | -------------------------------------------- |
+|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      | Open: fresh evaluation `NO_ROLLOUT` ([#15])  |
+|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      | Done ([#11])                                 |
+|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    | Done ([#12])                                 |
+|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                                 |
+|    5 | U8  | Decide how to handle an expansion that fails literal validation       | P1       | M      | Needs decision; caused 3 fresh-eval failures |
+|    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | New                                          |
+|    7 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | New                                          |
+|    8 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                     |
+|    9 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                     |
+|   10 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                     |
+|   11 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                 |
+|   12 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                 |
+|   13 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                 |
+|   14 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                 |
+|   15 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                     |
+|   16 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                 |
+|   17 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                 |
+|   18 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                 |
+|   19 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                 |
+|   20 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                     |
+|   21 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                     |
+|   22 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                     |
+|   23 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                     |
+|   24 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                     |
 
 ## Adopt from upstream
 
@@ -282,7 +285,8 @@ each project's README or docs. None of these tools was run.
   1.0. 2026-12-03: the fresh frozen evaluation records `NO_ROLLOUT` ([#15],
   `docs/evaluation/retrieval-v2-fresh-results.md`): quality gates pass, but
   three searches failed in expansion and all ten completed unsupported
-  questions returned results.
+  questions returned results. Those two gate failures are tracked as U8 and
+  U15.
 - **Effort:** M. Most of the cost is evaluation and documentation, not code.
 - **Source:**
   - `docs/evaluation/README.md:4-5`.
@@ -430,7 +434,7 @@ each project's README or docs. None of these tools was run.
   `docs/verification.md` publishes the 4096-dimension numbers. The compiled CLI
   took over one second; U14 follows that up.
 
-### U8. Decide how to handle an expansion that fails literal validation — P2, _needs decision_
+### U8. Decide how to handle an expansion that fails literal validation — P1, _needs decision_
 
 - **What:** Options:
   - one constrained retry of expansion;
@@ -441,9 +445,18 @@ each project's README or docs. None of these tools was run.
   protected literal `SHA-256`. That failed the whole search, although the
   original query alone would still have been answerable. The current behaviour
   is a deliberate design choice, which is why this needs a decision.
+- **Status:** Raised from P2 to P1 on 2026-12-03. In the fresh frozen
+  evaluation ([#15]) all three proposal failures were `EXPANSION_FAILED` from
+  this check, and they alone failed the `failedQueries` gate (3, maximum 1).
+  The expansion model answered each time; one variant broke the literal check
+  and the whole search failed: f16 backticked `uv lock --no-sources`, f31 wrote
+  `HTTP/2` for `HTTP2`, and f47 dropped `HeroDevs`. Re-running `parseExpansion`
+  on the recorded responses reproduces each rejection. The f47 failure also
+  made `unsupported.misleading` inconclusive. U1 cannot pass while this stays.
 - **Effort:** M. It touches design, tests and possibly re-evaluation.
 - **Source:** `docs/evaluation/retrieval-v2-heldout.md:33-35`,
-  `docs/retrieval-v2-design.md:81-82`.
+  `docs/retrieval-v2-design.md:81-82`,
+  `docs/evaluation/retrieval-v2-fresh-results.md` ("Failures").
 
 ### U9. Remove dead ranking code, unused exports and duplicate helpers — P3
 
@@ -550,6 +563,25 @@ each project's README or docs. None of these tools was run.
 - **Effort:** S to investigate. Any fix is sized after profiling.
 - **Source:** `docs/verification.md` ("Search performance"), PRD §16,
   `scripts/benchmark.ts`, U7 ([#14]).
+
+### U15. Decide what search returns for questions the notes cannot answer — P1, _needs decision_
+
+- **What:** Make search abstain when nothing in the notes answers the
+  question. Options:
+  - a calibrated rerank score cutoff that can return an empty result;
+  - an explicit no-answer signal in the response alongside the results;
+  - keep returning the best matches and leave the judgement to the agent.
+- **Why:** In the fresh frozen evaluation ([#15]) the proposal returned results
+  for all 10 of the 10 completed unsupported questions (the gate allows 1); the
+  baseline did the same for 11 of 11. The current score cutoff did not empty
+  any of them. These were deliberate on-topic near-misses, so this is not
+  comparable to the earlier 2 of 11. No excerpt was judged misleading, but an
+  agent cannot tell an answer from a near-miss. U1 cannot pass while this
+  stays.
+- **Effort:** M. Calibration needs development questions, not the held-out set,
+  and a new frozen evaluation afterwards.
+- **Source:** `docs/evaluation/retrieval-v2-fresh-results.md` ("Gates",
+  "Unsupported questions"), `src/search.ts` (score cutoff).
 
 ## Considered and rejected
 
