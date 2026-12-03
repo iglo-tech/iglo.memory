@@ -487,3 +487,123 @@ Alternatives not chosen:
   questions lost, two of them identifier questions.
 - Keeping all results and leaving the judgement to the agent: the agent cannot
   tell a near-miss from an answer, and the release gate counts it as a failure.
+
+## Abstain less: recall-first lift threshold (2026-12-03)
+
+Recalibrates the [abstention rule](#abstain-when-the-notes-do-not-answer-2026-12-03)
+after dog-fooding. On a Polish personal-knowledge repository of terse bullet
+notes, 2 of 5 real queries came back `found: false` although a note line
+answered them. The owner's stance: a missed answer costs more than a weak extra
+result, because the agent can read and discard the weak result. Abstain only
+when the results are clearly unrelated. Unsupported questions should still
+mostly come back empty.
+
+**Rule.** Search returns no passages unless the best rerank score is at least
+`0.85`, or at least **`0.025`** (was `0.07`) above the best cosine of the
+original question. A non-empty response now carries `confidence`: `high` when
+the best score is at least 0.85 or the lift is at least 0.07 (the old rule),
+`low` when only the new margin kept it, and `unrated` for embedding models the
+rule is not calibrated for. In code: `ABSTENTION`, `abstains()` and
+`confidence()` in `src/search.ts`.
+
+**New data.** The owner's notes stay private, so
+[dogfood-pl](evaluation/dogfood-pl/README.md) is a synthetic stand-in: 13 note
+files in Polish with some English, about products, deploys, people's feedback
+and decisions, preferences and infrastructure. It has 65 short conversational
+queries, mostly Polish: 45 answerable (with "co X mówił o Y" phrasing and close
+analogues of the two failures), 15 near-misses and 5 unrelated questions. The
+same facts exist in two layouts: `notes` (headed sections) and `notes-flat` (one
+running bullet list per file, with filler, so one passage mixes many notes).
+Each question ran once on each layout, and g01–g50 ran again on the extended
+corpus. The captures used the product search with abstention and the cutoff
+turned off (`scripts/retrieval-eval/abstention-capture.ts`). They were reduced to
+[abstention-recall.json](evaluation/abstention-recall.json). The g captures
+reproduced the recorded run's decisions exactly: g01, g11 and g38 empty, and all
+11 unsupported questions empty. Billed cost: $0.0951 (`usage.cost`), including the five `prepare`
+runs. Another 91 request attempts have no bill: they are mostly hedged query
+embeddings, cancelled once the backup answered.
+
+**Why the old rule failed.** In the Polish notes the lift signal still
+separates answers from unsupported questions. The area under the curve is 0.96
+for headed notes and 0.90 for flat notes, against 0.99 on the development set.
+The thresholds were the problem:
+
+- The confident score almost never applies. A best score of 0.85 or more
+  covered 7 of 45 answerable notes questions (3 of 45 flat), against 50 of 104
+  development and 23 of 39 g questions. The median best score of an answerable
+  question is 0.79 (0.76 flat), against 0.90 on g. Nearly every notes question
+  rests on lift alone.
+- The unsupported questions sit closer. Their median lift is −0.04 (−0.03
+  flat), against −0.12 on the development set. A threshold of 0.07 then falls
+  inside the weak answers. The questions it emptied were short (3 or 4 words:
+  "czemu nie kubernetes", "jak parzę kawę"), with one 7-word exception.
+- Cosine scale is not the cause. Cosines are lower on the notes (median best
+  0.58, 0.51 flat, against 0.69 on g), which raises lift. It does not lower it.
+- Flat bullet lists hurt precision more than recall. They lower both scores,
+  and the median answerable lift is 0.23 against 0.19 with headed sections. But
+  four near-misses ("co Marek mówił o licencjach") lift by 0.15–0.18 in the flat
+  layout, because one passage holds both the name and the topic. No lift rule
+  rejects those.
+
+Lexical evidence did not help. In the uncertain band (lift −0.06 to 0.025),
+three near-misses had the keyword list's best passage on top (u12, u14, g47),
+and only three answers fall in the band at all.
+
+**Fit.** The confident score stays at 0.85: the highest unsupported score seen
+anywhere is 0.810 (g44). Fitting it as well chose 0.63, which returns results
+for 6 of 11 g questions. The lift threshold was fitted on d, h, f, `notes` and
+`notes-flat`. The objective was 2 × (answerable questions that lose all results ÷
+answerable questions above the cutoff) + (unsupported questions with results ÷
+unsupported questions). g was only checked. Any weight from 1.5 to 8 gives
+0.025; 10 gives 0.0075. Weight 1 gives back 0.0675, close to the old rule. Fitted on the
+development sets alone, the rule stays at 0.07 and loses 9 of 90 notes answers:
+that data had almost no weak non-English answers.
+`bun scripts/retrieval-eval/abstention-recall-fit.ts` prints every number here.
+
+| Set (answerable empty, unsupported nonempty) | Lift 0.07 (before) | Lift 0.025 (after) |
+| -------------------------------------------- | ------------------ | ------------------ |
+| d                                            | 1/26, 0/4          | 0/26, 0/4          |
+| h                                            | 2/39, 0/11         | 0/39, 0/11         |
+| f                                            | 2/39, 0/11         | 1/39, 3/11         |
+| g (check only)                               | 3/39, 0/11         | 1/39, 1/11         |
+| notes                                        | 5/45, 1/20         | 2/45, 1/20         |
+| notes-flat                                   | 4/45, 4/20         | 2/45, 5/20         |
+
+g11 and g38 are answered again, both with grade-2 evidence in the top eight.
+g44 now returns results: its top excerpt says the native credential store
+"will become the default" without naming a release. That is on topic and not
+misleading. The reviewers had marked every comparable rendering not
+misleading. The f leaks are f45, f48 and f50, the near-misses that U15 was
+fitted to reject.
+
+Of the questions the new rule answers, 216 answerable and 5 unsupported are
+`high`, and 11 answerable and 5 unsupported are `low`. A `low` result is wrong
+about a third of the time, so the agent should check it.
+
+**Quality.** Useful@8 and nDCG@8 can only rise, because ranking is unchanged
+and only empty responses gain results. Deltas are against the recorded
+baseline (paired bootstrap, seed 20260905, 2,000 samples). g questions the old
+rule answered keep their reviewed metrics. g11 and g38 are scored from their
+label evidence units; unreviewed novel excerpts count as 0, which makes the
+result a lower bound.
+
+| Set        | Useful@8 before → after           | nDCG@8 before → after             |
+| ---------- | --------------------------------- | --------------------------------- |
+| f          | 0.590 → 0.615 (Δ +0.205 → +0.231) | 0.529 → 0.535 (Δ +0.276 → +0.283) |
+| g          | 0.692 → 0.744 (Δ +0.359 → +0.410) | 0.419 → 0.437 (Δ +0.205 → +0.222) |
+| notes      | 0.889 → 0.956                     | 0.861 → 0.927                     |
+| notes-flat | 0.911 → 0.956                     | 0.878 → 0.922                     |
+
+**What it does not fix.** "jak zrobić rollback lumo.dev" (p37) is still empty in
+both layouts, with a lift of +0.01 and −0.03, and so is g01 (−0.02). The
+synthetic analogues of the two real failures (p01, p02) were answered under both
+rules, so they do not reproduce the owner's misses exactly. p37 is the closest
+reproduction. A threshold of −0.03 would answer p37 and g01. It would also
+return results for 4 of 11 g unsupported questions, beyond the frozen held-out
+gate (at most 1), and for 9 of 20 flat-notes ones. Every weight up to 8 prefers
+0.025. If the owner's real queries still come back empty, the next step is the
+notes layout (see roadmap U18), not a lower threshold.
+
+The g set has now been observed twice and informs this choice, so it is
+development data from here on. Only a new frozen held-out evaluation can
+confirm the rule (U1).

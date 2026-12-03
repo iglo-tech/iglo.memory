@@ -333,5 +333,15 @@ test('the default Qwen profile abstains by rerank lift over the best cosine', as
   // Cosine 0.6: the same rerank score is a clear lift.
   const lifted = await ask([0.6, 0.8, ...Array<number>(4094).fill(0)]);
   expect(lifted.found).toBe(true);
+  expect(lifted).toMatchObject({ confidence: 'high' });
   expect(lifted.results.length).toBeGreaterThan(0);
+  // Cosine 0.76: a lift of 0.04 keeps the results, flagged low confidence.
+  const weak = await ask([0.76, 0.65, ...Array<number>(4094).fill(0)]);
+  expect(weak).toMatchObject({ found: true, confidence: 'low' });
+  expect(weak.results.length).toBeGreaterThan(0);
+  // Cosine 0.79: a lift of 0.01 is too small.
+  expect(await ask([0.79, 0.613, ...Array<number>(4094).fill(0)])).toMatchObject({
+    found: false,
+    results: [],
+  });
 });

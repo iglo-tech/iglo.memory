@@ -1,0 +1,65 @@
+{"id": "p01", "query": "jak wygląda deploy lumo.dev", "answerable": true, "slice": "analogue", "evidence": ["deploy lumo.dev: Coolify"]}
+{"id": "p02", "query": "co Kuba mówił o decyzjach licencyjnych", "answerable": true, "slice": "analogue", "evidence": ["Kuba o licencjach", "lumo.notes na MIT zamiast Apache"]}
+{"id": "p03", "query": "jak deployuje się Paragon", "answerable": true, "slice": "deploy", "evidence": ["deploy Paragonu"]}
+{"id": "p04", "query": "gdzie stoi Coolify", "answerable": true, "slice": "short", "evidence": ["Coolify v4 na `kompas`"]}
+{"id": "p05", "query": "co Ola myśli o landingu Paragonu", "answerable": true, "slice": "person-said", "evidence": ["landing Paragonu ma za dużo tekstu"]}
+{"id": "p06", "query": "co mówił Marek o ryczałcie", "answerable": true, "slice": "person-said", "evidence": ["ryczałt 12%"]}
+{"id": "p07", "query": "czemu nie kubernetes", "answerable": true, "slice": "short", "evidence": ["rezygnacja z Kubernetesa", "wolę jeden VPS niż Kubernetesa"]}
+{"id": "p08", "query": "jakie mam backupy", "answerable": true, "slice": "short", "evidence": ["restic → Backblaze B2"]}
+{"id": "p09", "query": "ile kosztuje Paragon", "answerable": true, "slice": "short", "evidence": ["19 zł/mies. solo"]}
+{"id": "p10", "query": "kiedy mam spotkania", "answerable": true, "slice": "short", "evidence": ["spotkania tylko wt/czw"]}
+{"id": "p11", "query": "jakiego edytora używam", "answerable": true, "slice": "short", "evidence": ["edytor: Helix"]}
+{"id": "p12", "query": "co z KSeF", "answerable": true, "slice": "short", "evidence": ["KSeF integracja w toku", "od 2027 faktury tylko przez KSeF"]}
+{"id": "p13", "query": "jakie problemy zgłaszała Zosia", "answerable": true, "slice": "person-said", "evidence": ["checkout za wolny na mobile", "maile z zamówieniami lądują w spamie", "otwarte: wolny checkout"]}
+{"id": "p14", "query": "jak wydaję lumo.notes", "answerable": true, "slice": "deploy", "evidence": ["release: tag `v*`"]}
+{"id": "p15", "query": "co Piotr radził o healthcheckach", "answerable": true, "slice": "person-said", "evidence": ["healthchecki dla kontenerów"]}
+{"id": "p16", "query": "jaka licencja lumo.notes", "answerable": true, "slice": "short", "evidence": ["licencja MIT (decyzja", "lumo.notes na MIT zamiast Apache"]}
+{"id": "p17", "query": "czy wymagamy CLA", "answerable": true, "slice": "short", "evidence": ["brak CLA"]}
+{"id": "p18", "query": "co się stało z dyskiem na kompasie", "answerable": true, "slice": "other", "evidence": ["pełny dysk"]}
+{"id": "p19", "query": "gdzie trzymam sekrety", "answerable": true, "slice": "short", "evidence": ["sekrety: 1Password"]}
+{"id": "p20", "query": "jak parzę kawę", "answerable": true, "slice": "short", "evidence": ["kawa: V60"]}
+{"id": "p21", "query": "kto robi korektę kursu", "answerable": true, "slice": "other", "evidence": ["Ania — korektorka", "Ania robi korektę"]}
+{"id": "p22", "query": "stawka Oli", "answerable": true, "slice": "short", "evidence": ["stawka 180 zł/h"]}
+{"id": "p23", "query": "kontakt do kancelarii Nowak", "answerable": true, "slice": "short", "evidence": ["pani Ewa"]}
+{"id": "p24", "query": "co Kuba mówił o darmowym planie", "answerable": true, "slice": "person-said", "evidence": ["nie chce darmowego planu"]}
+{"id": "p25", "query": "dlaczego Plausible", "answerable": true, "slice": "short", "evidence": ["Plausible zamiast Google Analytics"]}
+{"id": "p26", "query": "jakiego newslettera używamy", "answerable": true, "slice": "short", "evidence": ["newsletter przez Buttondown", "newsletter z Buttondown"]}
+{"id": "p27", "query": "jak mam ogarnięty monitoring", "answerable": true, "slice": "short", "evidence": ["monitoring (Uptime Kuma"]}
+{"id": "p28", "query": "co z apką mobilną Paragonu", "answerable": true, "slice": "other", "evidence": ["nie robimy aplikacji mobilnej"]}
+{"id": "p29", "query": "ile modułów kursu jest nagranych", "answerable": true, "slice": "other", "evidence": ["nagrane: 1–5", "nagrany 5/8"]}
+{"id": "p30", "query": "how is the module 8 binary deployed", "answerable": true, "slice": "english", "evidence": ["moduł 8 (deploy)"]}
+{"id": "p31", "query": "what did Ola say about the logo", "answerable": true, "slice": "english", "evidence": ["logo lumo za mało kontrastowe"]}
+{"id": "p32", "query": "which design tool does Ola prefer", "answerable": true, "slice": "english", "evidence": ["Ola prefers Figma"]}
+{"id": "p33", "query": "Kuba o pisaniu dokumentacji", "answerable": true, "slice": "person-said", "evidence": ["Kuba o pisaniu"]}
+{"id": "p34", "query": "co ustaliliśmy z Olą na ostatnim syncu", "answerable": true, "slice": "person-said", "evidence": ["nowa paleta kolorów", "makiety cennika", "ikony z Lucide"]}
+{"id": "p35", "query": "dlaczego AGPL odpadło", "answerable": true, "slice": "other", "evidence": ["AGPL odpada"]}
+{"id": "p36", "query": "gdzie jest baza Paragonu", "answerable": true, "slice": "short", "evidence": ["Neon (baza)"]}
+{"id": "p37", "query": "jak zrobić rollback lumo.dev", "answerable": true, "slice": "deploy", "evidence": ["rollback przez poprzedni obraz"]}
+{"id": "p38", "query": "co zepsuł update Coolify", "answerable": true, "slice": "other", "evidence": ["Coolify update zepsuł Traefika"]}
+{"id": "p39", "query": "przychód Q3", "answerable": true, "slice": "short", "evidence": ["przychód 2026 Q3"]}
+{"id": "p40", "query": "Marek o leasingu auta", "answerable": true, "slice": "person-said", "evidence": ["leasingu się nie opłaca"]}
+{"id": "p41", "query": "co mówił Piotr o backupach", "answerable": true, "slice": "person-said", "evidence": ["Storage Box"]}
+{"id": "p42", "query": "do kiedy płacę ZUS", "answerable": true, "slice": "short", "evidence": ["ZUS: duży, płacony do 20."]}
+{"id": "p43", "query": "jak się logować po ssh na serwery", "answerable": true, "slice": "other", "evidence": ["SSH: tylko klucze"]}
+{"id": "p44", "query": "pomysł na drugi kurs", "answerable": true, "slice": "other", "evidence": ["kurs nr 2"]}
+{"id": "p45", "query": "co się dzieje z Szafą", "answerable": true, "slice": "other", "evidence": ["zawieszona od 2026-06"]}
+{"id": "u01", "query": "jak wygląda deploy Szafy", "answerable": false, "slice": "near-miss"}
+{"id": "u02", "query": "co Marek mówił o licencjach", "answerable": false, "slice": "near-miss"}
+{"id": "u03", "query": "jakie jest hasło do panelu Coolify", "answerable": false, "slice": "near-miss"}
+{"id": "u04", "query": "ile miesięcznie płacę za Vercela", "answerable": false, "slice": "near-miss"}
+{"id": "u05", "query": "co Ola mówiła o KSeF", "answerable": false, "slice": "near-miss"}
+{"id": "u06", "query": "kiedy jest konferencja", "answerable": false, "slice": "near-miss"}
+{"id": "u07", "query": "jaki jest numer telefonu Zosi", "answerable": false, "slice": "near-miss"}
+{"id": "u08", "query": "jak skonfigurować ingress w Kubernetesie", "answerable": false, "slice": "unrelated"}
+{"id": "u09", "query": "przepis na sernik", "answerable": false, "slice": "unrelated"}
+{"id": "u10", "query": "kto wygrał mundial 2026", "answerable": false, "slice": "unrelated"}
+{"id": "u11", "query": "what is our Stripe API key rotation policy", "answerable": false, "slice": "near-miss"}
+{"id": "u12", "query": "co Piotr mówił o AGPL", "answerable": false, "slice": "near-miss"}
+{"id": "u13", "query": "jaka wersja Node jest na kompasie", "answerable": false, "slice": "near-miss"}
+{"id": "u14", "query": "ile gwiazdek ma Paragon na GitHubie", "answerable": false, "slice": "near-miss"}
+{"id": "u15", "query": "plan treningowy na siłownię", "answerable": false, "slice": "unrelated"}
+{"id": "u16", "query": "kiedy mam urlop", "answerable": false, "slice": "unrelated"}
+{"id": "u17", "query": "co Ania mówiła o module async", "answerable": false, "slice": "near-miss"}
+{"id": "u18", "query": "jaki jest NIP firmy", "answerable": false, "slice": "near-miss"}
+{"id": "u19", "query": "ile zarobiłem w Q2", "answerable": false, "slice": "near-miss"}
+{"id": "u20", "query": "jak się nazywa pies Oli", "answerable": false, "slice": "unrelated"}

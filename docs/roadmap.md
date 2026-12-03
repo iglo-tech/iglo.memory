@@ -26,7 +26,8 @@ last four resolve A1, U2, U3, U4, U6, U7 and U9–U13; each resolved item has a
 dated **Status** line that cites its PR. After the fresh evaluation ([#15]), U8 was raised to P1 and U15 was added;
 U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
 now done, and the third held-out evaluation passed ([#22]). U1 stays open for
-its remaining release checks. U16 is new: it holds what U14 left open.
+its remaining release checks. U16 is new: it holds what U14 left open. U17 (done) and U18 come from dog-fooding on Polish
+notes: search abstained on answerable questions.
 The other items are unchanged proposals. Their **What**, **Why** and
 **Source** text records the repository at `16cbe17`; where it no longer holds,
 the item says so.
@@ -41,25 +42,27 @@ the item says so.
 |    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                                           |
 |    5 | U8  | Decide how to handle an expansion that fails literal validation       | P1       | M      | Done ([#20])                                           |
 |    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | Done ([#21])                                           |
-|    7 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
-|    8 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
-|    9 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
-|   10 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
-|   11 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                           |
-|   12 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                           |
-|   13 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                           |
-|   14 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                           |
-|   15 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                               |
-|   16 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                           |
-|   17 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
-|   18 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
-|   19 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
-|   20 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
-|   21 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
-|   22 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
-|   23 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
-|   24 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
-|   25 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
+|    7 | U17 | Recalibrate abstention for recall on short Polish note queries        | P1       | S–M    | Done ([#PR])                                           |
+|    8 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
+|    9 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
+|   10 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
+|   11 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
+|   12 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
+|   13 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                           |
+|   14 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                           |
+|   15 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                           |
+|   16 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                           |
+|   17 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                               |
+|   18 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                           |
+|   19 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
+|   20 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
+|   21 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
+|   22 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
+|   23 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
+|   24 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
+|   25 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
+|   26 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
+|   27 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
 
 ## Adopt from upstream
 
@@ -602,7 +605,8 @@ each project's README or docs. None of these tools was run.
   best rerank score is at least 0.85, or at least 0.07 above the best cosine of
   the question. The output says `found: false` with a `reason`. In the third
   held-out evaluation ([#22]) it returned nothing for all 11 unsupported
-  questions, and also for 3 of 39 answerable ones (g01, g11, g38).
+  questions, and also for 3 of 39 answerable ones (g01, g11, g38). U17
+  recalibrated it for recall after dog-fooding.
 - **Source:** `docs/evaluation/retrieval-v2-fresh-results.md` ("Gates",
   "Unsupported questions"), `src/search.ts` (score cutoff).
 
@@ -622,6 +626,43 @@ each project's README or docs. None of these tools was run.
   design.
 - **Source:** [#23] ("Remainder for the roadmap"), `docs/verification.md`
   ("Search performance").
+
+### U17. Recalibrate abstention for recall on short Polish note queries — P1
+
+- **What:** Lower the abstention rule's lift threshold, and flag the weaker
+  results instead of dropping them.
+- **Why:** Dog-fooding on a Polish repository of terse bullet notes returned
+  `found: false` for 2 of 5 real queries that a note line answered. The U15
+  rule was fitted on mostly English technical documents. Polish note queries
+  rarely reach the 0.85 confident score, so they rest on lift alone, and 0.07
+  cut into the weak answers.
+- **Effort:** S–M.
+- **Status:** Done 2026-12-03 in [#PR]. The lift threshold is now 0.025, and
+  results kept by a lift below 0.07 carry `confidence: "low"`. On the synthetic
+  Polish set ([dogfood-pl](evaluation/dogfood-pl/README.md)), answerable
+  questions with no results fell from 5 to 2 of 45 (4 to 2 in flat lists). On g
+  they fell from 3 to 1 of 39, with 1 of 11 unsupported questions now
+  answered, within the gate. See the
+  [decision](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03).
+- **Source:** `src/search.ts` (`ABSTENTION`),
+  `scripts/retrieval-eval/abstention-recall-fit.ts`.
+
+### U18. Keep unrelated bullets out of one passage in flat note lists — P2
+
+- **What:** When a note file is one long bullet list, chunk it so one passage
+  does not hold many unrelated bullets. For example, split at bullet
+  boundaries into smaller passages, or at date or name prefixes. This changes
+  the chunker identity and needs a `prepare` rebuild.
+- **Why:** In the flat layout of the synthetic notes, four near-miss questions
+  ("co Marek mówił o licencjach") returned results with high confidence. One
+  passage held both the person and the topic in unrelated bullets, so the
+  reranker lifted it by 0.15–0.18. The same facts under headings leaked only
+  one. Smaller passages may also help the answers that are still missed
+  (p37, "jak zrobić rollback lumo.dev"). This is unverified.
+- **Effort:** M. It needs a chunking change, new captures on both note layouts
+  and the g corpus, and a refit of U17.
+- **Source:** U17 ([#PR]), `src/chunks.ts` (blocks merged up to 500 tokens),
+  `docs/evaluation/abstention-recall.json` (`notes-flat` rows).
 
 ## Considered and rejected
 

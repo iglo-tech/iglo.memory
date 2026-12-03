@@ -14,6 +14,8 @@
     ".cache/**",
     "docs/evaluation/retrieval-v2-fresh-run/**",
     "docs/evaluation/retrieval-v2-heldout3-aborted/**",
-    "docs/evaluation/retrieval-v2-heldout3-run/**"
+    "docs/evaluation/retrieval-v2-heldout3-run/**",
+    "docs/evaluation/dogfood-pl/notes/**",
+    "docs/evaluation/dogfood-pl/notes-flat/**"
   ]
 }

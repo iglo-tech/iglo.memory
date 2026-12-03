@@ -1,0 +1,37 @@
+# Produkty
+
+- lumo.dev: strona firmowa + blog, Astro 5, statyczny build
+- deploy lumo.dev: Coolify na Hetznerze (CX32), push do `main` → webhook → build w Dockerze → Traefik; rollback przez poprzedni obraz w Coolify
+- lumo.dev: domena w Cloudflare, proxy włączone, cache HTML 10 min
+- lumo.dev: formularz kontaktowy → Formspark, powiadomienia na Slacka #leady
+- analytics: Plausible self-hosted (stats.lumo.dev)
+- lumo.notes: CLI do notatek w Markdown, Rust, binarki na GitHub Releases
+- lumo.notes: release: tag `v*` → GitHub Actions → cross build (linux x64/arm64, macOS) → podpis minisign
+- lumo.notes: licencja MIT (decyzja z 2026-09, patrz decyzje.md)
+- lumo.notes: telemetria: brak, świadomie
+- lumo.notes: ~1.2k gwiazdek na GitHubie (listopad 2026)
+- Paragon: SaaS do faktur dla freelancerów, Next.js + Postgres
+- Paragon: hosting: Vercel (frontend) + Neon (baza), region Frankfurt
+- deploy Paragonu: preview na każdy PR, produkcja po merge do `main`, migracje Drizzle odpalane ręcznie przed deployem
+- Paragon: cennik: 19 zł/mies. solo, 49 zł/mies. biuro
+- Paragon: KSeF integracja w toku, termin styczeń 2027
+- kursy.lumo.dev: platforma kursowa, Ghost + Stripe
+- kursy.lumo.dev: kurs "Rust dla webdeveloperów", 8 modułów, nagrany 5/8
+- kursy.lumo.dev: backup Ghosta: cron 3:00, mysqldump do Backblaze B2
+- Szafa: appka do katalogowania ubrań, Flutter
+- Szafa: zawieszona od 2026-06, brak czasu
+- lumo.dev: sitemap generowana przez @astrojs/sitemap
+- lumo.dev: obrazki przez astro:assets, AVIF + WebP
+- lumo.dev: OG image generowane w buildzie (satori)
+- lumo.notes: config w ~/.config/lumo/notes.toml
+- lumo.notes: wyszukiwanie fuzzy (nucleo), indeks w SQLite
+- lumo.notes: issue #212 — crash na Windows przy ścieżkach UNC, otwarte
+- Paragon: auth przez Lucia, magic link mailem
+- Paragon: PDF faktur generowany przez react-pdf, szablon PL/EN
+- Paragon: ~140 kont, 31 płacących (listopad 2026)
+- Paragon: churn ~6%/mies., głównie po trialu
+- Paragon: support przez Crisp, odpowiedź w 24 h
+- kursy.lumo.dev: lista oczekujących 410 osób
+- kursy.lumo.dev: motyw Ghosta Casper, przerobione kolory na brand
+- Szafa: prototyp w Figmie od Oli, 12 ekranów
+- Szafa: nazwa robocza, domena szafa.app zajęta
