@@ -1,6 +1,6 @@
 import { AppError } from '@/src/errors';
 import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, type Config } from '@/src/config';
-import { formattedInput } from '@/src/chunks';
+import { compareUtf8, formattedInput } from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
 import { embed } from '@/src/embedding';
@@ -19,10 +19,10 @@ function norm(values: ArrayLike<number>): number {
 }
 function comparePassages(a: StoredChunk, b: StoredChunk) {
   return (
-    Buffer.compare(Buffer.from(a.source), Buffer.from(b.source)) ||
+    compareUtf8(a.source, b.source) ||
     a.start - b.start ||
     a.end - b.end ||
-    Buffer.compare(Buffer.from(a.passageId), Buffer.from(b.passageId))
+    compareUtf8(a.passageId, b.passageId)
   );
 }
 type Candidate = { chunk: StoredChunk; score: number };
@@ -32,12 +32,16 @@ function vectorCandidates(
   queryVector: number[],
   vectorNorms?: ReadonlyMap<string, number>,
 ): Candidate[] {
-  const queryNorm = norm(queryVector);
+  // A typed copy holds the same doubles and gives the JIT a monomorphic loop. One
+  // accumulator in index order keeps every score bit-identical.
+  const query = Float64Array.from(queryVector);
+  const queryNorm = norm(query);
   return snapshot.chunks
     .map((chunk) => {
       const values = vectors.get(chunk.vector)!;
+      const length = values.length;
       let dot = 0;
-      for (let i = 0; i < values.length; i++) dot += values[i]! * queryVector[i]!;
+      for (let i = 0; i < length; i++) dot += values[i]! * query[i]!;
       return { chunk, score: dot / ((vectorNorms?.get(chunk.vector) ?? norm(values)) * queryNorm) };
     })
     .sort((a, b) => b.score - a.score || comparePassages(a.chunk, b.chunk))

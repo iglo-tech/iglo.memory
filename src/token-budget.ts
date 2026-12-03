@@ -1,7 +1,10 @@
 import { Tokenizer } from '@huggingface/tokenizers';
 import { Tiktoken } from 'js-tiktoken/lite';
 import cl100k from 'js-tiktoken/ranks/cl100k_base';
-import tokenizerJSON from '@/assets/tokenizers/qwen3-embedding/tokenizer.json';
+// A text import keeps the 5 MB vocabulary out of startup: evaluating it as a JSON
+// module took about 350 ms in the compiled CLI, even for `--version`. It is parsed
+// only when a text is too long for the byte bound below to prove it fits.
+import tokenizerText from '@/assets/tokenizers/qwen3-embedding/tokenizer.json' with { type: 'text' };
 import tokenizerConfig from '@/assets/tokenizers/qwen3-embedding/tokenizer_config.json';
 import { AppError } from '@/src/errors';
 
@@ -11,15 +14,34 @@ const revision = '1d8ad4ca9b3dd8059ad90a75d4983776a23d44af';
 let qwen: Tokenizer | undefined;
 let voyage: Tokenizer | undefined;
 let openai: Tiktoken | undefined;
+let tokenizerData: Record<string, unknown> | undefined;
+const tokenizerJSON = () =>
+  (tokenizerData ??= JSON.parse(tokenizerText as unknown as string) as Record<string, unknown>);
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
 function valid(text: string) {
   if (!text.isWellFormed()) throw new AppError('SOURCE_INVALID');
+}
+/**
+ * Upper bound on the token count of every counter here, without loading a tokenizer.
+ * Byte-level BPE starts from one symbol per byte of the normalized text and merges
+ * only shrink that; added tokens are whole strings, so they shrink it too. The Qwen
+ * and Voyage tokenizers normalize with NFC (which can lengthen text, so the bound
+ * measures the normalized form) and add at most one EOS token. cl100k does not
+ * normalize, and the fallback counter is the UTF-8 byte length itself.
+ */
+export function tokenBound(text: string): number {
+  valid(text);
+  return Math.max(bytes(text), bytes(text.normalize('NFC'))) + 1;
+}
+/** Whether `text` has at most `limit` tokens; counts exactly only when the bound is too high. */
+export function withinTokens(text: string, limit: number, count: (text: string) => number) {
+  return tokenBound(text) <= limit || count(text) <= limit;
 }
 export function voyageTokens(text: string): number {
   valid(text);
   voyage ??= new Tokenizer(
     {
-      ...tokenizerJSON,
+      ...tokenizerJSON(),
       post_processor: {
         type: 'ByteLevel',
         add_prefix_space: false,
@@ -40,7 +62,7 @@ export function budgetFor(model: string = QWEN_MODEL) {
   const count = (text: string): number => {
     valid(text);
     if (isQwen) {
-      qwen ??= new Tokenizer(tokenizerJSON, tokenizerConfig);
+      qwen ??= new Tokenizer(tokenizerJSON(), tokenizerConfig);
       return qwen.encode(text, { add_special_tokens: true }).ids.length;
     }
     if (isOpenAI) {
@@ -55,14 +77,8 @@ export function budgetFor(model: string = QWEN_MODEL) {
     full.forEach(valid);
     const format = (fields: string[]) => `Context: ${JSON.stringify(fields)}\n\n`;
     const complete = format(full);
-    // ASCII byte-level BPE cannot emit more tokens than bytes, plus Qwen EOS.
-    // This proves short metadata fits without repeating tokenizer work per passage.
-    // Non-ASCII must use the counter because NFC can change its byte length.
-    if (
-      complete.length + (isQwen ? 1 : 0) <= 256 &&
-      Array.from(complete).every((char) => char.charCodeAt(0) < 128)
-    )
-      return complete;
+    // The byte bound proves short metadata fits without tokenizer work per passage.
+    if (tokenBound(complete) <= 256) return complete;
     if (complete.length <= 4096 && count(complete) <= 256) return complete;
     const digest = new Bun.CryptoHasher('sha256').update(JSON.stringify(full)).digest('hex');
     const previews = [project, source, headings.at(-1) ?? ''].map((value, index) => {
@@ -100,8 +116,8 @@ export function budgetFor(model: string = QWEN_MODEL) {
           question
         : question;
       if (
-        count(input) > limit ||
-        voyageTokens(question) > 2048 ||
+        !withinTokens(input, limit, count) ||
+        !withinTokens(question, 2048, voyageTokens) ||
         bytes(JSON.stringify(question)) > 16384
       )
         throw new AppError('QUERY_TOO_LARGE');
@@ -117,6 +133,23 @@ export function budgetFor(model: string = QWEN_MODEL) {
       );
     },
     batches(inputs: string[]): string[][] {
+      const maxItems = isQwen ? 32 : isOpenAI ? 64 : 1;
+      const maxTokens = isQwen ? 32768 : isOpenAI ? 300000 : 2048;
+      // Exact counts never exceed the bounds, so when the bounds fit in one batch
+      // exact counting would build the same single batch.
+      if (inputs.length && inputs.length <= maxItems) {
+        let total = 0;
+        for (const input of inputs) {
+          if (!input.isWellFormed() || !input.length) throw new AppError('EMBEDDING_FAILED');
+          const bound = tokenBound(input);
+          if (bound > limit) {
+            total = Infinity;
+            break;
+          }
+          total += bound;
+        }
+        if (total <= maxTokens) return [[...inputs]];
+      }
       const batches: string[][] = [];
       let batch: string[] = [],
         total = 0;
@@ -124,11 +157,7 @@ export function budgetFor(model: string = QWEN_MODEL) {
         if (!input.isWellFormed() || !input.length) throw new AppError('EMBEDDING_FAILED');
         const tokens = count(input);
         if (tokens > limit) throw new AppError('EMBEDDING_FAILED');
-        if (
-          batch.length &&
-          (batch.length >= (isQwen ? 32 : isOpenAI ? 64 : 1) ||
-            total + tokens > (isQwen ? 32768 : isOpenAI ? 300000 : 2048))
-        ) {
+        if (batch.length && (batch.length >= maxItems || total + tokens > maxTokens)) {
           batches.push(batch);
           batch = [];
           total = 0;

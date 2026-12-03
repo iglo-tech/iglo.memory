@@ -3,7 +3,7 @@ import { BASE_URL } from '@/src/embedding';
 import { AppError } from '@/src/errors';
 import { record } from '@/src/files';
 import { requestSearchJson } from '@/src/search-transport';
-import { voyageTokens } from '@/src/token-budget';
+import { tokenBound, voyageTokens, withinTokens } from '@/src/token-budget';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
@@ -11,6 +11,17 @@ const failure = (reason: 'provider' | 'budget' | 'invalid_response' = 'invalid_r
   new AppError('RERANK_FAILED', { stage: 'rerank', reason });
 function supported(model: string) {
   if (model !== DEFAULT_RERANK_MODEL) throw failure('provider');
+}
+
+function fitsBudget(query: string, documents: string[], count: (text: string) => number) {
+  const queryTokens = count(query);
+  let total = queryTokens * documents.length;
+  for (const document of documents) {
+    const tokens = count(document);
+    if (tokens > 4096 || tokens + queryTokens > 6144) return false;
+    total += tokens;
+  }
+  return total <= 245760;
 }
 
 export function rerankRequest(
@@ -21,18 +32,15 @@ export function rerankRequest(
   supported(model);
   if (!query.isWellFormed() || !query.trim() || bytes(JSON.stringify(query)) > 16384)
     throw new AppError('QUERY_TOO_LARGE');
-  const queryTokens = voyageTokens(query);
-  if (queryTokens > 2048) throw new AppError('QUERY_TOO_LARGE');
+  if (!withinTokens(query, 2048, voyageTokens)) throw new AppError('QUERY_TOO_LARGE');
   if (!documents.length || documents.length > 40) throw failure('budget');
-  let total = queryTokens * documents.length;
-  for (const document of documents) {
+  for (const document of documents)
     if (!document.isWellFormed() || !document.length || bytes(JSON.stringify(document)) > 32768)
       throw failure('budget');
-    const tokens = voyageTokens(document);
-    if (tokens > 4096 || tokens + queryTokens > 6144) throw failure('budget');
-    total += tokens;
-  }
-  if (total > 245760) throw failure('budget');
+  // Exact counts never exceed tokenBound, so budgets that hold for the bounds hold
+  // exactly; only otherwise is the tokenizer loaded to decide.
+  if (!fitsBudget(query, documents, tokenBound) && !fitsBudget(query, documents, voyageTokens))
+    throw failure('budget');
   const payload = { model, query, documents, top_n: documents.length };
   if (bytes(JSON.stringify(payload)) > MAX_BYTES) throw failure('budget');
   return payload;

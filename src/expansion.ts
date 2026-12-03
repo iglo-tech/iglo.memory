@@ -2,7 +2,7 @@ import { AppError } from '@/src/errors';
 import { record } from '@/src/files';
 import { BASE_URL } from '@/src/embedding';
 import { requestSearchJson } from '@/src/search-transport';
-import { voyageTokens } from '@/src/token-budget';
+import { voyageTokens, withinTokens } from '@/src/token-budget';
 
 export const EXPANSION_MODEL = 'openai/gpt-5.6-luna';
 export const EXPANSION_PROMPT =
@@ -20,7 +20,7 @@ export function expansionRequest(query: string) {
     !query.isWellFormed() ||
     !query.trim() ||
     bytes(JSON.stringify(query)) > 16384 ||
-    voyageTokens(query) > 2048
+    !withinTokens(query, 2048, voyageTokens)
   )
     throw new AppError('QUERY_TOO_LARGE');
   const channel = (maxItems: number) => ({

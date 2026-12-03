@@ -6,8 +6,29 @@ import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
 export const CHUNKER = 'markdown-lossless-v3';
 const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
+// The static form skips a hasher object per call: about twice as fast for short inputs.
 export const sha256 = (value: string | Uint8Array): string =>
-  new Bun.CryptoHasher('sha256').update(value).digest('hex');
+  Bun.CryptoHasher.hash('sha256', value, 'hex');
+/**
+ * Orders strings as `Buffer.compare` orders their UTF-8 bytes, which is code point
+ * order, without allocating. UTF-16 code unit order differs from it only between
+ * surrogates and U+E000–U+FFFF, so those two ranges swap places. Inputs must be
+ * well-formed (`parseSnapshot` enforces it for stored paths; passage IDs are hex
+ * digests): `Buffer.from` would replace a lone surrogate with U+FFFD.
+ */
+export function compareUtf8(a: string, b: string): number {
+  if (a === b) return 0;
+  const length = Math.min(a.length, b.length);
+  for (let i = 0; i < length; i++) {
+    let x = a.charCodeAt(i),
+      y = b.charCodeAt(i);
+    if (x === y) continue;
+    if (x >= 0xd800) x += x >= 0xe000 ? -0x800 : 0x2000;
+    if (y >= 0xd800) y += y >= 0xe000 ? -0x800 : 0x2000;
+    return x < y ? -1 : 1;
+  }
+  return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;
+}
 export type Chunk = {
   source: string;
   heading: string;

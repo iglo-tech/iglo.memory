@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { prepare, terminalProgress } from '@/src/prepare';
 import { usage } from '@/src/arguments';
 import { search, status, gc } from '@/src/search';
-import { readSnapshot, indexPath, parseSnapshot } from '@/src/store';
+import { readSnapshot, indexPath, parseSnapshot, loadVectors, readVector } from '@/src/store';
 import { fixture, repository, cleanup, cli } from '@/test/helpers';
 import type { Config } from '@/src/config';
 const config: Config = {
@@ -303,7 +303,7 @@ test('simultaneous real command processes publish and read complete worktree-loc
 });
 
 test('binary loader retains float32 values and rejects zero/nonfinite data even with matching digest', async () => {
-  const { readVector, vectorBytes } = await import('@/src/store');
+  const { vectorBytes } = await import('@/src/store');
   const { sha256 } = await import('@/src/chunks');
   const root = setup();
   writeFileSync(join(root, '.agent/knowledge/a.md'), 'alpha');
@@ -319,10 +319,18 @@ test('binary loader retains float32 values and rejects zero/nonfinite data even 
   const vector = readVector(root, receipt);
   expect(Array.from(vector)).toEqual([Math.fround(0.1), Math.fround(0.2)]);
   const path = join(indexPath(root), 'vectors', receipt.vector);
+  // A float32 subnormal squares to a nonzero double, so this vector is not all zero.
+  const subnormal = vectorBytes([1e-45, -0]);
+  writeFileSync(path, subnormal);
+  expect(
+    Array.from(readVector(root, { ...receipt, vectorHash: 'sha256:' + sha256(subnormal) })),
+  ).toEqual([Math.fround(1e-45), -0]);
   for (const values of [
     [0, 0],
+    [-0, 0],
     [NaN, 1],
     [Infinity, 1],
+    [1, -Infinity],
   ]) {
     const bytes = vectorBytes(values);
     writeFileSync(path, bytes);
@@ -404,4 +412,38 @@ test('committed populated snapshots work in fresh linked worktrees with concurre
     }
     for (const path of [root, linked]) chmodSync(join(path, '.agent/knowledge'), 0o755);
   }
+});
+
+test('vector loading fills shared blocks with the same values and norms as single reads', async () => {
+  const root = setup();
+  // More than one 1024-vector block, so a block boundary and a missing vector are both crossed.
+  for (let i = 0; i < 1030; i++) writeFileSync(join(root, `.agent/knowledge/${i}.md`), `note ${i}`);
+  let next = 0;
+  await prepare(
+    root,
+    config,
+    async (inputs) => inputs.map(() => [Math.fround(++next / 7), Math.fround(1 / next)]),
+    () => 'dummy',
+  );
+  const snapshot = readSnapshot(root, config);
+  expect(new Set(snapshot.chunks.map((chunk) => chunk.vector)).size).toBe(1030);
+  const loaded = loadVectors(root, snapshot);
+  expect(loaded.missingVectors).toBe(0);
+  for (const chunk of snapshot.chunks) {
+    const single = readVector(root, { ...chunk, profile: snapshot.profile });
+    expect(Array.from(loaded.vectors.get(chunk.vector)!)).toEqual(Array.from(single));
+    expect(loaded.norms.get(chunk.vector)).toBe(
+      Math.sqrt(single[0]! * single[0]! + single[1]! * single[1]!),
+    );
+  }
+  const gone = snapshot.chunks[1024]!.vector;
+  rmSync(join(indexPath(root), 'vectors', gone));
+  const partial = loadVectors(root, snapshot, true);
+  expect(partial.missingVectors).toBe(1);
+  expect(partial.vectors.has(gone)).toBe(false);
+  for (const chunk of snapshot.chunks.filter((chunk) => chunk.vector !== gone))
+    expect(Array.from(partial.vectors.get(chunk.vector)!)).toEqual(
+      Array.from(readVector(root, { ...chunk, profile: snapshot.profile })),
+    );
+  expect(() => loadVectors(root, snapshot)).toThrow('index is invalid');
 });
