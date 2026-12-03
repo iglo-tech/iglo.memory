@@ -6,6 +6,7 @@ import {
   variantOptions,
   type ProposalVariant,
 } from '@/scripts/retrieval-eval/proposal-observation';
+import { searchDryRun } from '@/scripts/retrieval-eval/cost-preflight';
 import { parseFreshConfig } from '@/scripts/retrieval-eval/fresh-run';
 import { readConfig } from '@/src/config';
 import { PaidCache } from '@/src/paid-cache';
@@ -132,3 +133,32 @@ test('only a measurement run may name a variant, and only valid model IDs', () =
     'Invalid proposal variant',
   );
 });
+
+test('the dry run checks the cache for the run variant, not the default calls', async () => {
+  const root = repository();
+  writeReplayRepository(root);
+  const directory = join(fixture(), 'cache');
+  const cache = new PaidCache(directory);
+  const provider = replayProvider();
+  await prepare(
+    root,
+    readConfig(root),
+    undefined,
+    () => 'replay-key',
+    () => {},
+    {
+      cache,
+      fetch: provider.fetch,
+    },
+  );
+  const query = REPLAY_QUERIES[0]!;
+  await search(root, readConfig(root), query, undefined, () => 'replay-key', {
+    cache,
+    fetch: provider.fetch,
+  });
+  expect(await searchDryRun(root, query, directory)).toBe(true);
+  expect(await searchDryRun(root, query, directory, { expansionModel: 'other/expander' })).toBe(
+    false,
+  );
+  expect(await searchDryRun(root, query, directory, { rerankModel: 'other/reranker' })).toBe(false);
+}, 60_000);

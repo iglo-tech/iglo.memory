@@ -2,6 +2,10 @@
 // The preflight runs before any paid call: it rebuilds every embedding input
 // both systems will send, token-counts each against its model limit, skips any
 // document that cannot fit, and prices only what the paid-call cache lacks.
+import {
+  variantOptions,
+  type ProposalVariant,
+} from '@/scripts/retrieval-eval/proposal-observation';
 import { BASELINE_INPUT_TOKENS, baselineSourcedInputs } from '@/scripts/retrieval-eval/corpus-fit';
 import type { Prices } from '@/scripts/retrieval-eval/fresh-cost';
 import type { FreshSystem } from '@/scripts/retrieval-eval/fresh-score';
@@ -293,7 +297,12 @@ export function costBreakdown(rows: CostRow[]) {
  * refused. It completes only when the paid-call cache answers every call, so
  * the search would cost nothing. Writes nothing to the cache.
  */
-export async function searchDryRun(root: string, question: string, cacheDirectory: string) {
+export async function searchDryRun(
+  root: string,
+  question: string,
+  cacheDirectory: string,
+  variant: ProposalVariant = {},
+) {
   const refuse = Object.assign(
     async (): Promise<Response> => {
       throw new Error('Dry run: uncached call');
@@ -301,7 +310,9 @@ export async function searchDryRun(root: string, question: string, cacheDirector
     { preconnect: fetch.preconnect },
   );
   try {
+    // The run's own variant: another model's calls are not the default's.
     await search(root, readConfig(root), question, undefined, () => 'dry-run', {
+      ...variantOptions(variant),
       cache: new PaidCache(cacheDirectory),
       fetch: refuse,
     });

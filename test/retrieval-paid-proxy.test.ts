@@ -84,12 +84,16 @@ test('a stock client is answered through the cache and its bill is read from usa
 }, 30_000);
 
 test('the proxy tunnels only to the provider', async () => {
-  const { proxy } = await start(join(fixture(), 'cache'), upstream().fetch);
+  const provider = upstream();
+  const { proxy } = await start(join(fixture(), 'cache'), provider.fetch);
   const elsewhere = await client(proxy, ['x'], 'https://example.com/api/v1/embeddings');
   // The CONNECT is refused: Bun reports the proxy's 403 as the response.
-  expect(elsewhere.status ?? 403).toBe(403);
-  expect(elsewhere.body ?? '').toBe('');
+  expect(elsewhere).toEqual({ status: 403, body: '' });
+  // On the provider, only the metered paid endpoints pass.
+  const unmetered = await client(proxy, ['x'], 'https://openrouter.ai/api/v1/auth/keys');
+  expect(unmetered).toEqual({ status: 403, body: 'Not proxied' });
   expect(proxy.attempts).toHaveLength(0);
+  expect(provider.sent).toEqual([]);
 }, 30_000);
 
 test('a rejected input is isolated, and the accepted ones are cached on the way', async () => {

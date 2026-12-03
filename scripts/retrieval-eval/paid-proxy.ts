@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { check } from '@/scripts/retrieval-eval/corpus';
 import { PaidCache, type Attempt } from '@/src/paid-cache';
 
+/** The provider endpoints the cache meters; any other path is refused. */
+const PAID_PATHS = new Set(['/api/v1/embeddings', '/api/v1/chat/completions', '/api/v1/rerank']);
 export const PROXIED_HOST = 'openrouter.ai';
 /** Statuses that mean the provider refused an input itself. */
 const REJECTED = new Set([400, 413, 422]);
@@ -137,7 +139,8 @@ export async function startPaidProxy(options: {
     tls: { cert: Bun.file(certificates.cert), key: Bun.file(certificates.key) },
     async fetch(request) {
       const path = new URL(request.url).pathname;
-      if (request.method !== 'POST' || !path.startsWith('/api/v1/'))
+      // Only the metered paid endpoints: nothing passes unmetered.
+      if (request.method !== 'POST' || !PAID_PATHS.has(path))
         return new Response('Not proxied', { status: 403 });
       const authorization = request.headers.get('Authorization') ?? '';
       const text = await request.text();

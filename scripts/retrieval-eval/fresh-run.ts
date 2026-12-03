@@ -978,6 +978,7 @@ export async function runFresh(
             root(loaded, 'proposal', question.project),
             question.question,
             loaded.config.cache,
+            variant,
           ))
         )
           continue;

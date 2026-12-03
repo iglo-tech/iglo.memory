@@ -13,6 +13,7 @@ import { homedir, platform } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { sha256 } from '@/src/chunks';
 import { AppError } from '@/src/errors';
+import { DEFAULT_RERANK_MODEL } from '@/src/config';
 import { parseExpansion } from '@/src/expansion';
 import { missing, readBytes, record } from '@/src/files';
 import { parseRerank } from '@/src/rerank';
@@ -566,7 +567,7 @@ function expansionValid(value: unknown, body: Record<string, unknown>) {
   );
   if (user.length !== 1 || typeof user[0]!.content !== 'string') return false;
   try {
-    parseExpansion(value, user[0]!.content);
+    parseExpansion(value, user[0]!.content, body.model as string);
     return true;
   } catch {
     return false;
@@ -589,7 +590,9 @@ function rerankKey(body: Record<string, unknown>): unknown[] | null {
 }
 function rerankValid(value: unknown, body: Record<string, unknown>) {
   try {
-    parseRerank(value, body.documents as string[], body.model as string);
+    // Another model is an evaluation variant (src/rerank.ts); the product's is the default.
+    const model = body.model as string;
+    parseRerank(value, body.documents as string[], model, model !== DEFAULT_RERANK_MODEL);
     return true;
   } catch {
     return false;
