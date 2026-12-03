@@ -124,20 +124,33 @@ Proposal search cost: median $0.000696, p95 $0.000932, maximum $0.000978,
 total $0.0358 for 50 searches. Of that, $0.0356 is billed cost and $0.00029 is
 the upper bound charged for the 16 attempts without a known bill.
 
-The run charged **$0.3429** against its USD 3.00 cap:
+**Billed cost (corrected 2026-12-03).** The provider billed about **$0.042**
+for this run:
 
-- Proposal prepare: $0.00228, billed (iglo $0.000111, Fastify $0.001638, uv
-  $0.000526).
-- Baseline prepare: $0.2548, the full frozen reservations, because the stock
-  executable does not report usage.
-- Baseline searches: $0.050, the $0.001 reservation each.
-- Proposal searches: $0.0358.
+- Proposal prepare: $0.00228 (iglo $0.000111, Fastify $0.001638, uv
+  $0.000526), from response `usage.cost`.
+- Proposal searches: $0.0356, from response `usage.cost`, plus 16 attempts
+  without a bill in the response.
+- Baseline prepare: $0.00422 (iglo $0.000203, Fastify $0.003012, uv
+  $0.001004), and baseline searches: $0.00002 in total. The stock executable
+  reports no usage, so these were recovered later. The same executable sent the
+  same inputs to the same model through the caching proxy, which reads the
+  provider's billed `usage.cost` (S0 in [Paid-call cost](paid-call-cost.md)).
+  Embedding bills depend only on the input tokens.
 
-The aborted first attempt charged $0.594 against its own cap (see the
-[freeze amendment](retrieval-v2-heldout3-freeze.md#amendment-after-aborted-setup)).
-Both attempts together charged **$0.937**. Known billed spending in this run
-is about $0.038. The baseline's real bill is unknown and bounded by its
-reservations.
+The aborted first attempt was billed at most about **$0.0094**: iglo's
+$0.000203, plus at most Fastify's $0.003012 for each of the three failed
+attempts. The provider rejected the request that held the oversized input, and
+a rejected request is not billed. See the
+[freeze amendment](retrieval-v2-heldout3-freeze.md#amendment-after-aborted-setup).
+
+**Cap charges, not bills.** The run charged **$0.3429** against its USD 3.00
+cap. The aborted attempt charged $0.594 against its own cap, and the two
+together **$0.937**. These figures are spending-cap accounting. They include
+billed costs, plus the full frozen reservation for every stock baseline call:
+$0.2548 for the baseline prepare and $0.001 for each baseline search. Those
+reservations were upper bounds, about 60 times the real bill. They were never
+spent.
 
 ## Review
 

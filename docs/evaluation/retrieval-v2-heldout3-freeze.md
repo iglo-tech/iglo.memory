@@ -165,7 +165,9 @@ the [fresh freeze](retrieval-v2-fresh-freeze.md#spending-cap-and-cost-accounting
 and its searches $0.050. At the fresh run's search cost, 50 proposal searches
 cost about $0.035, and the proposal prepare bill is under $0.01. About
 **$0.34** counts against the cap. The aborted setup charged $0.594 before the
-amendment; the amended run has its own $3 cap.
+amendment; the amended run has its own $3 cap. These are cap charges, not
+bills. The provider billed about $0.042 for the run and at most about $0.0094
+for the aborted setup ([results](retrieval-v2-heldout3-results.md#latency-and-cost)).
 
 ## Evaluator changes
 
@@ -242,8 +244,9 @@ The first Phase 2 run stopped during preparation, before any search.
 - **Charge.** The runner charged **$0.594** against that run's cap. These are
   the full frozen baseline reservations: $0.0145 for iglo and $0.193 for each
   of the three Fastify attempts (16 × 603,133 bytes × $0.02 per million
-  tokens). The stock baseline reports no usage, so the real bill is unknown and
-  bounded by this amount.
+  tokens). The stock baseline reports no usage, so the real bill was unknown at
+  the time. It was later bounded at about $0.0094 by measuring the same calls
+  ([results](retrieval-v2-heldout3-results.md#latency-and-cost)).
 - **Storage.** The aborted storage stays at
   `/var/tmp/agents/u1-fresh/heldout3-run/run` and is never reused. Its setup
   records, log and full listing are published in

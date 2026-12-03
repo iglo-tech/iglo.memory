@@ -27,7 +27,9 @@ dated **Status** line that cites its PR. After the fresh evaluation ([#15]), U8 
 U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
 now done, and the third held-out evaluation passed ([#22]). U1 stays open for
 its remaining release checks. U16 is new: it holds what U14 left open. U17 (done) and U18 come from dog-fooding on Polish
-notes: search abstained on answerable questions.
+notes: search abstained on answerable questions. U19 (paid-call cache, cost
+preflight and billed-cost reporting) is done in [#26] and [#27]; U20,
+choosing a replacement expansion model, is next.
 The other items are unchanged proposals. Their **What**, **Why** and
 **Source** text records the repository at `16cbe17`; where it no longer holds,
 the item says so.
@@ -43,26 +45,28 @@ the item says so.
 |    5 | U8  | Decide how to handle an expansion that fails literal validation       | P1       | M      | Done ([#20])                                           |
 |    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | Done ([#21])                                           |
 |    7 | U17 | Recalibrate abstention for recall on short Polish note queries        | P1       | S–M    | Done ([#28])                                           |
-|    8 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
-|    9 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
-|   10 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
-|   11 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
-|   12 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
-|   13 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                           |
-|   14 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                           |
-|   15 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                           |
-|   16 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                           |
-|   17 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                               |
-|   18 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                           |
-|   19 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
-|   20 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
-|   21 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
-|   22 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
-|   23 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
-|   24 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
-|   25 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
-|   26 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
-|   27 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
+|    8 | U19 | Cache every paid call; preflight cost; report billed cost             | P1       | M      | Done ([#26], [#27])                                    |
+|    9 | U20 | Replace the deprecated expansion model                                | P1       | M      | Proposal                                               |
+|   10 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
+|   11 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
+|   12 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
+|   13 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
+|   14 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
+|   15 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                           |
+|   16 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                           |
+|   17 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                           |
+|   18 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                           |
+|   19 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                               |
+|   20 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                           |
+|   21 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
+|   22 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
+|   23 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
+|   24 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
+|   25 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
+|   26 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
+|   27 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
+|   28 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
+|   29 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
 
 ## Adopt from upstream
 
@@ -664,6 +668,37 @@ each project's README or docs. None of these tools was run.
 - **Source:** U17 ([#28]), `src/chunks.ts` (blocks merged up to 500 tokens),
   `docs/evaluation/abstention-recall.json` (`notes-flat` rows).
 
+### U19. Cache every paid call; preflight cost; report billed cost — P1
+
+- **What:** A persistent, content-addressed cache for every paid call:
+  embeddings, expansion and rerank, keyed by model. It covers `prepare`,
+  `search` and the evaluation, and the stock baseline through a caching proxy.
+  - Before spending, a preflight prices the uncached work, with a cap.
+  - A document too large to embed, or one the provider rejects, is skipped
+    instead of failing the run.
+  - Every evaluation run records its billed cost per call type, and the key's
+    usage before and after.
+- **Why:** The third held-out evaluation was reported at $0.93, but it was
+  billed about $0.05. The rest was cap reservations for a baseline that
+  reports no usage. Reruns and resumed runs paid again for everything. Now a
+  cold run of 50 questions bills $0.042, an unchanged rerun $0, and a
+  one-paragraph edit $0.0025 ([paid-call cost](evaluation/paid-call-cost.md)).
+- **Status:** Done ([#26], [#27]). Ranking is byte-identical to v0.1.2 given
+  identical provider responses (`test/replay.test.ts`).
+- **Source:** [#26], [#27].
+
+### U20. Replace the deprecated expansion model — P1
+
+- **What:** `openai/gpt-5.6-luna` is being deprecated. Compare candidate
+  expansion models, expansion off and rerank off, all on the held-out-3
+  questions. Use the measurement variants (`proposal.expansionModel`,
+  `proposal.rerankModel`) and the rescore script.
+- **Why:** Expansion is about a third of each search's bill, and search breaks
+  when the model goes away.
+- **Effort:** M. Embeddings and the baseline come from the cache, so a variant
+  costs about $0.01–0.04 per 50 questions.
+- **Source:** owner direction, 2026-12-03.
+
 ## Considered and rejected
 
 Each item conflicts with a principle in the PRD, so none should be built unless
@@ -698,4 +733,6 @@ that principle changes.
 [#21]: https://github.com/iglo-tech/iglo.memory/pull/21
 [#22]: https://github.com/iglo-tech/iglo.memory/pull/22
 [#23]: https://github.com/iglo-tech/iglo.memory/pull/23
+[#26]: https://github.com/iglo-tech/iglo.memory/pull/26
+[#27]: https://github.com/iglo-tech/iglo.memory/pull/27
 [#28]: https://github.com/iglo-tech/iglo.memory/pull/28
