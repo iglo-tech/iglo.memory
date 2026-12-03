@@ -418,6 +418,7 @@ Successful search response:
   "scoreKind": "ordinal",
   "retrievalRevision": "qwen-luna-voyage-v2",
   "preparedAt": "2026-09-05T07:00:00.000Z",
+  "found": true,
   "results": [
     {
       "score": 1,
@@ -449,9 +450,20 @@ If no relevant result exists:
   "scoreKind": "ordinal",
   "retrievalRevision": "qwen-luna-voyage-v2",
   "preparedAt": "2026-09-05T07:00:00.000Z",
+  "found": false,
+  "reason": "no_relevant_passages",
   "results": []
 }
 ```
+
+> **Amendment 2026-12-03 (A9).** Originally the two responses differed only in
+> `results`. Search now abstains when the notes do not answer the question, and
+> every search response says so explicitly: `found` is `true` when `results` is
+> non-empty. Otherwise `found` is `false` and `reason` is `no_relevant_passages`
+> (nothing passed the relevance checks) or `empty_index` (the prepared snapshot
+> has no passages, so no provider was called). The fields are additive and
+> `responseVersion` stays 2. The abstention rule and its evidence are in
+> [docs/decisions.md](docs/decisions.md#abstain-when-the-notes-do-not-answer-2026-12-03).
 
 The output must never include full documents by default. The agent receives enough information to identify and read the source file itself.
 
@@ -775,3 +787,4 @@ Each amendment has a dated note in its main section; other sections it changes c
 | A6  | 2026-12-03 | §11                    | The full error-code list and the v2 search response fields.                                                            |
 | A7  | 2026-12-03 | §15                    | The build runs `scripts/build.sh`.                                                                                     |
 | A8  | 2026-12-03 | §10, §11, §17          | Expansion variants that fail validation are dropped and reported in `expansion`, instead of failing the search.        |
+| A9  | 2026-12-03 | §11                    | Search abstains on questions the notes cannot answer; responses carry `found` and, when empty, `reason`.               |

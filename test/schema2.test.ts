@@ -205,7 +205,9 @@ test('search deadline stops before loading and takes precedence after local stag
   await expect(
     search(root, config, 'q', noNetwork, noNetwork, { deadline: performance.now() - 1 }),
   ).rejects.toThrow('total deadline');
-  expect((await search(root, config, 'q', noNetwork, noNetwork)).results).toEqual([]);
+  const empty = await search(root, config, 'q', noNetwork, noNetwork);
+  expect(empty.results).toEqual([]);
+  expect(empty).toMatchObject({ found: false, reason: 'empty_index' });
   await Bun.write(join(root, '.agent/knowledge/a.md'), '# Title\nbody');
   await prepare(root, config, embed, key);
   const deadline = performance.now() + 25;

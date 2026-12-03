@@ -60,6 +60,7 @@ test('typed expansion embeds semantic queries with instructions and HyDE as plai
     {
       reranking: async (_query, documents) => documents.map((_, index) => ({ index, score: 1 })),
       minimumScore: 0,
+      abstention: null,
       expansion: async (query, key, options) => {
         expect(query).toBe('Gdzie są ustawienia?');
         expect(key).toBe('fixture');
@@ -105,6 +106,7 @@ test('lex-only and all-empty expansion require only the original embedding', asy
         expansion,
         reranking: async (_query, documents) => documents.map((_, index) => ({ index, score: 1 })),
         minimumScore: 0,
+        abstention: null,
       },
     );
     expect(calls).toBe(1);
@@ -233,6 +235,7 @@ test('original embedding failure cancels and settles expansion, preserving causa
         expansion,
         reranking: async (_query, documents) => documents.map((_, index) => ({ index, score: 1 })),
         minimumScore: 0,
+        abstention: null,
       },
     ),
   ).rejects.toBe(cause);
@@ -303,4 +306,32 @@ test('weighted fusion protects original top-eight union against expansion-only v
   expect(weighted.map((item) => item.chunk.passageId)).toEqual(['passage-1', 'passage-2']);
   expect(weighted[0]!.score).toBeCloseTo(2 / 61);
   expect(weighted[1]!.score).toBeCloseTo(1 / 61);
+});
+
+test('the default Qwen profile abstains by rerank lift over the best cosine', async () => {
+  const root = await prepared();
+  const ask = (queryVector: number[]) =>
+    search(
+      root,
+      config,
+      'configuration',
+      async (inputs) => inputs.map(() => queryVector),
+      () => 'fixture',
+      {
+        expansion: noOp,
+        reranking: async (_query, documents) =>
+          documents.map((_, index) => ({ index, score: 0.8 })),
+      },
+    );
+  // Cosine 1 against every passage: a 0.8 rerank score, below the confident
+  // score, shows no lift, so no answer.
+  expect(await ask(vector())).toMatchObject({
+    found: false,
+    reason: 'no_relevant_passages',
+    results: [],
+  });
+  // Cosine 0.6: the same rerank score is a clear lift.
+  const lifted = await ask([0.6, 0.8, ...Array<number>(4094).fill(0)]);
+  expect(lifted.found).toBe(true);
+  expect(lifted.results.length).toBeGreaterThan(0);
 });

@@ -127,8 +127,10 @@ Add this to your `AGENTS.md`, `CLAUDE.md` or similar:
 
 Each result names the file (`source`), the `heading` and the lines
 (`startLine`–`endLine`), with a short `snippet`. `score` is the rank, not a
-confidence. An empty `results` list means nothing relevant was found.
-`expansion` says whether every rephrasing of the question was used
+confidence. When your notes don't answer the question, search says so instead
+of returning near misses: `results` is empty, `found` is `false` and `reason`
+is `no_relevant_passages`. An index with no notes gives `reason: "empty_index"`
+instead. `expansion` says whether every rephrasing of the question was used
 (`complete`), some were dropped (`partial`), or all were dropped and only your
 question was searched (`skipped`). Every field is described in
 [how it works](docs/how-it-works.md#search).

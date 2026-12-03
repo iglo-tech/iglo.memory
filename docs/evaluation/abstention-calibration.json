@@ -1,0 +1,1311 @@
+{
+  "version": 1,
+  "description": "U15 abstention calibration: best Voyage rerank-2.5 score and best Qwen cosine of the original question per development question (d01-d30, h01-h50, f01-f50). passageUseful: a returned passage above the score cutoff overlaps a grade-2 label unit (proxy, passages not displayed excerpts).",
+  "rule": {
+    "minimumScore": 0.435546875,
+    "minimumLift": 0.07,
+    "confidentScore": 0.85
+  },
+  "questions": [
+    {
+      "id": "d01",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.700638,
+      "topCosine": 0.501765,
+      "passageUseful": true
+    },
+    {
+      "id": "d02",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.819048,
+      "topCosine": 0.622053,
+      "passageUseful": true
+    },
+    {
+      "id": "d03",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.858377,
+      "topCosine": 0.689842,
+      "passageUseful": true
+    },
+    {
+      "id": "d04",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.714191,
+      "topCosine": 0.616099,
+      "passageUseful": true
+    },
+    {
+      "id": "d05",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.77465,
+      "topCosine": 0.620851,
+      "passageUseful": true
+    },
+    {
+      "id": "d06",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.858257,
+      "topCosine": 0.715707,
+      "passageUseful": true
+    },
+    {
+      "id": "d07",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.80283,
+      "topCosine": 0.638603,
+      "passageUseful": true
+    },
+    {
+      "id": "d08",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.78799,
+      "topCosine": 0.593093,
+      "passageUseful": true
+    },
+    {
+      "id": "d09",
+      "project": "iglo",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.806403,
+      "topCosine": 0.572006,
+      "passageUseful": true
+    },
+    {
+      "id": "d10",
+      "project": "iglo",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.91208,
+      "topCosine": 0.76618,
+      "passageUseful": true
+    },
+    {
+      "id": "d11",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.847907,
+      "topCosine": 0.812998,
+      "passageUseful": true
+    },
+    {
+      "id": "d12",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.934488,
+      "topCosine": 0.814219,
+      "passageUseful": true
+    },
+    {
+      "id": "d13",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.955134,
+      "topCosine": 0.801019,
+      "passageUseful": true
+    },
+    {
+      "id": "d14",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.859727,
+      "topCosine": 0.769629,
+      "passageUseful": true
+    },
+    {
+      "id": "d15",
+      "project": "iglo",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.66412,
+      "topCosine": 0.563845,
+      "passageUseful": true
+    },
+    {
+      "id": "d16",
+      "project": "uv",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.768478,
+      "topCosine": 0.646718,
+      "passageUseful": true
+    },
+    {
+      "id": "d17",
+      "project": "fastify",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.682677,
+      "topCosine": 0.572057,
+      "passageUseful": true
+    },
+    {
+      "id": "d18",
+      "project": "iglo",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.829904,
+      "topCosine": 0.541,
+      "passageUseful": true
+    },
+    {
+      "id": "d19",
+      "project": "iglo",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.863247,
+      "topCosine": 0.639264,
+      "passageUseful": true
+    },
+    {
+      "id": "d20",
+      "project": "uv",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.903511,
+      "topCosine": 0.574495,
+      "passageUseful": true
+    },
+    {
+      "id": "d21",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.797413,
+      "topCosine": 0.623604,
+      "passageUseful": true
+    },
+    {
+      "id": "d22",
+      "project": "iglo",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.81191,
+      "topCosine": 0.603893,
+      "passageUseful": true
+    },
+    {
+      "id": "d23",
+      "project": "iglo",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.911501,
+      "topCosine": 0.712386,
+      "passageUseful": true
+    },
+    {
+      "id": "d24",
+      "project": "uv",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.863452,
+      "topCosine": 0.638952,
+      "passageUseful": true
+    },
+    {
+      "id": "d25",
+      "project": "uv",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.941601,
+      "topCosine": 0.669768,
+      "passageUseful": true
+    },
+    {
+      "id": "d26",
+      "project": "iglo",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.751066,
+      "topCosine": 0.643476,
+      "passageUseful": true
+    },
+    {
+      "id": "d27",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.432873,
+      "topCosine": 0.628263,
+      "passageUseful": null
+    },
+    {
+      "id": "d28",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.287995,
+      "topCosine": 0.44332,
+      "passageUseful": null
+    },
+    {
+      "id": "d29",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.331465,
+      "topCosine": 0.383982,
+      "passageUseful": null
+    },
+    {
+      "id": "d30",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.333118,
+      "topCosine": 0.433973,
+      "passageUseful": null
+    },
+    {
+      "id": "h01",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.770895,
+      "topCosine": 0.478997,
+      "passageUseful": true
+    },
+    {
+      "id": "h02",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.694193,
+      "topCosine": 0.552502,
+      "passageUseful": true
+    },
+    {
+      "id": "h03",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.747897,
+      "topCosine": 0.550157,
+      "passageUseful": true
+    },
+    {
+      "id": "h04",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.838099,
+      "topCosine": 0.703381,
+      "passageUseful": true
+    },
+    {
+      "id": "h05",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.837833,
+      "topCosine": 0.57156,
+      "passageUseful": true
+    },
+    {
+      "id": "h06",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.858392,
+      "topCosine": 0.62632,
+      "passageUseful": true
+    },
+    {
+      "id": "h07",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.885715,
+      "topCosine": 0.634926,
+      "passageUseful": true
+    },
+    {
+      "id": "h08",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.843664,
+      "topCosine": 0.642153,
+      "passageUseful": true
+    },
+    {
+      "id": "h09",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.882538,
+      "topCosine": 0.658457,
+      "passageUseful": true
+    },
+    {
+      "id": "h10",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.836627,
+      "topCosine": 0.707861,
+      "passageUseful": true
+    },
+    {
+      "id": "h11",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.793372,
+      "topCosine": 0.588604,
+      "passageUseful": true
+    },
+    {
+      "id": "h12",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.915106,
+      "topCosine": 0.6673,
+      "passageUseful": true
+    },
+    {
+      "id": "h13",
+      "project": "iglo",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.764085,
+      "topCosine": 0.483031,
+      "passageUseful": true
+    },
+    {
+      "id": "h14",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.961069,
+      "topCosine": 0.822984,
+      "passageUseful": true
+    },
+    {
+      "id": "h15",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.939154,
+      "topCosine": 0.774343,
+      "passageUseful": true
+    },
+    {
+      "id": "h16",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.910643,
+      "topCosine": 0.744093,
+      "passageUseful": true
+    },
+    {
+      "id": "h17",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.890509,
+      "topCosine": 0.648647,
+      "passageUseful": true
+    },
+    {
+      "id": "h18",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.939553,
+      "topCosine": 0.718137,
+      "passageUseful": true
+    },
+    {
+      "id": "h19",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.763134,
+      "topCosine": 0.648145,
+      "passageUseful": true
+    },
+    {
+      "id": "h20",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.876655,
+      "topCosine": 0.804938,
+      "passageUseful": true
+    },
+    {
+      "id": "h21",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.936943,
+      "topCosine": 0.839909,
+      "passageUseful": true
+    },
+    {
+      "id": "h22",
+      "project": "iglo",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.738943,
+      "topCosine": 0.589363,
+      "passageUseful": true
+    },
+    {
+      "id": "h23",
+      "project": "uv",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.843502,
+      "topCosine": 0.668444,
+      "passageUseful": true
+    },
+    {
+      "id": "h24",
+      "project": "uv",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.747231,
+      "topCosine": 0.604716,
+      "passageUseful": true
+    },
+    {
+      "id": "h25",
+      "project": "fastify",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.761841,
+      "topCosine": 0.423823,
+      "passageUseful": true
+    },
+    {
+      "id": "h26",
+      "project": "fastify",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.740025,
+      "topCosine": 0.610628,
+      "passageUseful": true
+    },
+    {
+      "id": "h27",
+      "project": "fastify",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.855062,
+      "topCosine": 0.495873,
+      "passageUseful": true
+    },
+    {
+      "id": "h28",
+      "project": "uv",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.80975,
+      "topCosine": 0.73481,
+      "passageUseful": true
+    },
+    {
+      "id": "h29",
+      "project": "uv",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.823293,
+      "topCosine": 0.773761,
+      "passageUseful": true
+    },
+    {
+      "id": "h30",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.775762,
+      "topCosine": 0.739924,
+      "passageUseful": true
+    },
+    {
+      "id": "h31",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.812285,
+      "topCosine": 0.604121,
+      "passageUseful": true
+    },
+    {
+      "id": "h32",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.935165,
+      "topCosine": 0.691775,
+      "passageUseful": true
+    },
+    {
+      "id": "h33",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.77782,
+      "topCosine": 0.612454,
+      "passageUseful": true
+    },
+    {
+      "id": "h34",
+      "project": "iglo",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.781729,
+      "topCosine": 0.58901,
+      "passageUseful": true
+    },
+    {
+      "id": "h35",
+      "project": "uv",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.827862,
+      "topCosine": 0.689611,
+      "passageUseful": true
+    },
+    {
+      "id": "h36",
+      "project": "uv",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.883873,
+      "topCosine": 0.697655,
+      "passageUseful": true
+    },
+    {
+      "id": "h37",
+      "project": "fastify",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.79534,
+      "topCosine": 0.664813,
+      "passageUseful": true
+    },
+    {
+      "id": "h38",
+      "project": "fastify",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.872786,
+      "topCosine": 0.615706,
+      "passageUseful": true
+    },
+    {
+      "id": "h39",
+      "project": "fastify",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.912975,
+      "topCosine": 0.791909,
+      "passageUseful": true
+    },
+    {
+      "id": "h40",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.480321,
+      "topCosine": 0.585968,
+      "passageUseful": null
+    },
+    {
+      "id": "h41",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.333234,
+      "topCosine": 0.549085,
+      "passageUseful": null
+    },
+    {
+      "id": "h42",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.505317,
+      "topCosine": 0.572962,
+      "passageUseful": null
+    },
+    {
+      "id": "h43",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.326784,
+      "topCosine": 0.494074,
+      "passageUseful": null
+    },
+    {
+      "id": "h44",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.393603,
+      "topCosine": 0.529742,
+      "passageUseful": null
+    },
+    {
+      "id": "h45",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.380746,
+      "topCosine": 0.53861,
+      "passageUseful": null
+    },
+    {
+      "id": "h46",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.393803,
+      "topCosine": 0.570715,
+      "passageUseful": null
+    },
+    {
+      "id": "h47",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.394618,
+      "topCosine": 0.460817,
+      "passageUseful": null
+    },
+    {
+      "id": "h48",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.313652,
+      "topCosine": 0.424039,
+      "passageUseful": null
+    },
+    {
+      "id": "h49",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.284744,
+      "topCosine": 0.453651,
+      "passageUseful": null
+    },
+    {
+      "id": "h50",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.410578,
+      "topCosine": 0.503684,
+      "passageUseful": null
+    },
+    {
+      "id": "f01",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.681995,
+      "topCosine": 0.53953,
+      "passageUseful": true
+    },
+    {
+      "id": "f02",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.584509,
+      "topCosine": 0.550889,
+      "passageUseful": true
+    },
+    {
+      "id": "f03",
+      "project": "iglo",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.682515,
+      "topCosine": 0.544775,
+      "passageUseful": true
+    },
+    {
+      "id": "f04",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.862109,
+      "topCosine": 0.804865,
+      "passageUseful": true
+    },
+    {
+      "id": "f05",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.907144,
+      "topCosine": 0.756693,
+      "passageUseful": true
+    },
+    {
+      "id": "f06",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.878367,
+      "topCosine": 0.702562,
+      "passageUseful": true
+    },
+    {
+      "id": "f07",
+      "project": "uv",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.93018,
+      "topCosine": 0.644247,
+      "passageUseful": true
+    },
+    {
+      "id": "f08",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.895102,
+      "topCosine": 0.721494,
+      "passageUseful": true
+    },
+    {
+      "id": "f09",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.770401,
+      "topCosine": 0.520631,
+      "passageUseful": true
+    },
+    {
+      "id": "f10",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.881717,
+      "topCosine": 0.69323,
+      "passageUseful": true
+    },
+    {
+      "id": "f11",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.831763,
+      "topCosine": 0.619777,
+      "passageUseful": true
+    },
+    {
+      "id": "f12",
+      "project": "fastify",
+      "slice": "paraphrase",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.774325,
+      "topCosine": 0.627625,
+      "passageUseful": true
+    },
+    {
+      "id": "f13",
+      "project": "iglo",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.784404,
+      "topCosine": 0.465935,
+      "passageUseful": true
+    },
+    {
+      "id": "f14",
+      "project": "iglo",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.863653,
+      "topCosine": 0.701403,
+      "passageUseful": true
+    },
+    {
+      "id": "f15",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.877137,
+      "topCosine": 0.718191,
+      "passageUseful": true
+    },
+    {
+      "id": "f16",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.943656,
+      "topCosine": 0.77735,
+      "passageUseful": true
+    },
+    {
+      "id": "f17",
+      "project": "uv",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.814615,
+      "topCosine": 0.660872,
+      "passageUseful": true
+    },
+    {
+      "id": "f18",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.935383,
+      "topCosine": 0.616305,
+      "passageUseful": true
+    },
+    {
+      "id": "f19",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.876738,
+      "topCosine": 0.535126,
+      "passageUseful": true
+    },
+    {
+      "id": "f20",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.946246,
+      "topCosine": 0.821757,
+      "passageUseful": true
+    },
+    {
+      "id": "f21",
+      "project": "fastify",
+      "slice": "identifiers",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.909662,
+      "topCosine": 0.759366,
+      "passageUseful": true
+    },
+    {
+      "id": "f22",
+      "project": "iglo",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.7775,
+      "topCosine": 0.457702,
+      "passageUseful": true
+    },
+    {
+      "id": "f23",
+      "project": "iglo",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.390773,
+      "topCosine": 0.36353,
+      "passageUseful": false
+    },
+    {
+      "id": "f24",
+      "project": "uv",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.767958,
+      "topCosine": 0.497246,
+      "passageUseful": true
+    },
+    {
+      "id": "f25",
+      "project": "uv",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.702125,
+      "topCosine": 0.50234,
+      "passageUseful": true
+    },
+    {
+      "id": "f26",
+      "project": "fastify",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.791386,
+      "topCosine": 0.518695,
+      "passageUseful": true
+    },
+    {
+      "id": "f27",
+      "project": "fastify",
+      "slice": "ambiguous",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.804446,
+      "topCosine": 0.524396,
+      "passageUseful": true
+    },
+    {
+      "id": "f28",
+      "project": "iglo",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.863689,
+      "topCosine": 0.615168,
+      "passageUseful": true
+    },
+    {
+      "id": "f29",
+      "project": "uv",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.867347,
+      "topCosine": 0.692937,
+      "passageUseful": true
+    },
+    {
+      "id": "f30",
+      "project": "uv",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.875458,
+      "topCosine": 0.73766,
+      "passageUseful": true
+    },
+    {
+      "id": "f31",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "live",
+      "topRerank": 0.871345,
+      "topCosine": 0.810592,
+      "passageUseful": true
+    },
+    {
+      "id": "f32",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.930907,
+      "topCosine": 0.808941,
+      "passageUseful": true
+    },
+    {
+      "id": "f33",
+      "project": "fastify",
+      "slice": "suffix",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.947719,
+      "topCosine": 0.750409,
+      "passageUseful": true
+    },
+    {
+      "id": "f34",
+      "project": "iglo",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.781496,
+      "topCosine": 0.608944,
+      "passageUseful": true
+    },
+    {
+      "id": "f35",
+      "project": "iglo",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.75495,
+      "topCosine": 0.63234,
+      "passageUseful": true
+    },
+    {
+      "id": "f36",
+      "project": "uv",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.893634,
+      "topCosine": 0.768288,
+      "passageUseful": true
+    },
+    {
+      "id": "f37",
+      "project": "uv",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.860611,
+      "topCosine": 0.642269,
+      "passageUseful": true
+    },
+    {
+      "id": "f38",
+      "project": "fastify",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.901155,
+      "topCosine": 0.691573,
+      "passageUseful": true
+    },
+    {
+      "id": "f39",
+      "project": "fastify",
+      "slice": "facets",
+      "answerable": true,
+      "capture": "recorded",
+      "topRerank": 0.938069,
+      "topCosine": 0.693145,
+      "passageUseful": true
+    },
+    {
+      "id": "f40",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.51576,
+      "topCosine": 0.68887,
+      "passageUseful": null
+    },
+    {
+      "id": "f41",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.439836,
+      "topCosine": 0.561093,
+      "passageUseful": null
+    },
+    {
+      "id": "f42",
+      "project": "iglo",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.450139,
+      "topCosine": 0.57278,
+      "passageUseful": null
+    },
+    {
+      "id": "f43",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.481532,
+      "topCosine": 0.609273,
+      "passageUseful": null
+    },
+    {
+      "id": "f44",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.609509,
+      "topCosine": 0.654049,
+      "passageUseful": null
+    },
+    {
+      "id": "f45",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.720197,
+      "topCosine": 0.674438,
+      "passageUseful": null
+    },
+    {
+      "id": "f46",
+      "project": "uv",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.528356,
+      "topCosine": 0.62278,
+      "passageUseful": null
+    },
+    {
+      "id": "f47",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "live",
+      "topRerank": 0.537788,
+      "topCosine": 0.770223,
+      "passageUseful": null
+    },
+    {
+      "id": "f48",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.735136,
+      "topCosine": 0.667953,
+      "passageUseful": null
+    },
+    {
+      "id": "f49",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.596102,
+      "topCosine": 0.784913,
+      "passageUseful": null
+    },
+    {
+      "id": "f50",
+      "project": "fastify",
+      "slice": "unanswerable",
+      "answerable": false,
+      "capture": "recorded",
+      "topRerank": 0.807276,
+      "topCosine": 0.740241,
+      "passageUseful": null
+    }
+  ]
+}

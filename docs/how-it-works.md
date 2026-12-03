@@ -87,7 +87,13 @@ For a non-empty snapshot, search:
    weighted twice) into at most 40 candidates;
 4. sends the original question and those complete candidate passages to the
    `voyageai/rerank-2.5` reranker, and keeps up to eight passages above a fixed
-   score cutoff.
+   score cutoff;
+5. abstains, returning no passages, unless the best rerank score is at least
+   0.85, or at least 0.07 above the best embedding cosine of the original
+   question. A question that fails both found passages on the right topic
+   that the reranker does not judge to answer it. This check applies only to
+   the default Qwen embedding model, for which it was calibrated
+   ([decision](decisions.md#abstain-when-the-notes-do-not-answer-2026-12-03)).
 
 Any provider failure, invalid provider output or timeout is an error. There is
 no partial result and no keyword-only fallback. The one exception is a single
@@ -107,12 +113,16 @@ probability), `passageId`, `source`, `heading`, `startLine`, `endLine`, a
 the window of the passage that best matches the question's terms; `…` marks
 text cut before or after it. `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
-carries `query`, `preparedAt`, `responseVersion`, `scoreKind` and
-`retrievalRevision`, and, for a non-empty snapshot, `expansion`:
+carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
+`retrievalRevision` and `found`, and, for a non-empty snapshot, `expansion`:
 `{ "status", "variants", "dropped" }`. `status` is `complete` when no generated
 variant was dropped, `partial` when some were dropped and others used, and
 `skipped` when all were dropped and only the original question was searched.
-`variants` counts the variants used and `dropped` the rejected ones.
+`variants` counts the variants used and `dropped` the rejected ones. `found` is
+`true` when `results` is non-empty. Otherwise it is `false`, and `reason` is
+`no_relevant_passages` (search ran and abstained, or no passage passed the
+cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
+provider).
 
 ## Status and gc
 

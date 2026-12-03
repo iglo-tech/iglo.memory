@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepare } from '@/src/prepare';
-import { search } from '@/src/search';
+import { abstains, ABSTENTION, MINIMUM_SCORE, search, type Abstention } from '@/src/search';
 import { AppError } from '@/src/errors';
 import { readSnapshot } from '@/src/store';
 import { cleanup, repository } from '@/test/helpers';
@@ -37,6 +37,8 @@ test('reranking uses original question and complete candidates, returning exact 
   };
   const result = await search(root, config, 'needle', embedding, () => 'fixture', options);
   expect(result.results).toHaveLength(2);
+  expect(result.found).toBe(true);
+  expect(result).not.toHaveProperty('reason');
   expect(new Set(result.results.map((item) => item.source)).size).toBe(1);
   for (const item of result.results) {
     const { start, end } = item.snippetSpan;
@@ -50,6 +52,7 @@ test('reranking uses original question and complete candidates, returning exact 
     reranking: async (_query, documents) => documents.map((_, index) => ({ index, score: 0 })),
   });
   expect(empty.results).toEqual([]);
+  expect(empty).toMatchObject({ found: false, reason: 'no_relevant_passages' });
   const cause = new AppError('RERANK_FAILED');
   await expect(
     search(root, config, 'needle', embedding, () => 'fixture', {
@@ -59,4 +62,35 @@ test('reranking uses original question and complete candidates, returning exact 
       },
     }),
   ).rejects.toBe(cause);
+});
+
+test('search abstains when the best rerank score barely lifts above the best cosine', async () => {
+  const root = repository();
+  const directory = join(root, '.agent/knowledge');
+  mkdirSync(directory, { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
+  await Bun.write(join(directory, 'notes.md'), '# Topic\nNear miss.\n\n# Other\nUnrelated.');
+  const config = { project: 'fixture', embedding: { model: 'openai/text-embedding-3-small' } };
+  const embedding = async (inputs: string[]) => inputs.map(() => [1, 0]);
+  await prepare(root, config, embedding, () => 'fixture');
+  const ask = (score: number, abstention?: Abstention | null) =>
+    search(root, config, 'near miss', embedding, () => 'fixture', {
+      expansion: async () => ({ lex: [], vec: [], hyde: [] }),
+      reranking: async (_query, documents) => documents.map((_, index) => ({ index, score })),
+      ...(abstention === undefined ? {} : { abstention }),
+    });
+  // Every cosine is 1. Other embedding models are not calibrated: no abstention.
+  expect((await ask(0.9)).found).toBe(true);
+  // Lift -0.1 and below the confident score: abstain.
+  const abstained = await ask(0.8, ABSTENTION);
+  expect(abstained.results).toEqual([]);
+  expect(abstained).toMatchObject({ found: false, reason: 'no_relevant_passages' });
+  // The per-passage cutoff still applies when abstention is off.
+  expect((await ask(MINIMUM_SCORE - 0.01, null)).found).toBe(false);
+  // A confident score answers even without lift.
+  expect((await ask(ABSTENTION.confidentScore, ABSTENTION)).found).toBe(true);
+  expect(abstains(0.8, 0.7, ABSTENTION)).toBe(false);
+  expect(abstains(0.75, 0.7, ABSTENTION)).toBe(true);
+  expect(abstains(0.85, 0.84, ABSTENTION)).toBe(false);
+  expect(abstains(0.1, 0.9, null)).toBe(false);
 });
