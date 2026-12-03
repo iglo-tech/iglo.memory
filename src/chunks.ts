@@ -1,10 +1,11 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
-import { directory, exists, readBytes } from '@/src/files';
+import { directory, missing, readBytes } from '@/src/files';
 import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
 export const CHUNKER = 'markdown-lossless-v2';
+export const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
 export const sha256 = (value: string | Uint8Array): string =>
   new Bun.CryptoHasher('sha256').update(value).digest('hex');
 export type Chunk = {
@@ -254,7 +255,7 @@ export function scanSources(
   root: string,
   project: string,
   model = QWEN_MODEL,
-): { documents: number; sources: SourceDocument[]; chunks: Chunk[] } {
+): { documents: number; sources: SourceDocument[]; chunks: Chunk[]; missing: string[] } {
   const sources: SourceDocument[] = [];
   const chunks: Chunk[] = [];
   const excluded = new Set(['.git', 'node_modules', 'dist', 'build', '.env']);
@@ -278,11 +279,21 @@ export function scanSources(
       }
     }
   }
+  // A missing root is reported, not skipped: prepare decides whether that would lose documents.
+  const missingRoots: string[] = [];
   try {
     directory(join(root, '.agent'));
-    for (const relative of ['.agent/knowledge', '.agent/decisions'])
-      if (exists(join(root, relative))) scan(relative);
-    return { documents: sources.length, sources, chunks };
+    for (const relative of SOURCE_ROOTS) {
+      try {
+        directory(join(root, relative));
+      } catch (error) {
+        if (!missing(error)) throw error;
+        missingRoots.push(relative);
+        continue;
+      }
+      scan(relative);
+    }
+    return { documents: sources.length, sources, chunks, missing: missingRoots };
   } catch {
     throw new AppError('SOURCE_INVALID');
   }

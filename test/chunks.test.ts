@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, writeFileSync, symlinkSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { chunkMarkdown, chunkSource, formattedInput, scanSources, sha256 } from '@/src/chunks';
 import { budgetFor } from '@/src/token-budget';
@@ -15,6 +15,7 @@ test('Bun SHA-256 preserves existing string and binary cache identities', () => 
 test('fixed roots, exclusions, deterministic paths and source symlink rejection', () => {
   const root = fixture();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   mkdirSync(join(root, '.agent/inbox'));
   writeFileSync(join(root, '.agent/knowledge/a.md'), 'hello');
   writeFileSync(join(root, '.agent/inbox/ignored.md'), 'ignored');
@@ -25,6 +26,19 @@ test('fixed roots, exclusions, deterministic paths and source symlink rejection'
   writeFileSync(join(root, '.agent/knowledge/inbox/valid.md'), 'canonical nested content');
   expect(scanSources(root, 'p').documents).toBe(2);
   symlinkSync(join(root, '.agent/inbox/ignored.md'), join(root, '.agent/knowledge/escape.md'));
+  expect(() => scanSources(root, 'p')).toThrow('Markdown sources');
+});
+
+test('missing source roots are reported; empty roots are valid; non-directories are invalid', () => {
+  const root = fixture();
+  mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  writeFileSync(join(root, '.agent/knowledge/a.md'), 'hello');
+  expect(scanSources(root, 'p')).toMatchObject({ documents: 1, missing: ['.agent/decisions'] });
+  mkdirSync(join(root, '.agent/decisions'));
+  expect(scanSources(root, 'p')).toMatchObject({ documents: 1, missing: [] });
+  rmSync(join(root, '.agent/knowledge'), { recursive: true });
+  expect(scanSources(root, 'p')).toMatchObject({ documents: 0, missing: ['.agent/knowledge'] });
+  writeFileSync(join(root, '.agent/knowledge'), '');
   expect(() => scanSources(root, 'p')).toThrow('Markdown sources');
 });
 

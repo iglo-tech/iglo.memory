@@ -12,6 +12,7 @@ test('reranking uses original question and complete candidates, returning exact 
   const root = repository();
   const directory = join(root, '.agent/knowledge');
   mkdirSync(directory, { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   const text =
     '# First\n' +
     'ordinary '.repeat(70) +

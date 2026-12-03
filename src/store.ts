@@ -331,6 +331,25 @@ export function readSnapshot(root: string, config: Config): Snapshot {
     throw new AppError('INDEX_INVALID');
   }
 }
+// Source paths of the published snapshot, read leniently: a snapshot that another
+// profile or project wrote still shows which documents a new preparation would drop.
+export function publishedSources(root: string): string[] {
+  try {
+    const value: unknown = JSON.parse(
+      readBytes(join(indexPath(root), 'snapshot.json')).toString('utf8'),
+    );
+    if (!record(value)) return [];
+    return [value.sources, value.chunks].flatMap((list) =>
+      Array.isArray(list)
+        ? list.flatMap((item) =>
+            record(item) && typeof item.source === 'string' ? [item.source] : [],
+          )
+        : [],
+    );
+  } catch {
+    return [];
+  }
+}
 export function vectorBytes(vector: number[]): Buffer {
   const bytes = Buffer.alloc(vector.length * 4);
   vector.forEach((value, index) => bytes.writeFloatLE(value, index * 4));

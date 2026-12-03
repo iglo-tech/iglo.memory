@@ -1,9 +1,9 @@
-import { parseArguments } from '@/src/arguments';
+import { parseArguments, usage } from '@/src/arguments';
 import { errorResponse } from '@/src/errors';
 import { resolveWorktree } from '@/src/repository';
 import { initialize } from '@/src/init';
 import { readConfig } from '@/src/config';
-import { prepare } from '@/src/prepare';
+import { prepare, terminalProgress } from '@/src/prepare';
 import { search, status, gc, checkSearchDeadline } from '@/src/search';
 import { version } from '@/package.json';
 
@@ -13,7 +13,8 @@ try {
   const command = parseArguments(process.argv.slice(2));
   if (command.name === 'search') searchDeadline = dispatchedAt + 30_000;
   let result: unknown;
-  if (command.name === 'version') result = { version };
+  if (command.name === 'help') result = usage;
+  else if (command.name === 'version') result = { version };
   else if (command.name === 'init')
     result = await initialize(resolveWorktree(process.cwd()), command.resetCredentials);
   else {
@@ -21,7 +22,13 @@ try {
     const config = readConfig(root);
     switch (command.name) {
       case 'prepare':
-        result = await prepare(root, config);
+        result = await prepare(
+          root,
+          config,
+          undefined,
+          undefined,
+          terminalProgress(process.stderr),
+        );
         break;
       case 'search':
         result = await search(root, config, command.query, undefined, undefined, {

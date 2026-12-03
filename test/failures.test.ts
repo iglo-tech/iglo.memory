@@ -26,6 +26,7 @@ test('failed credential save retains old bytes and leaves no temporary file', ()
 test('failed snapshot publication preserves previous bytes and orphan data can be reused', async () => {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   const path = join(root, '.agent/knowledge/a.md');
   writeFileSync(path, 'original');
   const config: Config = { project: 'p', embedding: { model: 'test' } };

@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { prepare } from '@/src/prepare';
+import { prepare, terminalProgress } from '@/src/prepare';
+import { usage } from '@/src/arguments';
 import { search, status, gc } from '@/src/search';
 import { readSnapshot, indexPath, parseSnapshot } from '@/src/store';
 import { fixture, repository, cleanup, cli } from '@/test/helpers';
@@ -13,6 +14,7 @@ const config: Config = {
 function setup() {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   writeFileSync(join(root, '.agent/memory.json'), JSON.stringify(config));
   return root;
 }
@@ -105,6 +107,112 @@ test('prepare/reuse/edit/failure/delete/GC with snapshot-only search and orphan 
   rmSync(path);
   expect((await prepare(root, config, embedding, noCredential)).chunks).toBe(0);
   expect((await gc(root, config)).removedVectors).toBe(2);
+});
+
+test('help prints JSON usage outside a worktree; -- passes a query that starts with -', async () => {
+  const home = fixture();
+  for (const form of ['--help', '-h', 'help']) {
+    const result = await cli(fixture(), home, [form]);
+    expect(result.exit).toBe(0);
+    expect(result.value).toEqual(usage);
+    expect(result.stderr).toBe('');
+  }
+  const root = setup();
+  expect((await cli(root, home, ['prepare'])).exit).toBe(0);
+  const dashed = await cli(root, home, ['search', '--', '-v flag meaning']);
+  expect(dashed.exit).toBe(0);
+  expect(dashed.value.query).toBe('-v flag meaning');
+  expect(dashed.value.results).toEqual([]);
+  const rejected = await cli(root, home, ['search', '-v flag meaning']);
+  expect(rejected.exit).toBe(1);
+  expect(rejected.value.error.code).toBe('ARGUMENT_INVALID');
+});
+
+test('prepare reports progress only to a terminal', async () => {
+  const root = setup();
+  const home = fixture();
+  for (let i = 0; i < 3; i++) writeFileSync(join(root, `.agent/knowledge/${i}.md`), `note ${i}`);
+  const messages: string[] = [];
+  const embedding = async (inputs: string[]) => inputs.map(() => [1, 0]);
+  await prepare(
+    root,
+    config,
+    embedding,
+    () => 'dummy',
+    (message) => messages.push(message),
+  );
+  expect(messages[0]).toBe('Scanned 3 documents: 3 chunks, 0 reused, 3 to embed.');
+  expect(messages.at(-1)).toBe('Embedded 3 of 3 chunks.');
+  const written: string[] = [];
+  const stream = (isTTY: boolean) => ({ isTTY, write: (text: string) => written.push(text) });
+  terminalProgress(stream(false))('hidden');
+  terminalProgress({ write: (text: string) => written.push(text) })('hidden');
+  expect(written).toEqual([]);
+  terminalProgress(stream(true))('shown');
+  expect(written).toEqual(['shown\n']);
+  // A real non-terminal run (agents, cron) leaves stderr empty.
+  const result = await cli(root, home, ['prepare']);
+  expect(result.exit).toBe(0);
+  expect(result.value.reusedVectors).toBe(3);
+  expect(result.stderr).toBe('');
+});
+
+test('a missing root that held indexed notes fails prepare and keeps the snapshot', async () => {
+  const root = setup();
+  const home = fixture();
+  writeFileSync(join(root, '.agent/decisions/a.md'), '# Decision\nKeep the snapshot.');
+  const embedding = async (inputs: string[]) => inputs.map(() => [1, 0]);
+  expect((await prepare(root, config, embedding, () => 'dummy')).documents).toBe(1);
+  const snapshot = join(indexPath(root), 'snapshot.json');
+  // A missing root with nothing indexed from it is treated as empty.
+  rmSync(join(root, '.agent/knowledge'), { recursive: true });
+  expect((await prepare(root, config, embedding, noCredential)).documents).toBe(1);
+  const bytes = readFileSync(snapshot);
+  const moved = join(root, '.agent/moved');
+  renameSync(join(root, '.agent/decisions'), moved);
+  const result = await cli(root, home, ['prepare']);
+  expect(result.exit).toBe(1);
+  expect(result.value.error.code).toBe('SOURCE_MISSING');
+  expect(result.value.error.message).toContain('iglo.memory init');
+  expect(result.stdout).not.toContain(root);
+  await expect(prepare(root, config, embedding, noCredential)).rejects.toThrow('is missing');
+  // A snapshot from another profile still protects its documents.
+  const other: Config = { ...config, embedding: { model: 'fixture/other-model' } };
+  await expect(prepare(root, other, embedding, noCredential)).rejects.toThrow('is missing');
+  expect(readFileSync(snapshot)).toEqual(bytes);
+  expect((await status(root, config)).documents).toBe(1);
+  // Recreating the folder empty is the explicit way to drop its notes.
+  mkdirSync(join(root, '.agent/decisions'));
+  expect((await prepare(root, config, embedding, noCredential)).documents).toBe(0);
+});
+
+test('a fresh worktree without an empty source folder still prepares', async () => {
+  const root = setup();
+  const home = fixture();
+  rmSync(join(root, '.agent/decisions'), { recursive: true });
+  writeFileSync(join(root, '.agent/knowledge/a.md'), '# Note\nIndexed.');
+  const embedding = async (inputs: string[]) => inputs.map(() => [1, 0]);
+  expect((await prepare(root, config, embedding, () => 'dummy')).documents).toBe(1);
+  const again = await cli(root, home, ['prepare']);
+  expect(again.exit).toBe(0);
+  expect(again.value.reusedVectors).toBe(1);
+});
+
+test('init adds .gitkeep to source folders without replacing existing files', async () => {
+  const root = repository();
+  const home = fixture();
+  mkdirSync(join(root, '.agent/decisions'), { recursive: true });
+  writeFileSync(join(root, '.agent/decisions/.gitkeep'), 'kept');
+  const result = await cli(root, home, ['init'], 'dummy-key');
+  expect(result.exit).toBe(0);
+  expect(Object.keys(result.value).sort()).toEqual([
+    'credentialSource',
+    'credentialsSaved',
+    'project',
+  ]);
+  expect(readFileSync(join(root, '.agent/knowledge/.gitkeep'), 'utf8')).toBe('');
+  expect(readFileSync(join(root, '.agent/decisions/.gitkeep'), 'utf8')).toBe('kept');
+  expect((await cli(root, home, ['init'], 'dummy-key')).exit).toBe(0);
 });
 
 test('missing vector status, corrupt vector failure, profile mismatch and safe GC authority', async () => {

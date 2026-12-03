@@ -143,6 +143,11 @@ Run them from anywhere inside your repository.
 | `iglo.memory gc`                       | Deletes leftover index files that are no longer used.               |
 | `iglo.memory init --reset-credentials` | Replaces your saved OpenRouter key.                                 |
 | `iglo.memory --version`                | Prints the installed version.                                       |
+| `iglo.memory --help`                   | Lists the commands. `-h` and `help` work too.                       |
+
+To search for a question that starts with `-`, put `--` before it:
+`iglo.memory search -- "-v flag meaning"`. In a terminal, `prepare` shows its
+progress on stderr.
 
 Every command prints one JSON object. Errors print
 `{"error":{"code":"…","message":"…"}}` and exit with status 1. See
@@ -212,13 +217,14 @@ index fresh, run `prepare` from your own cron job or Git hook
 | ------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `REPOSITORY_INVALID`      | You are not inside a Git repository.                                    | `cd` into your repository and retry.                                                                                                                                                 |
 | `CONFIG_INVALID`          | `.agent/memory.json` is missing or broken.                              | Run `iglo.memory init`, or fix the JSON (see [Configuration](#configuration)).                                                                                                       |
-| `ARGUMENT_INVALID`        | Unknown command, or a bad or missing search question.                   | Check the [commands](#commands). Quote the question. It cannot start with `-`.                                                                                                       |
+| `ARGUMENT_INVALID`        | Unknown command, or a bad or missing search question.                   | Check the [commands](#commands). Quote the question. If it starts with `-`, put `--` before it.                                                                                      |
 | `INDEX_NOT_READY`         | This worktree has no index yet.                                         | Run `iglo.memory prepare`.                                                                                                                                                           |
 | `INDEX_INVALID`           | The index is damaged or incomplete.                                     | Run `iglo.memory prepare`.                                                                                                                                                           |
 | `INDEX_INCOMPATIBLE`      | The index was built with other settings or by an older version.         | Run `iglo.memory prepare`.                                                                                                                                                           |
 | `INDEX_BUSY`              | Another `prepare`, `search`, `status` or `gc` is using the index.       | Wait for it to finish and retry.                                                                                                                                                     |
 | `INDEX_WRITE_FAILED`      | `prepare` or `gc` could not write to `.agent/memory-index/`.            | Check folder permissions and free disk space, then run `prepare`.                                                                                                                    |
 | `SOURCE_INVALID`          | A note could not be read.                                               | Look for symlinks (not allowed), unreadable files or files that are not UTF-8 in the indexed folders.                                                                                |
+| `SOURCE_MISSING`          | A notes folder that has indexed notes is missing.                       | Restore `.agent/knowledge/` or `.agent/decisions/`. If you removed its notes on purpose, run `iglo.memory init` to recreate it. The previous index is kept.                          |
 | `API_KEY_MISSING`         | No OpenRouter key is set.                                               | Run `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`.                                                                                                                   |
 | `CREDENTIALS_INVALID`     | The saved key file, or its folder, is broken or has unsafe permissions. | Fix permissions: `chmod 700 ~/.config/iglo.memory && chmod 600 ~/.config/iglo.memory/credentials.json`. Or delete the broken file and run `init` again, or set `OPENROUTER_API_KEY`. |
 | `CREDENTIALS_SAVE_FAILED` | The key could not be saved.                                             | Check free disk space and the permissions of `~/.config/iglo.memory`, then run `init` again.                                                                                         |

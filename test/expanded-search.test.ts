@@ -20,6 +20,7 @@ async function prepared() {
   const root = repository();
   const source = join(root, '.agent/knowledge');
   mkdirSync(source, { recursive: true });
+  mkdirSync(join(root, '.agent/decisions'));
   await Bun.write(
     join(source, 'settings.md'),
     '# Settings\nConfiguration lives in the prepared index.',

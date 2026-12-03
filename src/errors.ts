@@ -1,6 +1,6 @@
 const messages = {
   ARGUMENT_INVALID:
-    'Use iglo.memory init [--reset-credentials], prepare, search "<query>", status, gc, or --version.',
+    'Use iglo.memory init [--reset-credentials], prepare, search [--] "<query>", status, gc, --version, or --help.',
   REPOSITORY_INVALID: 'Run iglo.memory inside a valid Git worktree.',
   CONFIG_INVALID:
     'Invalid or missing .agent/memory.json. Run iglo.memory init or repair the configuration.',
@@ -20,6 +20,8 @@ const messages = {
     'Could not update the index. Check repository permissions and run iglo.memory prepare.',
   SOURCE_INVALID:
     'Could not read the configured Markdown sources. Check their permissions and symlinks.',
+  SOURCE_MISSING:
+    'A source folder (.agent/knowledge or .agent/decisions) that holds indexed notes is missing. Restore the folder, or run iglo.memory init to recreate it if its notes were removed on purpose. The previous index was kept.',
   QUERY_TOO_LARGE:
     'The complete question exceeds the supported request budget. Use a shorter question.',
   EXPANSION_FAILED: 'The query expansion request failed. Check OpenRouter connectivity and retry.',

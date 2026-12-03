@@ -17,10 +17,31 @@ describe('command contract', () => {
       query: '  auth tokens  ',
     });
   });
+  test('help forms print usage; -- lets a query start with -', () => {
+    for (const form of ['--help', '-h', 'help'])
+      expect(parseArguments([form])).toEqual({ name: 'help' });
+    expect(parseArguments(['search', '--', '-v flag meaning'])).toEqual({
+      name: 'search',
+      query: '-v flag meaning',
+    });
+    expect(parseArguments(['search', '--', '--'])).toEqual({ name: 'search', query: '--' });
+    expect(parseArguments(['search', '--', 'plain'])).toEqual({ name: 'search', query: 'plain' });
+  });
   test('invalid arguments are rejected without reflecting them', () => {
     for (const args of [
       [],
-      ['help'],
+      ['--help', 'extra'],
+      ['-h', 'search'],
+      ['help', 'search'],
+      ['search', '--help'],
+      ['search', '-h'],
+      ['search', '--'],
+      ['search', '--', '  '],
+      ['search', '--', 'a', 'b'],
+      ['search', '-v flag meaning'],
+      ['search', '-x', '--', 'a'],
+      ['prepare', '--'],
+      ['--', 'search', 'a'],
       ['version'],
       ['--version', 'extra'],
       ['init', '--api-key', 'DUMMY_SECRET'],
