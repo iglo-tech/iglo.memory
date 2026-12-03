@@ -1,6 +1,7 @@
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
+import { record } from '@/src/files';
 import { readRegularFile } from '@/src/repository';
 
 export const DEFAULT_MODEL = 'qwen/qwen3-embedding-8b';
@@ -10,10 +11,6 @@ export type Config = {
   embedding: { model: string };
   retrieval?: { model: string };
 };
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function validText(value: unknown): value is string {
   return (

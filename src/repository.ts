@@ -10,10 +10,7 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { AppError } from '@/src/errors';
-
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
-}
+import { missing } from '@/src/files';
 
 // Read only a regular final component, without following a substituted symlink.
 export function readRegularFile(path: string): string {
@@ -61,7 +58,7 @@ function validateAdmin(path: string, linked: boolean): void {
       if (!value || /[\r\n\x00]/.test(value)) throw new Error('invalid commondir');
       common = realpathSync(resolve(path, value));
     } catch (error) {
-      if (!isMissing(error)) throw error;
+      if (!missing(error)) throw error;
     }
   }
   if (!directory(join(common, 'objects')) || !directory(join(common, 'refs'))) {
@@ -80,7 +77,7 @@ export function resolveWorktree(cwd: string): string {
       try {
         entry = lstatSync(marker);
       } catch (error) {
-        if (!isMissing(error)) throw error;
+        if (!missing(error)) throw error;
       }
       if (entry) {
         if (entry.isDirectory()) validateAdmin(marker, false);
@@ -105,7 +102,7 @@ export function resolveWorktree(cwd: string): string {
           throw new AppError('REPOSITORY_INVALID');
         }
       } catch (error) {
-        if (!isMissing(error)) throw error;
+        if (!missing(error)) throw error;
       }
       const parent = dirname(current);
       if (parent === current) throw new Error('no worktree');

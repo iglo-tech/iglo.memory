@@ -234,8 +234,9 @@ ship v2 as the default for pre-1.0 releases, starting with v0.1.0 as a normal
   lower bounds of both paired 95% intervals are positive (+20.51 and +35.90
   points), and no misleading result was judged among the successful unsupported
   observations.
-- The in-tree fusion-only `rank()` path is used only by tests and benchmarks.
-  It has not been evaluated as a product mode, so it is not a safer fallback.
+- The in-tree fusion-only `rank()` path was used only by tests and benchmarks,
+  and has since been removed. It was never evaluated as a product mode, so it
+  was not a safer fallback.
 - A GitHub prerelease would break the installer's `releases/latest` default.
 
 This is not a gate pass and asserts no parity with QMD. Open caveats: one of 50

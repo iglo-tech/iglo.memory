@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { chunkSource } from '@/src/chunks';
 import { profileFor, vectorName, type Snapshot } from '@/src/store';
-import { rank, originalCandidates, fuseCandidates } from '@/src/search';
+import { originalCandidates, fuseCandidates } from '@/src/search';
 import { buildLexical } from '@/src/lexical';
 
 test('original hybrid keeps identifiers and multiple passages with deterministic ties', () => {
@@ -34,13 +34,15 @@ test('original hybrid keeps identifiers and multiple passages with deterministic
     }
   }
   snapshot.lexical = buildLexical(snapshot.chunks);
-  const result = rank(snapshot, vectors, 'refresh_token', [1, 0]);
+  const top = (input: Snapshot) =>
+    fuseCandidates(originalCandidates(input, vectors, 'refresh_token', [1, 0]))
+      .slice(0, 8)
+      .map(({ chunk }) => chunk);
+  const result = top(snapshot);
   expect(result).toHaveLength(8);
   expect(result[0]!.source).toBe('.agent/knowledge/11.md');
   expect(result.filter((x) => x.source === '.agent/knowledge/11.md')).toHaveLength(2);
-  expect(
-    rank({ ...snapshot, chunks: [...snapshot.chunks].reverse() }, vectors, 'refresh_token', [1, 0]),
-  ).toEqual(result);
+  expect(top({ ...snapshot, chunks: [...snapshot.chunks].reverse() })).toEqual(result);
   expect(originalCandidates(snapshot, vectors, 'unrelated', [-1, 0]).lexical).toEqual([]);
   expect(originalCandidates(snapshot, vectors, 'unrelated', [-1, 0]).vector).toHaveLength(
     snapshot.chunks.length,
