@@ -148,6 +148,9 @@ Changing the model, the project name or the chunking rules makes the existing
 snapshot incompatible (`INDEX_INCOMPATIBLE`) until `prepare` runs again.
 Rotating the key does not require re-embedding.
 
+`retrieval.model` is optional and must be `voyageai/rerank-2.5`; any other value
+fails with `CONFIG_INVALID`.
+
 ## Credentials
 
 Run `iglo.memory init` in a terminal. If no key is available, it asks for an

@@ -1,7 +1,8 @@
 import type { Chunk } from '@/src/chunks';
 import { AppError } from '@/src/errors';
+import { record as isRecord } from '@/src/files';
 
-export const LEXICAL_PROFILE = 'identifier-bm25-v1';
+const LEXICAL_PROFILE = 'identifier-bm25-v1';
 type Term = { df: number; postings: [string, number][] };
 type Field = { totalLength: number; lengths: Record<string, number>; terms: Record<string, Term> };
 export type LexicalIndex = {
@@ -102,8 +103,7 @@ function invalid(): never {
   throw new AppError('INDEX_INVALID');
 }
 function record(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid();
-  return value as Record<string, unknown>;
+  return isRecord(value) ? value : invalid();
 }
 function integer(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) return invalid();

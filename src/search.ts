@@ -17,7 +17,7 @@ function norm(values: ArrayLike<number>): number {
   for (let i = 0; i < values.length; i++) sum += values[i]! * values[i]!;
   return Math.sqrt(sum);
 }
-export function comparePassages(a: StoredChunk, b: StoredChunk) {
+function comparePassages(a: StoredChunk, b: StoredChunk) {
   return (
     Buffer.compare(Buffer.from(a.source), Buffer.from(b.source)) ||
     a.start - b.start ||
@@ -118,30 +118,6 @@ export function fuseCandidates(
 }
 export function checkSearchDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
-}
-// Intermediate presentation; T05 reranks the complete protected candidate set.
-export function rank(
-  snapshot: Snapshot,
-  vectors: ReadonlyMap<string, ArrayLike<number>>,
-  query: string,
-  queryVector: number[],
-  vectorNorms?: ReadonlyMap<string, number>,
-) {
-  const lists = originalCandidates(snapshot, vectors, query, queryVector, vectorNorms);
-  return presentCandidates(fuseCandidates(lists));
-}
-function presentCandidates(candidates: Candidate[]) {
-  return candidates.slice(0, 8).map(({ chunk }, index) => ({
-    score: Math.round((1 / (index + 1)) * 1e6) / 1e6,
-    passageId: chunk.passageId,
-    source: chunk.source,
-    heading: chunk.heading,
-    startLine: chunk.startLine,
-    endLine: chunk.endLine,
-    snippet:
-      Array.from(chunk.text).slice(0, 400).join('') +
-      (Array.from(chunk.text).length > 400 ? '…' : ''),
-  }));
 }
 export async function search(
   root: string,

@@ -1,22 +1,14 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { cpus, platform, release, totalmem } from 'node:os';
+import { cpus, platform, release, tmpdir, totalmem } from 'node:os';
 import { chunkSource, sha256 } from '@/src/chunks';
-import {
-  profileFor,
-  vectorBytes,
-  vectorName,
-  readSnapshot,
-  loadVectors,
-  type Snapshot,
-} from '@/src/store';
-import { search, rank } from '@/src/search';
-import { budgetFor } from '@/src/token-budget';
+import { profileFor, vectorBytes, vectorName, type Snapshot } from '@/src/store';
+import { search } from '@/src/search';
 import { buildLexical } from '@/src/lexical';
 import { resolveWorktree } from '@/src/repository';
 import { DEFAULT_MODEL, readConfig } from '@/src/config';
 
-const root = mkdtempSync('/tmp/iglo-benchmark-');
+const root = mkdtempSync(join(tmpdir(), 'iglo-benchmark-'));
 const dimensions = Number(process.argv[2] ?? 4096);
 const runs = Number(process.argv[3] ?? 5);
 try {
@@ -59,7 +51,6 @@ try {
   snapshot.lexical = buildLexical(snapshot.chunks);
   await Bun.write(join(root, '.agent/memory-index/snapshot.json'), JSON.stringify(snapshot));
   const samples: number[] = [];
-  const stages: Record<string, number>[] = [];
   for (let i = 0; i < runs; i++) {
     if (process.env.IGLO_BENCH_COLD === '1') {
       const cold = Bun.spawnSync([
@@ -72,26 +63,7 @@ try {
     }
     const started = performance.now();
     let result: { results: unknown[] };
-    if (process.env.IGLO_BENCH_PROFILE === '1') {
-      const timings: Record<string, number> = {};
-      let at = performance.now();
-      const discovered = resolveWorktree(root),
-        loaded = readConfig(discovered);
-      timings.config = performance.now() - at;
-      at = performance.now();
-      const snapshot = readSnapshot(discovered, loaded);
-      timings.snapshot = performance.now() - at;
-      at = performance.now();
-      const { vectors, norms } = loadVectors(discovered, snapshot);
-      timings.vectors = performance.now() - at;
-      at = performance.now();
-      budgetFor(loaded.embedding.model).formatQuery('refresh token');
-      timings.queryBudget = performance.now() - at;
-      at = performance.now();
-      result = { results: rank(snapshot, vectors, 'refresh token', vector, norms) };
-      timings.rank = performance.now() - at;
-      stages.push(timings);
-    } else if (process.env.IGLO_BENCH_CLI === '1') {
+    if (process.env.IGLO_BENCH_CLI === '1') {
       const child = Bun.spawnSync([resolve('dist/benchmark-cli'), 'search', 'refresh token'], {
         cwd: root,
         env: {
@@ -139,15 +111,12 @@ try {
         chunks: 10000,
         mode: process.env.IGLO_BENCH_COLD === '1' ? 'fadvise-cold' : 'warm',
         samplesMs: samples,
-        diagnosticStages: stages,
         maxMs: Math.max(...samples),
         underOneSecond: samples.every((ms) => ms < 1000),
         scope:
-          process.env.IGLO_BENCH_PROFILE === '1'
-            ? 'diagnostic stage profile; omits index lock and full output preparation, not acceptance timing'
-            : process.env.IGLO_BENCH_CLI === '1'
-              ? 'compiled production CLI with controlled fetch response; includes process startup, request/response serialization, discovery/config/load/validate/rank/output; remote wait zero'
-              : 'local discovery/config/load/validate/rank/serialization; controlled query vector, excludes process startup and actual HTTP transport',
+          process.env.IGLO_BENCH_CLI === '1'
+            ? 'compiled production CLI with controlled fetch responses for embedding, expansion and rerank; includes process startup, request/response serialization, discovery/config/load/validate/fusion/output; remote wait zero'
+            : 'in-process search() with stubbed embedding, expansion and rerank; local discovery/config/lock/load/validate/fusion/excerpt/serialization; excludes process startup and HTTP transport',
       },
       null,
       2,

@@ -1,6 +1,7 @@
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
+import { record } from '@/src/files';
 import { readRegularFile } from '@/src/repository';
 
 export const DEFAULT_MODEL = 'qwen/qwen3-embedding-8b';
@@ -10,10 +11,6 @@ export type Config = {
   embedding: { model: string };
   retrieval?: { model: string };
 };
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function validText(value: unknown): value is string {
   return (
@@ -35,16 +32,17 @@ export function validateConfig(value: unknown): Config {
   ) {
     throw new AppError('CONFIG_INVALID');
   }
+  // Only one reranker is supported; reject any other value before search reaches it.
   if (
     value.retrieval !== undefined &&
-    (!record(value.retrieval) || !validText(value.retrieval.model))
+    (!record(value.retrieval) || value.retrieval.model !== DEFAULT_RERANK_MODEL)
   )
     throw new AppError('CONFIG_INVALID');
   // Return only supported settings. Reading never rewrites the user-owned bytes.
   return {
     project: value.project,
     embedding: { model: value.embedding.model },
-    ...(record(value.retrieval) ? { retrieval: { model: value.retrieval.model as string } } : {}),
+    ...(record(value.retrieval) ? { retrieval: { model: DEFAULT_RERANK_MODEL } } : {}),
   };
 }
 
