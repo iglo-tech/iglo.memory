@@ -67,30 +67,50 @@ version.
 
 ## Search performance
 
-Build a separate benchmark executable with a controlled embedding response.
-This fixture is never included in the product build:
+Build a separate benchmark executable with controlled embedding, expansion and
+rerank responses. This fixture is never included in the product build:
 
 ```sh
 sh scripts/native.sh
 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig scripts/benchmark-cli.ts --outfile dist/benchmark-cli
-IGLO_BENCH_CLI=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 1536 100
-IGLO_BENCH_CLI=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 3072 100
-IGLO_BENCH_CLI=1 IGLO_BENCH_COLD=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 1536 20
-IGLO_BENCH_CLI=1 IGLO_BENCH_COLD=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 3072 20
+npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 100
+IGLO_BENCH_CLI=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 100
+IGLO_BENCH_CLI=1 IGLO_BENCH_COLD=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 20
 ```
 
-Each invocation creates 10,000 chunks, reports hardware/runtime and raw timings,
-and removes its fixture. Cold runs require Python3 and request cache eviction
-with fsync/POSIX_FADV_DONTNEED; they do not prove physical disk caches are empty.
-Timing includes process startup, local request/response serialization,
-discovery/configuration, load/validation, ranking and output. Remote latency is
-excluded by the controlled response. Omitting `IGLO_BENCH_CLI=1` measures the
-in-process path and is not equivalent to end-to-end CLI timing.
+The arguments are the vector dimensions (default 4096, the Qwen default) and
+the sample count. Each invocation creates 10,000 chunks in a fixture under
+`$TMPDIR` (the system temporary directory if unset), reports hardware/runtime
+and raw timings, and removes the fixture. At 4096 dimensions the vectors take
+about 164 MB. Cold runs require Python3 and request cache eviction with
+fsync/POSIX_FADV_DONTNEED; they do not prove physical disk caches are empty.
 
-During initial Linux verification, 100 warm and 20 eviction-requested samples
-per dimension had maxima of 524ms at 1,536 dimensions and 629ms at 3,072. These
-are observations from that runner, not guarantees for every machine or model.
-Use freshly reported hardware and timings when evaluating a change.
+With `IGLO_BENCH_CLI=1`, timing includes process startup, local request/response
+serialization, discovery/configuration, load/validation, fusion, reranking
+input preparation and output. Remote latency is excluded by the controlled
+responses. Without it, the script calls `search()` in-process with embedding,
+expansion and rerank stubbed; that excludes process startup and is not
+equivalent to end-to-end CLI timing.
+
+On 2026-12-03, on an AMD Ryzen 5 5600 (6 cores, 12 threads, 32 GB RAM, NVMe
+SSD), Linux 7.0.0, Bun 1.4.2, at 4096 dimensions, with other work running (load
+average 5.6–7.4):
+
+| Path               | Samples |  Median |     p95 |     Max |
+| ------------------ | ------: | ------: | ------: | ------: |
+| In-process, warm   |     100 |  708 ms |  855 ms |  998 ms |
+| Compiled CLI, warm |     100 | 1420 ms | 1853 ms | 2170 ms |
+| Compiled CLI, cold |      20 | 1846 ms | 2270 ms | 2329 ms |
+
+On that run, the compiled CLI did not meet the one-second target at 4096
+dimensions. `dist/benchmark-cli --version` alone took about 360 ms. A 20-sample
+CLI control at 1,536 dimensions had a median of 1073 ms on the same machine.
+
+The earlier published maxima, 524 ms at 1,536 dimensions and 629 ms at 3,072,
+were measured on 2026-09-05, before lexical retrieval, expansion and reranking
+were added. These are observations from one runner, not guarantees for every
+machine or model. Use freshly reported hardware and timings when evaluating a
+change.
 
 ## Live-provider acceptance
 

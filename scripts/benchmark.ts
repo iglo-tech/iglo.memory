@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { cpus, platform, release, totalmem } from 'node:os';
+import { cpus, platform, release, tmpdir, totalmem } from 'node:os';
 import { chunkSource, sha256 } from '@/src/chunks';
 import { profileFor, vectorBytes, vectorName, type Snapshot } from '@/src/store';
 import { search } from '@/src/search';
@@ -8,7 +8,7 @@ import { buildLexical } from '@/src/lexical';
 import { resolveWorktree } from '@/src/repository';
 import { DEFAULT_MODEL, readConfig } from '@/src/config';
 
-const root = mkdtempSync('/tmp/iglo-benchmark-');
+const root = mkdtempSync(join(tmpdir(), 'iglo-benchmark-'));
 const dimensions = Number(process.argv[2] ?? 4096);
 const runs = Number(process.argv[3] ?? 5);
 try {
