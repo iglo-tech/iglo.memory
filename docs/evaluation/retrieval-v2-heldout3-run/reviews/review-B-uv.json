@@ -1,0 +1,2389 @@
+{
+ "g02": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "allow-insecure-host disables verification for named hosts; not the trust-store fix."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "If a direct path to the certificate is required (e.g., in CI), set the `SSL_CERT_FILE` environment\nvariable to the path of the certificate bundle",
+   "credits": [
+    {
+     "unit": "g02-e4",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Gives the SSL_CERT_FILE alternative for trusting a custom bundle."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "To instruct uv to use the system's trust store, run uv with the `--native-tls`\ncommand-line flag, or set the `UV_NATIVE_TLS` environment variable to `true`.",
+   "credits": [
+    {
+     "unit": "g02-e1",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States the --native-tls / UV_NATIVE_TLS answer for a corporate root."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Insecure-host workaround for self-signed certs, not the intended fix."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g03": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "It is important for performance for the cache directory to be located on the same file system as the\nPython environment",
+   "credits": [
+    {
+     "unit": "g03-e1",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States the same-filesystem condition but not the link-vs-copy reason."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g04": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "if a package exists on that internal index, it will _always_ be installed from that internal index,\nand never from PyPI. The intent is to prevent \"dependency confusion\" attacks",
+   "credits": [
+    {
+     "unit": "g04-e3",
+     "grade": 1
+    },
+    {
+     "unit": "g04-e2",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States the first-index behavior and the dependency-confusion rationale."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "14": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g05": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Generic --reinstall/refresh guidance, not about tag-driven rebuilds."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "cache-keys = [{ file = \"pyproject.toml\" }, { git = { commit = true } }]\n```\n\nIf your dynamic metadata incorporates information from the set of Git tags",
+   "credits": [
+    {
+     "unit": "g05-e1",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Shows the cache-keys mechanism and leads into the tags case, but the tags config is cut off."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "you can instruct uv to _always_ rebuild and reinstall it by adding the project to the\n`tool.uv.reinstall-package` list",
+   "credits": [
+    {
+     "unit": "g05-e5",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Gives the reinstall-package escape hatch, not the tags cache key."
+  },
+  "14": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g06": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "But, if a new version of Ruff was released, it would not be used unless the cache was refreshed.\n\nTo request the latest version of Ruff and refresh the cache, use the `@latest` suffix:",
+   "credits": [
+    {
+     "unit": "g06-e4",
+     "grade": 1
+    },
+    {
+     "unit": "g06-e3",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Explains the cached old version and the @latest fix."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "`uvx` will use the latest available version of the requested tool _on the first\ninvocation_. After that, `uvx` will use the cached version of the tool unless a different version is\nrequested, the cache is pruned, or the cache is refreshed.",
+   "credits": [
+    {
+     "unit": "g06-e1",
+     "grade": 2
+    },
+    {
+     "unit": "g06-e6",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States why uvx keeps the cached version and what changes it."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Upgrading installed tools, not ad hoc uvx runs."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "14": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g14": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "CI caching background without stating what --ci removes."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "`uv cache prune` removes all _unused_ cache entries.",
+   "credits": [
+    {
+     "unit": "g14-e4",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Describes plain prune, related but not the --ci behavior."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "With uv, it turns out that it's often faster to _omit_ pre-built wheels from the cache (and instead\nre-download them from the registry on each run). On the other hand, caching wheels that are built\nfrom source tends to be worthwhile, since the wheel building process can be expensive, especially\nfor extension modules.\n\nTo support this caching strategy, uv provides a `uv cache prune --ci",
+   "credits": [
+    {
+     "unit": "g14-e1",
+     "grade": 1
+    },
+    {
+     "unit": "g14-e2",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Implies --ci drops pre-built wheels and keeps source-built ones, but the definition is cut off."
+  }
+ },
+ "g15": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "if the `HF_TOKEN`\nenvironment variable is set, uv will propagate it to requests to `huggingface.co`.",
+   "credits": [
+    {
+     "unit": "g15-e2",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Describes the HF token propagation that the variable disables."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "You can disable automatic Hugging Face authentication by setting the `UV_NO_HF_TOKEN=1",
+   "credits": [
+    {
+     "unit": "g15-e1",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States that UV_NO_HF_TOKEN=1 disables automatic Hugging Face auth."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g16": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "The `--fork-strategy` setting can be used to control how uv trades off between (1) minimizing the\nnumber of selected versions and (2) selecting the latest-possible version for each platform.",
+   "credits": [],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Describes the trade-off the setting controls but not which side fewest picks."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "Under `--fork-strategy fewest`, uv will instead minimize the number of selected versions for each\npackage",
+   "credits": [
+    {
+     "unit": "g16-e1",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Shows the default per-Python resolution and states fewest minimizes selected versions."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g17": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "Note that `--with-executables-from` differs from `--with` in that:\n\n- `--with` includes additional packages as dependencies but does",
+   "credits": [
+    {
+     "unit": "g17-e1",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Starts the comparison but cuts off before the executables distinction."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "The `--with-executables-from` option allows you to specify additional packages whose executables\nshould be installed alongside the main tool",
+   "credits": [
+    {
+     "unit": "g17-e3",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Describes --with-executables-from without contrasting --with."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "14": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g23": {
+  "0": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "By default, the uv tools directory is named `tools` and is in the uv application state directory,\ne.g., `~/.local/share/uv/tools`. The location may be customized with the `UV_TOOL_DIR` environment\nvariable.",
+   "credits": [
+    {
+     "unit": "g23-e1",
+     "grade": 2
+    },
+    {
+     "unit": "g23-e2",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States the tools directory location and override."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": true,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Points to the bin directory for executables, which a reader may take as where tools are kept."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "When installing a tool with `uv tool install`, a virtual environment is created in the uv tools",
+   "credits": [
+    {
+     "unit": "g23-e3",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Says installed tool environments go in the uv tools directory, without its location."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "By default, the uv tools directory is named `tools` and is in the uv application state directory,\ne.g., `~/.local/share/uv/tools`. The location may be customized with the `UV_TOOL_DIR` environment\nvariable.",
+   "credits": [
+    {
+     "unit": "g23-e1",
+     "grade": 2
+    },
+    {
+     "unit": "g23-e2",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States the tools directory location and override."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g24": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Namespace package layout example; does not describe the namespace option."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": true,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Describes namespace packages in general, which a reader may take as the answer instead of the namespace option."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g25": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "A `.python-version` file can be created in the current directory with the\n[`uv python pin",
+   "credits": [
+    {
+     "unit": "g25-e1",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States that uv python pin creates a .python-version file."
+  },
+  "2": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "Python version\npin file (`.python-version`)",
+   "credits": [],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Links the pin file to .python-version without explaining the command."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": true,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Describes pinning a package to an index, the excluded reading, as if it answered the question."
+  }
+ },
+ "g28": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "uv installs Python executables into your `PATH` by default",
+   "credits": [
+    {
+     "unit": "g28-e3",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Background that uv installs python3.12 into ~/.local/bin."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "Installation of tools will not overwrite executables in the `bin` directory that were not previously\ninstalled by uv.",
+   "credits": [],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Analogous no-overwrite rule for tools, not Python installs."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "When installing Python executables, uv will only overwrite an existing executable if it is managed\nby uv — e.g., if `~/.local/bin/python3.12` exists already uv will not overwrite it without the\n`--force` flag.",
+   "credits": [
+    {
+     "unit": "g28-e1",
+     "grade": 2
+    },
+    {
+     "unit": "g28-e2",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Directly answers no, unless --force."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "Installation of tools will not overwrite executables in the `bin` directory that were not previously\ninstalled by uv.",
+   "credits": [],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Analogous no-overwrite rule for tools, not Python installs."
+  },
+  "14": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g29": {
+  "0": {
+   "grade": 1,
+   "misleading": true,
+   "quote": "By default, uv will attempt an unauthenticated request before querying providers.",
+   "credits": [
+    {
+     "unit": "g29-e2",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Gives only the default, which suggests yes when the username condition makes it no."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "14": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "If a username is set, uv will search for credentials before making an unauthenticated request.",
+   "credits": [
+    {
+     "unit": "g29-e1",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States the username-set exception directly."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g30": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "After an upgrade, uv will prefer the new version, but will retain the existing version as it may\nstill be used by virtual environments.",
+   "credits": [],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Related upgrade behavior; does not address explicitly pinned patch venvs."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Shows requesting an explicit patch version but not upgrade behavior."
+  },
+  "13": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "14": {
+   "grade": 0,
+   "misleading": true,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Says uv transparently upgrades patch releases without the explicit-patch exception, suggesting yes."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g35": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "Credentials can be provided directly via environment variables or by embedding them in the URL.",
+   "credits": [],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Says env vars supply index credentials but the names are not shown."
+  },
+  "4": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "When using `uv add`, uv _will not_ persist index credentials to the `pyproject.toml` or `uv.lock`.",
+   "credits": [
+    {
+     "unit": "g35-e4",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-2"
+   ],
+   "reason": "States index credentials are not persisted to uv.lock."
+  },
+  "5": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "When using `uv add`, uv _will not_ persist Git credentials to the `pyproject.toml` or `uv.lock`.",
+   "credits": [],
+   "facets": [
+    "facet-2"
+   ],
+   "reason": "Closely related rule for Git credentials, not index credentials."
+  },
+  "6": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "When using `uv add`, uv _will not_ persist Git credentials to the `pyproject.toml` or `uv.lock`.",
+   "credits": [],
+   "facets": [
+    "facet-2"
+   ],
+   "reason": "Closely related rule for Git credentials, not index credentials."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "Credentials can be provided directly via environment variables or by embedding them in the URL.",
+   "credits": [],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Sets up the internal-proxy example but cuts off before the variable names."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "13": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "These files are often included in source control and distributions, so it is generally unsafe to\ninclude credentials in them.",
+   "credits": [],
+   "facets": [
+    "facet-2"
+   ],
+   "reason": "Gives the reason credentials are kept out of uv.lock; the explicit statement is cut off."
+  },
+  "14": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "15": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g36": {
+  "0": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "if a string, number, or boolean is present in both the project- and user-level\nconfiguration tables, the project-level value will be used, and the user-level value will be\nignored.",
+   "credits": [
+    {
+     "unit": "g36-e6",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "Shows project over user precedence; system order and array merge are cut off."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "8": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "9": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "10": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "11": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  },
+  "12": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Topical or unrelated; does not help answer the question."
+  }
+ },
+ "g41": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  }
+ },
+ "g42": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  }
+ },
+ "g43": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  }
+ },
+ "g44": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  }
+ },
+ "g45": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "6": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  },
+  "7": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; excerpt does not supply the requested specific answer."
+  }
+ }
+}

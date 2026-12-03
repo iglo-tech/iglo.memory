@@ -1,0 +1,196 @@
+{
+  "g01": {},
+  "g13": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Describes the CI release artifact, not the header variable."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic build command and runtime constraints; silent on NODE_INCLUDE_DIR."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "On Linux the default header location is `/usr/include/node`; override\n`NODE_INCLUDE_DIR` if needed.",
+      "credits": [
+        {
+          "unit": "g13-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the default header location and that NODE_INCLUDE_DIR overrides it."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Only points to build prerequisites elsewhere."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Product overview, unrelated to the build variable."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Bun API/filesystem decision, unrelated."
+    }
+  },
+  "g22": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Chunking decision, unrelated to merge conflicts."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The JSON snapshot is generated data and can be regenerated after a Git merge conflict",
+      "credits": [
+        {
+          "unit": "g22-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the snapshot is generated data regenerable after a merge conflict."
+    }
+  },
+  "g34": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Ranking/snippet decisions, unrelated."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "`qa-clean.py` requires Docker and access to pull its pinned Debian image. It runs\nthe binary without network, language runtimes, Git or a separately mounted addon.\nTo test a downloaded build, extract its archive and pass the executable's path:\n\n```sh\npython3 scripts/qa-clean.py /absolute/path/to/iglo.mem",
+      "credits": [
+        {
+          "unit": "g34-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g34-e2",
+          "grade": 1
+        },
+        {
+          "unit": "g34-e3",
+          "grade": 2
+        },
+        {
+          "unit": "g34-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States the Docker/image requirement and how to pass a downloaded executable's path."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Only links to clean-machine verification docs without details."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Describes where to download the archive, not host needs or how to run the check."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "python3 scripts/qa-clean.py",
+      "credits": [
+        {
+          "unit": "g34-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "Shows the clean-check invocation but not passing a downloaded executable path."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic distribution requirements, not the clean check."
+    }
+  },
+  "g40": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Mentions Linux x86_64 only; no glibc version."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unrelated ranking decisions."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Supported platform and artifact info; no glibc version."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic distribution requirements; no glibc version."
+    }
+  }
+}

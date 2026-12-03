@@ -165,6 +165,15 @@ is open with no reply). We meet section 6 of both licenses this way:
 - MPL-2.0 crates (cssparser, dtoa-short, selectors) are unmodified; the notices
   give their license text and crates.io source.
 
+On 2026-12-03 the evaluation corpus use was extended for the third held-out
+set ([corpus-heldout3.json](evaluation/corpus-heldout3.json)): Fastify
+`docs/Guides` except `Ecosystem.md` (19 files) and the rest of uv
+`docs/concepts` (15 files), at the
+same pinned commits as the rows above and under the same license files. Fastify
+is MIT; uv is MIT OR Apache-2.0. No added file carries its own license terms.
+The use is unchanged: evaluation corpus only, materialized locally and never
+distributed with iglo.memory.
+
 Corpus materialization already retrieves and hash-checks Fastify/uv notices from
 the pinned upstream checkouts into the evaluation directory. Duplicate copies
 are unnecessary here. Toolchain dependencies that are not embedded in the

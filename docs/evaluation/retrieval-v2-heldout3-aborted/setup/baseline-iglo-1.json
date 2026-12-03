@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "system": "baseline",
+  "project": "iglo",
+  "attempt": 1,
+  "outcome": "prepared",
+  "failure": null,
+  "elapsedMs": 992.5306879999999,
+  "result": {
+    "project": "iglo",
+    "preparedAt": "2026-12-03T13:26:50.390Z",
+    "documents": 4,
+    "chunks": 45,
+    "reusedVectors": 0,
+    "embeddedVectors": 45
+  },
+  "snapshotSha256": "01cb78021c354bdf2b2f6c4a38bd072e10040ea8bb494715362b5c462e7dc710",
+  "charge": {
+    "knownUsd": 0,
+    "boundedUsd": 0.0145168,
+    "unknownAttempts": 0,
+    "boundViolations": 0,
+    "attempts": 0
+  },
+  "chargeRule": "Stock executable: frozen reservation charged in full"
+}

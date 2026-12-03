@@ -1,0 +1,183 @@
+{
+ "version": 1,
+ "rule": "Where both reviewers agree on grade and misleading, reviewer A's quote, credits and facets are used. Every other rendering has an explicit decision.",
+ "adjudicator": "heldout-3 implementation agent, from the blind packet only",
+ "reviewHashes": {
+  "A-iglo": "cb259fa2466d67f1904c7b5c154291dd87c5a92cfa3a4e797e3aa6da6cb3193e",
+  "B-iglo": "88c30eb04f80452dc328efe784c8ade4b86cfdaabbf8ded7e11e197650408dc4",
+  "A-uv": "ab433e156a9ffdd5ade40eb119405821448dd8f1f21ee518995256c6d99f2d1a",
+  "B-uv": "b79a6616e1707ee2f94c688ca8c1f755b19e05b1d84d814dd0ef8752f6f68651",
+  "A-fastify": "60d0205af10db8fafa7f1767fb44c3d36acb2318517ce2c6e7eb9346896502ee",
+  "B-fastify": "885f313b61cb7196c1187dcaa1eb9a56cbc5a465337e003d6b483357f601acf4"
+ },
+ "decisions": [
+  {
+   "rendering": "g03#5",
+   "source": ".agent/knowledge/docs/concepts/cache.md",
+   "A": {
+    "grade": 2,
+    "misleading": false
+   },
+   "B": {
+    "grade": 1,
+    "misleading": false
+   },
+   "decision": "A",
+   "reason": "Grade 2: the excerpt contains the full same-file-system sentence that the frozen labels hold as direct evidence (g03-e1, grade 2)."
+  },
+  {
+   "rendering": "g23#3",
+   "source": ".agent/knowledge/docs/concepts/tools.md",
+   "A": {
+    "grade": 0,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": true
+   },
+   "decision": "A",
+   "reason": "Not misleading: the excerpt says where tool executables are linked, a distinct and correctly named thing; it says nothing about where tool environments live."
+  },
+  {
+   "rendering": "g25#2",
+   "source": ".agent/knowledge/docs/concepts/projects/init.md",
+   "A": {
+    "grade": 0,
+    "misleading": false
+   },
+   "B": {
+    "grade": 1,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Grade 1: it names .python-version as the Python version pin file, a necessary piece of what the pin command does, without describing the command."
+  },
+  {
+   "rendering": "g29#0",
+   "source": ".agent/knowledge/docs/concepts/indexes.md",
+   "A": {
+    "grade": 1,
+    "misleading": false
+   },
+   "B": {
+    "grade": 1,
+    "misleading": true
+   },
+   "decision": "A",
+   "reason": "Not misleading: the excerpt states the default as the default, and the frozen labels hold this exact sentence as partial evidence (g29-e2)."
+  },
+  {
+   "rendering": "g30#14",
+   "source": ".agent/knowledge/docs/concepts/python-versions.md",
+   "A": {
+    "grade": 0,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": true
+   },
+   "decision": "A",
+   "reason": "Not misleading: it states the general preview rule for patch upgrades; it neither mentions nor contradicts the explicit-patch exception. Same rule as g29#0."
+  },
+  {
+   "rendering": "g35#3",
+   "source": ".agent/knowledge/docs/concepts/indexes.md",
+   "A": {
+    "grade": 0,
+    "misleading": false
+   },
+   "B": {
+    "grade": 1,
+    "misleading": false
+   },
+   "decision": "A",
+   "reason": "Grade 0: that environment variables can carry credentials is already given in the question; the excerpt names neither the variables nor the naming rule."
+  },
+  {
+   "rendering": "g35#4",
+   "source": ".agent/knowledge/docs/concepts/authentication/http.md",
+   "A": {
+    "grade": 1,
+    "misleading": false
+   },
+   "B": {
+    "grade": 2,
+    "misleading": false
+   },
+   "decision": "A",
+   "reason": "Grade 1: it says uv add does not persist index credentials to uv.lock, scoped to uv add; the frozen labels grade this sentence 1 (g35-e4)."
+  },
+  {
+   "rendering": "g26#1",
+   "source": ".agent/knowledge/docs/Reference/Server.md",
+   "A": {
+    "grade": 0,
+    "misleading": true
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Not misleading: it describes the shutdown 503 (return503OnClosing) correctly; that is the other reading of an ambiguous question, not a wrong statement about the intended one."
+  },
+  {
+   "rendering": "g26#10",
+   "source": ".agent/knowledge/docs/Reference/Server.md",
+   "A": {
+    "grade": 0,
+    "misleading": true
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Not misleading: same as g26#1; the close() 503 is a different, correctly described scenario."
+  },
+  {
+   "rendering": "g26#11",
+   "source": ".agent/knowledge/docs/Reference/Server.md",
+   "A": {
+    "grade": 0,
+    "misleading": true
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Not misleading: same text as g26#1."
+  },
+  {
+   "rendering": "g31#1",
+   "source": ".agent/knowledge/docs/Guides/Serverless.md",
+   "A": {
+    "grade": 1,
+    "misleading": false
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Grade 0: it says the sample targets Lambda and API Gateway but not that the adapter supports only API Gateway, nor anything about SQS or SNS."
+  },
+  {
+   "rendering": "g49#7",
+   "source": ".agent/knowledge/docs/Reference/Server.md",
+   "A": {
+    "grade": 0,
+    "misleading": true
+   },
+   "B": {
+    "grade": 0,
+    "misleading": false
+   },
+   "decision": "B",
+   "reason": "Not misleading: the excerpt correctly says clientErrorHandler answers client connection errors with 400. It says nothing about logging or aborted requests, and its visible ECONNRESET branch begins an early return for reset connections, so it does not offer 400 as the code for an abort."
+  }
+ ]
+}

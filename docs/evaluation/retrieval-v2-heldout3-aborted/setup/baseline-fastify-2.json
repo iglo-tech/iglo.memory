@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "system": "baseline",
+  "project": "fastify",
+  "attempt": 2,
+  "outcome": "failed",
+  "failure": "EMBEDDING_FAILED",
+  "elapsedMs": 430.8132659999999,
+  "result": null,
+  "snapshotSha256": null,
+  "charge": {
+    "knownUsd": 0,
+    "boundedUsd": 0.19300256000000002,
+    "unknownAttempts": 0,
+    "boundViolations": 0,
+    "attempts": 0
+  },
+  "chargeRule": "Stock executable: frozen reservation charged in full"
+}

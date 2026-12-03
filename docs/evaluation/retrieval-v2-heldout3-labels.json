@@ -1,0 +1,2094 @@
+{
+  "version": 1,
+  "status": "reviewed",
+  "reviews": [
+    {
+      "reviewer": "review-a",
+      "kind": "agent",
+      "revision": "147148e2c2a64b28bd9ce83914967ca56b4b7d105802a1923164edd067712282"
+    },
+    {
+      "reviewer": "review-b",
+      "kind": "agent",
+      "revision": "98bf2beeee23cb27c452c0e1c74db35be4ae6571b3ea155b96d233060ce6de8a"
+    }
+  ],
+  "adjudication": "docs/evaluation/retrieval-v2-heldout3-adjudication.json",
+  "questions": [
+    {
+      "id": "g01",
+      "project": "iglo",
+      "question": "How much of the matching passage's text does each hit show me?",
+      "family": "heldout3-result-excerpt-length",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks about the size of the text excerpt in each search result. Answer: each snippet holds at most 400 code points plus an ellipsis (this bounds output, not accepted document length); there is no full-document retrieval mode and output never includes full documents by default, so the agent reads the source file itself.",
+      "evidence": [
+        {
+          "id": "g01-e1",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 3647,
+          "end": 3704,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the excerpt length limit."
+        },
+        {
+          "id": "g01-e2",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 3756,
+          "end": 3849,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "States no whole-document retrieval."
+        },
+        {
+          "id": "g01-e3",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 14433,
+          "end": 14572,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Supports that results are excerpts, not full documents."
+        }
+      ]
+    },
+    {
+      "id": "g02",
+      "project": "uv",
+      "question": "Our office firewall decrypts and re-signs HTTPS traffic with a company root that IT installed on every laptop; how do I make uv stop rejecting those connections?",
+      "family": "heldout3-native-tls",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Paraphrase of using system certificates: by default uv uses its bundled webpki-roots, so to trust a corporate root installed in the operating system's certificate store run uv with --native-tls or set UV_NATIVE_TLS=true (alternatively point SSL_CERT_FILE at a certificate bundle).",
+      "evidence": [
+        {
+          "id": "g02-e1",
+          "source": ".agent/knowledge/docs/concepts/authentication/certificates.md",
+          "start": 548,
+          "end": 704,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the flag and env var that make uv use the system trust store."
+        },
+        {
+          "id": "g02-e2",
+          "source": ".agent/knowledge/docs/concepts/authentication/certificates.md",
+          "start": 432,
+          "end": 528,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Names the corporate proxy root scenario."
+        },
+        {
+          "id": "g02-e3",
+          "source": ".agent/knowledge/docs/concepts/authentication/certificates.md",
+          "start": 20,
+          "end": 92,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Explains why the OS-installed root is not trusted by default."
+        },
+        {
+          "id": "g02-e4",
+          "source": ".agent/knowledge/docs/concepts/authentication/certificates.md",
+          "start": 730,
+          "end": 828,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Alternative: point uv at a certificate bundle file."
+        }
+      ]
+    },
+    {
+      "id": "g03",
+      "project": "uv",
+      "question": "Why would package installs become sluggish when uv's download store sits on a different drive than the virtual environment?",
+      "family": "heldout3-cache-filesystem",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Paraphrase of cache directory placement: the cache should be on the same file system as the Python environment; otherwise uv cannot link files from the cache and falls back to slow copies.",
+      "evidence": [
+        {
+          "id": "g03-e1",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 8677,
+          "end": 8777,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the same-file-system requirement for performance."
+        },
+        {
+          "id": "g03-e2",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 8817,
+          "end": 8876,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Gives the reason: no linking across file systems."
+        },
+        {
+          "id": "g03-e3",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 8877,
+          "end": 8956,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the fallback to slow copies."
+        }
+      ]
+    },
+    {
+      "id": "g04",
+      "project": "uv",
+      "question": "When a package name exists both on an internal registry I added and on the public one, why won't uv consider newer releases from the public registry?",
+      "family": "heldout3-first-index",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Paraphrase of the default first-index strategy: uv stops at the first index that has the package and limits candidates to it, to prevent dependency confusion attacks; --index-strategy unsafe-best-match opts out at that risk.",
+      "evidence": [
+        {
+          "id": "g04-e1",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 3829,
+          "end": 3921,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the first-index default behavior."
+        },
+        {
+          "id": "g04-e2",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 4209,
+          "end": 4286,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States why: preventing dependency confusion."
+        },
+        {
+          "id": "g04-e3",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 4088,
+          "end": 4187,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Internal-index example matching the question."
+        },
+        {
+          "id": "g04-e4",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 5097,
+          "end": 5196,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "The opt-in alternative that considers all indexes."
+        },
+        {
+          "id": "g04-e5",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 5240,
+          "end": 5331,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Risk of the alternative strategy."
+        },
+        {
+          "id": "g04-e6",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 4750,
+          "end": 4917,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Defines the default strategy that limits candidate versions to the first index containing the package."
+        }
+      ]
+    },
+    {
+      "id": "g05",
+      "project": "uv",
+      "question": "My package computes its version from version-control tags; how do I make uv notice a newly created tag and rebuild it?",
+      "family": "heldout3-cache-keys-tags",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Paraphrase of dynamic-metadata cache keys: by default local packages are only rebuilt when pyproject.toml/setup.py/setup.cfg change, so add tool.uv.cache-keys including pyproject.toml and { git = { commit = true, tags = true } }; reinstall-package is the always-rebuild escape hatch.",
+      "evidence": [
+        {
+          "id": "g05-e1",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 3247,
+          "end": 3347,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States that Git tags can be added to the cache key."
+        },
+        {
+          "id": "g05-e2",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 3415,
+          "end": 3499,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "The exact configuration including tags."
+        },
+        {
+          "id": "g05-e3",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 2046,
+          "end": 2144,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Explains why a new tag is not noticed by default."
+        },
+        {
+          "id": "g05-e4",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 2714,
+          "end": 2802,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "cache-keys replaces defaults, so pyproject.toml must be listed."
+        },
+        {
+          "id": "g05-e5",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 5136,
+          "end": 5221,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Escape hatch via reinstall-package."
+        }
+      ]
+    },
+    {
+      "id": "g06",
+      "project": "uv",
+      "question": "I run a command-line utility ad hoc without installing it; after its authors ship a new release, why do I keep getting the old one, and how do I get the new one?",
+      "family": "heldout3-uvx-cached-version",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Paraphrase of uvx tool versions: uvx uses the latest version only on the first invocation and the cached version afterwards unless the cache is refreshed or pruned; request <tool>@latest to get the newest and refresh the cache.",
+      "evidence": [
+        {
+          "id": "g06-e1",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 2072,
+          "end": 2151,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Latest only on first invocation."
+        },
+        {
+          "id": "g06-e3",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 2642,
+          "end": 2728,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "How to get the new release."
+        },
+        {
+          "id": "g06-e4",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 2544,
+          "end": 2640,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Restates the stale-version behavior."
+        },
+        {
+          "id": "g06-e6",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 2165,
+          "end": 2311,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Complete statement: cached version is reused until a different version is requested or the cache is pruned/refreshed"
+        }
+      ]
+    },
+    {
+      "id": "g07",
+      "project": "fastify",
+      "question": "Why can't the cluster's container health check reach my app even though it started without errors, and how do I fix it?",
+      "family": "heldout3-k8s-probe-bind-address",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Kubernetes readinessProbe case from the Recommendations guide: the probe uses the pod IP as hostname while Fastify listens on 127.0.0.1 by default, so the app must listen on 0.0.0.0 or the probe must set a custom hostname in readinessProbe.httpGet.",
+      "evidence": [
+        {
+          "id": "g07-e1",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 11361,
+          "end": 11441,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the cause: probe targets pod IP, Fastify binds to 127.0.0.1."
+        },
+        {
+          "id": "g07-e2",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 11515,
+          "end": 11587,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the fix."
+        },
+        {
+          "id": "g07-e3",
+          "source": ".agent/knowledge/docs/Guides/Getting-Started.md",
+          "start": 2697,
+          "end": 2775,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Related container advice to bind 0.0.0.0."
+        },
+        {
+          "id": "g07-e4",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 36254,
+          "end": 36332,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Reference advice to bind 0.0.0.0 in containers."
+        }
+      ]
+    },
+    {
+      "id": "g08",
+      "project": "fastify",
+      "question": "If response delay matters most, how many processor cores should each app copy get, and what is the extra one used for?",
+      "family": "heldout3-capacity-latency-vcpu",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Capacity planning rule of thumb: for the lowest latency use 2 vCPU per app instance (e.g. a k8s pod); the second vCPU is mostly used by the garbage collector and the libuv threadpool.",
+      "evidence": [
+        {
+          "id": "g08-e1",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 12519,
+          "end": 12588,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States 2 vCPU per instance for lowest latency."
+        },
+        {
+          "id": "g08-e2",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 12589,
+          "end": 12659,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Introduces the role of the second vCPU."
+        },
+        {
+          "id": "g08-e3",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 12660,
+          "end": 12735,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Names GC and libuv threadpool."
+        }
+      ]
+    },
+    {
+      "id": "g09",
+      "project": "fastify",
+      "question": "Is it okay to run two separate web server objects from one Node process, say to keep a stats endpoint on its own port?",
+      "family": "heldout3-multiple-instances-one-process",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Running Multiple Instances section: it is perfectly fine to run several Fastify instances concurrently in one Node.js process, even under high load; exposing metrics on a separate port is the given example; each instance only adds load from its own traffic plus its memory.",
+      "evidence": [
+        {
+          "id": "g09-e1",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 13873,
+          "end": 13946,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly answers yes."
+        },
+        {
+          "id": "g09-e2",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 13722,
+          "end": 13777,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "The metrics-port use case."
+        },
+        {
+          "id": "g09-e3",
+          "source": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "start": 14017,
+          "end": 14094,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Cost of each extra instance."
+        }
+      ]
+    },
+    {
+      "id": "g10",
+      "project": "fastify",
+      "question": "Apart from speed, what protection do I get from declaring the shape of what a route sends back?",
+      "family": "heldout3-response-schema-leakage",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "A response (output) schema protects against leaking potentially sensitive data because Fastify serializes only the properties present in the response schema.",
+      "evidence": [
+        {
+          "id": "g10-e1",
+          "source": ".agent/knowledge/docs/Guides/Getting-Started.md",
+          "start": 12987,
+          "end": 13065,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the protective benefit."
+        },
+        {
+          "id": "g10-e2",
+          "source": ".agent/knowledge/docs/Guides/Getting-Started.md",
+          "start": 13066,
+          "end": 13145,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Explains why: only schema fields are serialized."
+        },
+        {
+          "id": "g10-e5",
+          "source": ".agent/knowledge/docs/Reference/Validation-and-Serialization.md",
+          "start": 16842,
+          "end": 16959,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Complete statement that an output schema helps prevent accidental disclosure of sensitive information."
+        }
+      ]
+    },
+    {
+      "id": "g11",
+      "project": "fastify",
+      "question": "Why did the author of the safe JSON fix avoid a function that calls itself when searching nested input for the dangerous key?",
+      "family": "heldout3-proto-scan-no-recursion",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Prototype Poisoning article: recursive functions grow the call stack, so an attacker can send a deeply nested object to exhaust it and crash the server; a flat loop was used instead, which is also more memory efficient.",
+      "evidence": [
+        {
+          "id": "g11-e1",
+          "source": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+          "start": 13398,
+          "end": 13474,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Introduces the danger of recursion."
+        },
+        {
+          "id": "g11-e3",
+          "source": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+          "start": 13554,
+          "end": 13631,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Call stack growth mechanism."
+        },
+        {
+          "id": "g11-e4",
+          "source": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+          "start": 13891,
+          "end": 13965,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "The chosen alternative."
+        },
+        {
+          "id": "g11-e5",
+          "source": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+          "start": 13814,
+          "end": 13889,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Complete statement of the attack: deep object crashes the server"
+        },
+        {
+          "id": "g11-e6",
+          "source": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+          "start": 13662,
+          "end": 13712,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Recursion grows the call stack until it hits the maximum and the process dies"
+        }
+      ]
+    },
+    {
+      "id": "g12",
+      "project": "fastify",
+      "question": "On Google's function-as-a-service platform, why do POST and PATCH payloads arrive mangled in my app, and what is the workaround?",
+      "family": "heldout3-gcf-prebody-parsing",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Google Cloud Functions parses the request body before it reaches Fastify, breaking POST/PATCH bodies; the fix is a custom application/json Content-Type parser that passes through body.body.",
+      "evidence": [
+        {
+          "id": "g12-e1",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 5475,
+          "end": 5554,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the cause."
+        },
+        {
+          "id": "g12-e2",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 5636,
+          "end": 5696,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the workaround."
+        },
+        {
+          "id": "g12-e3",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 5853,
+          "end": 5875,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "The parser body from the example."
+        },
+        {
+          "id": "g12-e4",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 9121,
+          "end": 9178,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Analogous pre-parsing on Firebase Functions."
+        }
+      ]
+    },
+    {
+      "id": "g13",
+      "project": "iglo",
+      "question": "What is NODE_INCLUDE_DIR for when building iglo.mem?",
+      "family": "heldout3-node-include-dir",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks about the NODE_INCLUDE_DIR build variable. Answer: the native build needs Node-API headers; on Linux they are looked up at /usr/include/node by default, and NODE_INCLUDE_DIR overrides that header location if needed. Build-time only, not a runtime requirement.",
+      "evidence": [
+        {
+          "id": "g13-e1",
+          "source": ".agent/knowledge/README.md",
+          "start": 6001,
+          "end": 6100,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the variable overrides the default header location."
+        },
+        {
+          "id": "g13-e2",
+          "source": ".agent/knowledge/README.md",
+          "start": 5522,
+          "end": 5614,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Explains which headers and that they are build-time only."
+        }
+      ]
+    },
+    {
+      "id": "g14",
+      "project": "uv",
+      "question": "What does `uv cache prune --ci` remove from the cache, and what does it keep?",
+      "family": "heldout3-prune-ci",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "It removes all pre-built wheels and unzipped source distributions but retains wheels built from source; recommended at the end of CI jobs.",
+      "evidence": [
+        {
+          "id": "g14-e1",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 7481,
+          "end": 7577,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Introduces what the command removes."
+        },
+        {
+          "id": "g14-e2",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 7578,
+          "end": 7677,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Removed vs retained contents."
+        },
+        {
+          "id": "g14-e3",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 7697,
+          "end": 7769,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Recommended usage."
+        },
+        {
+          "id": "g14-e4",
+          "source": ".agent/knowledge/docs/concepts/cache.md",
+          "start": 6420,
+          "end": 6474,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Contrast with plain prune."
+        }
+      ]
+    },
+    {
+      "id": "g15",
+      "project": "uv",
+      "question": "What does setting UV_NO_HF_TOKEN=1 do?",
+      "family": "heldout3-no-hf-token",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "It disables uv's automatic Hugging Face authentication, i.e. uv stops propagating HF_TOKEN to requests to huggingface.co.",
+      "evidence": [
+        {
+          "id": "g15-e1",
+          "source": ".agent/knowledge/docs/concepts/authentication/third-party.md",
+          "start": 764,
+          "end": 863,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the effect of the variable."
+        },
+        {
+          "id": "g15-e2",
+          "source": ".agent/knowledge/docs/concepts/authentication/third-party.md",
+          "start": 373,
+          "end": 455,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Describes the automatic behavior being disabled."
+        }
+      ]
+    },
+    {
+      "id": "g16",
+      "project": "uv",
+      "question": "How does `--fork-strategy fewest` change which package versions uv selects compared with the default?",
+      "family": "heldout3-fork-strategy",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Default requires-python picks the latest version per supported Python version while minimizing versions; fewest minimizes the number of selected versions per package, preferring older versions compatible with a wider range (e.g. numpy==1.24.4 for all Pythons).",
+      "evidence": [
+        {
+          "id": "g16-e1",
+          "source": ".agent/knowledge/docs/concepts/resolution.md",
+          "start": 16586,
+          "end": 16683,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States fewest behavior."
+        },
+        {
+          "id": "g16-e2",
+          "source": ".agent/knowledge/docs/concepts/resolution.md",
+          "start": 16684,
+          "end": 16777,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Prefers older, broadly compatible versions."
+        },
+        {
+          "id": "g16-e3",
+          "source": ".agent/knowledge/docs/concepts/resolution.md",
+          "start": 15968,
+          "end": 16068,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "The default it is compared with."
+        },
+        {
+          "id": "g16-e4",
+          "source": ".agent/knowledge/docs/concepts/resolution.md",
+          "start": 16802,
+          "end": 16899,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Concrete example."
+        }
+      ]
+    },
+    {
+      "id": "g17",
+      "project": "uv",
+      "question": "How does `uv tool install --with-executables-from` differ from `--with`?",
+      "family": "heldout3-with-executables-from",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "--with adds packages as dependencies without installing their executables; --with-executables-from adds the packages and also installs their executables into the tool environment / PATH.",
+      "evidence": [
+        {
+          "id": "g17-e1",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 7486,
+          "end": 7580,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States --with behavior."
+        },
+        {
+          "id": "g17-e2",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 7581,
+          "end": 7670,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States --with-executables-from behavior."
+        },
+        {
+          "id": "g17-e3",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 6631,
+          "end": 6727,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Introduces the option."
+        },
+        {
+          "id": "g17-e4",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 9058,
+          "end": 9130,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Default that --with-executables-from overrides."
+        }
+      ]
+    },
+    {
+      "id": "g18",
+      "project": "fastify",
+      "question": "What does `useSemicolonDelimiter` default to in Fastify v5, and why was the default changed?",
+      "family": "heldout3-semicolon-delimiter-default",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "In v5 it defaults to false (v4 supported semicolon delimiters in the query string by default) because the behavior is non-standard and does not adhere to RFC 3986; set useSemicolonDelimiter: true to restore it.",
+      "evidence": [
+        {
+          "id": "g18-e1",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 2851,
+          "end": 2931,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the new default."
+        },
+        {
+          "id": "g18-e3",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 30942,
+          "end": 30987,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Reference on enabling it."
+        },
+        {
+          "id": "g18-e4",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 2995,
+          "end": 3124,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Complete reason for the default change"
+        },
+        {
+          "id": "g18-e5",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 30457,
+          "end": 30540,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Reference states the default is false (does not give the reason for the change)."
+        }
+      ]
+    },
+    {
+      "id": "g19",
+      "project": "fastify",
+      "question": "What should replace `reply.getResponseTime()` after upgrading to Fastify v5?",
+      "family": "heldout3-getresponsetime-removed",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "reply.getResponseTime() was removed in v5 (deprecated in v4 as FSTDEP20); use the reply.elapsedTime property instead.",
+      "evidence": [
+        {
+          "id": "g19-e1",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 11136,
+          "end": 11196,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States removal."
+        },
+        {
+          "id": "g19-e2",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 11197,
+          "end": 11240,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States replacement."
+        },
+        {
+          "id": "g19-e3",
+          "source": ".agent/knowledge/docs/Reference/Reply.md",
+          "start": 5068,
+          "end": 5146,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Describes elapsedTime."
+        }
+      ]
+    },
+    {
+      "id": "g20",
+      "project": "fastify",
+      "question": "What does setting `closeClient: true` on `@fastify/redis` change?",
+      "family": "heldout3-redis-closeclient",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "By default @fastify/redis does not close the client connection when the Fastify server shuts down; registering a client with closeClient: true opts in to closing it on shutdown.",
+      "evidence": [
+        {
+          "id": "g20-e1",
+          "source": ".agent/knowledge/docs/Guides/Database.md",
+          "start": 2751,
+          "end": 2792,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Default behavior."
+        },
+        {
+          "id": "g20-e2",
+          "source": ".agent/knowledge/docs/Guides/Database.md",
+          "start": 2793,
+          "end": 2846,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "What is not closed by default."
+        },
+        {
+          "id": "g20-e3",
+          "source": ".agent/knowledge/docs/Guides/Database.md",
+          "start": 2847,
+          "end": 2903,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "closeClient opts in."
+        }
+      ]
+    },
+    {
+      "id": "g21",
+      "project": "fastify",
+      "question": "Does `clientErrorHandler` fire when a client deliberately aborts a request?",
+      "family": "heldout3-clienterrorhandler-abort",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "No. clientErrorHandler mirrors Node's clientError event (bad requests, oversized headers); an abort produces no socket error so it is not triggered. The guide instead listens for the raw request close event and checks request.raw.aborted.",
+      "evidence": [
+        {
+          "id": "g21-e2",
+          "source": ".agent/knowledge/docs/Guides/Detecting-When-Clients-Abort.md",
+          "start": 727,
+          "end": 798,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States it will not trigger."
+        },
+        {
+          "id": "g21-e4",
+          "source": ".agent/knowledge/docs/Guides/Detecting-When-Clients-Abort.md",
+          "start": 2857,
+          "end": 2920,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "The recommended alternative."
+        },
+        {
+          "id": "g21-e5",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 21162,
+          "end": 21242,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "What clientErrorHandler actually listens to."
+        },
+        {
+          "id": "g21-e6",
+          "source": ".agent/knowledge/docs/Guides/Detecting-When-Clients-Abort.md",
+          "start": 418,
+          "end": 520,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Complete statement that clientErrorHandler does not detect aborts"
+        },
+        {
+          "id": "g21-e7",
+          "source": ".agent/knowledge/docs/Guides/Detecting-When-Clients-Abort.md",
+          "start": 5153,
+          "end": 5313,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Conclusion restates that clientErrorHandler will not trigger on client abort"
+        }
+      ]
+    },
+    {
+      "id": "g22",
+      "project": "iglo",
+      "question": "How do I resolve a merge conflict?",
+      "family": "heldout3-snapshot-merge-conflict",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: a Git merge conflict in the generated index file .agent/memory-index/snapshot.json (not a conflict in source Markdown). Answer: the JSON snapshot is generated data and can be regenerated after the conflict by running prepare, which rebuilds derived data from Markdown.",
+      "evidence": [
+        {
+          "id": "g22-e1",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 9791,
+          "end": 9877,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly states the snapshot can be regenerated after a merge conflict."
+        },
+        {
+          "id": "g22-e2",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 18102,
+          "end": 18175,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "prepare rebuilds derived data from Markdown."
+        },
+        {
+          "id": "g22-e3",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 27199,
+          "end": 27290,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Supports regeneration via prepare."
+        }
+      ]
+    },
+    {
+      "id": "g23",
+      "project": "uv",
+      "question": "Where are tools kept?",
+      "family": "heldout3-tools-dir",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: where the persistent environments of tools installed with `uv tool install` live (not the disposable uvx environments in the cache, nor the bin directory of executables): the `tools` directory in uv's application state directory, e.g. ~/.local/share/uv/tools, customizable with UV_TOOL_DIR and printed by `uv tool dir`; each tool gets .../tools/<name>.",
+      "evidence": [
+        {
+          "id": "g23-e1",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 3620,
+          "end": 3717,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the default tools directory."
+        },
+        {
+          "id": "g23-e2",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 3718,
+          "end": 3816,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Example path and override variable."
+        },
+        {
+          "id": "g23-e3",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 1696,
+          "end": 1791,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Installed tool environments live in the tools directory."
+        },
+        {
+          "id": "g23-e4",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 3915,
+          "end": 4004,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Per-tool subdirectory."
+        },
+        {
+          "id": "g23-e5",
+          "source": ".agent/knowledge/docs/concepts/tools.md",
+          "start": 1357,
+          "end": 1453,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Contrasting location for uvx (non-intended reading)."
+        }
+      ]
+    },
+    {
+      "id": "g24",
+      "project": "uv",
+      "question": "What does namespace do?",
+      "family": "heldout3-namespace-option",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: the `namespace` option in [tool.uv.build-backend] (not namespace packages in general): `namespace = true` avoids declaring each module name for packages with many modules or complex namespaces, but disables safety checks; it can be combined with module-name to declare the root.",
+      "evidence": [
+        {
+          "id": "g24-e1",
+          "source": ".agent/knowledge/docs/concepts/build-backend.md",
+          "start": 4773,
+          "end": 4871,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Purpose of the option."
+        },
+        {
+          "id": "g24-e2",
+          "source": ".agent/knowledge/docs/concepts/build-backend.md",
+          "start": 4872,
+          "end": 4922,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "What it avoids."
+        },
+        {
+          "id": "g24-e3",
+          "source": ".agent/knowledge/docs/concepts/build-backend.md",
+          "start": 5018,
+          "end": 5066,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Side effect."
+        },
+        {
+          "id": "g24-e4",
+          "source": ".agent/knowledge/docs/concepts/build-backend.md",
+          "start": 5163,
+          "end": 5263,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Combination with module-name."
+        }
+      ]
+    },
+    {
+      "id": "g25",
+      "project": "uv",
+      "question": "What does pin do?",
+      "family": "heldout3-python-pin",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: the `uv python pin` command (not pinning a package to an index via tool.uv.sources): it creates a .python-version file in the current directory (or a global one in the user configuration directory with --global), which sets the default Python version request.",
+      "evidence": [
+        {
+          "id": "g25-e1",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 2596,
+          "end": 2669,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "uv python pin creates .python-version."
+        },
+        {
+          "id": "g25-e2",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 2734,
+          "end": 2825,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Global variant with --global."
+        },
+        {
+          "id": "g25-e3",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 2208,
+          "end": 2290,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "What the pinned file does."
+        }
+      ]
+    },
+    {
+      "id": "g26",
+      "project": "fastify",
+      "question": "Why send a 503?",
+      "family": "heldout3-delay-gate-503",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: the Delay Accepting Requests guide's onRequest gate that rejects customer routes until the external key arrives (not return503OnClosing during shutdown). Answer: 503 tells infrastructure such as load balancers the instance is not ready yet so they redirect traffic to other instances; a Retry-After header gives the wait time in ms.",
+      "evidence": [
+        {
+          "id": "g26-e1",
+          "source": ".agent/knowledge/docs/Guides/Delay-Accepting-Requests.md",
+          "start": 14014,
+          "end": 14091,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the purpose of the 503."
+        },
+        {
+          "id": "g26-e2",
+          "source": ".agent/knowledge/docs/Guides/Delay-Accepting-Requests.md",
+          "start": 14092,
+          "end": 14169,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Load balancers redirect traffic."
+        },
+        {
+          "id": "g26-e3",
+          "source": ".agent/knowledge/docs/Guides/Delay-Accepting-Requests.md",
+          "start": 14248,
+          "end": 14324,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Accompanying Retry-After header."
+        },
+        {
+          "id": "g26-e4",
+          "source": ".agent/knowledge/docs/Guides/Delay-Accepting-Requests.md",
+          "start": 13687,
+          "end": 13764,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Fail-fast rationale."
+        }
+      ]
+    },
+    {
+      "id": "g27",
+      "project": "fastify",
+      "question": "How should migrations be named?",
+      "family": "heldout3-postgrator-file-naming",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: database schema migration files in the Database guide's Postgrator example (not Fastify version migration guides or the kebab-case doc naming rule). Answer: [version].[action].[optional-description].sql, version an incrementing number or timestamp, action do or undo.",
+      "evidence": [
+        {
+          "id": "g27-e1",
+          "source": ".agent/knowledge/docs/Guides/Database.md",
+          "start": 6563,
+          "end": 6621,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "The file name pattern."
+        },
+        {
+          "id": "g27-e2",
+          "source": ".agent/knowledge/docs/Guides/Database.md",
+          "start": 6623,
+          "end": 6695,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Version part."
+        },
+        {
+          "id": "g27-e3",
+          "source": ".agent/knowledge/docs/Guides/Database.md",
+          "start": 6697,
+          "end": 6770,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Action part."
+        },
+        {
+          "id": "g27-e4",
+          "source": ".agent/knowledge/docs/Guides/Database.md",
+          "start": 6846,
+          "end": 6920,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Description part."
+        }
+      ]
+    },
+    {
+      "id": "g28",
+      "project": "uv",
+      "question": "Will `uv python install` replace an existing `~/.local/bin/python3.12` if that file was not put there by uv?",
+      "family": "heldout3-python-exe-overwrite",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Condition: the existing executable is not uv-managed. Then no: uv only overwrites executables it manages, and needs --force to overwrite others.",
+      "evidence": [
+        {
+          "id": "g28-e1",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 4910,
+          "end": 5008,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Only uv-managed executables are overwritten."
+        },
+        {
+          "id": "g28-e2",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 5009,
+          "end": 5103,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Exact example; requires --force."
+        },
+        {
+          "id": "g28-e3",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 4498,
+          "end": 4556,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Context: executables go to ~/.local/bin."
+        }
+      ]
+    },
+    {
+      "id": "g29",
+      "project": "uv",
+      "question": "Does uv first try an index request without credentials when a username is already set for that index?",
+      "family": "heldout3-auth-username-order",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Condition: a username is set. Then no: uv searches for credentials before making an unauthenticated request (the default without a username is unauthenticated first).",
+      "evidence": [
+        {
+          "id": "g29-e1",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 7432,
+          "end": 7526,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly answers the conditional case."
+        },
+        {
+          "id": "g29-e2",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 7211,
+          "end": 7292,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Default ordering without the condition."
+        },
+        {
+          "id": "g29-e3",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 7920,
+          "end": 8011,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Related eager-search setting."
+        }
+      ]
+    },
+    {
+      "id": "g30",
+      "project": "uv",
+      "question": "Will a Python patch upgrade carry an existing virtual environment over to the new patch release if that environment was created by explicitly requesting a patch version?",
+      "family": "heldout3-venv-patch-upgrade",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Condition: the venv was created with an explicit patch version (e.g. uv venv -p 3.10.8). Then no, it will not be transparently upgraded; automatic venv upgrades otherwise need the python-upgrade preview feature.",
+      "evidence": [
+        {
+          "id": "g30-e1",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 6907,
+          "end": 6993,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the condition."
+        },
+        {
+          "id": "g30-e2",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 6994,
+          "end": 7070,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the outcome."
+        },
+        {
+          "id": "g30-e3",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 6579,
+          "end": 6674,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Venv auto-upgrade requires the preview feature."
+        },
+        {
+          "id": "g30-e4",
+          "source": ".agent/knowledge/docs/concepts/python-versions.md",
+          "start": 6772,
+          "end": 6865,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Another exclusion from auto-upgrade."
+        }
+      ]
+    },
+    {
+      "id": "g31",
+      "project": "fastify",
+      "question": "Is `@fastify/aws-lambda` the right adapter if my Lambda also has to handle SQS and SNS events?",
+      "family": "heldout3-aws-adapter-choice",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "No: @fastify/aws-lambda only adds API Gateway support (heavily optimized); for SQS, SNS and other AWS services use @h4ad/serverless-adapter, which is a little slower because it creates an HTTP request per AWS event.",
+      "evidence": [
+        {
+          "id": "g31-e1",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 1627,
+          "end": 1703,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "@fastify/aws-lambda scope."
+        },
+        {
+          "id": "g31-e2",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 1865,
+          "end": 1936,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "serverless-adapter supports SQS/SNS."
+        },
+        {
+          "id": "g31-e3",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 1785,
+          "end": 1862,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Trade-off of the alternative."
+        },
+        {
+          "id": "g31-e4",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 4640,
+          "end": 4703,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Beyond API Gateway pointer."
+        }
+      ]
+    },
+    {
+      "id": "g32",
+      "project": "fastify",
+      "question": "Does `request.hostname` still include the port number once I'm on Fastify v5?",
+      "family": "heldout3-v5-hostname-port",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "No: in v5 req.hostname excludes the port; req.host holds the v4 hostname value (with port) and req.port holds just the port. In v4 hostname included the port.",
+      "evidence": [
+        {
+          "id": "g32-e1",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 14755,
+          "end": 14836,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "v5 hostname excludes port."
+        },
+        {
+          "id": "g32-e2",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 14696,
+          "end": 14754,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Where the port-bearing value moved."
+        },
+        {
+          "id": "g32-e3",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 14837,
+          "end": 14882,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Port property."
+        },
+        {
+          "id": "g32-e4",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 14453,
+          "end": 14522,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "v4 behavior for contrast."
+        },
+        {
+          "id": "g32-e5",
+          "source": ".agent/knowledge/docs/Reference/Request.md",
+          "start": 1553,
+          "end": 1630,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Reference description of port."
+        },
+        {
+          "id": "g32-e6",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 14348,
+          "end": 14451,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Heading states directly that in v5 hostname excludes the port and host/port are separate properties."
+        }
+      ]
+    },
+    {
+      "id": "g33",
+      "project": "fastify",
+      "question": "Can I define a custom HEAD handler after the GET route for the same path when `exposeHeadRoutes` stays enabled?",
+      "family": "heldout3-custom-head-route-order",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "No: with exposeHeadRoutes true (the default) a custom HEAD route must be registered before the GET route; otherwise set exposeHeadRoutes: false on the GET route. This stricter rule came in v5.",
+      "evidence": [
+        {
+          "id": "g33-e1",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 9763,
+          "end": 9830,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Introduces the two options."
+        },
+        {
+          "id": "g33-e2",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 10203,
+          "end": 10242,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "HEAD must come before GET."
+        },
+        {
+          "id": "g33-e5",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V4.md",
+          "start": 3568,
+          "end": 3639,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Why a sibling HEAD route exists by default."
+        },
+        {
+          "id": "g33-e6",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 18445,
+          "end": 18555,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "exposeHeadRoutes reference: a custom HEAD handler must be defined before GET when the option stays enabled."
+        },
+        {
+          "id": "g33-e7",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 2164,
+          "end": 2279,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Same rule stated for the route-level exposeHeadRoute option, which defaults to exposeHeadRoutes."
+        },
+        {
+          "id": "g33-e8",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 9590,
+          "end": 9671,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "v5 migration heading states the ordering requirement directly."
+        }
+      ]
+    },
+    {
+      "id": "g34",
+      "project": "iglo",
+      "question": "What does the clean-machine check need on the host, and how do I run it against a build I downloaded?",
+      "family": "heldout3-qa-clean-usage",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "About scripts/qa-clean.py. facet-1: it requires Docker and access to pull its pinned Debian image (it then runs the binary without network, language runtimes, Git or a separately mounted addon). facet-2: extract the downloaded archive and pass the executable's absolute path, e.g. python3 scripts/qa-clean.py /absolute/path/to/iglo.mem.",
+      "evidence": [
+        {
+          "id": "g34-e1",
+          "source": ".agent/knowledge/docs/verification.md",
+          "start": 1326,
+          "end": 1399,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the host requirements."
+        },
+        {
+          "id": "g34-e2",
+          "source": ".agent/knowledge/docs/verification.md",
+          "start": 1408,
+          "end": 1489,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Describes the clean environment the check runs in."
+        },
+        {
+          "id": "g34-e3",
+          "source": ".agent/knowledge/docs/verification.md",
+          "start": 1490,
+          "end": 1569,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "States how to test a downloaded build."
+        },
+        {
+          "id": "g34-e4",
+          "source": ".agent/knowledge/docs/verification.md",
+          "start": 1577,
+          "end": 1631,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Exact invocation with the executable path."
+        },
+        {
+          "id": "g34-e5",
+          "source": ".agent/knowledge/README.md",
+          "start": 5385,
+          "end": 5419,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "How the downloaded archive is extracted."
+        }
+      ]
+    },
+    {
+      "id": "g35",
+      "project": "uv",
+      "question": "Which environment variables supply the username and password for an index named internal-proxy, and does uv record those credentials in uv.lock?",
+      "family": "heldout3-index-cred-env",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "facet-1: UV_INDEX_INTERNAL_PROXY_USERNAME and UV_INDEX_INTERNAL_PROXY_PASSWORD (uppercased name, non-alphanumerics to underscores); facet-2: no, credentials are never stored in uv.lock, so uv must have access to them at install time.",
+      "evidence": [
+        {
+          "id": "g35-e1",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 6112,
+          "end": 6178,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Username variable."
+        },
+        {
+          "id": "g35-e2",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 6179,
+          "end": 6276,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Password variable and naming rule."
+        },
+        {
+          "id": "g35-e3",
+          "source": ".agent/knowledge/docs/concepts/indexes.md",
+          "start": 6787,
+          "end": 6887,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Credentials never stored in uv.lock."
+        },
+        {
+          "id": "g35-e4",
+          "source": ".agent/knowledge/docs/concepts/authentication/http.md",
+          "start": 2656,
+          "end": 2754,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "Supporting statement on non-persistence of index credentials."
+        }
+      ]
+    },
+    {
+      "id": "g36",
+      "project": "uv",
+      "question": "In what order do project-, user- and system-level uv configuration files take precedence, and what happens when the same array setting appears at more than one level?",
+      "family": "heldout3-config-merge",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "facet-1: project-level overrides user-level, which overrides system-level (env vars and CLI override all persistent config); facet-2: arrays are concatenated, with project-level entries earlier in the merged array.",
+      "evidence": [
+        {
+          "id": "g36-e2",
+          "source": ".agent/knowledge/docs/concepts/configuration-files.md",
+          "start": 2137,
+          "end": 2233,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Settings are merged."
+        },
+        {
+          "id": "g36-e3",
+          "source": ".agent/knowledge/docs/concepts/configuration-files.md",
+          "start": 2939,
+          "end": 3033,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Env vars and CLI beyond files."
+        },
+        {
+          "id": "g36-e4",
+          "source": ".agent/knowledge/docs/concepts/configuration-files.md",
+          "start": 2795,
+          "end": 2875,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Arrays concatenated."
+        },
+        {
+          "id": "g36-e5",
+          "source": ".agent/knowledge/docs/concepts/configuration-files.md",
+          "start": 2876,
+          "end": 2937,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Ordering within the merged array."
+        },
+        {
+          "id": "g36-e6",
+          "source": ".agent/knowledge/docs/concepts/configuration-files.md",
+          "start": 2234,
+          "end": 2403,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Complete precedence order project > user > system"
+        }
+      ]
+    },
+    {
+      "id": "g37",
+      "project": "fastify",
+      "question": "Behind AWS API Gateway, can my Fastify Lambda send streamed replies, and how long does it have to respond?",
+      "family": "heldout3-api-gateway-limits",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "Facet 1: no, API Gateway does not support streams yet. Facet 2: API Gateway has a 29-second timeout, so reply within it.",
+      "evidence": [
+        {
+          "id": "g37-e1",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 4395,
+          "end": 4468,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "No streams."
+        },
+        {
+          "id": "g37-e2",
+          "source": ".agent/knowledge/docs/Guides/Serverless.md",
+          "start": 4513,
+          "end": 4593,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "29-second timeout."
+        }
+      ]
+    },
+    {
+      "id": "g38",
+      "project": "fastify",
+      "question": "In tests, what does `.inject()` take care of before sending the fake request, and what should I call when each test finishes?",
+      "family": "heldout3-testing-inject-close",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "Facet 1: .inject ensures all registered plugins have booted and the app is ready (no listen needed). Facet 2: call fastify.close() at the end of tests so connections to external services get closed.",
+      "evidence": [
+        {
+          "id": "g38-e1",
+          "source": ".agent/knowledge/docs/Guides/Testing.md",
+          "start": 1836,
+          "end": 1914,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "What inject guarantees."
+        },
+        {
+          "id": "g38-e2",
+          "source": ".agent/knowledge/docs/Guides/Plugins-Guide.md",
+          "start": 2765,
+          "end": 2825,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Plugin loading is triggered by inject."
+        },
+        {
+          "id": "g38-e3",
+          "source": ".agent/knowledge/docs/Guides/Getting-Started.md",
+          "start": 9585,
+          "end": 9662,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Plugin loading is triggered by inject."
+        },
+        {
+          "id": "g38-e4",
+          "source": ".agent/knowledge/docs/Guides/Testing.md",
+          "start": 4213,
+          "end": 4284,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Recommends close at test end."
+        },
+        {
+          "id": "g38-e5",
+          "source": ".agent/knowledge/docs/Guides/Testing.md",
+          "start": 4287,
+          "end": 4353,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Why close is recommended."
+        }
+      ]
+    },
+    {
+      "id": "g39",
+      "project": "fastify",
+      "question": "After moving to v5, what do I use instead of `request.routerPath`, and what instead of `request.routeConfig`?",
+      "family": "heldout3-v5-routeoptions-replacements",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "Facet 1: request.routerPath (FSTDEP017) is replaced by request.routeOptions.url. Facet 2: request.routeConfig (FSTDEP016) is replaced by request.routeOptions.config.",
+      "evidence": [
+        {
+          "id": "g39-e1",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 7238,
+          "end": 7351,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "routerPath replacement."
+        },
+        {
+          "id": "g39-e2",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 7064,
+          "end": 7181,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "routeConfig replacement."
+        },
+        {
+          "id": "g39-e4",
+          "source": ".agent/knowledge/docs/Reference/Request.md",
+          "start": 5110,
+          "end": 5147,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "routeOptions.url exists on the request."
+        },
+        {
+          "id": "g39-e5",
+          "source": ".agent/knowledge/docs/Reference/Request.md",
+          "start": 2461,
+          "end": 2536,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "routeOptions.config holds the route config"
+        },
+        {
+          "id": "g39-e6",
+          "source": ".agent/knowledge/docs/Reference/Request.md",
+          "start": 2587,
+          "end": 2635,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "routeOptions.url holds the route path"
+        },
+        {
+          "id": "g39-e7",
+          "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "start": 6387,
+          "end": 6522,
+          "grade": 1,
+          "facets": ["facet-1", "facet-2"],
+          "reason": "Section intro: removed route-definition properties move to request.routeOptions"
+        }
+      ]
+    },
+    {
+      "id": "g40",
+      "project": "iglo",
+      "question": "What minimum glibc version does the Linux executable require?",
+      "family": "heldout3-min-c-runtime-version",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The docs say only that the executable embeds Bun and the lock binding and still needs the target OS C runtime (Linux x86_64 is the supported build, and the clean check uses an unnamed pinned Debian image). No glibc/C runtime name or minimum version is stated anywhere (grep for glibc, libc, musl and version finds none).",
+      "evidence": []
+    },
+    {
+      "id": "g41",
+      "project": "uv",
+      "question": "How large can uv's cache directory grow before uv starts deleting old entries on its own?",
+      "family": "heldout3-cache-size-limit",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "cache.md covers manual removal (uv cache clean, uv cache prune, uv cache prune --ci), cache safety, directory location and versioned buckets, but states no size cap and no automatic eviction; grep for evict/size limit/garbage over the whole uv corpus finds nothing.",
+      "evidence": []
+    },
+    {
+      "id": "g42",
+      "project": "uv",
+      "question": "Starting with which uv release are lockfiles written with schema version 2?",
+      "family": "heldout3-lock-schema-v2",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "resolution.md (Lockfile versioning) explains the version field, that greater schema versions are rejected, that schema bumps happen only in minor releases, and uses v1/v2 as hypothetical examples, but never names a uv release that introduced schema v2; the only uv release numbers in the corpus (0.4.12/0.4.13) concern the cache bucket version.",
+      "evidence": []
+    },
+    {
+      "id": "g43",
+      "project": "uv",
+      "question": "How long do credentials saved with `uv auth login` remain valid before uv requires logging in again?",
+      "family": "heldout3-auth-login-lifetime",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "cli.md and http.md say credentials are stored in a plaintext credentials.toml (or the native store in preview), are not validated on login, are not invalidated remotely on logout, and that in-memory auth is cached only for one command; no expiry or lifetime is stated anywhere in the corpus.",
+      "evidence": []
+    },
+    {
+      "id": "g44",
+      "project": "uv",
+      "question": "In which uv release will the system-native credential store become the default storage backend?",
+      "family": "heldout3-native-auth-default",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "http.md says the native store is in preview (UV_PREVIEW_FEATURES=native-auth) and that 'In the future, this will become the default storage mechanism', and preview.md lists native-auth, but no release or date is given.",
+      "evidence": []
+    },
+    {
+      "id": "g45",
+      "project": "uv",
+      "question": "What minimum glibc version do uv's managed CPython builds require on Linux?",
+      "family": "heldout3-glibc-minimum",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "python-versions.md describes managed CPython from python-build-standalone, links its quirks page, shows the <libc> request component and says musl Linux on ARM is not yet available, but never states a glibc/manylinux minimum; grep for glibc/manylinux finds nothing.",
+      "evidence": []
+    },
+    {
+      "id": "g46",
+      "project": "fastify",
+      "question": "What is the maximum response payload size API Gateway allows for a Fastify app deployed with `@fastify/aws-lambda`?",
+      "family": "heldout3-api-gateway-payload-limit",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "Serverless.md lists API Gateway considerations (no streams, 29-second timeout) and mentions binaryMimeTypes, but no API Gateway or Lambda payload size limit appears anywhere in the corpus (Fastify's own bodyLimit is a request-side setting, not an API Gateway limit).",
+      "evidence": []
+    },
+    {
+      "id": "g47",
+      "project": "fastify",
+      "question": "How much memory per Kubernetes pod does the capacity planning guidance recommend for a Fastify app?",
+      "family": "heldout3-k8s-memory-per-pod",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "Recommendations.md capacity planning gives only vCPU guidance (2 vCPU for latency, 1 vCPU fine, 100m-200m vCPU reports) and mentions memory qualitatively; no memory amount or limit is stated anywhere in the corpus.",
+      "evidence": []
+    },
+    {
+      "id": "g48",
+      "project": "fastify",
+      "question": "By what measured percentage did the __proto__-scanning JSON parser slow down clean payloads in its benchmarks?",
+      "family": "heldout3-proto-scan-overhead-pct",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "Prototype-Poisoning.md says the happy path was 'practically unaffected' with 'negligible impact' and that scanning cost fractions of a millisecond; the only percentage (500%) is a hypothetical about attack payloads. No measured overhead percentage for clean payloads is given.",
+      "evidence": []
+    },
+    {
+      "id": "g49",
+      "project": "fastify",
+      "question": "Which HTTP status code does Fastify log for a request whose client aborted before the reply was sent?",
+      "family": "heldout3-abort-status-code",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "On-topic near-miss for client aborts. Detecting-When-Clients-Abort.md logs only a custom 'request closed' message from a close listener checking request.raw.aborted, and its demo routes reply 200; Hooks.md says onRequestAbort runs when the client closes the connection early and nothing can be sent. No status code (e.g. 499) for aborted requests is given anywhere in the Fastify corpus (grep for 499, 'client closed request' and abort near statusCode finds nothing).",
+      "evidence": []
+    },
+    {
+      "id": "g50",
+      "project": "fastify",
+      "question": "Which hapi release first shipped the framework-level __proto__ protection enabled by default?",
+      "family": "heldout3-hapi-proto-fix-release",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "On-topic near-miss in the prototype poisoning article. It says 'we now have a new version of hapi that mitigate the problem by default' and names the bourne module, but gives no hapi (or joi/bourne) version number anywhere; grep for version-number patterns in Prototype-Poisoning.md finds none, and the other hapi mentions in the corpus (Routes.md, and a joi link in Validation-and-Serialization.md) are unrelated.",
+      "evidence": []
+    }
+  ]
+}

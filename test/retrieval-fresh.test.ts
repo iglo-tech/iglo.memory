@@ -13,6 +13,8 @@ import {
 import {
   FRESH_ALLOCATION,
   FRESH_FREEZE_SHA256,
+  HELDOUT3_FREEZE_SHA256,
+  PROFILES,
   validateFreshFreeze,
   validateFreshLabels,
   type FreshFreeze,
@@ -262,6 +264,63 @@ test('fresh labels need the frozen allocation, unique families and positive evid
     breakIt(copy);
     expect(() => validateFreshLabels(copy, sources)).toThrow();
   }
+});
+
+test('third-set labels use g IDs and heldout3 families, and refuse the fresh namespace', () => {
+  const profile = PROFILES['retrieval-v2-heldout3'];
+  const third = labels('reviewed');
+  for (const [i, q] of third.questions.entries()) {
+    q.id = `g${String(i + 1).padStart(2, '0')}`;
+    q.family = `heldout3-${q.id}`;
+  }
+  expect(validateFreshLabels(third, sources, 'reviewed', profile).questions).toHaveLength(50);
+  expect(() => validateFreshLabels(labels('reviewed'), sources, 'reviewed', profile)).toThrow();
+  const mixed = structuredClone(third);
+  mixed.questions[0]!.family = 'fresh-g01';
+  expect(() => validateFreshLabels(mixed, sources, 'reviewed', profile)).toThrow();
+});
+
+const h3Path = PROFILES['retrieval-v2-heldout3'].freeze;
+const h3Bytes = await Bun.file(h3Path).bytes();
+const h3 = JSON.parse(new TextDecoder().decode(h3Bytes)) as FreshFreeze;
+
+test('the third freeze binds its labels and extended corpus and keeps every frozen value', async () => {
+  const profile = PROFILES['retrieval-v2-heldout3'];
+  validateFreshFreeze(h3, profile);
+  expect(hash(h3Bytes)).toBe(HELDOUT3_FREEZE_SHA256);
+  expect(await Bun.file(profile.document).text()).toContain(hash(h3Bytes));
+  expect(hash(await Bun.file(h3.labels.path).bytes())).toBe(h3.labels.sha256);
+  expect(hash(await Bun.file(h3.corpus.path).bytes())).toBe(h3.corpus.sha256);
+  // Same gates, cost model, execution rules, comparators, baseline and models.
+  for (const key of ['gates', 'spending', 'execution', 'comparators'] as const)
+    expect(h3[key]).toEqual(freeze[key]);
+  expect(h3.systems.baseline).toEqual(freeze.systems.baseline);
+  const { retrievalRevision: _r, minimumScore: _m, build: _b, ...models } = freeze.systems.proposal;
+  const { build: _h, ...h3Models } = h3.systems.proposal;
+  expect(h3Models).toEqual(models);
+  // The fresh freeze is not a third-set freeze, and the third set fixes no cutoff.
+  expect(() => validateFreshFreeze(freeze, profile)).toThrow();
+  const fixed = structuredClone(h3);
+  fixed.systems.proposal.minimumScore = 0.435546875;
+  expect(() => validateFreshFreeze(fixed, profile)).toThrow();
+  const gate = structuredClone(h3);
+  gate.gates.quality.unanswerable.maximumNonemptyCount = 2;
+  expect(() => validateFreshFreeze(gate, profile)).toThrow();
+});
+
+test('the extended corpus keeps every original document, pin and license file', async () => {
+  const original = await Bun.file('docs/evaluation/corpus.json').json();
+  const extended = await Bun.file(h3.corpus.path).json();
+  for (const project of original.projects) {
+    const next = extended.projects.find((p: { id: string }) => p.id === project.id);
+    expect(next.commit).toBe(project.commit);
+    expect(next.url).toBe(project.url);
+    expect(next.license).toEqual(project.license);
+    for (const file of project.files) expect(next.files).toContainEqual(file);
+  }
+  expect(extended.projects.map((p: { id: string }) => p.id)).toEqual(
+    original.projects.map((p: { id: string }) => p.id),
+  );
 });
 
 const freezeSha = hash(freezeBytes);

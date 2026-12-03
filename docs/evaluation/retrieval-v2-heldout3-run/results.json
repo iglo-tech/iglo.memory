@@ -1,0 +1,4281 @@
+{
+  "version": 1,
+  "evaluation": "retrieval-v2-heldout3",
+  "freezeSha256": "ee1b7ed8e7b4bf20999a72c660d1cf89b46f262f054d700acd041853f1f096a2",
+  "protocol": "unit-novelty-ndcg-v1",
+  "cohorts": {
+    "baseline": {
+      "summary": {
+        "overall": {
+          "harm": {
+            "successfulObservations": 11,
+            "nonemptyRateAmongSuccesses": 1,
+            "misleadingJudgedSuccesses": 11,
+            "misleadingUnknownSuccesses": 0,
+            "misleadingRateAmongJudgedSuccesses": 0.09090909090909091
+          },
+          "queries": 50,
+          "answerable": 39,
+          "unanswerable": 11,
+          "expectedObservations": 50,
+          "observations": 50,
+          "failures": 0,
+          "unanswerableFailures": 0,
+          "unanswerableSuccesses": 11,
+          "unresolved": 0,
+          "metrics": {
+            "useful1": {
+              "mean": 0.3076923076923077,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "useful3": {
+              "mean": 0.3076923076923077,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "useful5": {
+              "mean": 0.3333333333333333,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "useful8": {
+              "mean": 0.3333333333333333,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "ndcg8": {
+              "mean": 0.21471451409125722,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "supporting": {
+              "mean": 0.5641025641025641,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "spanRecall8": {
+              "mean": 0.2556166056166056,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "facetRecall8": {
+              "mean": 0.5512820512820513,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "nonempty": {
+              "mean": 1,
+              "scoredQueries": 11,
+              "eligibleQueries": 11,
+              "missingQueries": 0
+            },
+            "misleading": {
+              "mean": 0.09090909090909091,
+              "scoredQueries": 11,
+              "eligibleQueries": 11,
+              "missingQueries": 0
+            }
+          }
+        },
+        "projects": {
+          "iglo": {
+            "harm": {
+              "successfulObservations": 1,
+              "nonemptyRateAmongSuccesses": 1,
+              "misleadingJudgedSuccesses": 1,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0
+            },
+            "queries": 5,
+            "answerable": 4,
+            "unanswerable": 1,
+            "expectedObservations": 5,
+            "observations": 5,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 1,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.03304026262173988,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.25,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.041666666666666664,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.125,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 1,
+                "scoredQueries": 1,
+                "eligibleQueries": 1,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0,
+                "scoredQueries": 1,
+                "eligibleQueries": 1,
+                "missingQueries": 0
+              }
+            }
+          },
+          "uv": {
+            "harm": {
+              "successfulObservations": 5,
+              "nonemptyRateAmongSuccesses": 1,
+              "misleadingJudgedSuccesses": 5,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0
+            },
+            "queries": 22,
+            "answerable": 17,
+            "unanswerable": 5,
+            "expectedObservations": 22,
+            "observations": 22,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 5,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.11764705882352941,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.11764705882352941,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.11764705882352941,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.11764705882352941,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.13621407455455503,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.47058823529411764,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.1774509803921569,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.47058823529411764,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 1,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              }
+            }
+          },
+          "fastify": {
+            "harm": {
+              "successfulObservations": 5,
+              "nonemptyRateAmongSuccesses": 1,
+              "misleadingJudgedSuccesses": 5,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0.2
+            },
+            "queries": 23,
+            "answerable": 18,
+            "unanswerable": 5,
+            "expectedObservations": 23,
+            "observations": 23,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 5,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.5555555555555556,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.5555555555555556,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.6111111111111112,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.6111111111111112,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.3292258739802575,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.7222222222222222,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.376984126984127,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.7222222222222222,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 1,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0.2,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              }
+            }
+          }
+        },
+        "slices": {
+          "paraphrase": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 12,
+            "answerable": 12,
+            "unanswerable": 0,
+            "expectedObservations": 12,
+            "observations": 12,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.4166666666666667,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.4166666666666667,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.20030826999406096,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.4166666666666667,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.20138888888888887,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.4166666666666667,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "identifiers": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 9,
+            "answerable": 9,
+            "unanswerable": 0,
+            "expectedObservations": 9,
+            "observations": 9,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.2222222222222222,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.2222222222222222,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.2222222222222222,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.2222222222222222,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.22722548106866164,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.303968253968254,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "ambiguous": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 6,
+            "answerable": 6,
+            "unanswerable": 0,
+            "expectedObservations": 6,
+            "observations": 6,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.15378771197779484,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.19166666666666665,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "suffix": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 6,
+            "answerable": 6,
+            "unanswerable": 0,
+            "expectedObservations": 6,
+            "observations": 6,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.3070322214764231,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.3333333333333333,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "facets": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 6,
+            "answerable": 6,
+            "unanswerable": 0,
+            "expectedObservations": 6,
+            "observations": 6,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.16666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.16666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.16666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.16666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.19336964654783953,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.2777777777777778,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.5833333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "unanswerable": {
+            "harm": {
+              "successfulObservations": 11,
+              "nonemptyRateAmongSuccesses": 1,
+              "misleadingJudgedSuccesses": 11,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0.09090909090909091
+            },
+            "queries": 11,
+            "answerable": 0,
+            "unanswerable": 11,
+            "expectedObservations": 11,
+            "observations": 11,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 11,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 1,
+                "scoredQueries": 11,
+                "eligibleQueries": 11,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0.09090909090909091,
+                "scoredQueries": 11,
+                "eligibleQueries": 11,
+                "missingQueries": 0
+              }
+            }
+          }
+        },
+        "timing": {
+          "unit": "whole-process milliseconds",
+          "samples": 50,
+          "p50": 496.8044430000009,
+          "p95": 723.0851089999924,
+          "max": 1267.2820950000023,
+          "representative": false,
+          "note": "One labeled cache regime only; percentiles use nearest rank and include failures. Small samples have uncertain tails."
+        },
+        "queries": [
+          {
+            "id": "g01",
+            "project": "iglo",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g02",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g03",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g04",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g05",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g06",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4396592698888862,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g07",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.5846607834833523,
+              "supporting": 1,
+              "spanRecall8": 0.6,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g08",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g09",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.7262287617954056,
+              "supporting": 1,
+              "spanRecall8": 0.6666666666666666,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g10",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.1700834227832046,
+              "supporting": 1,
+              "spanRecall8": 0.25,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g11",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g12",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.48306700197788277,
+              "supporting": 1,
+              "spanRecall8": 0.4,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g13",
+            "project": "iglo",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g14",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g15",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.27541155237618664,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g16",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.16102233399262758,
+              "supporting": 1,
+              "spanRecall8": 0.2,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g17",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.17171904689021833,
+              "supporting": 1,
+              "spanRecall8": 0.25,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g18",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6234997966086261,
+              "supporting": 1,
+              "spanRecall8": 0.75,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g19",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6234997966086261,
+              "supporting": 1,
+              "spanRecall8": 0.75,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g20",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g21",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.18987680314166977,
+              "supporting": 1,
+              "spanRecall8": 0.2857142857142857,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g22",
+            "project": "iglo",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g23",
+            "project": "uv",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.48306700197788277,
+              "supporting": 1,
+              "spanRecall8": 0.4,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g24",
+            "project": "uv",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g25",
+            "project": "uv",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g26",
+            "project": "fastify",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g27",
+            "project": "fastify",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4396592698888862,
+              "supporting": 1,
+              "spanRecall8": 0.75,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g28",
+            "project": "uv",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.2800617028281894,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g29",
+            "project": "uv",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.24207625393180188,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g30",
+            "project": "uv",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g31",
+            "project": "fastify",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.515157140670655,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g32",
+            "project": "fastify",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.3559614495147142,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g33",
+            "project": "fastify",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.44893678191317804,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g34",
+            "project": "iglo",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.13216105048695953,
+              "supporting": 1,
+              "spanRecall8": 0.16666666666666666,
+              "facetRecall8": 0.5,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g35",
+            "project": "uv",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.26262210554164306,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g36",
+            "project": "uv",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g37",
+            "project": "fastify",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6131471927654584,
+              "supporting": 1,
+              "spanRecall8": 1,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g38",
+            "project": "fastify",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g39",
+            "project": "fastify",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.15228753049297616,
+              "supporting": 1,
+              "spanRecall8": 0.16666666666666666,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g40",
+            "project": "iglo",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g41",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g42",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g43",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g44",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g45",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g46",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 1
+            }
+          },
+          {
+            "id": "g47",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g48",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g49",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g50",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 1,
+              "misleading": 0
+            }
+          }
+        ]
+      }
+    },
+    "proposal": {
+      "summary": {
+        "overall": {
+          "harm": {
+            "successfulObservations": 11,
+            "nonemptyRateAmongSuccesses": 0,
+            "misleadingJudgedSuccesses": 11,
+            "misleadingUnknownSuccesses": 0,
+            "misleadingRateAmongJudgedSuccesses": 0
+          },
+          "queries": 50,
+          "answerable": 39,
+          "unanswerable": 11,
+          "expectedObservations": 50,
+          "observations": 50,
+          "failures": 0,
+          "unanswerableFailures": 0,
+          "unanswerableSuccesses": 11,
+          "unresolved": 0,
+          "metrics": {
+            "useful1": {
+              "mean": 0.5897435897435898,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "useful3": {
+              "mean": 0.6923076923076923,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "useful5": {
+              "mean": 0.6923076923076923,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "useful8": {
+              "mean": 0.6923076923076923,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "ndcg8": {
+              "mean": 0.4192740483933369,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "supporting": {
+              "mean": 0.8974358974358975,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "spanRecall8": {
+              "mean": 0.42423687423687423,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "facetRecall8": {
+              "mean": 0.8589743589743589,
+              "scoredQueries": 39,
+              "eligibleQueries": 39,
+              "missingQueries": 0
+            },
+            "nonempty": {
+              "mean": 0,
+              "scoredQueries": 11,
+              "eligibleQueries": 11,
+              "missingQueries": 0
+            },
+            "misleading": {
+              "mean": 0,
+              "scoredQueries": 11,
+              "eligibleQueries": 11,
+              "missingQueries": 0
+            }
+          }
+        },
+        "projects": {
+          "iglo": {
+            "harm": {
+              "successfulObservations": 1,
+              "nonemptyRateAmongSuccesses": 0,
+              "misleadingJudgedSuccesses": 1,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0
+            },
+            "queries": 5,
+            "answerable": 4,
+            "unanswerable": 1,
+            "expectedObservations": 5,
+            "observations": 5,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 1,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.75,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.75,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.75,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.75,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.4872366425962111,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.75,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.375,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.75,
+                "scoredQueries": 4,
+                "eligibleQueries": 4,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 0,
+                "scoredQueries": 1,
+                "eligibleQueries": 1,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0,
+                "scoredQueries": 1,
+                "eligibleQueries": 1,
+                "missingQueries": 0
+              }
+            }
+          },
+          "uv": {
+            "harm": {
+              "successfulObservations": 5,
+              "nonemptyRateAmongSuccesses": 0,
+              "misleadingJudgedSuccesses": 5,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0
+            },
+            "queries": 22,
+            "answerable": 17,
+            "unanswerable": 5,
+            "expectedObservations": 22,
+            "observations": 22,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 5,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.47058823529411764,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.5882352941176471,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.5882352941176471,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.5882352941176471,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.3834517217682518,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.9411764705882353,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.3352941176470588,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.8823529411764706,
+                "scoredQueries": 17,
+                "eligibleQueries": 17,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 0,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              }
+            }
+          },
+          "fastify": {
+            "harm": {
+              "successfulObservations": 5,
+              "nonemptyRateAmongSuccesses": 0,
+              "misleadingJudgedSuccesses": 5,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0
+            },
+            "queries": 23,
+            "answerable": 18,
+            "unanswerable": 5,
+            "expectedObservations": 23,
+            "observations": 23,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 5,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.7777777777777778,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.7777777777777778,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.7777777777777778,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.4380034470497225,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.8888888888888888,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.5191798941798941,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.8611111111111112,
+                "scoredQueries": 18,
+                "eligibleQueries": 18,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 0,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0,
+                "scoredQueries": 5,
+                "eligibleQueries": 5,
+                "missingQueries": 0
+              }
+            }
+          }
+        },
+        "slices": {
+          "paraphrase": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 12,
+            "answerable": 12,
+            "unanswerable": 0,
+            "expectedObservations": 12,
+            "observations": 12,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.5,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.3643805949418386,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.3361111111111111,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 12,
+                "eligibleQueries": 12,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "identifiers": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 9,
+            "answerable": 9,
+            "unanswerable": 0,
+            "expectedObservations": 9,
+            "observations": 9,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.7777777777777778,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.7777777777777778,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.7777777777777778,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.5214737056492993,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 1,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.48650793650793656,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 1,
+                "scoredQueries": 9,
+                "eligibleQueries": 9,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "ambiguous": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 6,
+            "answerable": 6,
+            "unanswerable": 0,
+            "expectedObservations": 6,
+            "observations": 6,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.6666666666666666,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.3924569039997699,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.44722222222222224,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "suffix": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 6,
+            "answerable": 6,
+            "unanswerable": 0,
+            "expectedObservations": 6,
+            "observations": 6,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.532991795766684,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 1,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.5194444444444445,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 1,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "facets": {
+            "harm": {
+              "successfulObservations": 0,
+              "nonemptyRateAmongSuccesses": null,
+              "misleadingJudgedSuccesses": 0,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": null
+            },
+            "queries": 6,
+            "answerable": 6,
+            "unanswerable": 0,
+            "expectedObservations": 6,
+            "observations": 6,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": 0.5,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": 0.28886086643260894,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": 0.8333333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": 0.3888888888888889,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": 0.5833333333333334,
+                "scoredQueries": 6,
+                "eligibleQueries": 6,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              }
+            }
+          },
+          "unanswerable": {
+            "harm": {
+              "successfulObservations": 11,
+              "nonemptyRateAmongSuccesses": 0,
+              "misleadingJudgedSuccesses": 11,
+              "misleadingUnknownSuccesses": 0,
+              "misleadingRateAmongJudgedSuccesses": 0
+            },
+            "queries": 11,
+            "answerable": 0,
+            "unanswerable": 11,
+            "expectedObservations": 11,
+            "observations": 11,
+            "failures": 0,
+            "unanswerableFailures": 0,
+            "unanswerableSuccesses": 11,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "useful3": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "useful5": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "useful8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "ndcg8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "supporting": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "spanRecall8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "facetRecall8": {
+                "mean": null,
+                "scoredQueries": 0,
+                "eligibleQueries": 0,
+                "missingQueries": 0
+              },
+              "nonempty": {
+                "mean": 0,
+                "scoredQueries": 11,
+                "eligibleQueries": 11,
+                "missingQueries": 0
+              },
+              "misleading": {
+                "mean": 0,
+                "scoredQueries": 11,
+                "eligibleQueries": 11,
+                "missingQueries": 0
+              }
+            }
+          }
+        },
+        "timing": {
+          "unit": "whole-process milliseconds",
+          "samples": 50,
+          "p50": 3465.9048560000083,
+          "p95": 7033.857546999992,
+          "max": 10540.228047000011,
+          "representative": false,
+          "note": "One labeled cache regime only; percentiles use nearest rank and include failures. Small samples have uncertain tails."
+        },
+        "queries": [
+          {
+            "id": "g01",
+            "project": "iglo",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g02",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.5245497084231204,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g03",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4692787260227565,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g04",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.39648315146087865,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g05",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.26261611549809705,
+              "supporting": 1,
+              "spanRecall8": 0.2,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g06",
+            "project": "uv",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4396592698888862,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g07",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.48306700197788277,
+              "supporting": 1,
+              "spanRecall8": 0.4,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g08",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.1564262420075855,
+              "supporting": 1,
+              "spanRecall8": 0,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g09",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.7262287617954056,
+              "supporting": 1,
+              "spanRecall8": 0.6666666666666666,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g10",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.32959737874409756,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g11",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g12",
+            "project": "fastify",
+            "slice": "paraphrase",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.5846607834833523,
+              "supporting": 1,
+              "spanRecall8": 0.6,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g13",
+            "project": "iglo",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.8262346571285599,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g14",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.2800617028281894,
+              "supporting": 1,
+              "spanRecall8": 0.25,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g15",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.8262346571285599,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g16",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.48306700197788277,
+              "supporting": 1,
+              "spanRecall8": 0.2,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g17",
+            "project": "uv",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.17171904689021833,
+              "supporting": 1,
+              "spanRecall8": 0,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g18",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6234997966086261,
+              "supporting": 1,
+              "spanRecall8": 0.75,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g19",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6846673552742614,
+              "supporting": 1,
+              "spanRecall8": 0.75,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g20",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4692787260227565,
+              "supporting": 1,
+              "spanRecall8": 1,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g21",
+            "project": "fastify",
+            "slice": "identifiers",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.3285004069846399,
+              "supporting": 1,
+              "spanRecall8": 0.42857142857142855,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g22",
+            "project": "iglo",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.7262287617954056,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g23",
+            "project": "uv",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.5635781689741965,
+              "supporting": 1,
+              "spanRecall8": 0.6,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g24",
+            "project": "uv",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g25",
+            "project": "uv",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.32400856568044833,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g26",
+            "project": "fastify",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.30126665765968247,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g27",
+            "project": "fastify",
+            "slice": "ambiguous",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4396592698888862,
+              "supporting": 1,
+              "spanRecall8": 0.75,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g28",
+            "project": "uv",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6234997966086261,
+              "supporting": 1,
+              "spanRecall8": 0.75,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g29",
+            "project": "uv",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.7262287617954056,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g30",
+            "project": "uv",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.16102233399262758,
+              "supporting": 1,
+              "spanRecall8": 0.2,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g31",
+            "project": "fastify",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6234997966086261,
+              "supporting": 1,
+              "spanRecall8": 1,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g32",
+            "project": "fastify",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4308236727224667,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g33",
+            "project": "fastify",
+            "slice": "suffix",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6328764128723512,
+              "supporting": 1,
+              "spanRecall8": 0.5,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g34",
+            "project": "iglo",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.39648315146087865,
+              "supporting": 1,
+              "spanRecall8": 0.6666666666666666,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g35",
+            "project": "uv",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.13451121240342861,
+              "supporting": 1,
+              "spanRecall8": 0.3333333333333333,
+              "facetRecall8": 0.5,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g36",
+            "project": "uv",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0.13216105048695953,
+              "supporting": 1,
+              "spanRecall8": 0.16666666666666666,
+              "facetRecall8": 0.5,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g37",
+            "project": "fastify",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.6131471927654584,
+              "supporting": 1,
+              "spanRecall8": 1,
+              "facetRecall8": 1,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g38",
+            "project": "fastify",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 0,
+              "useful3": 0,
+              "useful5": 0,
+              "useful8": 0,
+              "ndcg8": 0,
+              "supporting": 0,
+              "spanRecall8": 0,
+              "facetRecall8": 0,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g39",
+            "project": "fastify",
+            "slice": "facets",
+            "answerable": true,
+            "hasFacets": true,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": 1,
+              "useful3": 1,
+              "useful5": 1,
+              "useful8": 1,
+              "ndcg8": 0.4568625914789285,
+              "supporting": 1,
+              "spanRecall8": 0.16666666666666666,
+              "facetRecall8": 0.5,
+              "nonempty": null,
+              "misleading": null
+            }
+          },
+          {
+            "id": "g40",
+            "project": "iglo",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g41",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g42",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g43",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g44",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g45",
+            "project": "uv",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g46",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g47",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g48",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g49",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          },
+          {
+            "id": "g50",
+            "project": "fastify",
+            "slice": "unanswerable",
+            "answerable": false,
+            "hasFacets": false,
+            "complete": true,
+            "observations": 1,
+            "failures": 0,
+            "unresolved": 0,
+            "metrics": {
+              "useful1": null,
+              "useful3": null,
+              "useful5": null,
+              "useful8": null,
+              "ndcg8": null,
+              "supporting": null,
+              "spanRecall8": null,
+              "facetRecall8": null,
+              "nonempty": 0,
+              "misleading": 0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "comparison": {
+    "useful1": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.28205128205128205,
+        "interval95": [
+          0.15384615384615385,
+          0.4358974358974359
+        ],
+        "wins": 11,
+        "ties": 28,
+        "losses": 0
+      }
+    },
+    "useful3": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.38461538461538464,
+        "interval95": [
+          0.23076923076923078,
+          0.5384615384615384
+        ],
+        "wins": 15,
+        "ties": 24,
+        "losses": 0
+      }
+    },
+    "useful5": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.358974358974359,
+        "interval95": [
+          0.20512820512820512,
+          0.5128205128205128
+        ],
+        "wins": 14,
+        "ties": 25,
+        "losses": 0
+      }
+    },
+    "useful8": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.358974358974359,
+        "interval95": [
+          0.20512820512820512,
+          0.5128205128205128
+        ],
+        "wins": 14,
+        "ties": 25,
+        "losses": 0
+      }
+    },
+    "ndcg8": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.20455953430207952,
+        "interval95": [
+          0.13740046420582866,
+          0.2735341107617395
+        ],
+        "wins": 27,
+        "ties": 10,
+        "losses": 2
+      }
+    },
+    "supporting": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.3333333333333333,
+        "interval95": [
+          0.20512820512820512,
+          0.48717948717948717
+        ],
+        "wins": 13,
+        "ties": 26,
+        "losses": 0
+      }
+    },
+    "spanRecall8": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.16862026862026863,
+        "interval95": [
+          0.09383394383394385,
+          0.2452991452991453
+        ],
+        "wins": 20,
+        "ties": 17,
+        "losses": 2
+      }
+    },
+    "facetRecall8": {
+      "eligibleQueries": 39,
+      "pairedQueries": 39,
+      "missingQueries": 0,
+      "direction": "positive delta favors second system",
+      "paired": {
+        "seed": 20260905,
+        "queries": 39,
+        "meanDelta": 0.3076923076923077,
+        "interval95": [
+          0.16666666666666666,
+          0.46153846153846156
+        ],
+        "wins": 14,
+        "ties": 23,
+        "losses": 2
+      }
+    },
+    "nonempty": {
+      "eligibleQueries": 11,
+      "pairedQueries": 11,
+      "missingQueries": 0,
+      "direction": "positive delta means more returned/misleading evidence, not a quality win",
+      "paired": {
+        "seed": 20260905,
+        "queries": 11,
+        "meanDelta": -1,
+        "interval95": [
+          -1,
+          -1
+        ],
+        "wins": 0,
+        "ties": 0,
+        "losses": 11
+      }
+    },
+    "misleading": {
+      "eligibleQueries": 11,
+      "pairedQueries": 11,
+      "missingQueries": 0,
+      "direction": "positive delta means more returned/misleading evidence, not a quality win",
+      "paired": {
+        "seed": 20260905,
+        "queries": 11,
+        "meanDelta": -0.09090909090909091,
+        "interval95": [
+          -0.2727272727272727,
+          0
+        ],
+        "wins": 0,
+        "ties": 10,
+        "losses": 1
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "completion",
+      "status": "PASS",
+      "evidence": {
+        "expectedObservations": 100,
+        "missing": [],
+        "unresolvedRenderings": [],
+        "baselineFailures": [],
+        "baselineFailureTreatment": "A failed baseline search scores zero quality and does not block completion. On an unsupported question it has no nonempty or misleading value, so those two checks are inconclusive",
+        "spending": {
+          "capUsd": 3,
+          "chargedUsd": 0.34287895,
+          "stopped": false
+        }
+      }
+    },
+    {
+      "id": "baseline.useful8",
+      "status": "PASS",
+      "evidence": {
+        "eligibleQueries": 39,
+        "pairedQueries": 39,
+        "missingQueries": 0,
+        "direction": "positive delta favors second system",
+        "paired": {
+          "seed": 20260905,
+          "queries": 39,
+          "meanDelta": 0.358974358974359,
+          "interval95": [
+            0.20512820512820512,
+            0.5128205128205128
+          ],
+          "wins": 14,
+          "ties": 25,
+          "losses": 0
+        },
+        "minimumMeanDelta": 0.05,
+        "minimumLower95": 0
+      }
+    },
+    {
+      "id": "baseline.ndcg8",
+      "status": "PASS",
+      "evidence": {
+        "eligibleQueries": 39,
+        "pairedQueries": 39,
+        "missingQueries": 0,
+        "direction": "positive delta favors second system",
+        "paired": {
+          "seed": 20260905,
+          "queries": 39,
+          "meanDelta": 0.20455953430207952,
+          "interval95": [
+            0.13740046420582866,
+            0.2735341107617395
+          ],
+          "wins": 27,
+          "ties": 10,
+          "losses": 2
+        },
+        "minimumMeanDelta": 0.05,
+        "minimumLower95": 0
+      }
+    },
+    {
+      "id": "identifierUseful8",
+      "status": "PASS",
+      "evidence": {
+        "baseline": {
+          "mean": 0.2222222222222222,
+          "scoredQueries": 9,
+          "eligibleQueries": 9,
+          "missingQueries": 0
+        },
+        "proposal": {
+          "mean": 0.7777777777777778,
+          "scoredQueries": 9,
+          "eligibleQueries": 9,
+          "missingQueries": 0
+        }
+      }
+    },
+    {
+      "id": "unsupported.nonempty",
+      "status": "PASS",
+      "evidence": {
+        "count": 0,
+        "maximum": 1,
+        "baselineCount": 11,
+        "maximumDelta": 0,
+        "knownQueries": 11,
+        "expectedQueries": 11,
+        "failedQueries": 0
+      }
+    },
+    {
+      "id": "unsupported.misleading",
+      "status": "PASS",
+      "evidence": {
+        "count": 0,
+        "maximum": 0,
+        "baselineCount": 1,
+        "maximumDelta": 0,
+        "knownQueries": 11,
+        "expectedQueries": 11,
+        "failedQueries": 0
+      }
+    },
+    {
+      "id": "processLatencyP95",
+      "status": "PASS",
+      "evidence": {
+        "observedMs": 7033.857546999992,
+        "maximumMs": 15000,
+        "samples": 50,
+        "scope": "Whole observer process per question, including failures"
+      }
+    },
+    {
+      "id": "requestCostP95",
+      "status": "PASS",
+      "evidence": {
+        "observedUsd": 0.0009317799999999999,
+        "maximumUsd": 0.002,
+        "rule": "Known billed cost, plus the frozen upper bound for each attempt without a known cost",
+        "knownUsd": 0.035551070000000004,
+        "boundedUsd": 0.00028564,
+        "unknownAttempts": 16,
+        "unaccountedSearches": 0
+      }
+    },
+    {
+      "id": "costBoundViolations",
+      "status": "PASS",
+      "evidence": {
+        "violations": 0,
+        "searchViolations": 0,
+        "prepareViolations": 0,
+        "maximum": 0
+      }
+    },
+    {
+      "id": "failedQueries",
+      "status": "PASS",
+      "evidence": {
+        "failed": 0,
+        "maximum": 1,
+        "notExecuted": 0
+      }
+    }
+  ],
+  "decision": "PASS"
+}

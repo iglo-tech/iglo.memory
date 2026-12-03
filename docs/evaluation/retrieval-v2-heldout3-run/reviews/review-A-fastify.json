@@ -1,0 +1,2587 @@
+{
+  "g07": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "the pod IP as the hostname. Fastify listens on `127.0.0.1` by default. The probe\nwill not be able to reach the application in this case. To make it work,\nthe application must listen on `0.0.0.0` or specify a custom hostname in\nthe `readinessProbe.httpGet` spec",
+      "credits": [
+        {
+          "unit": "g07-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g07-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the probe uses the pod IP while Fastify listens on 127.0.0.1, and the fix."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "the pod IP as the hostname. Fastify listens on `127.0.0.1` by default. The probe\nwill not be able to reach the application in this case. To make it work,\nthe application must listen on `0.0.0.0` or specify a custom",
+      "credits": [
+        {
+          "unit": "g07-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g07-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the cause and the 0.0.0.0 fix for the readinessProbe."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "For Fastify to properly listen for requests within the container, be\nsure to set the correct port and address",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Related container rule to set the correct address, without the specific value."
+    }
+  },
+  "g08": {
+    "0": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "To have the lowest possible latency, 2 vCPU are recommended per app",
+      "credits": [
+        {
+          "unit": "g08-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives 2 vCPU for lowest latency but not what the second one is used for."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g09": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "A common example\nwould be exposing metrics endpoints on a separate port,\nto prevent public access, when using a reverse proxy or an ingress\nfirewall is not an option.\n\nIt is perfectly fine to spin up several Fastify instances within the same\nNode.js process",
+      "credits": [
+        {
+          "unit": "g09-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g09-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States it is fine to run several instances in one process, with the metrics-port example."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "A common example\nwould be exposing metrics endpoints on a separate port,\nto prevent public access, when using a reverse proxy or an ingress\nfirewall is not an option.\n\nIt is perfectly fine to spin up several Fastify instances within the same\nNode.js process",
+      "credits": [
+        {
+          "unit": "g09-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g09-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States it is fine to run several instances in one process, with the metrics-port example."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g10": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Using\nan output schema can drastically increase throughput and help prevent accidental\ndisclosure of sensitive information.",
+      "credits": [
+        {
+          "unit": "g10-e5",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States an output schema helps prevent accidental disclosure of sensitive information."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "`response`: filter and generate a schema for the response",
+      "credits": [
+        {
+          "unit": "g10-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Says the response schema filters output, hinting at the protection."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Using\nan output schema can drastically increase throughput and help prevent accidental\ndisclosure of sensitive information.",
+      "credits": [
+        {
+          "unit": "g10-e5",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States an output schema helps prevent accidental disclosure of sensitive information."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g11": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g12": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "since the Google Cloud Functions platform parses the body of the request before\nit arrives at the Fastify instance, troubling the body request in case of `POST`\nand `PATCH` methods, you need to add a custom [`Content-Type\nParser`]",
+      "credits": [
+        {
+          "unit": "g12-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g12-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States GCF pre-parses the body and a custom Content-Type parser is needed."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "// payload.body is already the parsed JSON so we just fire the done callback\n    // with it\n    done(null, payload.body)",
+      "credits": [
+        {
+          "unit": "g12-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the pass-through parser code without naming the platform cause."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "since the Google Cloud Functions platform parses the body of the request before\nit arrives at the Fastify instance, troubling the body request in case of `POST`\nand `PATCH` methods, you need to add a custom [`Content-Type\nParser`]",
+      "credits": [
+        {
+          "unit": "g12-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g12-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States GCF pre-parses the body and a custom Content-Type parser is needed."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g18": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Starting with v5, Fastify instances will no longer default to supporting the use\nof semicolon delimiters in the query string as they did in v4.\nThis is due to it being non-standard\nbehavior and not adhering to [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.4).",
+      "credits": [
+        {
+          "unit": "g18-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g18-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States semicolon delimiters are no longer default in v5 because non-standard per RFC 3986."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "### `useSemicolonDelimiter` false by default\n\nStarting with v5, Fastify instances will no longer default to supporting the use\nof semicolon delimiters in the query string as they did in v4.\nThis is due to it being non-standard\nbehavior and not adhering to [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.4).",
+      "credits": [
+        {
+          "unit": "g18-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g18-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States default false in v5 and the RFC 3986 reason."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "### `useSemicolonDelimiter`\n<a id=\"use-semicolon-delimiter\"></a>\n\n+ Default `false`",
+      "credits": [
+        {
+          "unit": "g18-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the default false but not why it changed."
+    },
+    "9": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "<a id=\"use-semicolon-delimiter\"></a>\n\n+ Default `false`",
+      "credits": [
+        {
+          "unit": "g18-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the default false but not why it changed."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g19": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Invokes the custom response time getter to calculate the amount of time passed",
+      "credits": [
+        {
+          "unit": "g19-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes reply.elapsedTime without saying it replaces getResponseTime."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `reply.getResponseTime()` method has been removed in v5.\nYou should use `reply.elapsedTime` instead.",
+      "credits": [
+        {
+          "unit": "g19-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g19-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the method was removed and to use reply.elapsedTime."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Invokes the custom response time getter to calculate the amount of time passed",
+      "credits": [
+        {
+          "unit": "g19-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes reply.elapsedTime without saying it replaces getResponseTime."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "14": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "`.elapsedTime` - Returns the amount of time passed\nsince the request was received by Fastify.",
+      "credits": [
+        {
+          "unit": "g19-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Lists elapsedTime as the elapsed time property, not as the replacement."
+    },
+    "15": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "You should use `reply.elapsedTime` instead.",
+      "credits": [
+        {
+          "unit": "g19-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States to use reply.elapsedTime instead, with v4/v5 code."
+    }
+  },
+  "g20": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "By default `@fastify/redis` doesn't close\nthe client connection when Fastify server shuts down.\nTo opt-in to this behavior, register the client like so:",
+      "credits": [
+        {
+          "unit": "g20-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g20-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g20-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the default does not close the client and closeClient opts in."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g21": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `clientErrorHandler`, either by default or with custom\nlogic, is not intended to handle this scenario and will not trigger when the\nclient aborts a request",
+      "credits": [
+        {
+          "unit": "g21-e7",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States clientErrorHandler will not trigger when the client aborts."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "You can listen to the request close event and determine if the request was\naborted",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the alternative close-event approach without addressing clientErrorHandler."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "that listens to `error` events emitted by client connections and responds with a\n`400`.",
+      "credits": [
+        {
+          "unit": "g21-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows clientErrorHandler handles connection error events, the governing scope."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "At any point in your business logic, you can check if the request has been\naborted and perform alternative actions.",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows checking request.raw.aborted as the alternative mechanism."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "14": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "The `aborted` property is still the most reliable way to detect\nwhen a client intentionally aborts",
+      "credits": [
+        {
+          "unit": "g21-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the aborted property as the detection method, not the clientErrorHandler answer."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g26": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "return503OnClosing shutdown 503, a wrong reading that would mislead."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "While the server is still not ready, a few requests are attempted:",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Ties the 503s to the server not being ready, without the load-balancer rationale."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "// Make sure customer requests won't be accepted if the magicKey is not\n    // available\n    fastify.addHook('onRequest', function (request, reply, next) {\n      if (!request.server.magicKey) {\n        reply.statusCode = 503\n        reply.header('Retry-After', USUAL_WAIT_TIME_MS)",
+      "credits": [
+        {
+          "unit": "g26-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the 503 gate with Retry-After but not why 503 is chosen."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Retry-After: 5000",
+      "credits": [
+        {
+          "unit": "g26-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the 503 response carries a Retry-After wait time."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "// Make sure customer requests won't be accepted if the magicKey is not\n    // available\n    fastify.addHook('onRequest', function (request, reply, next) {\n      if (!request.server.magicKey) {\n        reply.statusCode = 503\n        reply.header('Retry-After', USUAL_WAIT_TIME_MS)",
+      "credits": [
+        {
+          "unit": "g26-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the 503 gate with Retry-After but not why 503 is chosen."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Shutdown-time 503 from close(), would suggest the wrong reason."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "return503OnClosing shutdown 503, a wrong reading that would mislead."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g27": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Each file in a migrations folder needs to follow the\npattern: ` [version].[action].[optional-description].sql`.\n\n**version:** must be an incrementing number (e.g. `001` or a timestamp).\n\n**action:** should be `do` or `undo`.",
+      "credits": [
+        {
+          "unit": "g27-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the Postgrator naming pattern and its parts."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Each file in a migrations folder needs to follow the\npattern: ` [version].[action].[optional-description].sql`.\n\n**version:** must be an incrementing number (e.g. `001` or a timestamp).\n\n**action:** should be `do` or `undo`. `do` implements the version, `undo`\nreverts it.",
+      "credits": [
+        {
+          "unit": "g27-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the Postgrator naming pattern and its parts."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g31": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "using Fastify on top of AWS Lambda and\nAmazon API Gateway.",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Frames @fastify/aws-lambda around API Gateway without stating the SQS/SNS limit."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "- Using [@fastify/aws-lambda](https://github.com/fastify/aws-lambda-fastify)\n  which only adds API Gateway support but has heavy optimizations for fastify.\n- Using [@h4ad/serverless-adapter](https://github.com/H4ad/serverless-adapter)\n  which is a little slower as it creates an HTTP request for each AWS event but",
+      "credits": [
+        {
+          "unit": "g31-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g31-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States aws-lambda only adds API Gateway support and points to the alternative."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "- Using [@fastify/aws-lambda](https://github.com/fastify/aws-lambda-fastify)\n  which only adds API Gateway support but has heavy optimizations for fastify.\n- Using [@h4ad/serverless-adapter](https://github.com/H4ad/serverless-adapter)\n  which is a little slower as it creates an HTTP request for each AWS event but\n  has support for more AWS services such as: AWS SQS, AWS SNS and",
+      "credits": [
+        {
+          "unit": "g31-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g31-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g31-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States aws-lambda is API Gateway only and serverless-adapter supports SQS/SNS."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If you need to integrate with more AWS services, take a look at\n[@h4ad/serverless-adapter]",
+      "credits": [
+        {
+          "unit": "g31-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Points to serverless-adapter for more AWS services."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g32": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "- `hostname` - The hostname derived from the `host` property of the incoming request.\n- `port` - The port from the `host` property",
+      "credits": [
+        {
+          "unit": "g32-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Lists hostname and port as separate properties, implying the split."
+    },
+    "12": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "`req.host` has the same value as `req.hostname` did in v4,\nwhile `req.hostname` includes the hostname _without_ a port if a port is present,",
+      "credits": [
+        {
+          "unit": "g32-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g32-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States v5 hostname excludes the port and host holds the old value."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "14": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "### Requests now have `host`, `hostname`, and `port`, and `hostname` no longer includes the port number",
+      "credits": [
+        {
+          "unit": "g32-e6",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Heading states hostname no longer includes the port."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g33": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Starting with v4, every `GET` route will create a sibling `HEAD` route.",
+      "credits": [
+        {
+          "unit": "g33-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Explains the sibling HEAD route but not the ordering rule."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Starting with v4, every `GET` route will create a sibling `HEAD` route.",
+      "credits": [
+        {
+          "unit": "g33-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Explains the sibling HEAD route but not the ordering rule."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If\nyou want a custom `HEAD` handler without disabling this option, make sure to\ndefine it before the `GET` route.",
+      "credits": [
+        {
+          "unit": "g33-e6",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States a custom HEAD handler must be defined before GET when the option stays enabled."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If you want a custom `HEAD` handler without disabling this\n  option, make sure to define",
+      "credits": [
+        {
+          "unit": "g33-e7",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Starts the ordering rule but is cut off before saying before GET."
+    },
+    "9": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "### `HEAD` routes requires to register before `GET` when `exposeHeadRoutes: true`",
+      "credits": [
+        {
+          "unit": "g33-e8",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Heading states HEAD must be registered before GET when exposeHeadRoutes is true."
+    },
+    "10": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "When you provides a custom `HEAD` route, you must either explicitly\nset `exposeHeadRoutes` to `false`",
+      "credits": [
+        {
+          "unit": "g33-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the stricter rule but is cut off before the ordering alternative."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "14": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If\nyou want a custom `HEAD` handler without disabling this option, make sure to\ndefine it before the `GET` route.",
+      "credits": [
+        {
+          "unit": "g33-e6",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States a custom HEAD handler must be defined before GET when the option stays enabled."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g37": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "- API Gateway does not support streams yet, so you are not able to handle\n  [streams](../Reference/Reply.md#streams).\n- API Gateway has a timeout of 29 seconds, so it is important to provide a reply",
+      "credits": [
+        {
+          "unit": "g37-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g37-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States no stream support and the 29-second timeout."
+    },
+    "14": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "- API Gateway does not support streams yet, so you are not able to handle\n  [streams](../Reference/Reply.md#streams).\n- API Gateway has a timeout of 29 seconds, so it is important to provide a reply",
+      "credits": [
+        {
+          "unit": "g37-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g37-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States no stream support and the 29-second timeout."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g38": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g39": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "All deprecated properties relating to accessing the route definition have been removed\nand are now accessed via `request.routeOptions`.",
+      "credits": [
+        {
+          "unit": "g39-e7",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "Says route properties moved to request.routeOptions without the specific fields."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "| FSTDEP016 | You are accessing the deprecated `request.routeConfig` property. | Use `request.routeOptions.config`. |",
+      "credits": [
+        {
+          "unit": "g39-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "States routeConfig is replaced by request.routeOptions.config; routerPath row is cut off."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "g46": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "bodyLimit 1MiB looks like a max payload value but is Fastify request-side, not API Gateway."
+    }
+  },
+  "g47": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    }
+  },
+  "g48": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    }
+  },
+  "g49": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Says clientErrorHandler responds with 400, which could be taken as the abort status code."
+    }
+  },
+  "g50": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    }
+  }
+}

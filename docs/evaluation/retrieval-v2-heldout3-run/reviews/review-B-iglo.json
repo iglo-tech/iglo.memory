@@ -1,0 +1,196 @@
+{
+ "g01": {},
+ "g13": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "About supported platform and CI artifact, not the header variable."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Build command and runtime constraints; silent on NODE_INCLUDE_DIR."
+  },
+  "2": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "On Linux the default header location is `/usr/include/node`; override\n`NODE_INCLUDE_DIR` if needed.",
+   "credits": [
+    {
+     "unit": "g13-e1",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States NODE_INCLUDE_DIR overrides the default Node header location."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Only points to the README for prerequisites."
+  },
+  "4": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Generic product overview."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "About Bun API usage decisions, unrelated."
+  }
+ },
+ "g22": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Chunking decision, unrelated to merge conflicts."
+  },
+  "1": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "The JSON snapshot is generated data and can be regenerated after a Git merge conflict",
+   "credits": [
+    {
+     "unit": "g22-e1",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1"
+   ],
+   "reason": "States the snapshot can be regenerated after a Git merge conflict."
+  }
+ },
+ "g34": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Ranking and snippet rules, unrelated."
+  },
+  "1": {
+   "grade": 2,
+   "misleading": false,
+   "quote": "`qa-clean.py` requires Docker and access to pull its pinned Debian image. It runs\nthe binary without network, language runtimes, Git or a separately mounted addon.\nTo test a downloaded build, extract its archive and pass the executable's path:\n\n```sh\npython3 scripts/qa-clean.py /absolute/path/to/iglo.mem",
+   "credits": [
+    {
+     "unit": "g34-e1",
+     "grade": 2
+    },
+    {
+     "unit": "g34-e2",
+     "grade": 1
+    },
+    {
+     "unit": "g34-e3",
+     "grade": 2
+    },
+    {
+     "unit": "g34-e4",
+     "grade": 2
+    }
+   ],
+   "facets": [
+    "facet-1",
+    "facet-2"
+   ],
+   "reason": "States host requirements and the command for a downloaded build."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Only links to verification docs without the details."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Describes where to download the build, not how to run the clean check."
+  },
+  "4": {
+   "grade": 1,
+   "misleading": false,
+   "quote": "python3 scripts/qa-clean.py",
+   "credits": [
+    {
+     "unit": "g34-e4",
+     "grade": 1
+    }
+   ],
+   "facets": [
+    "facet-2"
+   ],
+   "reason": "Shows the clean-check command but not the downloaded-build path argument or host needs."
+  },
+  "5": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Generic distribution goal."
+  }
+ },
+ "g40": {
+  "0": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; names platform only."
+  },
+  "1": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; unrelated ranking text."
+  },
+  "2": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; platform/release info, no glibc version."
+  },
+  "3": {
+   "grade": 0,
+   "misleading": false,
+   "quote": null,
+   "credits": [],
+   "facets": [],
+   "reason": "Unsupported question; generic distribution goal."
+  }
+ }
+}

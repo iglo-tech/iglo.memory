@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "iglo",
+      "url": "https://github.com/iglo-tech/iglo.memory",
+      "commit": "9670f625661e46935ec1523bb70c6dd8b35d48e4",
+      "license": {
+        "status": "No license at pin; user-owned local evaluation only; do not redistribute corpus",
+        "files": []
+      },
+      "files": [
+        {
+          "original": "PRD.md",
+          "mapped": ".agent/knowledge/PRD.md",
+          "originalHash": "08c10e1cc1381b05099b5e00d192c7c62f1ddae99d46b271982be01ca5942127",
+          "normalizedHash": "08c10e1cc1381b05099b5e00d192c7c62f1ddae99d46b271982be01ca5942127",
+          "bytes": 28743
+        },
+        {
+          "original": "README.md",
+          "mapped": ".agent/knowledge/README.md",
+          "originalHash": "200a47a6baff7b79553ea5bf3656fc9752db1b634fbbe7d821efef760f319259",
+          "normalizedHash": "200a47a6baff7b79553ea5bf3656fc9752db1b634fbbe7d821efef760f319259",
+          "bytes": 6678
+        },
+        {
+          "original": "docs/decisions.md",
+          "mapped": ".agent/knowledge/docs/decisions.md",
+          "originalHash": "ddf8d22087aa8dced0e4c6180a71485c0ea77bcee8de2afcca1a522634a142ca",
+          "normalizedHash": "ddf8d22087aa8dced0e4c6180a71485c0ea77bcee8de2afcca1a522634a142ca",
+          "bytes": 5475
+        },
+        {
+          "original": "docs/verification.md",
+          "mapped": ".agent/knowledge/docs/verification.md",
+          "originalHash": "19320aea075bce516312b3d0fc405ba2cb1cdfad28a41e1ced88b3c607ae14a3",
+          "normalizedHash": "19320aea075bce516312b3d0fc405ba2cb1cdfad28a41e1ced88b3c607ae14a3",
+          "bytes": 4469
+        }
+      ]
+    },
+    {
+      "id": "fastify",
+      "url": "https://github.com/fastify/fastify",
+      "commit": "70b14e92c0b55e8201f5530ba2e6bab4e928c784",
+      "license": {
+        "status": "Upstream notices retained",
+        "files": [
+          {
+            "path": "LICENSE",
+            "hash": "48763b4c2de925a5c107f7319c87fd1ec790f3f5395699939495e571b5ccf21d"
+          }
+        ]
+      },
+      "files": [
+        {
+          "original": "docs/Guides/Benchmarking.md",
+          "mapped": ".agent/knowledge/docs/Guides/Benchmarking.md",
+          "originalHash": "308ca36933c93c960af037c8fe43b814b5b90ee63a25bea89fb81a6c3fb8b157",
+          "normalizedHash": "308ca36933c93c960af037c8fe43b814b5b90ee63a25bea89fb81a6c3fb8b157",
+          "bytes": 1742
+        },
+        {
+          "original": "docs/Guides/Contributing.md",
+          "mapped": ".agent/knowledge/docs/Guides/Contributing.md",
+          "originalHash": "0b805ee539eb61ac963b4e6cc57d416e36ec13247ac189a8758cd3d542eb36e9",
+          "normalizedHash": "0b805ee539eb61ac963b4e6cc57d416e36ec13247ac189a8758cd3d542eb36e9",
+          "bytes": 7626
+        },
+        {
+          "original": "docs/Guides/Database.md",
+          "mapped": ".agent/knowledge/docs/Guides/Database.md",
+          "originalHash": "f16ea8f5773b446e3b3dbbf02329d4828f65635bc276ff5c745c1b51a427c977",
+          "normalizedHash": "f16ea8f5773b446e3b3dbbf02329d4828f65635bc276ff5c745c1b51a427c977",
+          "bytes": 8485
+        },
+        {
+          "original": "docs/Guides/Delay-Accepting-Requests.md",
+          "mapped": ".agent/knowledge/docs/Guides/Delay-Accepting-Requests.md",
+          "originalHash": "6ae542ff1dea2c257590810d6b1979aebbb7cd8510785de756ccc1de45a7e73c",
+          "normalizedHash": "6ae542ff1dea2c257590810d6b1979aebbb7cd8510785de756ccc1de45a7e73c",
+          "bytes": 21624
+        },
+        {
+          "original": "docs/Guides/Detecting-When-Clients-Abort.md",
+          "mapped": ".agent/knowledge/docs/Guides/Detecting-When-Clients-Abort.md",
+          "originalHash": "f5099611207559ac8cf71e295c7d47f099870bceacc012832756e9de488c3dd8",
+          "normalizedHash": "f5099611207559ac8cf71e295c7d47f099870bceacc012832756e9de488c3dd8",
+          "bytes": 5314
+        },
+        {
+          "original": "docs/Guides/Fluent-Schema.md",
+          "mapped": ".agent/knowledge/docs/Guides/Fluent-Schema.md",
+          "originalHash": "4a15a2439a67ca3615c11129ba97344015b6ea0e9f4118b64d029be875c60022",
+          "normalizedHash": "4a15a2439a67ca3615c11129ba97344015b6ea0e9f4118b64d029be875c60022",
+          "bytes": 3531
+        },
+        {
+          "original": "docs/Guides/Getting-Started.md",
+          "mapped": ".agent/knowledge/docs/Guides/Getting-Started.md",
+          "originalHash": "198d4f96ad850dd8325b475286c88409d1bcd98649f96a1bfca278e0b6df2e4c",
+          "normalizedHash": "198d4f96ad850dd8325b475286c88409d1bcd98649f96a1bfca278e0b6df2e4c",
+          "bytes": 16031
+        },
+        {
+          "original": "docs/Guides/Index.md",
+          "mapped": ".agent/knowledge/docs/Guides/Index.md",
+          "originalHash": "ee3f24e4612b6c803aef8dcc348b211ef65eeb9da056f4ee8536a6863733bfb6",
+          "normalizedHash": "ee3f24e4612b6c803aef8dcc348b211ef65eeb9da056f4ee8536a6863733bfb6",
+          "bytes": 2324
+        },
+        {
+          "original": "docs/Guides/Migration-Guide-V3.md",
+          "mapped": ".agent/knowledge/docs/Guides/Migration-Guide-V3.md",
+          "originalHash": "47c16db3ed70975ad7a192ac2b016238e926b0565d22e1d4002eb076e7d3b4ee",
+          "normalizedHash": "47c16db3ed70975ad7a192ac2b016238e926b0565d22e1d4002eb076e7d3b4ee",
+          "bytes": 8918
+        },
+        {
+          "original": "docs/Guides/Migration-Guide-V4.md",
+          "mapped": ".agent/knowledge/docs/Guides/Migration-Guide-V4.md",
+          "originalHash": "aebd95236fda9209e6de6e8739aa988be3e98f674331aa8ed60903d5aee3dd9d",
+          "normalizedHash": "aebd95236fda9209e6de6e8739aa988be3e98f674331aa8ed60903d5aee3dd9d",
+          "bytes": 7697
+        },
+        {
+          "original": "docs/Guides/Migration-Guide-V5.md",
+          "mapped": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+          "originalHash": "429f4425dfd0fcff3137d3dc8effb4bb783bc93d9baf602532243dbb234a8836",
+          "normalizedHash": "429f4425dfd0fcff3137d3dc8effb4bb783bc93d9baf602532243dbb234a8836",
+          "bytes": 26341
+        },
+        {
+          "original": "docs/Guides/Plugins-Guide.md",
+          "mapped": ".agent/knowledge/docs/Guides/Plugins-Guide.md",
+          "originalHash": "89a6b1163da339cd8bb77ee88092d54b1f5e0490061b7777adaa5298c38a928b",
+          "normalizedHash": "89a6b1163da339cd8bb77ee88092d54b1f5e0490061b7777adaa5298c38a928b",
+          "bytes": 17072
+        },
+        {
+          "original": "docs/Guides/Prototype-Poisoning.md",
+          "mapped": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+          "originalHash": "9d563a56ddf65ead95fb68d8b98138ca2c1ac312812ded8a1e716a23d5495264",
+          "normalizedHash": "9d563a56ddf65ead95fb68d8b98138ca2c1ac312812ded8a1e716a23d5495264",
+          "bytes": 18279
+        },
+        {
+          "original": "docs/Guides/Recommendations.md",
+          "mapped": ".agent/knowledge/docs/Guides/Recommendations.md",
+          "originalHash": "f3d72e077332fd141060098fe8c266b8fe19dd22d3ad29d1e67244286a49b08b",
+          "normalizedHash": "f3d72e077332fd141060098fe8c266b8fe19dd22d3ad29d1e67244286a49b08b",
+          "bytes": 14143
+        },
+        {
+          "original": "docs/Guides/Serverless.md",
+          "mapped": ".agent/knowledge/docs/Guides/Serverless.md",
+          "originalHash": "e787f3bbeac1704a1429b1a81421e62009878ed4348e0b39abc34d9967424104",
+          "normalizedHash": "e787f3bbeac1704a1429b1a81421e62009878ed4348e0b39abc34d9967424104",
+          "bytes": 16673
+        },
+        {
+          "original": "docs/Guides/Style-Guide.md",
+          "mapped": ".agent/knowledge/docs/Guides/Style-Guide.md",
+          "originalHash": "4b218f070b2dc7e2c5f8afc4588956b4a24f3bdffc59900bfa3cfcbc9ace4bcb",
+          "normalizedHash": "4b218f070b2dc7e2c5f8afc4588956b4a24f3bdffc59900bfa3cfcbc9ace4bcb",
+          "bytes": 7576
+        },
+        {
+          "original": "docs/Guides/Testing.md",
+          "mapped": ".agent/knowledge/docs/Guides/Testing.md",
+          "originalHash": "fa22e63b2dc3153006ecf172a09ceb0dbb58509e20c7f6242d42c04a48b262e3",
+          "normalizedHash": "fa22e63b2dc3153006ecf172a09ceb0dbb58509e20c7f6242d42c04a48b262e3",
+          "bytes": 10915
+        },
+        {
+          "original": "docs/Guides/Write-Plugin.md",
+          "mapped": ".agent/knowledge/docs/Guides/Write-Plugin.md",
+          "originalHash": "2c634492d2d070b171e1f934aea3a9c2299b150c7fdf2c75dd6087a53a8003dd",
+          "normalizedHash": "2c634492d2d070b171e1f934aea3a9c2299b150c7fdf2c75dd6087a53a8003dd",
+          "bytes": 4877
+        },
+        {
+          "original": "docs/Guides/Write-Type-Provider.md",
+          "mapped": ".agent/knowledge/docs/Guides/Write-Type-Provider.md",
+          "originalHash": "0dba9be117c2e4c1e77baa1afd238b79df2c958e5dafa0e47fc724c2de6f93ca",
+          "normalizedHash": "0dba9be117c2e4c1e77baa1afd238b79df2c958e5dafa0e47fc724c2de6f93ca",
+          "bytes": 1417
+        },
+        {
+          "original": "docs/Reference/ContentTypeParser.md",
+          "mapped": ".agent/knowledge/docs/Reference/ContentTypeParser.md",
+          "originalHash": "9e0d75a5981577012aa2cf11899d9c10a52f7bd69cf8a281977850b7a7ca6439",
+          "normalizedHash": "9e0d75a5981577012aa2cf11899d9c10a52f7bd69cf8a281977850b7a7ca6439",
+          "bytes": 8483
+        },
+        {
+          "original": "docs/Reference/Decorators.md",
+          "mapped": ".agent/knowledge/docs/Reference/Decorators.md",
+          "originalHash": "04e1dceb4170f8d7c2c18a47b9285648aa9b65d95d930e105263606628f580e3",
+          "normalizedHash": "04e1dceb4170f8d7c2c18a47b9285648aa9b65d95d930e105263606628f580e3",
+          "bytes": 14797
+        },
+        {
+          "original": "docs/Reference/Encapsulation.md",
+          "mapped": ".agent/knowledge/docs/Reference/Encapsulation.md",
+          "originalHash": "dfad1d4d968b5041e06a78de01df4ca2a1fedd71ed74290aba7d5ac8d998702c",
+          "normalizedHash": "dfad1d4d968b5041e06a78de01df4ca2a1fedd71ed74290aba7d5ac8d998702c",
+          "bytes": 5674
+        },
+        {
+          "original": "docs/Reference/Errors.md",
+          "mapped": ".agent/knowledge/docs/Reference/Errors.md",
+          "originalHash": "46c05c2201a1339a97de3bd7ee8a956f74392ed111f39919f602162719485db9",
+          "normalizedHash": "46c05c2201a1339a97de3bd7ee8a956f74392ed111f39919f602162719485db9",
+          "bytes": 31942
+        },
+        {
+          "original": "docs/Reference/HTTP2.md",
+          "mapped": ".agent/knowledge/docs/Reference/HTTP2.md",
+          "originalHash": "c855b2736c3f2884882a714274988aead527d5b7bf6ef57761d3a218cec4ae26",
+          "normalizedHash": "c855b2736c3f2884882a714274988aead527d5b7bf6ef57761d3a218cec4ae26",
+          "bytes": 2139
+        },
+        {
+          "original": "docs/Reference/Hooks.md",
+          "mapped": ".agent/knowledge/docs/Reference/Hooks.md",
+          "originalHash": "90c5325926bd4b30058e4b6b239cbcf14b77d4091c80b8796995558c19c8044b",
+          "normalizedHash": "90c5325926bd4b30058e4b6b239cbcf14b77d4091c80b8796995558c19c8044b",
+          "bytes": 27711
+        },
+        {
+          "original": "docs/Reference/Index.md",
+          "mapped": ".agent/knowledge/docs/Reference/Index.md",
+          "originalHash": "14a539141a11b1ccfff22271e048e67edc0c781cd88c492f3ac44794f3af4e7f",
+          "normalizedHash": "14a539141a11b1ccfff22271e048e67edc0c781cd88c492f3ac44794f3af4e7f",
+          "bytes": 3783
+        },
+        {
+          "original": "docs/Reference/LTS.md",
+          "mapped": ".agent/knowledge/docs/Reference/LTS.md",
+          "originalHash": "c67bb7629660831a93db4693161bb7100300c8909caee3219f86338a60abe239",
+          "normalizedHash": "c67bb7629660831a93db4693161bb7100300c8909caee3219f86338a60abe239",
+          "bytes": 4553
+        },
+        {
+          "original": "docs/Reference/Lifecycle.md",
+          "mapped": ".agent/knowledge/docs/Reference/Lifecycle.md",
+          "originalHash": "25ab24b0bb490b03000411c5799d0a7183549b49f723c7d9384465e735e62ea1",
+          "normalizedHash": "25ab24b0bb490b03000411c5799d0a7183549b49f723c7d9384465e735e62ea1",
+          "bytes": 3936
+        },
+        {
+          "original": "docs/Reference/Logging.md",
+          "mapped": ".agent/knowledge/docs/Reference/Logging.md",
+          "originalHash": "05698ed84588d9cb51134cbf0b81d55497a5e9342bf84b1e2fa055c905536a38",
+          "normalizedHash": "05698ed84588d9cb51134cbf0b81d55497a5e9342bf84b1e2fa055c905536a38",
+          "bytes": 7038
+        },
+        {
+          "original": "docs/Reference/Middleware.md",
+          "mapped": ".agent/knowledge/docs/Reference/Middleware.md",
+          "originalHash": "64a4f244da14c5133e73255ddf91a59d582c3234921447b9f1e40a8979bc3bfc",
+          "normalizedHash": "64a4f244da14c5133e73255ddf91a59d582c3234921447b9f1e40a8979bc3bfc",
+          "bytes": 2811
+        },
+        {
+          "original": "docs/Reference/Plugins.md",
+          "mapped": ".agent/knowledge/docs/Reference/Plugins.md",
+          "originalHash": "90d57cab62502dfaa58e7edac837fd5db5d80cb4caac3b54bcbd4978c3847cbf",
+          "normalizedHash": "90d57cab62502dfaa58e7edac837fd5db5d80cb4caac3b54bcbd4978c3847cbf",
+          "bytes": 7306
+        },
+        {
+          "original": "docs/Reference/Principles.md",
+          "mapped": ".agent/knowledge/docs/Reference/Principles.md",
+          "originalHash": "e1e8d9e13f27742497fea93f1e89579a74f797945e36eed93da1ac7165241a10",
+          "normalizedHash": "e1e8d9e13f27742497fea93f1e89579a74f797945e36eed93da1ac7165241a10",
+          "bytes": 2567
+        },
+        {
+          "original": "docs/Reference/Reply.md",
+          "mapped": ".agent/knowledge/docs/Reference/Reply.md",
+          "originalHash": "346e2d3cabe269ccd8787228908cd5209a7f469e5633ff1b68247c517672bd5b",
+          "normalizedHash": "346e2d3cabe269ccd8787228908cd5209a7f469e5633ff1b68247c517672bd5b",
+          "bytes": 30484
+        },
+        {
+          "original": "docs/Reference/Request.md",
+          "mapped": ".agent/knowledge/docs/Reference/Request.md",
+          "originalHash": "46ddecaf537ab5b59a5a11b865f361d2b65180cf7669157d64e901d26d982f1f",
+          "normalizedHash": "46ddecaf537ab5b59a5a11b865f361d2b65180cf7669157d64e901d26d982f1f",
+          "bytes": 10016
+        },
+        {
+          "original": "docs/Reference/Routes.md",
+          "mapped": ".agent/knowledge/docs/Reference/Routes.md",
+          "originalHash": "16f4ea4853c78b4ebd85c34ad976079b6b6cb31e7f9cfdb2521bac4cfcf3c4d6",
+          "normalizedHash": "16f4ea4853c78b4ebd85c34ad976079b6b6cb31e7f9cfdb2521bac4cfcf3c4d6",
+          "bytes": 25650
+        },
+        {
+          "original": "docs/Reference/Server.md",
+          "mapped": ".agent/knowledge/docs/Reference/Server.md",
+          "originalHash": "54229338c5a8f3479976ff7b6c479888394e34fd555309a98099809f1689451f",
+          "normalizedHash": "54229338c5a8f3479976ff7b6c479888394e34fd555309a98099809f1689451f",
+          "bytes": 69405
+        },
+        {
+          "original": "docs/Reference/Type-Providers.md",
+          "mapped": ".agent/knowledge/docs/Reference/Type-Providers.md",
+          "originalHash": "12a93542fc9e673434fbce46a54ce3d6f0e7b25ab8873ba14a761858d8e91a8e",
+          "normalizedHash": "12a93542fc9e673434fbce46a54ce3d6f0e7b25ab8873ba14a761858d8e91a8e",
+          "bytes": 6456
+        },
+        {
+          "original": "docs/Reference/TypeScript.md",
+          "mapped": ".agent/knowledge/docs/Reference/TypeScript.md",
+          "originalHash": "3e37101aeeb7ac77ee0c6ddca4d87393438f380100dbce4cab8c104b2b485acf",
+          "normalizedHash": "3e37101aeeb7ac77ee0c6ddca4d87393438f380100dbce4cab8c104b2b485acf",
+          "bytes": 59519
+        },
+        {
+          "original": "docs/Reference/Validation-and-Serialization.md",
+          "mapped": ".agent/knowledge/docs/Reference/Validation-and-Serialization.md",
+          "originalHash": "f7b980759f4b2f93c4a2f3ebbd7aef80d254dfc758246eee2e36ee4460505d8d",
+          "normalizedHash": "f7b980759f4b2f93c4a2f3ebbd7aef80d254dfc758246eee2e36ee4460505d8d",
+          "bytes": 26733
+        },
+        {
+          "original": "docs/Reference/Warnings.md",
+          "mapped": ".agent/knowledge/docs/Reference/Warnings.md",
+          "originalHash": "101f09443ff4a7daa0a831a77668f51f9b90a272e68505512480d90a851d35c4",
+          "normalizedHash": "101f09443ff4a7daa0a831a77668f51f9b90a272e68505512480d90a851d35c4",
+          "bytes": 2774
+        }
+      ]
+    },
+    {
+      "id": "uv",
+      "url": "https://github.com/astral-sh/uv",
+      "commit": "8473ecba11664c70628d776c44f60afefee0b49f",
+      "license": {
+        "status": "Upstream notices retained",
+        "files": [
+          {
+            "path": "LICENSE-MIT",
+            "hash": "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c"
+          },
+          {
+            "path": "LICENSE-APACHE",
+            "hash": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ]
+      },
+      "files": [
+        {
+          "original": "docs/concepts/authentication/certificates.md",
+          "mapped": ".agent/knowledge/docs/concepts/authentication/certificates.md",
+          "originalHash": "6b36869eb621422b86f8f2b55902a131f4b0ef02ceec18f53c6a0862cc12b389",
+          "normalizedHash": "6b36869eb621422b86f8f2b55902a131f4b0ef02ceec18f53c6a0862cc12b389",
+          "bytes": 1943
+        },
+        {
+          "original": "docs/concepts/authentication/cli.md",
+          "mapped": ".agent/knowledge/docs/concepts/authentication/cli.md",
+          "originalHash": "04d9ff0d3ba4ef75253f1498fa2cb30a091600251075d4fa1fc42e4ceba1127c",
+          "normalizedHash": "04d9ff0d3ba4ef75253f1498fa2cb30a091600251075d4fa1fc42e4ceba1127c",
+          "bytes": 1955
+        },
+        {
+          "original": "docs/concepts/authentication/git.md",
+          "mapped": ".agent/knowledge/docs/concepts/authentication/git.md",
+          "originalHash": "fcb882e24185dbc717cd97a12e60cbbea3555f91748284e68a82486840b7446c",
+          "normalizedHash": "fcb882e24185dbc717cd97a12e60cbbea3555f91748284e68a82486840b7446c",
+          "bytes": 2974
+        },
+        {
+          "original": "docs/concepts/authentication/http.md",
+          "mapped": ".agent/knowledge/docs/concepts/authentication/http.md",
+          "originalHash": "a57f0ef087bcd2ba706ab26896d826214d834ec8b152e189f2012821c7a64ac8",
+          "normalizedHash": "a57f0ef087bcd2ba706ab26896d826214d834ec8b152e189f2012821c7a64ac8",
+          "bytes": 3633
+        },
+        {
+          "original": "docs/concepts/authentication/index.md",
+          "mapped": ".agent/knowledge/docs/concepts/authentication/index.md",
+          "originalHash": "2655d86e26a56a77790498cc8a963108a90a44fb074201007faf53a6b0e12036",
+          "normalizedHash": "2655d86e26a56a77790498cc8a963108a90a44fb074201007faf53a6b0e12036",
+          "bytes": 334
+        },
+        {
+          "original": "docs/concepts/authentication/third-party.md",
+          "mapped": ".agent/knowledge/docs/concepts/authentication/third-party.md",
+          "originalHash": "17b4dc3bbce5e2b0f1ba1d9a729c284f8236378514f810246439705634ef17d3",
+          "normalizedHash": "17b4dc3bbce5e2b0f1ba1d9a729c284f8236378514f810246439705634ef17d3",
+          "bytes": 874
+        },
+        {
+          "original": "docs/concepts/build-backend.md",
+          "mapped": ".agent/knowledge/docs/concepts/build-backend.md",
+          "originalHash": "054af4001bb9dee8437921c6f0e180f0079bcaf3126d1a858081adb4d4f06d9a",
+          "normalizedHash": "054af4001bb9dee8437921c6f0e180f0079bcaf3126d1a858081adb4d4f06d9a",
+          "bytes": 9911
+        },
+        {
+          "original": "docs/concepts/cache.md",
+          "mapped": ".agent/knowledge/docs/concepts/cache.md",
+          "originalHash": "3dde6cb758f4bb2957610ca2446250ed96e2f0ad316aa2322725792355754ead",
+          "normalizedHash": "3dde6cb758f4bb2957610ca2446250ed96e2f0ad316aa2322725792355754ead",
+          "bytes": 10058
+        },
+        {
+          "original": "docs/concepts/configuration-files.md",
+          "mapped": ".agent/knowledge/docs/concepts/configuration-files.md",
+          "originalHash": "1497b2dd8ac52ae09ca3038e297307a8c96b74fed0e458ea0d9e0e68c6a3f8b5",
+          "normalizedHash": "1497b2dd8ac52ae09ca3038e297307a8c96b74fed0e458ea0d9e0e68c6a3f8b5",
+          "bytes": 5760
+        },
+        {
+          "original": "docs/concepts/index.md",
+          "mapped": ".agent/knowledge/docs/concepts/index.md",
+          "originalHash": "fe858e73a4689319231baf9d108c1da9e93a5270b9164ed1d82cda2661b49d03",
+          "normalizedHash": "fe858e73a4689319231baf9d108c1da9e93a5270b9164ed1d82cda2661b49d03",
+          "bytes": 545
+        },
+        {
+          "original": "docs/concepts/indexes.md",
+          "mapped": ".agent/knowledge/docs/concepts/indexes.md",
+          "originalHash": "5109b2edbcd90789e5d30b7b6cf0d6ec8cd8235e971f85bf87b450a30d8608e9",
+          "normalizedHash": "5109b2edbcd90789e5d30b7b6cf0d6ec8cd8235e971f85bf87b450a30d8608e9",
+          "bytes": 12612
+        },
+        {
+          "original": "docs/concepts/preview.md",
+          "mapped": ".agent/knowledge/docs/concepts/preview.md",
+          "originalHash": "5ecfd8959e0db49b52ffb737f6fb72901980fc745bcff95f03a927543f6b5f55",
+          "normalizedHash": "5ecfd8959e0db49b52ffb737f6fb72901980fc745bcff95f03a927543f6b5f55",
+          "bytes": 2805
+        },
+        {
+          "original": "docs/concepts/projects/build.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/build.md",
+          "originalHash": "d09d26461c3902584cda148b0228caf0d0d2228d54dcf99616fa2e64ef748558",
+          "normalizedHash": "d09d26461c3902584cda148b0228caf0d0d2228d54dcf99616fa2e64ef748558",
+          "bytes": 2523
+        },
+        {
+          "original": "docs/concepts/projects/config.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/config.md",
+          "originalHash": "22cf7b2322f9bb105126077cdbeafa9fa61aa5a60eb929728d346c5cf3b248fc",
+          "normalizedHash": "22cf7b2322f9bb105126077cdbeafa9fa61aa5a60eb929728d346c5cf3b248fc",
+          "bytes": 23455
+        },
+        {
+          "original": "docs/concepts/projects/dependencies.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "originalHash": "a2ca6c06bfc646f7e5c125ec3e26f47fea2b6a8a2bec643f155538e6ba52bb52",
+          "normalizedHash": "a2ca6c06bfc646f7e5c125ec3e26f47fea2b6a8a2bec643f155538e6ba52bb52",
+          "bytes": 27465
+        },
+        {
+          "original": "docs/concepts/projects/index.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/index.md",
+          "originalHash": "ef6c096bc49da7b1265b51e7a59d3fbc1bdb602e688f27c32738c265c401f12f",
+          "normalizedHash": "ef6c096bc49da7b1265b51e7a59d3fbc1bdb602e688f27c32738c265c401f12f",
+          "bytes": 756
+        },
+        {
+          "original": "docs/concepts/projects/init.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/init.md",
+          "originalHash": "8dd331359de7a8c2b60eb929223027747e07f14758d514f685be9ea7a9c7bf4c",
+          "normalizedHash": "8dd331359de7a8c2b60eb929223027747e07f14758d514f685be9ea7a9c7bf4c",
+          "bytes": 8698
+        },
+        {
+          "original": "docs/concepts/projects/layout.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/layout.md",
+          "originalHash": "4d63a4bde2d51e367af17509ea905434acf4298edb2b985f2f201848fda81c69",
+          "normalizedHash": "4d63a4bde2d51e367af17509ea905434acf4298edb2b985f2f201848fda81c69",
+          "bytes": 4730
+        },
+        {
+          "original": "docs/concepts/projects/run.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/run.md",
+          "originalHash": "5fcaf2d1a8e209db1fe42b1d6d8ed48dec019236396ff7f5b27a9b45212320f2",
+          "normalizedHash": "5fcaf2d1a8e209db1fe42b1d6d8ed48dec019236396ff7f5b27a9b45212320f2",
+          "bytes": 3406
+        },
+        {
+          "original": "docs/concepts/projects/sync.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/sync.md",
+          "originalHash": "1c00e8eb6084bebc206fb2e2cb3e4a72b51e20ca455fa67b54d923641b64ab05",
+          "normalizedHash": "1c00e8eb6084bebc206fb2e2cb3e4a72b51e20ca455fa67b54d923641b64ab05",
+          "bytes": 7403
+        },
+        {
+          "original": "docs/concepts/projects/workspaces.md",
+          "mapped": ".agent/knowledge/docs/concepts/projects/workspaces.md",
+          "originalHash": "8895b51b083a0dbdf5be03babab485fd63ef7bb818ec7ab0ed2a8cfae3bb480f",
+          "normalizedHash": "8895b51b083a0dbdf5be03babab485fd63ef7bb818ec7ab0ed2a8cfae3bb480f",
+          "bytes": 8000
+        },
+        {
+          "original": "docs/concepts/python-versions.md",
+          "mapped": ".agent/knowledge/docs/concepts/python-versions.md",
+          "originalHash": "937f124aedc54df0f4480939763a424beaeb6b3f7926b0fcf0f02d23133fb4b5",
+          "normalizedHash": "937f124aedc54df0f4480939763a424beaeb6b3f7926b0fcf0f02d23133fb4b5",
+          "bytes": 16339
+        },
+        {
+          "original": "docs/concepts/resolution.md",
+          "mapped": ".agent/knowledge/docs/concepts/resolution.md",
+          "originalHash": "6c552f2a6053e1ecec9398794c4431d6c04781d8bc01fb32a2c2002a0206ce56",
+          "normalizedHash": "6c552f2a6053e1ecec9398794c4431d6c04781d8bc01fb32a2c2002a0206ce56",
+          "bytes": 29751
+        },
+        {
+          "original": "docs/concepts/tools.md",
+          "mapped": ".agent/knowledge/docs/concepts/tools.md",
+          "originalHash": "5bd505d00115aa187762b4715801ee8cf861c2cae7f30866b216ab4a2c980aaa",
+          "normalizedHash": "5bd505d00115aa187762b4715801ee8cf861c2cae7f30866b216ab4a2c980aaa",
+          "bytes": 10489
+        }
+      ]
+    }
+  ]
+}

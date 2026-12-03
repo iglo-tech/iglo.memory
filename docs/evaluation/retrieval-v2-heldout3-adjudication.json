@@ -1,0 +1,1163 @@
+{
+  "version": 1,
+  "draftSha256": "d8a39c17ef299cf83f0736f33079dc82c540d3fd61b0097f9fa8f8963f6ba210",
+  "reviews": [
+    {
+      "reviewer": "review-a",
+      "sha256": "147148e2c2a64b28bd9ce83914967ca56b4b7d105802a1923164edd067712282",
+      "review": {
+        "reviewer": "review-a",
+        "questions": [
+          {
+            "id": "g01",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g02",
+            "verdict": "revise",
+            "issues": [
+              "Paraphrase leaks the document's own answer terms: 'trust store' is the exact phrase in the answer sentence ('use the system's trust store'), and 'proxy'/'root certificate' echo 'corporate trust root (e.g., for a mandatory proxy)'."
+            ],
+            "proposed": {
+              "question": "Our office firewall decrypts and re-signs HTTPS traffic with a company root that IT installed on every laptop; how do I make uv stop rejecting those connections?",
+              "reason": "Paraphrase of using system certificates: by default uv uses its bundled webpki-roots, so to trust a corporate root installed in the operating system's certificate store run uv with --native-tls or set UV_NATIVE_TLS=true (alternatively point SSL_CERT_FILE at a certificate bundle)."
+            }
+          },
+          {
+            "id": "g03",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g04",
+            "verdict": "revise",
+            "issues": [
+              "Missing direct evidence: the index-strategy list states the default first-index behavior explicitly."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/indexes.md",
+                  "quote": "- `first-index` (default): Search for each package across all indexes, limiting the candidate\n  versions to those present in the first index that contains the package.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Defines the default strategy that limits candidate versions to the first index containing the package."
+                }
+              ]
+            }
+          },
+          {
+            "id": "g05",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g06",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g07",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g08",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g09",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g10",
+            "verdict": "revise",
+            "issues": [
+              "g10-e3 and g10-e4 split one sentence: e3 (graded 2) stops before the disclosure claim and e4 (graded 1) holds it, so neither quote alone carries the grade it claims. Replace both with the complete sentence."
+            ],
+            "proposed": {
+              "remove": ["g10-e3", "g10-e4"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Validation-and-Serialization.md",
+                  "quote": "an output schema can drastically increase throughput and help prevent accidental\ndisclosure of sensitive information.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete statement that an output schema helps prevent accidental disclosure of sensitive information."
+                }
+              ]
+            }
+          },
+          {
+            "id": "g11",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g12",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g13",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g14",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g15",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g16",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g17",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g18",
+            "verdict": "revise",
+            "issues": [
+              "g18-e2 is truncated ('This is due to it being non-standard') and omits the RFC 3986 part of the reason; replace with the complete clause.",
+              "Missing evidence: Server.md states the default is false for this option."
+            ],
+            "proposed": {
+              "remove": ["g18-e2"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "This is due to it being non-standard\nbehavior and not adhering to [RFC 3986]",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete reason for the default change: non-standard and not RFC 3986 compliant."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Server.md",
+                  "quote": "### `useSemicolonDelimiter`\n<a id=\"use-semicolon-delimiter\"></a>\n\n+ Default `false`",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Reference states the default is false (does not give the reason for the change)."
+                }
+              ]
+            }
+          },
+          {
+            "id": "g19",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g20",
+            "verdict": "revise",
+            "issues": [
+              "g20-e4 is about @fastify/mongodb's forceClose option, a different plugin; it does not support what closeClient does on @fastify/redis."
+            ],
+            "proposed": {
+              "remove": ["g20-e4"]
+            }
+          },
+          {
+            "id": "g21",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g22",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g23",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g24",
+            "verdict": "revise",
+            "issues": [
+              "g24-e5 describes namespace packages via a dotted module-name, i.e. the non-intended reading, not the namespace = true option; it does not support the stated answer."
+            ],
+            "proposed": {
+              "remove": ["g24-e5"]
+            }
+          },
+          {
+            "id": "g25",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g26",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g27",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g28",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g29",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g30",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g31",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g32",
+            "verdict": "revise",
+            "issues": [
+              "Missing direct evidence: the v5 migration section heading itself states that hostname no longer includes the port."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "### Requests now have `host`, `hostname`, and `port`, and `hostname` no longer includes the port number",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Heading states directly that in v5 hostname excludes the port and host/port are separate properties."
+                }
+              ]
+            }
+          },
+          {
+            "id": "g33",
+            "verdict": "revise",
+            "issues": [
+              "g33-e3 and g33-e4 are truncated before the operative instruction ('define it before the `GET` route'); replace them with complete quotes.",
+              "g33-e4 (Routes.md) states the same rule as Server.md and should be grade 2, not 1.",
+              "Missing evidence: the v5 migration heading states the rule directly."
+            ],
+            "proposed": {
+              "remove": ["g33-e3", "g33-e4"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Server.md",
+                  "quote": "you want a custom `HEAD` handler without disabling this option, make sure to\ndefine it before the `GET` route.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "exposeHeadRoutes reference: a custom HEAD handler must be defined before GET when the option stays enabled."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Routes.md",
+                  "quote": "If you want a custom `HEAD` handler without disabling this\n  option, make sure to define it before the `GET` route.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Same rule stated for the route-level exposeHeadRoute option, which defaults to exposeHeadRoutes."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "### `HEAD` routes requires to register before `GET` when `exposeHeadRoutes: true`",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "v5 migration heading states the ordering requirement directly."
+                }
+              ]
+            }
+          },
+          {
+            "id": "g34",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g35",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g36",
+            "verdict": "revise",
+            "issues": [
+              "g36-e1 is cut off after 'and user-level', so facet-1's user-over-system precedence has no quote; add the continuation."
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/configuration-files.md",
+                  "quote": "configuration taking precedence over the system-level configuration.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Completes the precedence chain: user-level overrides system-level."
+                }
+              ]
+            }
+          },
+          {
+            "id": "g37",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g38",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g39",
+            "verdict": "revise",
+            "issues": [
+              "g39-e3 is misleading: the Request.md line is about the deprecated request.context property, not request.routeConfig.",
+              "Missing supporting evidence: the v5 section intro says all deprecated route-definition properties were removed in favour of request.routeOptions; Request.md lists routeOptions.url and routeOptions.config."
+            ],
+            "proposed": {
+              "remove": ["g39-e3"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "All deprecated properties relating to accessing the route definition have been removed",
+                  "grade": 1,
+                  "facets": ["facet-1", "facet-2"],
+                  "reason": "States that the deprecated route-definition properties are removed in v5 and now accessed via request.routeOptions."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Request.md",
+                  "quote": "  - `url` - The path of the URL to match this route.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "Documents routeOptions.url as the route path (routerPath replacement)."
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Request.md",
+                  "quote": "  - `config` - The [`config`](./Routes.md#routes-config) object for this route.",
+                  "grade": 1,
+                  "facets": ["facet-2"],
+                  "reason": "Documents routeOptions.config as the route config object (routeConfig replacement)."
+                }
+              ]
+            }
+          },
+          {
+            "id": "g40",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g41",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g42",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g43",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g44",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g45",
+            "verdict": "accept",
+            "issues": [
+              "Note: same intent (minimum glibc version) as draft g40 in the iglo project; acceptable as it is a different project and fact, but consider diversifying."
+            ],
+            "proposed": {}
+          },
+          {
+            "id": "g46",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g47",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g48",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g49",
+            "verdict": "replace",
+            "issues": [
+              "The corpus answers the false premise directly: Detecting-When-Clients-Abort.md says 'This approach will not trigger in the event of internet disruption', so a careful reader answers 'it never does' from the corpus instead of finding the information missing."
+            ],
+            "proposed": {
+              "question": "Which HTTP status code does Fastify log for a request whose client aborted before the reply was sent?",
+              "reason": "On-topic near-miss for client aborts. Detecting-When-Clients-Abort.md logs only a custom 'request closed' message from a close listener checking request.raw.aborted, and its demo routes reply 200; Hooks.md says onRequestAbort runs when the client closes the connection early and nothing can be sent. No status code (e.g. 499) for aborted requests is given anywhere in the Fastify corpus (grep for 499, 'client closed request' and abort near statusCode finds nothing)."
+            }
+          },
+          {
+            "id": "g50",
+            "verdict": "replace",
+            "issues": [
+              "The corpus partly answers the false premise: Prototype-Poisoning.md asks what a CVE would be pinned to and says 'Probably, nothing' (still debated), so a careful reader can answer 'no CVE was assigned' rather than finding the fact absent."
+            ],
+            "proposed": {
+              "question": "Which hapi release first shipped the framework-level __proto__ protection enabled by default?",
+              "reason": "On-topic near-miss in the prototype poisoning article. It says 'we now have a new version of hapi that mitigate the problem by default' and names the bourne module, but gives no hapi (or joi/bourne) version number anywhere; grep for version-number patterns in Prototype-Poisoning.md finds none, and the other hapi mentions in the corpus (Ecosystem.md, Routes.md) are unrelated."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "reviewer": "review-b",
+      "sha256": "98bf2beeee23cb27c452c0e1c74db35be4ae6571b3ea155b96d233060ce6de8a",
+      "review": {
+        "reviewer": "review-b",
+        "questions": [
+          {
+            "id": "g01",
+            "verdict": "revise",
+            "issues": [
+              "g01-e2 (no full-document mode) does not state how much text a hit shows; it is supporting context, not a direct answer, so grade 1"
+            ],
+            "proposed": {
+              "regrade": {
+                "g01-e2": 1
+              }
+            }
+          },
+          {
+            "id": "g02",
+            "verdict": "revise",
+            "issues": [
+              "Paraphrase reuses the document's own answer term 'trust store' (doc: 'use the system's trust store'); reword to avoid it"
+            ],
+            "proposed": {
+              "question": "My employer's network proxy re-signs HTTPS traffic with a company root certificate that my computer already trusts; how do I get uv to accept it?"
+            }
+          },
+          {
+            "id": "g03",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g04",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g05",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g06",
+            "verdict": "revise",
+            "issues": [
+              "g06-e2 is cut before the key conditions (cache pruned or refreshed); add the complete sentence",
+              "g06-e5 concerns installed tools, which the question explicitly excludes; it does not support the stated answer"
+            ],
+            "proposed": {
+              "remove": ["g06-e5"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/tools.md",
+                  "quote": "After that, `uvx` will use the cached version of the tool unless a different version is\nrequested, the cache is pruned, or the cache is refreshed.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete statement: cached version is reused until a different version is requested or the cache is pruned/refreshed"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g07",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g08",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g09",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g10",
+            "verdict": "revise",
+            "issues": [
+              "g10-e3 is graded 2 but is cut before the protection itself (\"disclosure of sensitive information\" is only in g10-e4, a bare fragment); replace both with the complete sentence"
+            ],
+            "proposed": {
+              "remove": ["g10-e3", "g10-e4"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Validation-and-Serialization.md",
+                  "quote": "an output schema can drastically increase throughput and help prevent accidental\ndisclosure of sensitive information.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete sentence: output schema helps prevent accidental disclosure of sensitive information"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g11",
+            "verdict": "revise",
+            "issues": [
+              "g11-e1 only says recursion \"could be disastrous\" without the reason; regrade to 1",
+              "g11-e2 is truncated before the consequence (\"crash your servers\"); replace with a complete quote and add the stack-exhaustion sentence"
+            ],
+            "proposed": {
+              "remove": ["g11-e2"],
+              "regrade": {
+                "g11-e1": 1
+              },
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+                  "quote": "An attacker only needs to craft a deep enough object to\ncrash your servers.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete statement of the attack: deep object crashes the server"
+                },
+                {
+                  "source": ".agent/knowledge/docs/Guides/Prototype-Poisoning.md",
+                  "quote": "you reach the maximum length and the process dies.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Recursion grows the call stack until it hits the maximum and the process dies"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g12",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g13",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g14",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g15",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g16",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g17",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g18",
+            "verdict": "revise",
+            "issues": [
+              "g18-e2 is truncated (\"This is due to it being non-standard\") and omits the RFC 3986 non-conformance that the reason cites; replace with the complete sentence"
+            ],
+            "proposed": {
+              "remove": ["g18-e2"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "This is due to it being non-standard\nbehavior and not adhering to [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.4).",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete reason for the default change"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g19",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g20",
+            "verdict": "revise",
+            "issues": [
+              "g20-e4 is about @fastify/mongodb forceClose, not @fastify/redis closeClient; it does not support the answer"
+            ],
+            "proposed": {
+              "remove": ["g20-e4"]
+            }
+          },
+          {
+            "id": "g21",
+            "verdict": "revise",
+            "issues": [
+              "g21-e1 and g21-e3 are cut mid-sentence; e3 in particular (\"false detection. The `clientErrorHandler`, either by default or with custom\") does not contain the claim it is graded 2 for; replace both with complete quotes"
+            ],
+            "proposed": {
+              "remove": ["g21-e1", "g21-e3"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Guides/Detecting-When-Clients-Abort.md",
+                  "quote": "Keep in mind, Fastify's `clientErrorHandler` is not designed to detect when a\nclient aborts a request.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete statement that clientErrorHandler does not detect aborts"
+                },
+                {
+                  "source": ".agent/knowledge/docs/Guides/Detecting-When-Clients-Abort.md",
+                  "quote": "The `clientErrorHandler`, either by default or with custom\nlogic, is not intended to handle this scenario and will not trigger when the\nclient aborts a request.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Conclusion restates that clientErrorHandler will not trigger on client abort"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g22",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g23",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g24",
+            "verdict": "revise",
+            "issues": [
+              "g24-e5 describes namespace packages identified by a dot in module-name, which is the excluded reading, not the `namespace` option; it does not support the stated answer"
+            ],
+            "proposed": {
+              "remove": ["g24-e5"]
+            }
+          },
+          {
+            "id": "g25",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g26",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g27",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g28",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g29",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g30",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g31",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g32",
+            "verdict": "revise",
+            "issues": [
+              "Missing direct evidence: the v5 migration section heading states the answer outright"
+            ],
+            "proposed": {
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "### Requests now have `host`, `hostname`, and `port`, and `hostname` no longer includes the port number",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Heading states hostname no longer includes the port in v5"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g33",
+            "verdict": "revise",
+            "issues": [
+              "g33-e3 (Server.md) and g33-e4 (Routes.md) are cut before the instruction (\"define it before the `GET` route\"), and the two equivalent statements are graded inconsistently (2 vs 1); replace both with complete grade-2 quotes",
+              "Missing direct evidence: the v5 migration heading"
+            ],
+            "proposed": {
+              "remove": ["g33-e3", "g33-e4"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Server.md",
+                  "quote": "you want a custom `HEAD` handler without disabling this option, make sure to\ndefine it before the `GET` route.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "exposeHeadRoutes option: custom HEAD must be defined before GET"
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Routes.md",
+                  "quote": "If you want a custom `HEAD` handler without disabling this\n  option, make sure to define it before the `GET` route.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Route option text states the same rule"
+                },
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "### `HEAD` routes requires to register before `GET` when `exposeHeadRoutes: true`",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "v5 migration heading states the rule"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g34",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g35",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g36",
+            "verdict": "revise",
+            "issues": [
+              "g36-e1 is graded 2 for the full order but is cut after project > user; the user > system part is on the next line; replace with the complete quote"
+            ],
+            "proposed": {
+              "remove": ["g36-e1"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/concepts/configuration-files.md",
+                  "quote": "with project-level configuration taking precedence over the user-level configuration, and user-level\nconfiguration taking precedence over the system-level configuration.",
+                  "grade": 2,
+                  "facets": ["facet-1"],
+                  "reason": "Complete precedence order project > user > system"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g37",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g38",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g39",
+            "verdict": "revise",
+            "issues": [
+              "g39-e3 is the Request.md entry for the deprecated `context` property, not `routeConfig`; it is misleading for facet-2",
+              "Missing supporting evidence for both replacements in Request.md and the migration section intro"
+            ],
+            "proposed": {
+              "remove": ["g39-e3"],
+              "add": [
+                {
+                  "source": ".agent/knowledge/docs/Reference/Request.md",
+                  "quote": "`config` - The [`config`](./Routes.md#routes-config) object for this route.",
+                  "grade": 1,
+                  "facets": ["facet-2"],
+                  "reason": "routeOptions.config holds the route config"
+                },
+                {
+                  "source": ".agent/knowledge/docs/Reference/Request.md",
+                  "quote": "`url` - The path of the URL to match this route.",
+                  "grade": 1,
+                  "facets": ["facet-1"],
+                  "reason": "routeOptions.url holds the route path"
+                },
+                {
+                  "source": ".agent/knowledge/docs/Guides/Migration-Guide-V5.md",
+                  "quote": "All deprecated properties relating to accessing the route definition have been removed\nand are now accessed via `request.routeOptions`.",
+                  "grade": 1,
+                  "facets": ["facet-1", "facet-2"],
+                  "reason": "Section intro: removed route-definition properties move to request.routeOptions"
+                }
+              ]
+            }
+          },
+          {
+            "id": "g40",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g41",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g42",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g43",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g44",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g45",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g46",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g47",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g48",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g49",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          },
+          {
+            "id": "g50",
+            "verdict": "accept",
+            "issues": [],
+            "proposed": {}
+          }
+        ]
+      }
+    }
+  ],
+  "adjudicator": "implementation agent",
+  "decisions": [
+    {
+      "id": "g01",
+      "decision": "Accept B: e2 says there is no full-document mode; it is context for the excerpt size, not the size itself (grade 1)."
+    },
+    {
+      "id": "g02",
+      "decision": "Both reviewers: the paraphrase reused the answer term \"trust store\". Use A wording, which also avoids \"proxy\" and \"root certificate\"; B wording kept \"proxy\"."
+    },
+    {
+      "id": "g03",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g04",
+      "decision": "Accept A: the index-strategy list defines the default first-index behaviour directly (grade 2)."
+    },
+    {
+      "id": "g05",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g06",
+      "decision": "Accept B: e2 stopped before the conditions; use the complete sentence (grade 2) and drop overlapping e2. e5 is about installed tools, which the question excludes."
+    },
+    {
+      "id": "g07",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g08",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g09",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g10",
+      "decision": "Both reviewers: e3 and e4 split one sentence. Replace them with the complete sentence (grade 2)."
+    },
+    {
+      "id": "g11",
+      "decision": "Accept B: e1 is a lead-in without the reason (grade 1); e2 stopped before \"crash your servers\"; the stack-exhaustion sentence states the mechanism (grade 2)."
+    },
+    {
+      "id": "g12",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g13",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g14",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g15",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g16",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g17",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g18",
+      "decision": "Both reviewers: e2 stopped before the RFC 3986 reason. Use B complete sentence. Accept A: Server.md states the default false (grade 1)."
+    },
+    {
+      "id": "g19",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g20",
+      "decision": "Both reviewers: e4 is the @fastify/mongodb forceClose option, not closeClient."
+    },
+    {
+      "id": "g21",
+      "decision": "Accept B: e1 and e3 were cut mid-sentence; e3 did not contain its claim. Use the complete sentences (grade 2)."
+    },
+    {
+      "id": "g22",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g23",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g24",
+      "decision": "Both reviewers: e5 describes namespace packages, the excluded reading."
+    },
+    {
+      "id": "g25",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g26",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g27",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g28",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g29",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g30",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g31",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g32",
+      "decision": "Both reviewers propose the same grade-2 migration heading."
+    },
+    {
+      "id": "g33",
+      "decision": "Both reviewers propose the same change: complete Server.md and Routes.md sentences (both grade 2) and the v5 heading (grade 2)."
+    },
+    {
+      "id": "g34",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g35",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g36",
+      "decision": "Both reviewers: e1 stopped before user > system. Use B complete sentence, which replaces e1 instead of adding a second fragment."
+    },
+    {
+      "id": "g37",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g38",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g39",
+      "decision": "Both reviewers: e3 is the deprecated request.context entry and is misleading for facet 2. Add the routeOptions url and config items (grade 1) and the complete migration sentence (B wording, grade 1)."
+    },
+    {
+      "id": "g40",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g41",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g42",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g43",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g44",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g45",
+      "decision": "Accepted by both reviewers.",
+      "note": "A note: same template as g40 (minimum C runtime version, iglo). Kept: different project and different fact; both are absent from the corpus."
+    },
+    {
+      "id": "g46",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g47",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g48",
+      "decision": "Accepted by both reviewers."
+    },
+    {
+      "id": "g49",
+      "decision": "Accept A over B: the guide says the approach will not trigger on internet disruption, so the corpus answers the premise and the question is not unsupported. A replacement stays on client aborts; a grep for 499, \"client closed request\" and status codes near aborts finds nothing. It differs from f49 (the release that added onRequestAbort)."
+    },
+    {
+      "id": "g50",
+      "decision": "Accept A over B: the article says no CVE is likely (\"Probably, nothing\"), so the corpus partly answers the premise. The replacement asks for the hapi release with the default fix; the article gives no version number."
+    }
+  ]
+}

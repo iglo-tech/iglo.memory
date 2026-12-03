@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "evaluation": "retrieval-v2-heldout3",
+  "corpus": {
+    "path": "docs/evaluation/corpus-heldout3.json",
+    "sha256": "cda19d529b6505b7e35be7091b9749b7a095d31fdd9f3722f7e6f7dce697f323"
+  },
+  "labels": {
+    "path": "docs/evaluation/retrieval-v2-heldout3-labels.json",
+    "sha256": "eb93b15accc720e1562923de14abf73d8cbf23a44994bde6cb4bbf47666e4260"
+  },
+  "comparators": {
+    "baseline": {
+      "included": true,
+      "reason": "The native baseline is required."
+    },
+    "qmd": {
+      "included": false,
+      "reason": "Stock QMD needs its local GGUF models. None are cached on the evaluation host, so QMD and its gates are dropped."
+    }
+  },
+  "systems": {
+    "baseline": {
+      "commit": "9670f625661e46935ec1523bb70c6dd8b35d48e4",
+      "embeddingModel": "openai/text-embedding-3-small"
+    },
+    "proposal": {
+      "embeddingModel": "qwen/qwen3-embedding-8b",
+      "expansionModel": "openai/gpt-5.6-luna",
+      "rerankModel": "voyageai/rerank-2.5",
+      "build": {
+        "srcTree": "7f1135e62ff07f836488f424eab7291ac2b3019c",
+        "packageJson": "c8661dce443d7a35c8d87c67d813bca329d2e5e3",
+        "bunLock": "535e29502a8931ef50bbc3b4dcb49ff6f08ddcb9",
+        "observer": "658ce9bf841a77c8be3e9e0bed05f5cc01e8e749",
+        "excerpts": "924c8605c7d254ea3cf01ab136ac8b1c2c9ca2f9"
+      }
+    }
+  },
+  "gates": {
+    "counts": {
+      "questions": 50,
+      "answerable": 39,
+      "unanswerable": 11,
+      "observationsPerSystemPerQuestion": 1
+    },
+    "quality": {
+      "bootstrap": {
+        "seed": 20260905,
+        "samples": 2000,
+        "interval": 0.95
+      },
+      "baseline": {
+        "useful8MinimumMeanDelta": 0.05,
+        "unitNoveltyNdcg8MinimumMeanDelta": 0.05,
+        "bothMinimumLower95": 0
+      },
+      "identifiers": {
+        "useful8MinimumMeanDeltaVersusBaseline": 0
+      },
+      "unanswerable": {
+        "maximumNonemptyCount": 1,
+        "maximumMisleadingCount": 0,
+        "maximumNonemptyDeltaVersusBaseline": 0,
+        "maximumMisleadingDeltaVersusBaseline": 0
+      }
+    },
+    "performance": {
+      "proposalProcessElapsedP95Ms": 15000,
+      "proposalRequestCostP95Usd": 0.002,
+      "maximumFailedProposalQueries": 1,
+      "maximumCostBoundViolations": 0
+    }
+  },
+  "spending": {
+    "capUsd": 3,
+    "prices": {
+      "embedding": {
+        "qwen/qwen3-embedding-8b": 4e-8,
+        "openai/text-embedding-3-small": 2e-8
+      },
+      "chat": {
+        "openai/gpt-5.6-luna": {
+          "prompt": 8e-7,
+          "completion": 0.0000036
+        }
+      },
+      "rerank": {
+        "voyageai/rerank-2.5": 5e-8
+      }
+    },
+    "reservations": {
+      "proposalSearchUsd": 0.4,
+      "baselineSearchUsd": 0.001,
+      "prepareBytesMultiplier": 16
+    }
+  },
+  "execution": {
+    "timeoutMs": 60000,
+    "prepareAttempts": 3,
+    "order": "Each system prepares each project once; a failed prepare may be retried up to prepareAttempts attempts in all, each charged and recorded; an interrupted prepare is never retried. Then, for each question in label order: baseline search, then proposal search. One observation per system per question; no reruns."
+  }
+}

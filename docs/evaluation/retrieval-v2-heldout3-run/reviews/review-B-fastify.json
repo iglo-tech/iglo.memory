@@ -1,0 +1,2585 @@
+{
+  "g07": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unrelated request log lines."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "the pod IP as the hostname. Fastify listens on `127.0.0.1` by default. The probe\nwill not be able to reach the application in this case. To make it work,\nthe application must listen on `0.0.0.0` or specify a custom hostname in",
+      "credits": [
+        {
+          "unit": "g07-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g07-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the cause and both fixes for the readiness probe."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Cut off before any container listening advice; only localhost/IPv6 notes."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Discusses liveness vs readiness terms, not the listen address issue."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "the pod IP as the hostname. Fastify listens on `127.0.0.1` by default. The probe\nwill not be able to reach the application in this case. To make it work,\nthe application must listen on `0.0.0.0` or specify a custom",
+      "credits": [
+        {
+          "unit": "g07-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g07-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the cause and the 0.0.0.0 fix."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "For Fastify to properly listen for requests within the container, be\nsure to set the correct port and address",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Related container rule about setting the listen address, without the specific fix."
+    }
+  },
+  "g08": {
+    "0": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "* To have the lowest possible latency, 2 vCPU are recommended per app",
+      "credits": [
+        {
+          "unit": "g08-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the 2 vCPU count but not what the second is used for."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Capacity intro without the recommendation."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic performance principle."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "API Gateway limits, unrelated."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Hooks, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Benchmarking intro, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Delay accepting requests code, unrelated."
+    }
+  },
+  "g09": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Testing code separation, unrelated."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "A common example\nwould be exposing metrics endpoints on a separate port,\nto prevent public access, when using a reverse proxy or an ingress\nfirewall is not an option.\n\nIt is perfectly fine to spin up several Fastify instances within the same\nNode.js process",
+      "credits": [
+        {
+          "unit": "g09-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g09-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States running several instances in one process is fine, with metrics port example."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "HTTP2 setup, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Encapsulation, unrelated."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "A common example\nwould be exposing metrics endpoints on a separate port,\nto prevent public access, when using a reverse proxy or an ingress\nfirewall is not an option.\n\nIt is perfectly fine to spin up several Fastify instances within the same\nNode.js process",
+      "credits": [
+        {
+          "unit": "g09-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g09-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States running several instances in one process is fine, with metrics port example."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "fastify.server property, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "First server example, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Benchmarking intro, unrelated."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Multiple domains discussion, not multiple instances."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Listen defaults, unrelated."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Testing code separation, unrelated."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Cloud Run listen setup, unrelated."
+    }
+  },
+  "g10": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "printRoutes, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Only mentions speeding up serialization, not protection."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Recursion risk in prototype poisoning, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "TypeScript route shorthand, unrelated."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "TypeScript generics, unrelated."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Using\nan output schema can drastically increase throughput and help prevent accidental\ndisclosure of sensitive information.",
+      "credits": [
+        {
+          "unit": "g10-e5",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States output schema prevents disclosure of sensitive information."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "`response`: filter and generate a schema for the response",
+      "credits": [
+        {
+          "unit": "g10-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Says the response schema filters output, a hint at the protection."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onRoute hook, unrelated."
+    },
+    "8": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Using\nan output schema can drastically increase throughput and help prevent accidental\ndisclosure of sensitive information.",
+      "credits": [
+        {
+          "unit": "g10-e5",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States output schema prevents disclosure of sensitive information."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Only throughput benefit mentioned."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "hasRoute migration, unrelated."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Only speedup mentioned, cut before protection."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Encapsulation, unrelated."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Route schema keys list, cut before response."
+    }
+  },
+  "g11": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Prototype poisoning mitigation intro, nothing on recursion."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsafe regex option, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Params prototype change, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic validation advice."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Warnings table, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Validation overview, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic security principle."
+    }
+  },
+  "g12": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Reply payload types, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "preValidation hook, unrelated."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "since the Google Cloud Functions platform parses the body of the request before\nit arrives at the Fastify instance, troubling the body request in case of `POST`\nand `PATCH` methods, you need to add a custom [`Content-Type\nParser`]",
+      "credits": [
+        {
+          "unit": "g12-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g12-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the cause and the custom content type parser workaround."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Prototype poisoning review, unrelated."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "preParsing hook change, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Fluent schema, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Native body parsing, not the GCF issue."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "// payload.body is already the parsed JSON so we just fire the done callback\n    // with it\n    done(null, payload.body)",
+      "credits": [
+        {
+          "unit": "g12-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows a parser passing through an already-parsed body, part of the workaround."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Serialization, unrelated."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Native body parsing, not the GCF issue."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onSend hook, unrelated."
+    },
+    "11": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "since the Google Cloud Functions platform parses the body of the request before\nit arrives at the Fastify instance, troubling the body request in case of `POST`\nand `PATCH` methods, you need to add a custom [`Content-Type\nParser`]",
+      "credits": [
+        {
+          "unit": "g12-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g12-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the cause and the custom content type parser workaround."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Log lines, unrelated."
+    }
+  },
+  "g18": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Starting with v5, Fastify instances will no longer default to supporting the use\nof semicolon delimiters in the query string as they did in v4.\nThis is due to it being non-standard\nbehavior and not adhering to [RFC 3986]",
+      "credits": [
+        {
+          "unit": "g18-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g18-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the v5 default change and the RFC 3986 reason."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Serializer compiler, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Route schema keys, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "v3 schema compiler change, unrelated."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Principles, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Heading only."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Starting with v5, Fastify instances will no longer default to supporting the use\nof semicolon delimiters in the query string as they did in v4.\nThis is due to it being non-standard\nbehavior and not adhering to [RFC 3986]",
+      "credits": [
+        {
+          "unit": "g18-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g18-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the v5 default change and the RFC 3986 reason."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "LTS OS table, unrelated."
+    },
+    "8": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "### `useSemicolonDelimiter`\n<a id=\"use-semicolon-delimiter\"></a>\n\n+ Default `false`",
+      "credits": [
+        {
+          "unit": "g18-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the default but not why it changed."
+    },
+    "9": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "<a id=\"use-semicolon-delimiter\"></a>\n\n+ Default `false`",
+      "credits": [
+        {
+          "unit": "g18-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the default but not why it changed."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Middleware removal in v4, unrelated."
+    }
+  },
+  "g19": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "reply.res to reply.raw, a different change."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "reply.res to reply.raw, a different change."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Logging serializers, unrelated."
+    },
+    "3": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "### .elapsedTime\n<a id=\"elapsedTime\"></a>\n\nInvokes the custom response time getter to calculate the amount of time passed\nsince the request was received by Fastify.",
+      "credits": [
+        {
+          "unit": "g19-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes reply.elapsedTime as the response time getter, without saying it replaces the method."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `reply.getResponseTime()` method has been removed in v5.\nYou should use `reply.elapsedTime` instead.",
+      "credits": [
+        {
+          "unit": "g19-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g19-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States removal and the replacement."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Invokes the custom response time getter to calculate the amount of time passed\nsince the request was received by Fastify.",
+      "credits": [
+        {
+          "unit": "g19-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes reply.elapsedTime, without saying it replaces the method."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "API Gateway limits, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Trailer migration, unrelated."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "v3 raw changes, unrelated."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Migration guide intro, generic."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Hooks, unrelated."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "reply.sent to hijack, a different change."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "14": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "- `.elapsedTime` - Returns the amount of time passed\nsince the request was received by Fastify.",
+      "credits": [
+        {
+          "unit": "g19-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes elapsedTime without tying it to the removed method."
+    },
+    "15": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "You should use `reply.elapsedTime` instead.",
+      "credits": [
+        {
+          "unit": "g19-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the replacement for getResponseTime in v5."
+    }
+  },
+  "g20": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "forceCloseConnections server option, not the redis plugin."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "forceCloseConnections server option, not the redis plugin."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "preClose hook, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Redis plugin usage without closeClient."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "MongoDB forceClose option, a different plugin."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "By default `@fastify/redis` doesn't close\nthe client connection when Fastify server shuts down.\nTo opt-in to this behavior, register the client like so:",
+      "credits": [
+        {
+          "unit": "g20-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g20-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g20-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the default and that closeClient opts in to closing on shutdown."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onClose hook typing, generic."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Abort detection server setup, unrelated."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "fastify.close, generic."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Delay accepting requests code, unrelated."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Semicolon delimiter migration, unrelated."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Cloud Run listen setup, unrelated."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onClose hook, generic."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onClose hook typing, generic."
+    }
+  },
+  "g21": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `clientErrorHandler`, either by default or with custom\nlogic, is not intended to handle this scenario and will not trigger when the\nclient aborts a request",
+      "credits": [
+        {
+          "unit": "g21-e7",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States clientErrorHandler will not trigger on client abort."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "You can listen to the request close event and determine if the request was\naborted",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the alternative detection approach, not the clientErrorHandler answer."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "clientErrorHandler code, silent on aborts."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onRequestAbort hook, does not address clientErrorHandler."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "that listens to `error` events emitted by client connections and responds with a\n`400`.",
+      "credits": [
+        {
+          "unit": "g21-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes what clientErrorHandler listens to, supporting the answer."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "if (request.raw.aborted) {",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the aborted check used instead."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Validation 400 errors, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Client abort test code, unrelated to the handler."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onRequestAbort hook, does not address clientErrorHandler."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Async error handler migration, unrelated."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Lifecycle diagram, unrelated."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Cut off right before the clientErrorHandler statement."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Hook errors, unrelated."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "v3 error handler change, unrelated."
+    },
+    "14": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "The `aborted` property is still the most reliable way to detect\nwhen a client intentionally aborts",
+      "credits": [
+        {
+          "unit": "g21-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the recommended alternative detection."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Overview of abort detection, silent on the handler."
+    }
+  },
+  "g26": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Not found handler, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "return503OnClosing during shutdown, a different scenario with no reason given."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Validation 400 errors, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Log lines only."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "While the server is still not ready, a few requests are attempted",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Ties the 503 responses to the server not being ready yet."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "if (!request.server.magicKey) {\n        reply.statusCode = 503\n        reply.header('Retry-After', USUAL_WAIT_TIME_MS)",
+      "credits": [
+        {
+          "unit": "g26-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the 503 gate with Retry-After but not why."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Retry-After: 5000",
+      "credits": [
+        {
+          "unit": "g26-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the 503 response with Retry-After wait time, not the reason."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "if (!request.server.magicKey) {\n        reply.statusCode = 503\n        reply.header('Retry-After', USUAL_WAIT_TIME_MS)",
+      "credits": [
+        {
+          "unit": "g26-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows the 503 gate with Retry-After but not why."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Log lines only."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "API Gateway limits, unrelated."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "503 on close, a different scenario."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "return503OnClosing during shutdown, a different scenario with no reason given."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "statusCode property, generic."
+    }
+  },
+  "g27": {
+    "0": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Each file in a migrations folder needs to follow the\npattern: ` [version].[action].[optional-description].sql`.\n\n**version:** must be an incrementing number (e.g. `001` or a timestamp).\n\n**action:** should be `do` or `undo`.",
+      "credits": [
+        {
+          "unit": "g27-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the migration file naming pattern and its parts."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Ajv upgrade migration, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Doc file naming, not migrations."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Version migration guide intro."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Route prefixing, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Postgrator code without naming rule."
+    },
+    "6": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Each file in a migrations folder needs to follow the\npattern: ` [version].[action].[optional-description].sql`.\n\n**version:** must be an incrementing number (e.g. `001` or a timestamp).\n\n**action:** should be `do` or `undo`.",
+      "credits": [
+        {
+          "unit": "g27-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g27-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the migration file naming pattern and its parts."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Principles, unrelated."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Migrations intro without naming rule."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Version migration guide intro."
+    }
+  },
+  "g31": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Validation dependencies, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Mentions API Gateway use without saying it is the only support."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "JSON serialization, unrelated."
+    },
+    "3": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "which only adds API Gateway support but has heavy optimizations for fastify.\n- Using [@h4ad/serverless-adapter](https://github.com/H4ad/serverless-adapter)\n  which is a little slower as it creates an HTTP request for each AWS event but",
+      "credits": [
+        {
+          "unit": "g31-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g31-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States aws-lambda only supports API Gateway and names the alternative."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "which only adds API Gateway support but has heavy optimizations for fastify.\n- Using [@h4ad/serverless-adapter](https://github.com/H4ad/serverless-adapter)\n  which is a little slower as it creates an HTTP request for each AWS event but\n  has support for more AWS services such as: AWS SQS, AWS SNS",
+      "credits": [
+        {
+          "unit": "g31-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g31-e2",
+          "grade": 2
+        },
+        {
+          "unit": "g31-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States aws-lambda only supports API Gateway and the alternative supports SQS and SNS."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Lambda app export code, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Delay accepting requests intro, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "aws-lambda usage instructions, silent on event types."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Claudia example link, unrelated."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Fluent schema, unrelated."
+    },
+    "10": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If you need to integrate with more AWS services, take a look at\n[@h4ad/serverless-adapter]",
+      "credits": [
+        {
+          "unit": "g31-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Points to the other adapter for more AWS services."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "diagnostics_channel, unrelated."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "JSON schema in TypeScript, unrelated."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Reply API list, unrelated."
+    }
+  },
+  "g32": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "listen signature change, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "listen signature change, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Cloud Run listen setup, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Logs request properties without describing them."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "request.connection removal, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Old log lines, not about the v5 property."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Heading only."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Old log lines, not about the v5 property."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "trustProxy option, unrelated."
+    },
+    "11": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "- `hostname` - The hostname derived from the `host` property of the incoming request.\n- `port` - The port from the `host` property",
+      "credits": [
+        {
+          "unit": "g32-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Lists hostname and port as separate properties, implying hostname lacks the port."
+    },
+    "12": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "`req.host` has the same value as `req.hostname` did in v4,\nwhile `req.hostname` includes the hostname _without_ a port if a port is present",
+      "credits": [
+        {
+          "unit": "g32-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g32-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States v5 hostname excludes the port and host holds the old value."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Request IDs, unrelated."
+    },
+    "14": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "### Requests now have `host`, `hostname`, and `port`, and `hostname` no longer includes the port number",
+      "credits": [
+        {
+          "unit": "g32-e6",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States hostname no longer includes the port in v5."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "reply.server, unrelated."
+    }
+  },
+  "g33": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Request headers, unrelated."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Starting with v4, every `GET` route will create a sibling `HEAD` route.",
+      "credits": [
+        {
+          "unit": "g33-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Background on exposeHeadRoutes without the ordering rule."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Hook errors, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Shorthand route methods, unrelated."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Starting with v4, every `GET` route will create a sibling `HEAD` route.",
+      "credits": [
+        {
+          "unit": "g33-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Background on exposeHeadRoutes without the ordering rule."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If\nyou want a custom `HEAD` handler without disabling this option, make sure to\ndefine it before the `GET` route.",
+      "credits": [
+        {
+          "unit": "g33-e6",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the custom HEAD handler must be defined before GET."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Route options list, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Shorthand route methods, unrelated."
+    },
+    "8": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If you want a custom `HEAD` handler without disabling this\n  option, make sure to define",
+      "credits": [
+        {
+          "unit": "g33-e7",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Introduces the rule but is cut before saying before GET."
+    },
+    "9": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "### `HEAD` routes requires to register before `GET` when `exposeHeadRoutes: true`",
+      "credits": [
+        {
+          "unit": "g33-e8",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States HEAD routes must be registered before GET when exposeHeadRoutes is true."
+    },
+    "10": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "When you provides a custom `HEAD` route, you must either explicitly\nset `exposeHeadRoutes` to `false`",
+      "credits": [
+        {
+          "unit": "g33-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the stricter rule but only one option, cut before the ordering alternative."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "printRoutes output, unrelated."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Route hooks, unrelated."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "exposeHeadRoute option description without ordering rule."
+    },
+    "14": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If\nyou want a custom `HEAD` handler without disabling this option, make sure to\ndefine it before the `GET` route.",
+      "credits": [
+        {
+          "unit": "g33-e6",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the custom HEAD handler must be defined before GET."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "TypeScript interface, unrelated."
+    }
+  },
+  "g37": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Server keep-alive timeout, not the API Gateway limit."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "General stream sending, silent on API Gateway."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Async handlers, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "General stream sending, silent on API Gateway."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Replying from hooks, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "aws-lambda usage, silent on streams and timeout."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Replying from hooks, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onResponse hook, unrelated."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "AWS adapter choice, silent on streams and timeout."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Delay accepting requests code, unrelated."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Reply lifecycle, unrelated."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Async handlers, unrelated."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Reply serializer, unrelated."
+    },
+    "13": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "- API Gateway does not support streams yet, so you are not able to handle\n  [streams](../Reference/Reply.md#streams).\n- API Gateway has a timeout of 29 seconds, so it is important to provide a reply",
+      "credits": [
+        {
+          "unit": "g37-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g37-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States no stream support and the 29-second timeout."
+    },
+    "14": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "- API Gateway does not support streams yet, so you are not able to handle\n  [streams](../Reference/Reply.md#streams).\n- API Gateway has a timeout of 29 seconds, so it is important to provide a reply",
+      "credits": [
+        {
+          "unit": "g37-e1",
+          "grade": 2
+        },
+        {
+          "unit": "g37-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States no stream support and the 29-second timeout."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Middleware, unrelated."
+    }
+  },
+  "g38": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Prototype poisoning review, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Decorators intro, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic testing principle."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Replying from hooks, unrelated."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Introduces inject without saying what it handles or about close."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Link to inject docs only."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Plugin testing policy, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Delay plugin factory, unrelated."
+    }
+  },
+  "g39": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "request.connection removal, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Request fields intro, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Plugin hooks guide, unrelated."
+    },
+    "3": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "All deprecated properties relating to accessing the route definition have been removed\nand are now accessed via `request.routeOptions`.",
+      "credits": [
+        {
+          "unit": "g39-e7",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "Says route properties moved to request.routeOptions without specific mappings."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "TypeScript route options, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "hasRoute change, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Optional params in v4, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Diagnostics channel, unrelated."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "v3 hook changes, unrelated."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Heading only."
+    },
+    "10": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "| FSTDEP016 | You are accessing the deprecated `request.routeConfig` property. | Use `request.routeOptions.config`. |",
+      "credits": [
+        {
+          "unit": "g39-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "States routeConfig is replaced by routeOptions.config."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Route schema keys, unrelated."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Route versioning constraints, unrelated."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Query schema change, unrelated."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "routerOptions, unrelated."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Deprecated context property, not the asked properties."
+    }
+  },
+  "g46": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Mentions API Gateway with no payload limit; question unsupported."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "preParsing hook, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Request body parsing, no limit."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onSend payload types, no limit."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Capacity planning, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Payload types, no limit."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": true,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Gives Fastify's 1MiB request bodyLimit, which could be mistaken for the API Gateway response limit."
+    }
+  },
+  "g47": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Capacity intro with no memory figure; question unsupported."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Serverless sizing advice, no memory figure."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Generic principle."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Title only."
+    }
+  },
+  "g48": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Benchmarks section cut before any figure; no measured percentage exists."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Serialization, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "JSON schema throughput, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Fluent schema, unrelated."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "JSON serialization, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onProtoPoisoning option, no benchmark figure."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Body parsing, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Benchmarking intro, no figure."
+    }
+  },
+  "g49": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Abort test client code, no status code."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "FastifyError type, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Error codes, unrelated."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Default 200 status, not about aborts."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onRequestAbort hook, no status code."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Validation 400, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Reply lifecycle, unrelated."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "clientErrorHandler 400 for client errors, not aborts."
+    }
+  },
+  "g50": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "HTTP2, unrelated."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Params prototype change, unrelated."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "onProtoPoisoning option, no hapi version."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Encapsulation, unrelated."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "LTS support, unrelated."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Principles, unrelated."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "hapi triage story with no release number."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Early hints, unrelated."
+    }
+  }
+}
