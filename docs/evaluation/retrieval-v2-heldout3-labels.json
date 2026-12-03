@@ -2087,7 +2087,7 @@
       "split": "held-out",
       "answerable": false,
       "facets": [],
-      "reason": "On-topic near-miss in the prototype poisoning article. It says 'we now have a new version of hapi that mitigate the problem by default' and names the bourne module, but gives no hapi (or joi/bourne) version number anywhere; grep for version-number patterns in Prototype-Poisoning.md finds none, and the other hapi mentions in the corpus (Ecosystem.md, Routes.md) are unrelated.",
+      "reason": "On-topic near-miss in the prototype poisoning article. It says 'we now have a new version of hapi that mitigate the problem by default' and names the bourne module, but gives no hapi (or joi/bourne) version number anywhere; grep for version-number patterns in Prototype-Poisoning.md finds none, and the other hapi mentions in the corpus (Routes.md, and a joi link in Validation-and-Serialization.md) are unrelated.",
       "evidence": []
     }
   ]

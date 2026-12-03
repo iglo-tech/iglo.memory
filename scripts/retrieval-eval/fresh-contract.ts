@@ -70,7 +70,7 @@ export const FRESH_FREEZE_SHA256 =
  * held-out set. Only its "pin product" commit may change it.
  */
 export const HELDOUT3_FREEZE_SHA256 =
-  '2773bdfd02c46dabc0fd5f8937f56cc5a1db860ab1e354af6ed72b81284f43eb';
+  '2d2de5b34f5dde1dfa9bb5816f84ba38b587dc419776d2f1ca5fa41482d332a3';
 
 export type Evaluation = 'retrieval-v2-fresh' | 'retrieval-v2-heldout3';
 /**

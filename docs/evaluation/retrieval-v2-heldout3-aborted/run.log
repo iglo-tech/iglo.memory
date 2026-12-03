@@ -1,0 +1,6 @@
+prepare baseline/iglo attempt 1: prepared, charged $0.014517
+prepare baseline/fastify attempt 1: failed, charged $0.193003
+prepare baseline/fastify attempt 2: failed, charged $0.193003
+prepare baseline/fastify attempt 3: failed, charged $0.193003
+Prepare failed 3 times: baseline/fastify
+exit 1

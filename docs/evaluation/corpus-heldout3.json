@@ -90,13 +90,6 @@
           "bytes": 5314
         },
         {
-          "original": "docs/Guides/Ecosystem.md",
-          "mapped": ".agent/knowledge/docs/Guides/Ecosystem.md",
-          "originalHash": "c768050352e3b632e411b3e781936f8eb046d77d6a655eacd03b97a47c73d5e0",
-          "normalizedHash": "c768050352e3b632e411b3e781936f8eb046d77d6a655eacd03b97a47c73d5e0",
-          "bytes": 48771
-        },
-        {
           "original": "docs/Guides/Fluent-Schema.md",
           "mapped": ".agent/knowledge/docs/Guides/Fluent-Schema.md",
           "originalHash": "4a15a2439a67ca3615c11129ba97344015b6ea0e9f4118b64d029be875c60022",

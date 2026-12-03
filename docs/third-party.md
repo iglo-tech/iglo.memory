@@ -166,8 +166,9 @@ is open with no reply). We meet section 6 of both licenses this way:
   give their license text and crates.io source.
 
 On 2026-12-03 the evaluation corpus use was extended for the third held-out
-set ([corpus-heldout3.json](evaluation/corpus-heldout3.json)): all of Fastify
-`docs/Guides` (20 files) and the rest of uv `docs/concepts` (15 files), at the
+set ([corpus-heldout3.json](evaluation/corpus-heldout3.json)): Fastify
+`docs/Guides` except `Ecosystem.md` (19 files) and the rest of uv
+`docs/concepts` (15 files), at the
 same pinned commits as the rows above and under the same license files. Fastify
 is MIT; uv is MIT OR Apache-2.0. No added file carries its own license terms.
 The use is unchanged: evaluation corpus only, materialized locally and never

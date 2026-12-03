@@ -9,12 +9,13 @@ on them, and no paid call has used them.
 
 | File                                                                   | SHA-256                                                            |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [retrieval-v2-heldout3-freeze.json](retrieval-v2-heldout3-freeze.json) | `2773bdfd02c46dabc0fd5f8937f56cc5a1db860ab1e354af6ed72b81284f43eb` |
-| [retrieval-v2-heldout3-labels.json](retrieval-v2-heldout3-labels.json) | `1818eb4282ab1213ad1e608b35d7c197a939045002ea9011b8fdccbe3365a10d` |
-| [corpus-heldout3.json](corpus-heldout3.json)                           | `4401c22a4fac359756b73b3719972c9b3fe15f3b6431905c9637f5e01588c9b8` |
+| [retrieval-v2-heldout3-freeze.json](retrieval-v2-heldout3-freeze.json) | `2d2de5b34f5dde1dfa9bb5816f84ba38b587dc419776d2f1ca5fa41482d332a3` |
+| [retrieval-v2-heldout3-labels.json](retrieval-v2-heldout3-labels.json) | `eb93b15accc720e1562923de14abf73d8cbf23a44994bde6cb4bbf47666e4260` |
+| [corpus-heldout3.json](corpus-heldout3.json)                           | `cda19d529b6505b7e35be7091b9749b7a095d31fdd9f3722f7e6f7dce697f323` |
 
 The freeze JSON binds the labels and corpus by content hash. A run checks these
-bytes, so a rebase does not change what was frozen.
+bytes, so a rebase does not change what was frozen. These are the hashes after
+the [amendment](#amendment-after-aborted-setup).
 
 ## Why a third set
 
@@ -26,13 +27,13 @@ earlier questions. A result on f01–f50 cannot gate the release.
 ## Corpus: extended
 
 The third set uses an extended corpus,
-[corpus-heldout3.json](corpus-heldout3.json): 69 documents, 844,917 bytes.
+[corpus-heldout3.json](corpus-heldout3.json): 68 documents, 796,146 bytes.
 
-| Project | Documents |   Bytes | Content                                                          |
-| ------- | --------: | ------: | ---------------------------------------------------------------- |
-| iglo    |         4 |  45,365 | Unchanged                                                        |
-| Fastify |        41 | 603,133 | All 21 `docs/Reference` documents plus all 20 `docs/Guides`      |
-| uv      |        24 | 196,419 | All 9 `docs/concepts/projects` plus the other 15 `docs/concepts` |
+| Project | Documents |   Bytes | Content                                                           |
+| ------- | --------: | ------: | ----------------------------------------------------------------- |
+| iglo    |         4 |  45,365 | Unchanged                                                         |
+| Fastify |        40 | 554,362 | All 21 `docs/Reference` documents plus 19 of the 20 `docs/Guides` |
+| uv      |        24 | 196,419 | All 9 `docs/concepts/projects` plus the other 15 `docs/concepts`  |
 
 Why extend:
 
@@ -45,7 +46,9 @@ Why extend:
   OR Apache-2.0. No added file carries its own license terms. See
   [the license record](../third-party.md).
 - Whole directories add distractors without selecting documents for retrieval
-  wins, as the original corpus did.
+  wins, as the original corpus did. The one exception is `Guides/Ecosystem.md`.
+  It was dropped because the baseline cannot embed it (see the
+  [amendment](#amendment-after-aborted-setup)). No label evidence was in it.
 - iglo is not extended. Newer iglo documents describe this evaluation and the
   U8 and U15 changes themselves, so they would leak answers and labels.
 - [corpus.json](corpus.json) stays unchanged, because earlier freezes and
@@ -147,8 +150,8 @@ means `NO_ROLLOUT`.
 The cap is **USD 3.00**, and the frozen prices and charging rules are those of
 the [fresh freeze](retrieval-v2-fresh-freeze.md#spending-cap-and-cost-accounting).
 
-- **Prepare reservations** grow with the corpus: 16 × 844,917 bytes × the
-  embedding price per attempt, so $0.270 for the baseline and $0.541 for the
+- **Prepare reservations** grow with the corpus: 16 × 796,146 bytes × the
+  embedding price per attempt, so $0.255 for the baseline and $0.510 for the
   proposal.
 - **Proposal search: $0.40.** This bound rests on the product's request limits
   in the fresh freeze: rerank payload at most 2 MiB with at most 40 documents
@@ -158,10 +161,11 @@ the [fresh freeze](retrieval-v2-fresh-freeze.md#spending-cap-and-cost-accounting
   start; that needs a new reviewed freeze.
 - **Baseline search: $0.001.**
 
-**Expected cost.** The baseline prepare is charged its full $0.270 reservation
+**Expected cost.** The baseline prepare is charged its full $0.255 reservation
 and its searches $0.050. At the fresh run's search cost, 50 proposal searches
 cost about $0.035, and the proposal prepare bill is under $0.01. About
-**$0.36** counts against the cap.
+**$0.34** counts against the cap. The aborted setup charged $0.594 before the
+amendment; the amended run has its own $3 cap.
 
 ## Evaluator changes
 
@@ -173,6 +177,12 @@ cost about $0.035, and the proposal prepare bill is under $0.01. About
 - **Model check.** The runner compares the frozen models with the product's
   constants (`DEFAULT_MODEL`, `EXPANSION_MODEL`, `DEFAULT_RERANK_MODEL`) after
   the product check.
+- **Corpus fit** ([corpus-fit.ts](../../scripts/retrieval-eval/corpus-fit.ts)).
+  This is an offline preflight with no network and no credentials. It runs the
+  baseline checkout's own chunker on each project and counts every input it
+  would send with cl100k. Each input must be at most 8,191 tokens, and each
+  64-input request at most 300,000. It also runs the product's chunker and
+  batcher on each project. It exits nonzero unless both fit.
 - The runner, scorer, cost model, dirty check, product recheck, single-identity
   storage and claim rules are otherwise the fresh ones.
 
@@ -198,7 +208,9 @@ before every search and before it writes the summary, as in the fresh freeze.
 1. Pin the product as above.
 2. Materialize [corpus-heldout3.json](corpus-heldout3.json) into a new, empty
    corpus root outside tracked files (see [corpus instructions](README.md)).
-3. Build the baseline from `9670f62` with Bun 1.4.2.
+3. Build the baseline from `9670f62` with Bun 1.4.2. Then run
+   `bun scripts/retrieval-eval/corpus-fit.ts CORPUS_ROOT BASELINE_SOURCE`; it
+   must print `FITS`.
 4. Copy [the config template](retrieval-v2-heldout3-run-template.json). Use
    new, empty run storage; never reuse fresh-run storage. Run once:
    `bun scripts/retrieval-eval/fresh-run.ts run CONFIG.json`.
@@ -209,3 +221,47 @@ before every search and before it writes the summary, as in the fresh freeze.
 Failures remain failures. There are no reruns to improve numbers. Questions,
 intended readings, answerability, models, metrics and gates do not change after
 the run. No paid call uses a g question before Phase 2.
+
+## Amendment after aborted setup
+
+The first Phase 2 run stopped during preparation, before any search.
+
+- **What failed.** The run used the freeze pinned to `main` `9e7d46e` (digest
+  `2773bdfd…`), a corpus root materialized from the 69-document manifest
+  (`4401c22a…`) and new storage. The baseline prepared iglo. It then failed
+  Fastify three times with `EMBEDDING_FAILED`, each attempt in about half a
+  second. The frozen rule stopped the run after the third failure.
+- **Cause.** The baseline chunker keeps a Markdown list as one block. Fastify
+  `docs/Guides/Ecosystem.md` lines 164–745 became one input of 10,242 cl100k
+  tokens. `text-embedding-3-small` accepts at most 8,191 tokens per input, so
+  the provider rejected the request. Every retry fails the same way. No other
+  baseline input exceeded 5,395 tokens.
+- **No search ran.** The proposal prepared nothing, and no system received a
+  g question. The aborted storage holds no run identity, summary or
+  observation, so no outcome on the questions was observed.
+- **Charge.** The runner charged **$0.594** against that run's cap. These are
+  the full frozen baseline reservations: $0.0145 for iglo and $0.193 for each
+  of the three Fastify attempts (16 × 603,133 bytes × $0.02 per million
+  tokens). The stock baseline reports no usage, so the real bill is unknown and
+  bounded by this amount.
+- **Storage.** The aborted storage stays at
+  `/var/tmp/agents/u1-fresh/heldout3-run/run` and is never reused. Its setup
+  records, log and full listing are published in
+  [retrieval-v2-heldout3-aborted](retrieval-v2-heldout3-aborted).
+
+The amendment made four changes and nothing else:
+
+1. `corpus-heldout3.json` drops `docs/Guides/Ecosystem.md`, leaving 68
+   documents and 796,146 bytes. No label evidence was in it.
+2. g50's intended reading named Ecosystem.md among the unrelated hapi mentions.
+   It now names Routes.md and a joi link in Validation-and-Serialization.md.
+   The question, answerability and evidence are unchanged.
+3. The corpus fit preflight above was added. On the amended corpus it prints
+   `FITS`. The largest baseline input is 5,395 tokens (Fastify), and the
+   largest baseline request 22,602. The product chunks and batches all three
+   projects.
+4. The freeze rebinds the corpus and labels hashes, and is pinned again to
+   `9e7d46e`.
+
+The amended run uses new, empty storage and a corpus root materialized from the
+amended manifest. It has its own $3 cap.
