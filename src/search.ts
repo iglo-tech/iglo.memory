@@ -292,6 +292,19 @@ export async function search(
         };
       });
     checkSearchDeadline(deadline);
+    // Plain literals keep one normalized union type for callers (no spreads).
+    if (!results.length)
+      return {
+        query,
+        responseVersion: 2,
+        scoreKind: 'ordinal',
+        retrievalRevision: 'qwen-luna-voyage-v2',
+        preparedAt: snapshot.preparedAt,
+        expansion: summarizeExpansion(expansion),
+        found: false,
+        reason: 'no_relevant_passages',
+        results,
+      };
     return {
       query,
       responseVersion: 2,
@@ -299,9 +312,7 @@ export async function search(
       retrievalRevision: 'qwen-luna-voyage-v2',
       preparedAt: snapshot.preparedAt,
       expansion: summarizeExpansion(expansion),
-      ...(results.length
-        ? { found: true }
-        : { found: false, reason: 'no_relevant_passages' as const }),
+      found: true,
       results,
     };
   } catch (error) {

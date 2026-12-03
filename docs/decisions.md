@@ -408,24 +408,29 @@ unsupported), with their frozen labels. For 47 f questions, the recorded fresh
 run responses were replayed offline through the current search code, which
 reproduced every recorded rerank score. f16, f31 and f47 failed in that run, and
 all 80 d and h questions had no recorded rerank scores, so those 83 searches
-were run again on the same prepared corpus. Expansion failures fell back to
-searching without expansion (f31 needed it). Billed cost: $0.058, plus 50
-aborted hedged query embeddings with unknown bills. The per-question values are
-in [abstention-calibration.json](evaluation/abstention-calibration.json).
+were run again on the same prepared corpus, before U8. Expansion failures fell
+back to searching without expansion (f31 needed it); U8 now drops only the
+invalid variants instead. Billed cost: $0.058, plus 50 aborted hedged query
+embeddings with unknown bills. The per-question values are in
+[abstention-calibration.json](evaluation/abstention-calibration.json).
+`bun scripts/retrieval-eval/abstention-fit.ts` reads them offline and prints
+every count, threshold and interval quoted below.
 
 **Features compared.** Each was fitted by minimizing the unsupported-nonempty
-rate plus the answerable-lost rate, taking the middle of tied thresholds.
+rate plus the answerable-lost rate over a fixed grid (lift by 0.0025, scores by
+0.005), taking the lower median of tied thresholds; the script header states
+the exact grid and tie rule.
 "Lost" means an answerable question whose results become empty (103 answerable
 questions had results before; f23 already returned none). Counts are
 unsupported nonempty of 26, answerable lost of 103.
 
-| Feature (single threshold)        | Fitted | In-sample | Leave one project out | Leave one question set out |
-| --------------------------------- | -----: | --------- | --------------------- | -------------------------- |
-| Best rerank score                 |  0.635 | 3, 1      | 3, 7                  | 5, 8                       |
-| Gap between the best two scores   |  0.105 | 2, 36     | 6, 29                 | 11, 27                     |
-| Best score minus median candidate |  0.285 | 3, 2      | 4, 4                  | 5, 8                       |
-| Lift over best cosine             |   0.07 | 0, 6      | 2, 5                  | 3, 5                       |
-| Lift, or confident score (chosen) |      — | 0, 4      | 1, 3                  | 3, 4                       |
+| Feature                           |      Fitted | In-sample | Leave one project out | Leave one question set out |
+| --------------------------------- | ----------: | --------- | --------------------- | -------------------------- |
+| Best rerank score                 |       0.635 | 3, 1      | 3, 7                  | 5, 8                       |
+| Gap between the best two scores   |       0.105 | 2, 36     | 6, 29                 | 11, 27                     |
+| Best score minus median candidate |       0.285 | 3, 2      | 4, 4                  | 5, 8                       |
+| Lift over best cosine             |      0.0675 | 0, 6      | 2, 5                  | 3, 5                       |
+| Lift, or confident score (two)    | 0.07, 0.815 | 0, 2      | 1, 3                  | 3, 4                       |
 
 Agreement between the lexical and vector lists did not help. The best
 reranked passage was in both original top-eight lists for 12 of the 13
@@ -433,12 +438,14 @@ unsupported questions that returned results, and for 85 of 103 answerable ones.
 Near-misses share the words and topic of the passage they nearly match.
 
 For the two-threshold rule, the cross-validated rows refit both thresholds on
-each training fold. On all data the fit gave a lift of 0.07 and a confident
+each training fold (lower median of tied lifts, then of the confident scores
+tied at that lift). On all data the fit gave a lift of 0.07 and a confident
 score of 0.815. That score sits 0.008 above the highest unsupported score (f50,
 0.807), so the rule uses 0.85 instead. It costs two more answerable questions
 in-sample (d11, h29) and leaves a margin.
 
-With the chosen rule, by set: d loses 1 of 26 answerable (d11, an identifier
+The chosen rule (0.07, 0.85) keeps 0 of 26 unsupported and loses 4 of 103
+answerable questions. By set: d loses 1 of 26 answerable (d11, an identifier
 question) and keeps 0 of 4 unsupported; h loses 2 of 39 (h29, h30) and keeps 0
 of 11; f loses 1 of 38 (f02) and keeps 0 of 11. Before the rule, 13 of the 26
 unsupported questions returned results, including h40 and h42 in the older
@@ -466,7 +473,8 @@ held-out evaluation can confirm it (U1).
 Alternatives not chosen:
 
 - A higher single rerank cutoff: emptying every unsupported question needs
-  0.808, which loses 38 answerable questions.
+  0.81 on the grid, which loses 39 answerable questions, 4 of them identifier
+  questions.
 - A higher lift alone (0.08): no unsupported results, but 8 answerable
   questions lost, two of them identifier questions.
 - Keeping all results and leaving the judgement to the agent: the agent cannot
