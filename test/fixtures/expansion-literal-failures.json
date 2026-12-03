@@ -1,0 +1,249 @@
+{
+  "note": "Expansion responses whose protected-literal check failed a whole search before roadmap U8. See docs/decisions.md.",
+  "cases": [
+    {
+      "id": "f16",
+      "query": "What happens when I pass --no-sources to uv lock?",
+      "recorded": true,
+      "source": "docs/evaluation/retrieval-v2-fresh-run/storage.tsv: observations/73339c8e7fe71b211e5a1fdb9ae84c17e8c8c9549e8377960cfcfceb9f87da1a/proposal-f16.json sha256 c95aecea1ea07f102ac8dee5188478196d91bac6d765b027cad87cc05f3a325f; encrypted reasoning_details removed",
+      "body": {
+        "id": "gen-1796299991-5kBN4NFBe8yBw2aYf7uT",
+        "object": "chat.completion",
+        "created": 1796299991,
+        "model": "openai/gpt-5.6-luna",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "{\"lex\":[\"uv lock --no-sources behavior\",\"What happens when passing --no-sources to uv lock?\"],\"vec\":[\"Explain the behavior of `uv lock` when the `--no-sources` flag is passed, including how it affects source selection and dependency resolution.\"],\"hyde\":[\"Documentation describing the behavior of `uv lock --no-sources` and its effect on source selection during dependency resolution.\"]}",
+              "refusal": null,
+              "reasoning": null
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 444,
+          "completion_tokens": 96,
+          "total_tokens": 540,
+          "cost": 0.000204,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.000204,
+            "upstream_inference_prompt_cost": 0.0000888,
+            "upstream_inference_completions_cost": 0.0001152
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "expected": {
+        "lex": [
+          "uv lock --no-sources behavior",
+          "What happens when passing --no-sources to uv lock?"
+        ],
+        "vec": [
+          "Explain the behavior of `uv lock` when the `--no-sources` flag is passed, including how it affects source selection and dependency resolution."
+        ],
+        "hyde": [],
+        "dropped": 1
+      }
+    },
+    {
+      "id": "f31",
+      "query": "Can web browsers talk to a Fastify HTTP2 server when it runs without TLS?",
+      "recorded": true,
+      "source": "docs/evaluation/retrieval-v2-fresh-run/storage.tsv: observations/73339c8e7fe71b211e5a1fdb9ae84c17e8c8c9549e8377960cfcfceb9f87da1a/proposal-f31.json sha256 0d5a23c34dbb62ef03ee3e0e33258687784f4462c64ae2d2866dda1badf65744; encrypted reasoning_details removed",
+      "body": {
+        "id": "gen-1796300049-Z5IHkXgbUbpen3AqiAA2",
+        "object": "chat.completion",
+        "created": 1796300049,
+        "model": "openai/gpt-5.6-luna",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "{\"lex\":[\"web browsers Fastify HTTP2 server without TLS\",\"browser compatibility Fastify HTTP/2 cleartext no TLS\"],\"vec\":[\"Can web browsers communicate with a Fastify HTTP/2 server when the server runs without TLS?\",\"Documentation on whether browsers can connect to a Fastify HTTP/2 server over a connection without TLS.\"],\"hyde\":[\"Documentation describing browser support and connection requirements for Fastify HTTP/2 servers running without TLS.\"]}",
+              "refusal": null,
+              "reasoning": null
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 448,
+          "completion_tokens": 141,
+          "total_tokens": 589,
+          "cost": 0.0002588,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.0002588,
+            "upstream_inference_prompt_cost": 0.0000896,
+            "upstream_inference_completions_cost": 0.0001692
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 36,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "expected": {
+        "lex": ["web browsers Fastify HTTP2 server without TLS"],
+        "vec": [],
+        "hyde": [],
+        "dropped": 4
+      }
+    },
+    {
+      "id": "f47",
+      "query": "How much does HeroDevs charge for Never Ending Support on an end-of-life Fastify major version?",
+      "recorded": true,
+      "source": "docs/evaluation/retrieval-v2-fresh-run/storage.tsv: observations/73339c8e7fe71b211e5a1fdb9ae84c17e8c8c9549e8377960cfcfceb9f87da1a/proposal-f47.json sha256 5ad6863873e9b1307ee2f159cf3dc58a5c04a13a1ea8d93e18bc6d44c4ef40f0; encrypted reasoning_details removed",
+      "body": {
+        "id": "gen-1796300120-LKkYxmzl396DYqHHJjFU",
+        "object": "chat.completion",
+        "created": 1796300120,
+        "model": "openai/gpt-5.6-luna",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "{\"lex\":[\"HeroDevs Never Ending Support pricing for an end-of-life Fastify major version\",\"cost of Never Ending Support for an end-of-life Fastify major version\"],\"vec\":[\"How much does HeroDevs charge for Never Ending Support for a Fastify major version that has reached end of life?\",\"What is the price of HeroDevs Never Ending Support for an end-of-life Fastify major version?\"],\"hyde\":[\"Documentation describing HeroDevs Never Ending Support pricing for end-of-life Fastify major versions.\"]}",
+              "refusal": null,
+              "reasoning": null
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 452,
+          "completion_tokens": 119,
+          "total_tokens": 571,
+          "cost": 0.0002332,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.0002332,
+            "upstream_inference_prompt_cost": 0.0000904,
+            "upstream_inference_completions_cost": 0.0001428
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "expected": {
+        "lex": ["HeroDevs Never Ending Support pricing for an end-of-life Fastify major version"],
+        "vec": [
+          "How much does HeroDevs charge for Never Ending Support for a Fastify major version that has reached end of life?",
+          "What is the price of HeroDevs Never Ending Support for an end-of-life Fastify major version?"
+        ],
+        "hyde": [
+          "Documentation describing HeroDevs Never Ending Support pricing for end-of-life Fastify major versions."
+        ],
+        "dropped": 1
+      }
+    },
+    {
+      "id": "h44",
+      "query": "What is the SHA-256 fingerprint of the certificate authority used by our private package index?",
+      "recorded": false,
+      "source": "Reconstructed: the 2026-11 supplemental held-out run published only a hash of this response. Built from a 2026-12-03 development response to the same question with SHA-256 removed from the second keyword variant, the failure that run reported.",
+      "body": {
+        "id": "gen-1796301973-Keqks5JMrncEHdYHKmlN",
+        "object": "chat.completion",
+        "created": 1796301973,
+        "model": "openai/gpt-5.6-luna",
+        "provider": "OpenAI",
+        "system_fingerprint": null,
+        "service_tier": "default",
+        "choices": [
+          {
+            "index": 0,
+            "logprobs": null,
+            "finish_reason": "stop",
+            "native_finish_reason": "completed",
+            "message": {
+              "role": "assistant",
+              "content": "{\"lex\":[\"SHA-256 fingerprint certificate authority private package index\",\"certificate authority fingerprint for private package index\"],\"vec\":[\"What is the SHA-256 fingerprint of the certificate authority used by our private package index?\",\"Where is the SHA-256 fingerprint documented for the certificate authority used by the private package index?\"],\"hyde\":[]}",
+              "refusal": null,
+              "reasoning": null
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 449,
+          "completion_tokens": 81,
+          "total_tokens": 530,
+          "cost": 0.000187,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0.000187,
+            "upstream_inference_prompt_cost": 0.0000898,
+            "upstream_inference_completions_cost": 0.0000972
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      },
+      "expected": {
+        "lex": ["SHA-256 fingerprint certificate authority private package index"],
+        "vec": [
+          "Where is the SHA-256 fingerprint documented for the certificate authority used by the private package index?"
+        ],
+        "hyde": [],
+        "dropped": 1
+      }
+    }
+  ]
+}

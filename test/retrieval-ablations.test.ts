@@ -56,7 +56,7 @@ test('controlled fusion retains multiple passages and applies complete rerank cu
   const { snapshot, vectors } = fixture();
   const candidates = controlledCandidates(snapshot, vectors, 'alpha', {
     queryVector: [1, 0],
-    expansion: { lex: ['remote'], vec: [], hyde: [] },
+    expansion: { lex: ['remote'], vec: [], hyde: [], dropped: 0 },
     generatedVectors: [],
     savedRerank: () => [],
   });

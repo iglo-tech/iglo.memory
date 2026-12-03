@@ -51,8 +51,12 @@ The unchanged original query drives cosine and BM25 retrieval. Luna returns
 lexical, vector and optional HyDE topic variants. Lexical variants use BM25;
 vector variants use Qwen query formatting; HyDE is embedded as plain topic text.
 All generated text remains retrieval input, never source evidence. Empty expansion
-arrays are valid. Literal validation rejects lost or invented protected anchors;
-it cannot prove semantic fidelity.
+arrays are valid. Literal validation rejects each variant that loses or invents
+a protected anchor; it cannot prove semantic fidelity. A rejected variant is
+dropped and the others are used. If none survive, the original query alone
+drives retrieval, and the response reports `expansion.status` (`complete`,
+`partial` or `skipped`) with `variants` and `dropped` counts. See
+[decisions](decisions.md#drop-expansion-variants-that-fail-validation-2026-12-03).
 
 Reciprocal-rank fusion uses constant 60, weight 2 for original lists and 1 for
 expanded lists. The union of both original top eights is protected. Soft file
@@ -81,8 +85,10 @@ two requests. Query embeddings send a second, identical request when the first
 is still pending after two seconds; the first success wins and the other is
 aborted. Otherwise the second request is the one retry after a transient failure.
 Expansion and rerank are not hedged. Failed parallel stages abort siblings and
-await settlement. Total timeout takes precedence. Invalid expansion/reranking
-produces an explicit error, never partial results or lexical fallback. Logs omit
+await settlement. Total timeout takes precedence. A failed expansion request or
+an invalid expansion envelope or JSON shape, and any invalid rerank, produces an
+explicit error, never partial results or lexical fallback. Single variants that
+fail validation are dropped and reported, as above. Logs omit
 provider bodies, source text and keys.
 
 Keep deterministic chunking, lexical scoring, fusion and presentation separate

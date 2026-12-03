@@ -307,3 +307,64 @@ Alternatives not chosen:
 Expansion (0.9–1.5 s) and rerank (0.3–0.4 s) showed no tail in 14 real
 searches, so they are not hedged. Hedging expansion would also duplicate a
 costlier generated response.
+
+## Drop expansion variants that fail validation (2026-12-03)
+
+Roadmap U8. Search used to fail with `EXPANSION_FAILED` whenever one generated
+variant broke the protected-literal check, although every other variant and the
+original question were fine. In the fresh frozen evaluation this failed 3 of 50
+searches (f16, f31, f47), and the only failure of the earlier held-out
+diagnostic (h44) was the same check. The owner's target is at most one
+`EXPANSION_FAILED` per 50 searches, without weakening literal protection.
+
+Search now validates each generated string on its own. A variant that loses or
+invents a protected literal, or breaks another content rule (Unicode, control
+characters, 512 code points, empty or punctuation-only text, the 40-word HyDE
+limit), is dropped; the valid variants are used as before. If every variant is
+dropped, search runs with the original question alone, which already drives
+both original lists with twice the fusion weight and the rerank. The envelope
+and the JSON shape remain a hard contract: a transport or provider error, a
+refusal, invalid JSON, missing or extra keys, a non-string item or too many
+items still fail with `EXPANSION_FAILED`. The literal rules themselves, the
+prompt, models, fusion, rerank and cutoff are unchanged.
+
+Nothing degrades silently. A successful search response now carries
+`expansion: { status, variants, dropped }`: `complete` when nothing was
+dropped, `partial` when some variants were dropped and others used, `skipped`
+when all were dropped. `variants` counts the distinct variants used and
+`dropped` the rejected ones. The field is additive; `responseVersion` stays 2.
+An empty snapshot runs no expansion and has no `expansion` field. PRD amendment
+A8 records the change.
+
+Evidence, all on development questions (paid calls USD 0.058):
+
+- Replaying the four failing responses keeps 1–4 valid variants each and drops
+  1–4 (`test/expansion-replay.test.ts`). f16, f31 and f47 are the recorded
+  fresh-run responses. The h44 response was never published, only its hash, so
+  its fixture is a real 2026-12-03 h44 response with `SHA-256` removed from one
+  variant.
+- Two fresh expansion calls for each of d01–d30, h01–h50 and f01–f50 (260):
+  the old rule would have failed 6 searches (2.3%, about 1.2 per 50: f31 twice,
+  f36, f40, f46, f47). The new rule gave 0 `EXPANSION_FAILED`, 6 `partial`,
+  0 `skipped`, dropping 6 of 1,118 generated strings. f36 was a garbled string with a
+  newline inside a vector variant, which the old rule also rejected.
+- Ten more calls each for f16, f31, f47 and h44: the old rule would have failed
+  3, 8, 8 and 0 of 10; the new rule failed none and skipped none.
+
+Alternatives not chosen:
+
+- One constrained retry costs another 0.9–1.5 s and a second bill, and the
+  failures are systematic rather than random: f31 rewrote `HTTP2` as `HTTP/2`
+  in 8 of 10 repeats and f47 dropped `HeroDevs` in 8 of 10, so a retry would
+  often fail again. Dropping needs no extra request.
+- Falling back to the original query whenever any variant fails throws away
+  valid variants; it is the `skipped` case, kept only for when nothing
+  survives.
+- Relaxing the literal check (for example treating `HTTP2` and `HTTP/2` as
+  equal) would weaken the protection this decision is meant to keep.
+
+Limits: the 1-in-50 target is met on development data only. A new frozen
+held-out set must confirm it. Dropping changes which candidates reach the
+reranker for searches that used to fail; their ranking quality was not
+measured here. `retrievalRevision` is unchanged because searches that
+succeeded before run exactly as before.
