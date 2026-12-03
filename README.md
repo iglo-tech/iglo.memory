@@ -165,6 +165,11 @@ Every command prints one JSON object. Errors print
   a hosted model put the best passages first. All of it runs through OpenRouter.
 - Each Git worktree has its own index. Commit it, and teammates and CI can
   search without running `prepare`. Or add it to `.gitignore`.
+- `init` puts an empty `.gitkeep` in `.agent/knowledge/` and
+  `.agent/decisions/` so Git keeps both folders. Set up with an older version?
+  Run `iglo.memory init` once and commit the two `.gitkeep` files. Otherwise,
+  when a folder's last note is deleted, Git drops the folder for teammates and
+  their `prepare` fails with `SOURCE_MISSING`.
 
 The full picture: [how it works](docs/how-it-works.md).
 
@@ -175,15 +180,15 @@ it to the company that runs each model. Their data policies apply.
 
 - **`prepare`** sends each new or changed passage for embedding, with your
   project name, file path and headings.
-- **`search`** sends your question to be rephrased, then sends your question,
+- **`search`** sends your question to be rephrased, and sends your question,
   rephrasings of it and a short generated description of the topic for
   embedding. It also sends your question with up to 40 matching passages (with
   the same context) to put them in order.
 
 Never sent: files outside the two indexed folders, including `.agent/inbox/`.
 `prepare` does not send unchanged passages again. `init`, `status` and `gc`
-make no network calls, and neither does searching an empty index. Nothing goes anywhere
-except OpenRouter. See
+make no network calls, and neither does searching an empty index. Nothing goes
+anywhere except OpenRouter. See
 [which model receives what](docs/how-it-works.md#what-providers-receive).
 
 Your key stays outside the repository, in

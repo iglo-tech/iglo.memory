@@ -50,7 +50,7 @@ iglo.memory search "How does authentication work?"
 4. The tool has one default configuration.
 5. The tool returns one response format.
 6. Search operates only on the current worktree's prepared snapshot.
-7. Only preparation sends missing or changed document chunks to the embedding API (search also sends stored passages to the reranker; see §14).
+7. Only preparation sends missing or changed document chunks to the embedding API (search also sends stored passages to the reranker; amendment A1, see §14).
 8. The executable has no runtime dependencies.
 9. API keys are never stored in the repository.
 10. The tool never modifies Markdown source files.
@@ -219,6 +219,8 @@ The index must record the embedding profile used to create every vector:
   "chunker": "<chunker identity>"
 }
 ```
+
+The model and dimensions shown are the defaults (amendment A2).
 
 > **Amendment 2026-12-03 (A3).** Originally the example named the chunker
 > `markdown-sections-v1`, a name the code never used. The current chunker
@@ -406,7 +408,7 @@ Successful search response:
   "responseVersion": 2,
   "scoreKind": "ordinal",
   "retrievalRevision": "qwen-luna-voyage-v2",
-  "preparedAt": "2026-09-05T07:00:00Z",
+  "preparedAt": "2026-09-05T07:00:00.000Z",
   "results": [
     {
       "score": 1,
@@ -418,11 +420,11 @@ Successful search response:
       "snippet": "Refresh tokens are rotated after every successful refresh…",
       "snippetSpan": {
         "start": 1830,
-        "end": 1888,
-        "startLine": 44,
+        "end": 2230,
+        "startLine": 42,
         "startColumn": 1,
-        "endLine": 44,
-        "endColumn": 59
+        "endLine": 49,
+        "endColumn": 37
       }
     }
   ]
@@ -437,7 +439,7 @@ If no relevant result exists:
   "responseVersion": 2,
   "scoreKind": "ordinal",
   "retrievalRevision": "qwen-luna-voyage-v2",
-  "preparedAt": "2026-09-05T07:00:00Z",
+  "preparedAt": "2026-09-05T07:00:00.000Z",
   "results": []
 }
 ```
@@ -521,7 +523,7 @@ Returns a JSON summary, for example:
 ```json
 {
   "project": "example-project",
-  "preparedAt": "2026-09-05T07:00:00Z",
+  "preparedAt": "2026-09-05T07:00:00.000Z",
   "documents": 42,
   "chunks": 318,
   "reusedVectors": 311,
@@ -540,7 +542,7 @@ Reports the prepared snapshot and referenced vector availability without scannin
 ```json
 {
   "project": "example-project",
-  "preparedAt": "2026-09-05T07:00:00Z",
+  "preparedAt": "2026-09-05T07:00:00.000Z",
   "documents": 42,
   "chunks": 318,
   "vectors": 311,
@@ -748,7 +750,7 @@ Each amendment has a dated note in its main section; other sections it changes c
 
 | ID  | Date       | Sections               | Change                                                                                                                 |
 | --- | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| A1  | 2026-12-03 | §1, §5, §12, §14       | Search sends the query to the expansion and embedding models, and up to 40 complete stored passages to the reranker.   |
+| A1  | 2026-12-03 | §1, §2, §5, §12, §14   | Search sends the query to the expansion and embedding models, and up to 40 complete stored passages to the reranker.   |
 | A2  | 2026-12-03 | §5, §6, §17            | The default embedding model is `qwen/qwen3-embedding-8b` with 4096 dimensions.                                         |
 | A3  | 2026-12-03 | §6, §7                 | Chunking rules and the chunker identity follow `docs/decisions.md`.                                                    |
 | A4  | 2026-12-03 | §9                     | Embedding batches follow per-model request limits, not a fixed 64.                                                     |

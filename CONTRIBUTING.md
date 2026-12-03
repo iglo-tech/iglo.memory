@@ -5,6 +5,8 @@ use the tool, see the [README](README.md). Project conventions (Bun APIs, `@/`
 imports, where docs and run logs go) are in [AGENTS.md](AGENTS.md); the reasons
 behind them are in [design decisions](docs/decisions.md).
 
+Contributions are accepted under the project's [MIT License](LICENSE).
+
 ## Set up and check
 
 ```sh
