@@ -1,7 +1,11 @@
 name: Check and build Linux executable
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

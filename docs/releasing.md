@@ -62,10 +62,9 @@ lock binding natively against the pinned `node-api-headers` devDependency.
 On a tag push, `version` also refuses a tag whose commit is not on `main`.
 
 If any platform fails, nothing is published. There are no partial releases.
-Every push to `main`, and pull requests that change the release path (workflow,
-installer, build/QA scripts, native code, `package.json`, `bun.lock`), run steps
-1–3 without publishing. The workflow can also be started by hand from the
-Actions tab.
+The workflow runs only on `v*` tags and manual `workflow_dispatch` runs (build
+and verify without publishing). It never runs on branch pushes or pull
+requests. Run checks and builds locally before tagging (see `AGENTS.md`, "CI").
 
 ## Cutting a release
 
