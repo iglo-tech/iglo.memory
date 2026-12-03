@@ -4,9 +4,12 @@ import { join } from 'node:path';
 import { observeProposal, proposalObserver } from '@/scripts/retrieval-eval/proposal-observation';
 import { requestSearchJson } from '@/src/search-transport';
 import { prepare } from '@/src/prepare';
+import { PaidCache } from '@/src/paid-cache';
 import { cleanup, repository } from '@/test/helpers';
 const config = { project: 'fixture', embedding: { model: 'fixture' } };
 afterEach(cleanup);
+// Never the user's cache: observations here must reach the stub provider.
+const uncached = () => new PaidCache(null);
 async function setup(populated = true) {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
@@ -59,7 +62,13 @@ const request = (failure = false): typeof fetch =>
 
 test('observed production search retains unknown usage without recording credentials', async () => {
   const root = await setup();
-  const observation = await observeProposal(root, 'prepare', request(), () => 'PRIVATE_KEY');
+  const observation = await observeProposal(
+    root,
+    'prepare',
+    request(),
+    () => 'PRIVATE_KEY',
+    uncached(),
+  );
   expect(observation.status).toBe('PASS');
   expect(observation.result?.results).toHaveLength(1);
   expect(observation.requests).toHaveLength(3);
@@ -69,7 +78,13 @@ test('observed production search retains unknown usage without recording credent
 });
 test('transport failures remain failed observations with unknown attempt costs', async () => {
   const root = await setup();
-  const observation = await observeProposal(root, 'prepare', request(true), () => 'PRIVATE_KEY');
+  const observation = await observeProposal(
+    root,
+    'prepare',
+    request(true),
+    () => 'PRIVATE_KEY',
+    uncached(),
+  );
   expect(observation.status).toBe('FAIL');
   expect(observation.failure?.code).toBe('EMBEDDING_FAILED');
   expect(observation.unknownCosts).toBeGreaterThan(0);
@@ -78,9 +93,15 @@ test('transport failures remain failed observations with unknown attempt costs',
 });
 test('empty snapshot observation needs neither credentials nor requests', async () => {
   const root = await setup(false);
-  const observation = await observeProposal(root, 'prepare', request(true), () => {
-    throw new Error('CREDENTIAL_READ');
-  });
+  const observation = await observeProposal(
+    root,
+    'prepare',
+    request(true),
+    () => {
+      throw new Error('CREDENTIAL_READ');
+    },
+    uncached(),
+  );
   expect(observation.status).toBe('PASS');
   expect(observation.result?.results).toEqual([]);
   expect(observation.requests).toEqual([]);
@@ -114,7 +135,7 @@ test('stalled HTTP 400 bodies are cancelled without reading or retrying', async 
     },
     { preconnect: () => {} },
   );
-  const observation = await observeProposal(root, 'prepare', injected, () => 'unused');
+  const observation = await observeProposal(root, 'prepare', injected, () => 'unused', uncached());
   expect(observation.status).toBe('FAIL');
   expect(calls).toBe(2); // Concurrent original embedding and expansion, one attempt each.
   expect(pulls).toBe(0);

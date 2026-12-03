@@ -1,10 +1,8 @@
 import { readConfig } from '@/src/config';
 import { AppError } from '@/src/errors';
 import { search } from '@/src/search';
-import { embed } from '@/src/embedding';
-import { expand } from '@/src/expansion';
-import { rerank } from '@/src/rerank';
 import { requireCredential } from '@/src/credentials';
+import { cacheDirectory, costSince, PaidCache } from '@/src/paid-cache';
 
 type Attempt = {
   endpoint: string;
@@ -119,35 +117,34 @@ export function proposalObserver(originalFetch: typeof fetch, retainBytes = 2 * 
   };
 }
 
-/** One real production search, with evaluation-only transport/usage observation. */
+/**
+ * One real production search, with evaluation-only transport/usage observation.
+ * The paid-call cache (from the environment, as in the CLI) sits above the
+ * observer, so `requests` holds upstream attempts only and `usage` counts the
+ * cached and paid calls per call type.
+ */
 export async function observeProposal(
   root: string,
   question: string,
   originalFetch: typeof fetch = fetch,
   credential = requireCredential,
+  cache = new PaidCache(cacheDirectory()),
 ) {
   const { requests, fetch: observedFetch, costs } = proposalObserver(originalFetch);
+  const mark = cache.mark();
   const started = performance.now();
   try {
-    const result = await search(
-      root,
-      readConfig(root),
-      question,
-      (inputs, model, key, dimensions, _request, _sleep, options) =>
-        embed(inputs, model, key, dimensions, observedFetch, undefined, options),
-      credential,
-      {
-        expansion: (query, key, options) => expand(query, key, options, observedFetch),
-        reranking: (query, documents, model, key, options) =>
-          rerank(query, documents, model, key, options, observedFetch),
-      },
-    );
+    const result = await search(root, readConfig(root), question, undefined, credential, {
+      cache,
+      fetch: observedFetch,
+    });
     return {
       status: 'PASS',
       failure: undefined,
       result,
       requests,
       ...costs(),
+      usage: costSince(cache, mark),
       elapsedMs: performance.now() - started,
     };
   } catch (error) {
@@ -157,6 +154,7 @@ export async function observeProposal(
       failure: { code: error instanceof AppError ? error.code : 'EVALUATION_FAILED' },
       requests,
       ...costs(),
+      usage: costSince(cache, mark),
       elapsedMs: performance.now() - started,
     };
   }

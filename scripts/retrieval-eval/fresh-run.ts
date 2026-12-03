@@ -1,4 +1,5 @@
-import { mkdir, open, readdir, unlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readdir, rm, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { proposalExcerpts } from '@/scripts/retrieval-eval/proposal';
 import { proposalObserver } from '@/scripts/retrieval-eval/proposal-observation';
@@ -11,13 +12,23 @@ import {
   validateSources,
 } from '@/scripts/retrieval-eval/corpus';
 import {
+  costBreakdown,
+  preflight,
+  searchDryRun,
+  type CallCounts,
+  type CostRow,
+  type SkippedDocument,
+} from '@/scripts/retrieval-eval/cost-preflight';
+import {
   chargeAttempts,
   chargeTotal,
   currentPrices,
   priceIncreases,
   SpendingCap,
+  type CapturedAttempt,
   type Charge,
 } from '@/scripts/retrieval-eval/fresh-cost';
+import { startPaidProxy, type PaidProxy } from '@/scripts/retrieval-eval/paid-proxy';
 import {
   PIN_KEYS,
   PROFILES,
@@ -49,10 +60,10 @@ import { mapExcerpt, type Excerpt } from '@/scripts/retrieval-eval/scoring';
 import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, readConfig } from '@/src/config';
 import { requireCredential } from '@/src/credentials';
 import { AppError } from '@/src/errors';
-import { embed } from '@/src/embedding';
 import { EXPANSION_MODEL } from '@/src/expansion';
 import { prepare } from '@/src/prepare';
 import { readSnapshot } from '@/src/store';
+import { costSince, PaidCache, type Attempt } from '@/src/paid-cache';
 
 export type FreshConfig = {
   repository: string;
@@ -63,6 +74,27 @@ export type FreshConfig = {
   baselineExecutable: string;
   baselineExecutableSha256: string;
   bun: string;
+  /**
+   * Shared paid-call cache (absolute). With it, both systems reuse paid results
+   * across runs and the stock baseline runs behind the caching proxy, charged
+   * its billed usage. Without it, nothing is cached and the baseline is charged
+   * its frozen reservations, as before.
+   */
+  cache?: string;
+  /** Baseline checkout whose chunker the preflight runs (absolute). */
+  baselineSource?: string;
+  /**
+   * `measurement` is a cost run, not a gate: no product pin or clean tree is
+   * required, and `questions`, `corpusManifest` and `capUsd` may replace the
+   * frozen ones.
+   */
+  mode?: 'frozen' | 'measurement';
+  /** Measurement only: JSON list of `{ id, project, question }`, unlabeled. */
+  questions?: string;
+  /** Measurement only: a corpus manifest replacing the frozen one (absolute). */
+  corpusManifest?: string;
+  /** Measurement only: spending cap replacing the frozen one. */
+  capUsd?: number;
 };
 export type Loaded = {
   config: FreshConfig;
@@ -72,6 +104,8 @@ export type Loaded = {
   sources: Map<string, string>;
   projects: { id: string; bytes: number }[];
   hashes: { freeze: string; labels: string; corpus: string };
+  /** Documents left out of both systems' roots, by `project/path`. */
+  skipped?: Map<string, SkippedDocument>;
 };
 
 const absolute = (value: unknown) =>
@@ -86,6 +120,22 @@ export function parseFreshConfig(value: unknown): FreshConfig {
   );
   for (const key of ['freezeSha256', 'baselineExecutableSha256'])
     check(typeof c[key] === 'string' && /^[a-f0-9]{64}$/.test(c[key]), `Invalid ${key}`);
+  for (const key of ['cache', 'baselineSource', 'questions', 'corpusManifest'])
+    check(c[key] === undefined || absolute(c[key]), `Config ${key} must be an absolute path`);
+  check(
+    c.mode === undefined || c.mode === 'frozen' || c.mode === 'measurement',
+    'Invalid config mode',
+  );
+  if (c.mode !== 'measurement')
+    check(
+      c.questions === undefined && c.corpusManifest === undefined && c.capUsd === undefined,
+      'Only a measurement run may replace questions, corpus or cap',
+    );
+  check(
+    c.capUsd === undefined ||
+      (typeof c.capUsd === 'number' && Number.isFinite(c.capUsd) && c.capUsd > 0),
+    'Invalid capUsd',
+  );
   return c as FreshConfig;
 }
 
@@ -96,18 +146,33 @@ export async function loadFresh(config: FreshConfig): Promise<Loaded> {
   const freezeBytes = await Bun.file(join(config.repository, config.freeze)).bytes();
   verifyFrozenBytes(freezeBytes, config.freezeSha256, 'Fresh freeze');
   const freeze = validateFreshFreeze(JSON.parse(new TextDecoder().decode(freezeBytes)), profile);
-  const corpusBytes = await Bun.file(join(config.repository, freeze.corpus.path)).bytes();
-  verifyFrozenBytes(corpusBytes, freeze.corpus.sha256, 'Corpus manifest');
+  const corpusBytes = await Bun.file(
+    config.corpusManifest ?? join(config.repository, freeze.corpus.path),
+  ).bytes();
+  if (!config.corpusManifest)
+    verifyFrozenBytes(corpusBytes, freeze.corpus.sha256, 'Corpus manifest');
   const corpus = parseCorpus(JSON.parse(new TextDecoder().decode(corpusBytes)));
   const sources = await validateSources(corpus, config.corpusRoot);
-  const labelBytes = await Bun.file(join(config.repository, freeze.labels.path)).bytes();
-  verifyFrozenBytes(labelBytes, freeze.labels.sha256, 'Fresh labels');
-  const labels = validateFreshLabels(
-    JSON.parse(new TextDecoder().decode(labelBytes)),
-    sources,
-    'reviewed',
-    profile,
-  );
+  let questions: Question[];
+  let labelsHash: string;
+  if (config.questions) {
+    const bytes = await Bun.file(config.questions).bytes();
+    questions = measurementQuestions(
+      JSON.parse(new TextDecoder().decode(bytes)),
+      corpus.projects.map((p) => p.id),
+    );
+    labelsHash = hash(bytes);
+  } else {
+    const labelBytes = await Bun.file(join(config.repository, freeze.labels.path)).bytes();
+    verifyFrozenBytes(labelBytes, freeze.labels.sha256, 'Fresh labels');
+    questions = validateFreshLabels(
+      JSON.parse(new TextDecoder().decode(labelBytes)),
+      sources,
+      'reviewed',
+      profile,
+    ).questions;
+    labelsHash = freeze.labels.sha256;
+  }
   verifyFrozenBytes(
     await Bun.file(config.baselineExecutable).bytes(),
     config.baselineExecutableSha256,
@@ -117,7 +182,7 @@ export async function loadFresh(config: FreshConfig): Promise<Loaded> {
     config,
     profile,
     freeze,
-    questions: labels.questions,
+    questions,
     sources,
     projects: corpus.projects.map((p) => ({
       id: p.id,
@@ -125,16 +190,52 @@ export async function loadFresh(config: FreshConfig): Promise<Loaded> {
     })),
     hashes: {
       freeze: config.freezeSha256,
-      labels: freeze.labels.sha256,
-      corpus: freeze.corpus.sha256,
+      labels: labelsHash,
+      corpus: hash(corpusBytes),
     },
   };
 }
 
-const environment = () => ({
+/** Unlabeled questions for a cost measurement: `{ id, project, question }` each. */
+export function measurementQuestions(value: unknown, projects: string[]): Question[] {
+  check(Array.isArray(value) && value.length > 0, 'Questions must be a nonempty list');
+  const ids = new Set<string>();
+  return value.map((item) => {
+    const row = object(item);
+    check(
+      typeof row.id === 'string' && /^[a-z][0-9]{2}$/.test(row.id) && !ids.has(row.id),
+      'Invalid or duplicate question ID',
+    );
+    ids.add(row.id);
+    check(
+      typeof row.project === 'string' && projects.includes(row.project),
+      `Unknown project for ${row.id}`,
+    );
+    check(
+      typeof row.question === 'string' && row.question.trim().length > 0,
+      `Empty question ${row.id}`,
+    );
+    return {
+      id: row.id,
+      project: row.project,
+      question: row.question,
+      family: `measurement-${row.id}`,
+      slice: 'paraphrase',
+      secondary: [],
+      split: 'held-out',
+      answerable: true,
+      facets: [],
+      reason: 'Unlabeled cost-measurement question',
+      evidence: [],
+    };
+  });
+}
+
+const environment = (extra: Record<string, string> = {}) => ({
   PATH: process.env.PATH,
   HOME: process.env.HOME,
   LANG: process.env.LANG,
+  ...extra,
 });
 const root = (loaded: Loaded, system: FreshSystem, project: string) =>
   join(loaded.config.storage, 'roots', system, project);
@@ -154,8 +255,13 @@ async function exists(path: string) {
     return Bun.file(path).exists();
   }
 }
-async function spawn(command: string[], cwd: string) {
-  const proc = Bun.spawn(command, { cwd, env: environment(), stdout: 'pipe', stderr: 'pipe' });
+async function spawn(command: string[], cwd: string, env: Record<string, string> = {}) {
+  const proc = Bun.spawn(command, {
+    cwd,
+    env: environment(env),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
   const [stdout, stderr, code] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
@@ -169,7 +275,7 @@ async function createRoot(loaded: Loaded, system: FreshSystem, project: string) 
   const directory = root(loaded, system, project);
   check(!(await exists(directory)), `Root exists without setup evidence: ${directory}`);
   for (const [key, text] of loaded.sources) {
-    if (!key.startsWith(`${project}/`)) continue;
+    if (!key.startsWith(`${project}/`) || loaded.skipped?.has(key)) continue;
     await Bun.write(join(directory, key.slice(project.length + 1)), text);
   }
   for (const name of ['decisions', 'inbox']) await mkdir(join(directory, '.agent', name));
@@ -194,35 +300,76 @@ export type SetupEvidence = {
   snapshotSha256: string | null;
   charge: Charge;
   chargeRule: string;
+  /** Cached and paid calls, and billed dollars; absent before the paid-call cache. */
+  calls?: CallCounts | null;
+  spentUsd?: number;
+  unknownCostRequests?: number;
+  /** Documents removed from this project after the provider rejected them. */
+  skippedDocuments?: SkippedDocument[];
 };
 /** Paid transport and credential; tests replace them, a real run never does. */
 export type FreshDeps = { request: typeof fetch; credential: () => string };
 const defaultDeps = (): FreshDeps => ({ request: fetch, credential: requireCredential });
 
-async function prepareProposal(directory: string, loaded: Loaded, deps: FreshDeps) {
+type Usage = { calls: CallCounts | null; spentUsd: number; unknownCostRequests: number };
+const usageSince = (cache: PaidCache, mark: ReturnType<PaidCache['mark']>): Usage => {
+  const cost = costSince(cache, mark);
+  return {
+    calls: cost.calls,
+    spentUsd: cost.spentUsd,
+    unknownCostRequests: cost.unknownCostRequests,
+  };
+};
+/** A proxy attempt in the shape the frozen cost model charges. */
+export const capturedAttempt = (attempt: Attempt): CapturedAttempt => ({
+  endpoint: attempt.endpoint,
+  payload: attempt.payload,
+  outcome: attempt.status === null ? 'TRANSPORT_FAILED' : 'RESPONSE',
+  ...(attempt.status === null ? {} : { status: attempt.status }),
+  cost: attempt.cost,
+});
+
+async function prepareProposal(
+  directory: string,
+  loaded: Loaded,
+  deps: FreshDeps,
+  cache: PaidCache,
+  capUsd: number,
+) {
   // Prepare responses hold up to 64 vectors of 4096 floats; keep them for cost.
   const observer = proposalObserver(deps.request, 256 * 1024 * 1024);
   const charge = () => chargeAttempts(observer.requests, loaded.freeze.spending.prices);
+  const mark = cache.mark();
   try {
+    // The cache sits above the observer, so the observer sees upstream attempts only.
     const result = await prepare(
       directory,
       readConfig(directory),
-      (inputs, model, key, dimensions, _request, sleep, options) =>
-        embed(inputs, model, key, dimensions, observer.fetch, sleep, options),
+      undefined,
       deps.credential,
+      undefined,
+      { cache, fetch: observer.fetch, capUsd },
     );
-    return { result, failure: null, charge: charge() };
+    return { result, failure: null, charge: charge(), ...usageSince(cache, mark) };
   } catch (error) {
     return {
       result: null,
       failure: error instanceof AppError ? error.code : 'PREPARE_FAILED',
       charge: charge(),
+      ...usageSince(cache, mark),
     };
   }
 }
 
-async function prepareBaseline(directory: string, loaded: Loaded, reservation: number) {
-  const run = await spawn([loaded.config.baselineExecutable, 'prepare'], directory);
+async function prepareBaseline(
+  directory: string,
+  loaded: Loaded,
+  reservation: number,
+  proxy: PaidProxy | undefined,
+) {
+  const before = proxy?.attempts.length ?? 0;
+  const mark = proxy?.cache.mark();
+  const run = await spawn([loaded.config.baselineExecutable, 'prepare'], directory, proxy?.env);
   let result: unknown = null,
     failure: string | null = null;
   try {
@@ -235,6 +382,16 @@ async function prepareBaseline(directory: string, loaded: Loaded, reservation: n
     failure = typeof code === 'string' ? code : (failure ?? 'PREPARE_FAILED');
     result = null;
   }
+  if (proxy)
+    return {
+      result,
+      failure,
+      charge: chargeAttempts(
+        proxy.attempts.slice(before).map(capturedAttempt),
+        loaded.freeze.spending.prices,
+      ),
+      ...usageSince(proxy.cache, mark!),
+    };
   // The pinned executable does not expose usage: charge the full reservation.
   const charge: Charge = {
     knownUsd: 0,
@@ -243,7 +400,7 @@ async function prepareBaseline(directory: string, loaded: Loaded, reservation: n
     boundViolations: 0,
     attempts: 0,
   };
-  return { result, failure, charge };
+  return { result, failure, charge, calls: null, spentUsd: 0, unknownCostRequests: 0 };
 }
 
 /**
@@ -258,8 +415,10 @@ async function setup(
   deps: FreshDeps,
   allowNewWork: boolean,
   guard: () => Promise<void>,
+  paid: { cache: PaidCache; proxy?: PaidProxy; inputSources: Map<string, string> },
 ) {
   const evidence: SetupEvidence[] = [];
+  const skipped = (loaded.skipped ??= new Map());
   await mkdir(join(loaded.config.storage, 'setup'), { recursive: true, mode: 0o700 });
   for (const system of ['baseline', 'proposal'] as const)
     for (const project of loaded.projects) {
@@ -274,6 +433,8 @@ async function setup(
         );
         if (await Bun.file(path).exists()) {
           const saved = (await Bun.file(path).json()) as SetupEvidence;
+          for (const row of saved.skippedDocuments ?? [])
+            skipped.set(`${row.project}/${row.source}`, row);
           cap.charge(chargeTotal(saved.charge));
           evidence.push(saved);
           prepared = saved.outcome === 'prepared';
@@ -296,9 +457,34 @@ async function setup(
         const started = performance.now();
         const outcome =
           system === 'baseline'
-            ? await prepareBaseline(directory, loaded, reservation)
-            : await prepareProposal(directory, loaded, deps);
+            ? await prepareBaseline(directory, loaded, reservation, paid.proxy)
+            : await prepareProposal(
+                directory,
+                loaded,
+                deps,
+                paid.cache,
+                Math.max(0, cap.capUsd - cap.spentUsd),
+              );
         cap.charge(chargeTotal(outcome.charge));
+        // A document the provider rejected is removed from both systems, and the
+        // next attempt runs without it; everything already embedded is cached.
+        const rejected: SkippedDocument[] = [];
+        if (outcome.failure !== null && system === 'baseline' && paid.proxy)
+          for (const input of paid.proxy.rejected) {
+            const key = paid.inputSources.get(input);
+            if (!key?.startsWith(`${project.id}/`) || skipped.has(key)) continue;
+            const row: SkippedDocument = {
+              project: project.id,
+              source: key.slice(project.id.length + 1),
+              system,
+              reason: 'provider_rejected',
+              tokens: null,
+            };
+            skipped.set(key, row);
+            rejected.push(row);
+            await unlink(join(directory, row.source)).catch(() => {});
+            log(`skip ${key}: the provider rejected one of its baseline inputs`);
+          }
         const row: SetupEvidence = {
           version: 1,
           system,
@@ -314,9 +500,15 @@ async function setup(
               : null,
           charge: outcome.charge,
           chargeRule:
-            system === 'baseline'
+            system === 'baseline' && !paid.proxy
               ? 'Stock executable: frozen reservation charged in full'
-              : 'Known billed cost plus upper bounds for attempts without known cost',
+              : system === 'baseline'
+                ? 'Stock executable behind the caching proxy: billed cost from response usage, plus upper bounds for attempts without known cost'
+                : 'Known billed cost plus upper bounds for attempts without known cost',
+          calls: outcome.calls,
+          spentUsd: outcome.spentUsd,
+          unknownCostRequests: outcome.unknownCostRequests,
+          ...(rejected.length ? { skippedDocuments: rejected } : {}),
         };
         await publishOnce(path, row);
         await unlink(`${path}.claim`);
@@ -364,10 +556,21 @@ export function freshBaselineExcerpts(
 type UnitRecord = { observation: Observation | null; kind: FreshObservation['kind'] };
 const unitName = (system: FreshSystem, question: string) => `${system}-${question}`;
 
+/** What the caching proxy saw during one baseline search. */
+export type BaselineLedger = {
+  version: 1;
+  unit: string;
+  attempts: Attempt[];
+  calls: CallCounts;
+  spentUsd: number;
+  unknownCostRequests: number;
+};
+
 export function freshCharge(
   loaded: Loaded,
   system: FreshSystem,
   observation: Observation | null,
+  ledger?: BaselineLedger,
 ): Charge {
   const reservations = loaded.freeze.spending.reservations;
   const full = (usd: number): Charge => ({
@@ -377,7 +580,10 @@ export function freshCharge(
     boundViolations: 0,
     attempts: 0,
   });
-  if (system === 'baseline') return full(reservations.baselineSearchUsd);
+  if (system === 'baseline')
+    return ledger
+      ? chargeAttempts(ledger.attempts.map(capturedAttempt), loaded.freeze.spending.prices)
+      : full(reservations.baselineSearchUsd);
   if (!observation) return full(reservations.proposalSearchUsd);
   try {
     const output = object(JSON.parse(observation.stdout));
@@ -482,6 +688,24 @@ async function checkProduct(loaded: Loaded) {
   return { head: head.stdout.trim(), generated };
 }
 
+/** A measurement run records the product as it is: HEAD, uncommitted changes, generated files. */
+async function describeProduct(loaded: Loaded) {
+  const repository = loaded.config.repository;
+  const status = await spawn(
+    ['git', 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'],
+    repository,
+  );
+  const head = await spawn(['git', 'rev-parse', 'HEAD'], repository);
+  check(status.code === 0 && head.code === 0, 'Cannot read the product checkout');
+  const generated: Record<string, string> = {};
+  for (const path of GENERATED_PATHS) {
+    const file = Bun.file(join(repository, path));
+    check(await file.exists(), `Missing generated product file: ${path}`);
+    generated[path] = hash(await file.bytes());
+  }
+  return { head: head.stdout.trim(), dirty: hash(status.stdout), generated };
+}
+
 const stoppedPath = (loaded: Loaded) => join(loaded.config.storage, 'product-changed.json');
 
 /** The frozen prices cover only the frozen models: the build must use exactly those. */
@@ -516,21 +740,25 @@ export async function runFresh(
   log: (line: string) => void = console.error,
   deps: FreshDeps = defaultDeps(),
 ) {
-  // Before any paid call: pinned product, clean tree, one run identity, and
-  // prices no higher than the frozen values the bounds use.
+  // Before any paid call: pinned product, clean tree, one run identity, a
+  // preflight estimate within the cap, and prices no higher than the frozen
+  // values the bounds use. A measurement run records the product instead of
+  // requiring the pin.
   check(
     !(await Bun.file(stoppedPath(loaded)).exists()),
     'The product changed during an earlier run in this storage; it cannot be resumed',
   );
-  const product = await checkProduct(loaded);
+  const measurement = loaded.config.mode === 'measurement';
+  const describe = () => (measurement ? describeProduct(loaded) : checkProduct(loaded));
+  const product = await describe();
   checkModels(loaded);
   // Code can change while the run is going: check again before every paid
   // unit and before the summary. Any change stops the run without a summary.
   const guard = async () => {
-    let now: Awaited<ReturnType<typeof checkProduct>>;
+    let now: Awaited<ReturnType<typeof describe>>;
     let reason: string | null = null;
     try {
-      now = await checkProduct(loaded);
+      now = await describe();
       if (serialize(now) !== serialize(product)) reason = 'Build or generated files differ';
     } catch (error) {
       reason = (error as Error).message;
@@ -543,154 +771,315 @@ export async function runFresh(
   const install = await checkInstall(loaded);
   const existing = await identityFolders(loaded.config.storage);
   check(existing.length <= 1, 'Storage holds more than one run identity; a rerun is not allowed');
-  const cap = new SpendingCap(loaded.freeze.spending.capUsd);
+  const cap = new SpendingCap(loaded.config.capUsd ?? loaded.freeze.spending.capUsd);
   const frozen = loaded.freeze.spending.prices;
+  const cache = new PaidCache(loaded.config.cache ?? null);
+  const systems = loaded.freeze.systems;
+  // Offline: no network call of any kind happens before this check passes.
+  const plan = await preflight({
+    projects: loaded.projects.map((p) => p.id),
+    questions: loaded.questions,
+    sources: loaded.sources,
+    corpusRoot: loaded.config.corpusRoot,
+    baselineSource: loaded.config.baselineSource,
+    cache,
+    prices: frozen,
+    models: {
+      baseline: systems.baseline.embeddingModel,
+      proposal: systems.proposal.embeddingModel,
+      expansion: systems.proposal.expansionModel,
+      rerank: systems.proposal.rerankModel,
+    },
+  });
+  loaded.skipped = new Map(
+    plan.report.skippedDocuments.map((row) => [`${row.project}/${row.source}`, row]),
+  );
+  for (const row of plan.report.skippedDocuments)
+    log(`skip ${row.project}/${row.source}: a ${row.system} input has ${row.tokens} tokens`);
+  const { prepare: planned, search: searches } = plan.report;
+  const uncached = (row: { inputs: number; cachedInputs: number }) =>
+    `${row.inputs - row.cachedInputs}/${row.inputs}`;
+  log(
+    `preflight: uncached prepare inputs baseline ${uncached(planned.baseline)} ($${planned.baseline.usd.toFixed(6)}), proposal ${uncached(planned.proposal)} ($${planned.proposal.usd.toFixed(6)}); searches baseline $${searches.baseline.usd.toFixed(6)}, proposal $${searches.proposal.usd.toFixed(6)}; estimated $${plan.report.estimatedUsd.toFixed(6)} of the $${cap.capUsd} cap`,
+  );
+  check(
+    plan.report.estimatedUsd <= cap.capUsd,
+    `Preflight estimate $${plan.report.estimatedUsd.toFixed(6)} exceeds the $${cap.capUsd} cap; nothing was spent`,
+  );
   const increases = priceIncreases(frozen, await currentPrices(pricedModels(loaded), deps.request));
   check(!increases.length, `Prices rose above frozen values: ${increases.join(', ')}`);
-  const setupEvidence = await setup(loaded, cap, log, deps, existing.length === 0, guard);
-  const inputs = {
-    version: 1,
-    hashes: loaded.hashes,
-    repositoryHead: product.head,
-    productPin: loaded.freeze.systems.proposal.build,
-    generated: product.generated,
-    install,
-    baselineExecutableSha256: loaded.config.baselineExecutableSha256,
-    runnerBun: Bun.version,
-    observerBun: {
-      version: (
-        await spawn([loaded.config.bun, '--version'], loaded.config.repository)
-      ).stdout.trim(),
-      sha256: hash(await Bun.file(loaded.config.bun).bytes()),
-    },
-    setup: hash(serialize(setupEvidence)),
-  };
-  const outputs = join(loaded.config.storage, 'observations');
-  const identity = hash(serialize(inputs));
-  check(
-    existing.length === 0 || existing[0] === identity,
-    'Storage holds another run identity; a rerun is not allowed',
-  );
-  const summaries = await summaryFiles(loaded.config.storage);
-  check(
-    summaries.every((name) => name === `observations-${identity}.json`),
-    'Storage holds another run summary; a rerun is not allowed',
-  );
-  const directory = join(outputs, identity);
-  // Rebuild the ledger from durable files so a resumed run charges past work.
-  const records = new Map<string, UnitRecord>();
-  if (await exists(directory))
-    for (const name of (await readdir(directory)).sort()) {
-      const match = /^((?:baseline|proposal)-[a-z][0-9]{2})\.json(\.claim)?$/.exec(name);
-      if (!match) continue;
-      const unit = match[1]!;
-      if (match[2]) {
-        if (!(await Bun.file(join(directory, `${unit}.json`)).exists()))
-          records.set(unit, { observation: null, kind: 'interrupted' });
-      } else
-        records.set(unit, {
-          observation: parseObservation(
-            await Bun.file(join(directory, name)).json(),
-            identity,
-            unit,
-          ),
-          kind: 'actual',
-        });
-    }
-  for (const [unit, record] of records)
-    cap.charge(
-      chargeTotal(freshCharge(loaded, unit.split('-')[0] as FreshSystem, record.observation)),
+  let proxy: PaidProxy | undefined;
+  let proxyDirectory: string | undefined;
+  if (loaded.config.cache) {
+    proxyDirectory = await mkdtemp(join(tmpdir(), 'iglo-eval-proxy-'));
+    proxy = await startPaidProxy({
+      cacheDirectory: loaded.config.cache,
+      directory: proxyDirectory,
+      upstream: deps.request,
+    });
+  }
+  try {
+    return await runUnits();
+  } finally {
+    await proxy?.stop();
+    if (proxyDirectory) await rm(proxyDirectory, { recursive: true, force: true });
+  }
+
+  async function runUnits() {
+    const setupEvidence = await setup(loaded, cap, log, deps, existing.length === 0, guard, {
+      cache,
+      proxy,
+      inputSources: plan.baselineSources,
+    });
+    const inputs = {
+      version: 1,
+      hashes: loaded.hashes,
+      repositoryHead: product.head,
+      productPin: loaded.freeze.systems.proposal.build,
+      generated: product.generated,
+      install,
+      baselineExecutableSha256: loaded.config.baselineExecutableSha256,
+      runnerBun: Bun.version,
+      observerBun: {
+        version: (
+          await spawn([loaded.config.bun, '--version'], loaded.config.repository)
+        ).stdout.trim(),
+        sha256: hash(await Bun.file(loaded.config.bun).bytes()),
+      },
+      setup: hash(serialize(setupEvidence)),
+      mode: loaded.config.mode ?? 'frozen',
+      paidCache: Boolean(loaded.config.cache),
+      skippedDocuments: [...(loaded.skipped?.keys() ?? [])].sort(),
+    };
+    const outputs = join(loaded.config.storage, 'observations');
+    const identity = hash(serialize(inputs));
+    check(
+      existing.length === 0 || existing[0] === identity,
+      'Storage holds another run identity; a rerun is not allowed',
     );
-  let stopped = false;
-  for (const question of loaded.questions)
-    for (const system of ['baseline', 'proposal'] as const) {
-      const unit = unitName(system, question.id);
-      if (records.has(unit) || stopped) continue;
-      const reservation =
-        system === 'baseline'
-          ? loaded.freeze.spending.reservations.baselineSearchUsd
-          : loaded.freeze.spending.reservations.proposalSearchUsd;
-      if (!cap.admits(reservation)) {
-        stopped = true;
-        log(`spending cap reached before ${unit}; remaining units are not run`);
-        continue;
+    const summaries = await summaryFiles(loaded.config.storage);
+    check(
+      summaries.every((name) => name === `observations-${identity}.json`),
+      'Storage holds another run summary; a rerun is not allowed',
+    );
+    const directory = join(outputs, identity);
+    // Rebuild the ledger from durable files so a resumed run charges past work.
+    const records = new Map<string, UnitRecord>();
+    if (await exists(directory))
+      for (const name of (await readdir(directory)).sort()) {
+        const match = /^((?:baseline|proposal)-[a-z][0-9]{2})\.json(\.claim)?$/.exec(name);
+        if (!match) continue;
+        const unit = match[1]!;
+        if (match[2]) {
+          if (!(await Bun.file(join(directory, `${unit}.json`)).exists()))
+            records.set(unit, { observation: null, kind: 'interrupted' });
+        } else
+          records.set(unit, {
+            observation: parseObservation(
+              await Bun.file(join(directory, name)).json(),
+              identity,
+              unit,
+            ),
+            kind: 'actual',
+          });
       }
-      const cwd =
-        system === 'baseline'
-          ? root(loaded, 'baseline', question.project)
-          : loaded.config.repository;
-      const command =
-        system === 'baseline'
-          ? [loaded.config.baselineExecutable, 'search', question.question]
-          : [
-              loaded.config.bun,
-              join(loaded.config.repository, 'scripts/retrieval-eval/proposal-observation.ts'),
-              root(loaded, 'proposal', question.project),
-              question.question,
-            ];
-      await guard();
-      let observation: Observation | null = null;
-      try {
-        observation = await runUnit(outputs, inputs, unit, (id) =>
-          capture(command, cwd, id, unit, loaded.freeze.execution.timeoutMs, environment()),
+    // The caching proxy's per-unit ledger: the baseline's billed calls.
+    const ledgerDirectory = join(loaded.config.storage, 'ledger', identity);
+    const ledgers = new Map<string, BaselineLedger>();
+    if (await exists(ledgerDirectory))
+      for (const name of await readdir(ledgerDirectory)) {
+        const match = /^(baseline-[a-z][0-9]{2})\.json$/.exec(name);
+        if (match)
+          ledgers.set(match[1]!, (await Bun.file(join(ledgerDirectory, name)).json()) as never);
+      }
+    const chargeOf = (unit: string, observation: Observation | null) =>
+      freshCharge(loaded, unit.split('-')[0] as FreshSystem, observation, ledgers.get(unit));
+    for (const [unit, record] of records)
+      cap.charge(chargeTotal(chargeOf(unit, record.observation)));
+    // Second preflight, now that the indexes exist: a search whose every call
+    // the cache answers (dry run) costs nothing; the rest keep their estimate.
+    let pendingUsd = 0;
+    for (const question of loaded.questions)
+      for (const system of ['baseline', 'proposal'] as const) {
+        if (records.has(unitName(system, question.id))) continue;
+        const estimate = plan.searchUsd.get(question.id)![system];
+        if (
+          system === 'proposal' &&
+          estimate > 0 &&
+          loaded.config.cache &&
+          (await searchDryRun(
+            root(loaded, 'proposal', question.project),
+            question.question,
+            loaded.config.cache,
+          ))
+        )
+          continue;
+        pendingUsd += estimate;
+      }
+    log(
+      `preflight: searches estimated $${pendingUsd.toFixed(6)} after setup; $${cap.spentUsd.toFixed(6)} charged so far`,
+    );
+    check(
+      cap.spentUsd + pendingUsd <= cap.capUsd,
+      `Search estimate $${pendingUsd.toFixed(6)} exceeds the remaining cap; no search was run`,
+    );
+    let stopped = false;
+    for (const question of loaded.questions)
+      for (const system of ['baseline', 'proposal'] as const) {
+        const unit = unitName(system, question.id);
+        if (records.has(unit) || stopped) continue;
+        const reservation =
+          system === 'baseline'
+            ? loaded.freeze.spending.reservations.baselineSearchUsd
+            : loaded.freeze.spending.reservations.proposalSearchUsd;
+        if (!cap.admits(reservation)) {
+          stopped = true;
+          log(`spending cap reached before ${unit}; remaining units are not run`);
+          continue;
+        }
+        const cwd =
+          system === 'baseline'
+            ? root(loaded, 'baseline', question.project)
+            : loaded.config.repository;
+        const command =
+          system === 'baseline'
+            ? [loaded.config.baselineExecutable, 'search', question.question]
+            : [
+                loaded.config.bun,
+                join(loaded.config.repository, 'scripts/retrieval-eval/proposal-observation.ts'),
+                root(loaded, 'proposal', question.project),
+                question.question,
+              ];
+        await guard();
+        const env =
+          system === 'baseline'
+            ? environment(proxy?.env)
+            : environment(
+                loaded.config.cache
+                  ? { IGLO_MEMORY_CACHE_DIR: loaded.config.cache }
+                  : { IGLO_MEMORY_CACHE: 'off' },
+              );
+        const before = proxy?.attempts.length ?? 0;
+        const mark = proxy?.cache.mark();
+        let observation: Observation | null = null;
+        try {
+          observation = await runUnit(outputs, inputs, unit, (id) =>
+            capture(command, cwd, id, unit, loaded.freeze.execution.timeoutMs, env),
+          );
+        } catch (error) {
+          // A held claim means an earlier runner died mid-unit: never repeat it.
+          if ((error as { code?: string }).code !== 'EEXIST') throw error;
+        }
+        if (observation && system === 'baseline' && proxy) {
+          const ledger: BaselineLedger = {
+            version: 1,
+            unit,
+            attempts: proxy.attempts.slice(before),
+            ...(usageSince(proxy.cache, mark!) as Omit<
+              BaselineLedger,
+              'version' | 'unit' | 'attempts'
+            >),
+          };
+          await mkdir(ledgerDirectory, { recursive: true, mode: 0o700 });
+          await publishOnce(join(ledgerDirectory, `${unit}.json`), ledger);
+          ledgers.set(unit, ledger);
+        }
+        records.set(unit, { observation, kind: observation ? 'actual' : 'interrupted' });
+        const charge = chargeOf(unit, observation);
+        cap.charge(chargeTotal(charge));
+        log(
+          `${unit}: ${observation ? `exit ${observation.exitCode}` : 'interrupted'}, charged $${chargeTotal(charge).toFixed(6)}, total $${cap.spentUsd.toFixed(6)}`,
         );
-      } catch (error) {
-        // A held claim means an earlier runner died mid-unit: never repeat it.
-        if ((error as { code?: string }).code !== 'EEXIST') throw error;
       }
-      records.set(unit, { observation, kind: observation ? 'actual' : 'interrupted' });
-      const charge = freshCharge(loaded, system, observation);
-      cap.charge(chargeTotal(charge));
-      log(
-        `${unit}: ${observation ? `exit ${observation.exitCode}` : 'interrupted'}, charged $${chargeTotal(charge).toFixed(6)}, total $${cap.spentUsd.toFixed(6)}`,
-      );
-    }
-  const observations: FreshObservation[] = [];
-  // Canonical order (setup, then label order) keeps the recorded total stable.
-  let chargedUsd = setupEvidence.reduce((n, row) => n + chargeTotal(row.charge), 0);
-  for (const question of loaded.questions)
-    for (const system of ['baseline', 'proposal'] as const) {
-      const record = records.get(unitName(system, question.id));
-      if (!record) {
+    const observations: FreshObservation[] = [];
+    const costs: CostRow[] = setupEvidence
+      .filter((row) => row.calls !== undefined)
+      .map((row) => ({
+        system: row.system,
+        phase: 'prepare',
+        calls: row.calls ?? null,
+        spentUsd: row.spentUsd ?? 0,
+        unknownCostRequests: row.unknownCostRequests ?? 0,
+      }));
+    const searchCost = (
+      system: FreshSystem,
+      unit: string,
+      observation: Observation | null,
+    ): CostRow => {
+      const row = {
+        system,
+        phase: 'search' as const,
+        calls: null,
+        spentUsd: 0,
+        unknownCostRequests: 0,
+      };
+      if (system === 'baseline') {
+        const ledger = ledgers.get(unit);
+        return ledger ? { ...row, ...ledger, system } : row;
+      }
+      try {
+        const output = object(JSON.parse(observation!.stdout));
+        const usage = object(output.usage);
+        return {
+          ...row,
+          calls: usage.calls as CallCounts,
+          spentUsd: usage.spentUsd as number,
+          unknownCostRequests: usage.unknownCostRequests as number,
+        };
+      } catch {
+        return row;
+      }
+    };
+    // Canonical order (setup, then label order) keeps the recorded total stable.
+    let chargedUsd = setupEvidence.reduce((n, row) => n + chargeTotal(row.charge), 0);
+    for (const question of loaded.questions)
+      for (const system of ['baseline', 'proposal'] as const) {
+        const record = records.get(unitName(system, question.id));
+        if (!record) {
+          observations.push({
+            question: question.id,
+            system,
+            kind: 'not-run',
+            elapsedMs: null,
+            failed: true,
+            excerpts: [],
+            charge: null,
+          });
+          continue;
+        }
+        const unit = unitName(system, question.id);
+        chargedUsd += chargeTotal(chargeOf(unit, record.observation));
+        costs.push(searchCost(system, unit, record.observation));
+        const scored = record.observation
+          ? excerptsFor(loaded, system, question, record.observation)
+          : { failed: true, excerpts: [] };
         observations.push({
           question: question.id,
           system,
-          kind: 'not-run',
-          elapsedMs: null,
-          failed: true,
-          excerpts: [],
-          charge: null,
+          kind: record.kind,
+          elapsedMs: record.observation?.elapsedMs ?? null,
+          failed: scored.failed,
+          excerpts: scored.excerpts,
+          charge: record.observation ? chargeOf(unit, record.observation) : null,
         });
-        continue;
       }
-      chargedUsd += chargeTotal(freshCharge(loaded, system, record.observation));
-      const scored = record.observation
-        ? excerptsFor(loaded, system, question, record.observation)
-        : { failed: true, excerpts: [] };
-      observations.push({
-        question: question.id,
-        system,
-        kind: record.kind,
-        elapsedMs: record.observation?.elapsedMs ?? null,
-        failed: scored.failed,
-        excerpts: scored.excerpts,
-        charge: record.observation ? freshCharge(loaded, system, record.observation) : null,
-      });
-    }
-  const summary = {
-    version: 1,
-    identity,
-    inputs,
-    setup: setupEvidence,
-    spending: { capUsd: cap.capUsd, chargedUsd, stopped },
-    observations,
-  };
-  const path = join(loaded.config.storage, `observations-${identity}.json`);
-  await guard();
-  if (await Bun.file(path).exists())
-    check((await Bun.file(path).text()) === serialize(summary), 'Observation summary differs');
-  else await publishOnce(path, summary);
-  return { path, identity, spending: summary.spending };
+    const summary = {
+      version: 1,
+      identity,
+      inputs,
+      setup: setupEvidence,
+      spending: { capUsd: cap.capUsd, chargedUsd, stopped },
+      preflight: plan.report,
+      costs: costBreakdown(costs),
+      observations,
+    };
+    const path = join(loaded.config.storage, `observations-${identity}.json`);
+    await guard();
+    if (await Bun.file(path).exists())
+      check((await Bun.file(path).text()) === serialize(summary), 'Observation summary differs');
+    else await publishOnce(path, summary);
+    return { path, identity, spending: summary.spending, costs: summary.costs };
+  }
 }
 
 export const pricedModels = (loaded: Loaded) => ({
