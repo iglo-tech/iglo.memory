@@ -182,10 +182,11 @@ export function confidence(topRerank: number, topCosine: number, rule: Abstentio
     : ('low' as const);
 }
 /**
- * Names the retrieval pipeline in every response. v3: query expansion off
- * (docs/decisions.md, "Turn query expansion off"); v2 expanded every question.
+ * Names the retrieval pipeline in every response. v4: the Polish-aware lexical
+ * leg (docs/decisions.md, "Polish-aware lexical search"); v3: query expansion
+ * off; v2 expanded every question.
  */
-export const RETRIEVAL_REVISION = 'qwen-voyage-v3';
+export const RETRIEVAL_REVISION = 'qwen-voyage-v4';
 /** The response's `expansion` when the stage is off: nothing was generated. */
 const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {

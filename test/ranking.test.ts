@@ -43,8 +43,9 @@ test('original hybrid keeps identifiers and multiple passages with deterministic
   expect(result[0]!.source).toBe('.agent/knowledge/11.md');
   expect(result.filter((x) => x.source === '.agent/knowledge/11.md')).toHaveLength(2);
   expect(top({ ...snapshot, chunks: [...snapshot.chunks].reverse() })).toEqual(result);
-  expect(originalCandidates(snapshot, vectors, 'unrelated', [-1, 0]).lexical).toEqual([]);
-  expect(originalCandidates(snapshot, vectors, 'unrelated', [-1, 0]).vector).toHaveLength(
+  // No word, stem or near spelling ("unrelated" is near "Related") in the notes.
+  expect(originalCandidates(snapshot, vectors, 'kubernetes', [-1, 0]).lexical).toEqual([]);
+  expect(originalCandidates(snapshot, vectors, 'kubernetes', [-1, 0]).vector).toHaveLength(
     snapshot.chunks.length,
   );
 });

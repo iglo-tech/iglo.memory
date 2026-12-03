@@ -8,8 +8,12 @@
  *   bun scripts/retrieval-eval/variant-report.ts [--rule RULE.json] [--g-reference CAPTURES.json] \
  *     [--fresh CONFIG.json --baseline SUMMARY.json --review REVIEW.json] SET=CAPTURES.json...
  *
- * SET is `g` (held-out-3 questions g01-g50; needs --fresh, --baseline and
- * --review), `notes` or `notes-flat` (docs/evaluation/dogfood-pl), or any other
+ * SET is `g` (held-out-3 questions g01-g50) or `f` (fresh questions f01-f50);
+ * either needs --fresh, --baseline and --review for its own run, so score g and
+ * f in separate invocations. `notes` or `notes-flat` (docs/evaluation/dogfood-pl)
+ * also report useful@8 and nDCG@8 over the answerable questions: each evidence
+ * snippet is one unit, credited once (unit novelty, gains 0/3, as scoring.ts),
+ * and an empty result scores 0. Any other
  * name as `NAME=CAPTURES.json@QUESTIONS.jsonl` for a labelled set whose lines
  * are `{ id, answerable, expected? }`, `expected` being source path prefixes
  * of which at least one should be displayed.
@@ -18,7 +22,7 @@
  *   topicScore?, strongLift, confidentScore } | null }`. Default: the product's rule. A
  *   capture searched with rerank off always uses no cutoff and no abstention,
  *   as search does for that variant.
- * - g is scored with computeFresh against the stock baseline of SUMMARY (a
+ * - g or f is scored with computeFresh against the stock baseline of SUMMARY (a
  *   fresh-run observation summary), so `baseline.useful8` and `baseline.ndcg8`
  *   are the release gates' paired deltas. With `--g-reference`, the variant is
  *   also compared with that capture set (same rule), paired per question.
@@ -155,9 +159,26 @@ async function abstentionSet(
   // Answerable and found, but no displayed passage is from an expected file or
   // holds an evidence snippet.
   const missed: string[] = [];
+  const quality: { useful8: number; ndcg8: number }[] = [];
   for (const c of answerable) {
     const shown = displayed(c, rule);
     const q = byId.get(c.id)!;
+    if (q.evidence?.length && passageText) {
+      const spans = new Map(c.candidates.map((x) => [x.passageId, x]));
+      const credited = new Set<string>();
+      const gains: number[] = [];
+      for (const r of shown.slice(0, 8)) {
+        const x = spans.get(r.passageId)!;
+        const body = await passageText(r.source, x.startLine, x.endLine);
+        const units = q.evidence.filter((snippet) => body.includes(snippet));
+        gains.push(units.some((unit) => !credited.has(unit)) ? 3 : 0);
+        for (const unit of units) credited.add(unit);
+      }
+      const dcg = (values: number[]) =>
+        values.reduce((sum, gain, i) => sum + gain / Math.log2(i + 2), 0);
+      const ideal = dcg(q.evidence.slice(0, 8).map(() => 3));
+      quality.push({ useful8: Number(credited.size > 0), ndcg8: dcg(gains) / ideal });
+    }
     if (!shown.length) continue;
     if (q.expected?.length) {
       if (!shown.some((r) => q.expected!.some((prefix) => r.source.startsWith(prefix))))
@@ -173,7 +194,15 @@ async function abstentionSet(
       if (!hit) missed.push(c.id);
     }
   }
+  const mean = (values: number[]) =>
+    values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
   return {
+    ...(quality.length
+      ? {
+          useful8: mean(quality.map((x) => x.useful8)),
+          ndcg8: mean(quality.map((x) => x.ndcg8)),
+        }
+      : {}),
     answerableEmpty: rate(empty.length, answerable.length),
     unsupportedNonempty: rate(nonempty.length, unsupported.length),
     foundWithoutAnswer: rate(missed.length, answerable.length - empty.length),
@@ -273,10 +302,23 @@ async function gSet(captures: Capture[], rule: Rule, inputs: GInputs) {
   };
   if (inputs.reference) {
     const reference = observe(await readCaptures(inputs.reference), 'baseline');
-    const paired = run([...reference, ...variant]).result.comparison;
+    const compared = run([...reference, ...variant]).result;
+    const paired = compared.comparison;
+    // Per-question nDCG@8 changes, so a loss can be traced to its excerpts.
+    type Query = { id: string; metrics: Record<string, number | null> };
+    const queries = (cohort: 'baseline' | 'proposal') =>
+      new Map((compared.cohorts[cohort].summary.queries as Query[]).map((q) => [q.id, q.metrics]));
+    const before = queries('baseline'),
+      after = queries('proposal');
+    const changed: Record<string, number> = {};
+    for (const [id, metrics] of after) {
+      const delta = (metrics.ndcg8 ?? 0) - (before.get(id)?.ndcg8 ?? 0);
+      if (Math.abs(delta) > 1e-9) changed[id] = Math.round(delta * 1e4) / 1e4;
+    }
     out.versusReference = {
       useful8: paired.useful8?.paired,
       ndcg8: paired.ndcg8?.paired,
+      ndcg8Changed: changed,
     };
   }
   return out;
@@ -306,8 +348,11 @@ if (import.meta.main) {
     const [capturesPath, questionsPath] = spec.split('@');
     const captures = await readCaptures(capturesPath!);
     const ops = operations(captures);
-    if (name === 'g') {
-      check(Boolean(g.fresh && g.baseline && g.review), 'g needs --fresh, --baseline and --review');
+    if (name === 'g' || name === 'f') {
+      check(
+        Boolean(g.fresh && g.baseline && g.review),
+        `${name} needs --fresh, --baseline and --review`,
+      );
       report[name] = { ...ops, ...(await gSet(captures, rule, g as GInputs)) };
     } else if (name === 'notes' || name === 'notes-flat')
       report[name] = { ...ops, ...(await dogfoodSet(name, captures, rule)) };

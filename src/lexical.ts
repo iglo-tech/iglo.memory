@@ -159,29 +159,308 @@ export function validateLexical(value: unknown, chunks: Chunk[]): LexicalIndex {
   return value as LexicalIndex;
 }
 
+/**
+ * Words that frame a question instead of naming its topic: "czy mogę", "jak
+ * się", "how do I", "what is the". A small, terse corpus gives them a high
+ * IDF, so a bullet that happens to contain "mi" or "po" would outrank the one
+ * about the asked topic. They are dropped from the lexical query only, never
+ * from the index or the reranked question. Matched as written, plus the
+ * Polish words typed without diacritics, except where that spelling is also a
+ * name: `maja` (mają) is Maja, `sa` (są) is SA. English words that are also
+ * names or terms (`it`, `may`, `will`, `us`) are not listed.
+ */
+const POLISH_FILLER = [
+  'czy jak jaki jaka jakie jakiego jakich jakim kto kogo komu co czego czym gdzie kiedy który która które którego których czemu dlaczego ile',
+  'mogę można możemy możesz może wolno trzeba należy muszę musimy musi powinienem powinnam powinniśmy powinien powinna powinno mam mamy ma mają jest są był była było być',
+  'się mi mnie nam nas ja my ty on ona ono oni to ten ta te tego tej tym jego jej ich mój moja moje nasz nasza nasze swój swoja swoje',
+  'w we z ze że na do od po o u za przy dla bez pod nad przez i a oraz albo lub ale czyli też już jeszcze teraz sam sama sami samemu tylko jako tak nie',
+  'zrobić robić robi',
+]
+  .join(' ')
+  .split(' ');
+const ENGLISH_FILLER = [
+  'how what which who whom whose where when why can could might must should shall would do does did done am is are was were be been being have has had',
+  'i me my we our you your its they them their this that these those the a an of to in on at by for with from about into and or but not',
+]
+  .join(' ')
+  .split(' ');
+const FILLER = new Set([
+  ...POLISH_FILLER,
+  ...POLISH_FILLER.map((word) => fold(word)).filter((word) => word !== 'maja' && word !== 'sa'),
+  ...ENGLISH_FILLER,
+]);
+/** Prefix length of the stem leg: Polish inflects at the end of a word. */
+const STEM_LENGTH = 6;
+/** Stem and trigram matches count less than the word as written. */
+const STEM_WEIGHT = 0.5;
+const TRIGRAM_WEIGHT = 0.3;
+const TRIGRAM_MINIMUM = 0.5;
+const TRIGRAM_TERMS = 3;
+/** Query words that get the trigram fallback, the first in query order. */
+const TRIGRAM_QUERY_TERMS = 4;
+
+/** Lowercase term without diacritics; ł has no decomposition, so it is mapped. */
+export function fold(term: string): string {
+  return term.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/gu, 'l');
+}
+/**
+ * The first six letters of a word of at least six letters: `deployować`,
+ * `deployuje`, `deploymentu` and `deploy` all become `deploy`. Not a Polish
+ * stemmer, which would need a dictionary: a prefix also joins some unrelated
+ * words, so a stem match weighs half as much as the written word.
+ */
+export function stem(term: string): string | undefined {
+  const letters = Array.from(fold(term));
+  if (letters.length < STEM_LENGTH || !/^\p{L}+$/u.test(letters.join(''))) return undefined;
+  return letters.slice(0, STEM_LENGTH).join('');
+}
+/**
+ * Distinct query terms for BM25: filler words removed, unless nothing else is
+ * left. Words in backticks and command-line flags (`-u`, `--force`) are kept:
+ * the question names them on purpose.
+ */
+export function queryTerms(query: string): string[] {
+  const all = [...new Set(tokenize(query))];
+  const named = new Set(
+    [...query.matchAll(/`([^`]+)`|(?<![\p{L}\p{N}_-])--?([\p{L}\p{N}][\p{L}\p{N}_-]*)/gu)].flatMap(
+      (match) => tokenize(match[1] ?? match[2]!),
+    ),
+  );
+  const content = all.filter((term) => named.has(term) || !FILLER.has(term));
+  return content.length ? content : all;
+}
+/**
+ * `fold` of one UTF-16 code unit, cached. Canonical decomposition works per
+ * character, so folding a term unit by unit gives `fold(term)`, without a
+ * string per vocabulary term. A surrogate is left to `fold` of the whole term.
+ */
+const unitFolds: (string | undefined)[] = [];
+function foldUnit(unit: number): string {
+  return (unitFolds[unit] ??= fold(String.fromCharCode(unit)));
+}
+/** Folded code units of a term, in a buffer reused between calls; returns their count. */
+let folded = new Uint16Array(64);
+function foldUnits(term: string): number {
+  // A Hangul syllable decomposes into three units, the most any one unit becomes.
+  if (folded.length < term.length * 3) folded = new Uint16Array(term.length * 3);
+  let length = 0;
+  for (let i = 0; i < term.length; i++) {
+    const unit = term.charCodeAt(i);
+    if (unit < 128) folded[length++] = unit;
+    else {
+      const value = unit >= 0xd800 && unit <= 0xdfff ? undefined : foldUnit(unit);
+      if (value === undefined || length + value.length > folded.length) {
+        const whole = fold(term);
+        if (folded.length < whole.length) folded = new Uint16Array(whole.length);
+        for (let j = 0; j < whole.length; j++) folded[j] = whole.charCodeAt(j);
+        return whole.length;
+      }
+      for (let j = 0; j < value.length; j++) folded[length++] = value.charCodeAt(j);
+    }
+  }
+  return length;
+}
+/** Code unit `at` of the term padded with a space on each side, without building it. */
+const unitAt = (units: Uint16Array, length: number, at: number) =>
+  at === 0 || at > length ? 32 : units[at - 1]!;
+/** Trigram `at` of ` term `, three UTF-16 code units packed into one number (48 bits). */
+const gramAt = (units: Uint16Array, length: number, at: number) =>
+  unitAt(units, length, at) * 4294967296 +
+  unitAt(units, length, at + 1) * 65536 +
+  unitAt(units, length, at + 2);
+/** A 16-bit hash of a trigram's units, for a bitmap that rules most trigrams out before a lookup. */
+const hashOf = (first: number, second: number, third: number) =>
+  (first * 961 + second * 31 + third) & 0xffff;
+/** Trigrams of ` term `, folded: as many as the term has code units. */
+function trigrams(term: string): Set<number> {
+  const units = Uint16Array.from(fold(term), (character) => character.charCodeAt(0));
+  const result = new Set<number>();
+  for (let at = 0; at < units.length; at++) result.add(gramAt(units, units.length, at));
+  return result;
+}
+type Near = { term: string; value: number };
+/** Keeps the best `TRIGRAM_TERMS` by similarity, then by term, as one sort of all of them would. */
+function keepBest(best: Near[], item: Near) {
+  const before = (a: Near, b: Near) =>
+    a.value > b.value || (a.value === b.value && compareUtf8(a.term, b.term) < 0);
+  if (best.length === TRIGRAM_TERMS && !before(item, best[best.length - 1]!)) return;
+  let at = best.length;
+  while (at > 0 && before(item, best[at - 1]!)) at--;
+  best.splice(at, 0, item);
+  if (best.length > TRIGRAM_TERMS) best.pop();
+}
+/**
+ * Vocabulary terms that share at least `TRIGRAM_MINIMUM` of each word's
+ * character trigrams (Dice), the best `TRIGRAM_TERMS` per word. One pass over
+ * the vocabulary for all words, with no per-term allocation and no cache: a
+ * term counts its trigrams that some word holds (a bitmap rules most out), and
+ * only a term that could still reach the minimum (shared at least a third of
+ * the word's trigrams) counts all of its own.
+ */
+function nearTerms(vocabulary: readonly string[], words: string[]): Near[][] {
+  const wanted = words.map(trigrams);
+  const holders = new Map<number, number[]>();
+  const bitmap = new Uint8Array(65536);
+  wanted.forEach((grams, word) => {
+    for (const gram of grams) {
+      const list = holders.get(gram);
+      if (list) list.push(word);
+      else holders.set(gram, [word]);
+      bitmap[
+        hashOf(Math.floor(gram / 4294967296), Math.floor(gram / 65536) % 65536, gram % 65536)
+      ] = 1;
+    }
+  });
+  // Dice >= 0.5 needs a third of the word's trigrams shared, and a term of n
+  // folded units has n trigrams: a term stops once the rest cannot get there.
+  const needed = Math.ceil(Math.min(...wanted.map((grams) => grams.size)) / 3);
+  const best: Near[][] = words.map(() => []);
+  const shared = new Int32Array(words.length);
+  const counted: number[] = [];
+  const distinct: number[] = [];
+  for (const term of vocabulary) {
+    const length = foldUnits(term);
+    if (length < needed) continue;
+    counted.length = 0;
+    for (let at = 0; at < length && counted.length + length - at >= needed; at++) {
+      const hash = hashOf(
+        unitAt(folded, length, at),
+        unitAt(folded, length, at + 1),
+        unitAt(folded, length, at + 2),
+      );
+      if (!bitmap[hash]) continue;
+      const gram = gramAt(folded, length, at);
+      const list = holders.get(gram);
+      if (!list || counted.includes(gram)) continue;
+      if (!counted.length) shared.fill(0);
+      counted.push(gram);
+      for (const word of list) shared[word]!++;
+    }
+    if (!counted.length) continue;
+    let size = 0;
+    for (let word = 0; word < words.length; word++) {
+      const a = wanted[word]!.size;
+      if (3 * shared[word]! < a) continue;
+      if (!size) {
+        distinct.length = 0;
+        for (let at = 0; at < length; at++) {
+          const gram = gramAt(folded, length, at);
+          if (!distinct.includes(gram)) distinct.push(gram);
+        }
+        size = distinct.length;
+      }
+      const value = (2 * shared[word]!) / (a + size);
+      if (value >= TRIGRAM_MINIMUM) keepBest(best[word]!, { term, value });
+    }
+  }
+  return best;
+}
+
+/**
+ * Vocabulary terms per stem among `stems`, from the persisted postings, so an
+ * existing index needs no rebuild. One pass over the vocabulary; a term whose
+ * first letter or first six folded units start no wanted stem is skipped
+ * before `stem` runs.
+ */
+function stemGroups(
+  vocabulary: readonly string[],
+  stems: ReadonlySet<string>,
+): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  const firsts = new Set([...stems].map((key) => key[0]!));
+  for (const term of vocabulary) {
+    if (term.length < STEM_LENGTH || !firsts.has(foldUnit(term.charCodeAt(0)))) continue;
+    // The first six folded units are the stem unless one is a surrogate; only a hit pays for `stem`.
+    if (foldUnits(term) < STEM_LENGTH) continue;
+    const prefix = String.fromCharCode(...folded.subarray(0, STEM_LENGTH));
+    if (!stems.has(prefix) && !/[\uD800-\uDFFF]/u.test(prefix)) continue;
+    const key = stem(term);
+    if (!key || !stems.has(key)) continue;
+    const group = groups.get(key);
+    if (group) group.push(term);
+    else groups.set(key, [term]);
+  }
+  return groups;
+}
+/**
+ * BM25 over the body, heading and path fields with three legs per query term:
+ * the word as written; its six-letter stem, which joins the vocabulary terms
+ * that share it; and, only for a term that neither finds in any field,
+ * vocabulary terms that share most of its character trigrams (`autodeploy`
+ * for `deploy`).
+ */
 export function scoreLexical(
   index: LexicalIndex,
   query: string,
 ): { passageId: string; score: number }[] {
   const scores = new Map<string, number>();
-  const queryTerms = new Set(tokenize(query));
+  const terms = queryTerms(query);
+  if (!index.count) return [];
+  const add = (
+    name: (typeof fieldNames)[number],
+    postings: ReadonlyMap<string, number>,
+    weight: number,
+  ) => {
+    const field = index.fields[name];
+    const average = field.totalLength / index.count;
+    const idf = Math.log(1 + (index.count - postings.size + 0.5) / (postings.size + 0.5));
+    for (const [id, frequency] of postings) {
+      const length = own(field.lengths, id)!;
+      const score =
+        weight *
+        weights[name] *
+        idf *
+        ((frequency * 2.2) / (frequency + 1.2 * (0.25 + (0.75 * length) / average)));
+      scores.set(id, (scores.get(id) ?? 0) + score);
+    }
+  };
+  const unmatched = new Set(terms);
+  const stems = new Set(terms.map(stem).filter((key) => key !== undefined));
+  // One listing of each field's vocabulary serves the stem and the trigram scans.
+  const vocabularies = new Map<string, string[]>();
+  const vocabulary = (name: (typeof fieldNames)[number]) => {
+    let value = vocabularies.get(name);
+    if (!value) vocabularies.set(name, (value = Object.keys(index.fields[name].terms)));
+    return value;
+  };
   for (const name of fieldNames) {
     const field = index.fields[name];
-    if (!field.totalLength || !index.count) continue;
-    const average = field.totalLength / index.count;
-    for (const token of queryTerms) {
+    if (!field.totalLength) continue;
+    const groups = stems.size ? stemGroups(vocabulary(name), stems) : new Map<string, string[]>();
+    for (const token of terms) {
       const term = own(field.terms, token);
-      if (!term) continue;
-      const idf = Math.log(1 + (index.count - term.df + 0.5) / (term.df + 0.5));
-      for (const [id, frequency] of term.postings) {
-        const length = own(field.lengths, id)!;
-        const score =
-          weights[name] *
-          idf *
-          ((frequency * 2.2) / (frequency + 1.2 * (0.25 + (0.75 * length) / average)));
-        scores.set(id, (scores.get(id) ?? 0) + score);
+      if (term) {
+        add(name, new Map(term.postings), 1);
+        unmatched.delete(token);
+      }
+      // Other forms only: the word as written already scored above.
+      const key = stem(token);
+      const forms = ((key && groups.get(key)) || []).filter((member) => member !== token);
+      if (forms.length) {
+        const postings = new Map<string, number>();
+        for (const member of forms)
+          for (const [id, frequency] of own(field.terms, member)!.postings)
+            postings.set(id, (postings.get(id) ?? 0) + frequency);
+        add(name, postings, STEM_WEIGHT);
+        unmatched.delete(token);
       }
     }
+  }
+  // Identifiers (digits, `_`, `.`) only match as written: `v0.1.9` is not `v0.1.6`. A
+  // hyphen alone is left alone: `version-control` is prose.
+  const fallback = [...unmatched]
+    .filter((token) => !/[\d_.]/u.test(token) && trigrams(token).size >= 4)
+    .slice(0, TRIGRAM_QUERY_TERMS);
+  if (fallback.length) {
+    const near = fieldNames.map((name) =>
+      index.fields[name].totalLength ? nearTerms(vocabulary(name), fallback) : undefined,
+    );
+    fallback.forEach((_, word) =>
+      fieldNames.forEach((name, at) => {
+        for (const { term, value } of near[at]?.[word] ?? [])
+          add(name, new Map(own(index.fields[name].terms, term)!.postings), TRIGRAM_WEIGHT * value);
+      }),
+    );
   }
   return [...scores]
     .map(([passageId, score]) => ({ passageId, score }))

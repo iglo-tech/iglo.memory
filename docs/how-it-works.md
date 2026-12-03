@@ -113,7 +113,16 @@ unreadable.
 For a non-empty snapshot, search:
 
 1. embeds the original question and scores it against the prepared vectors and
-   BM25 statistics;
+   BM25 statistics. The BM25 query drops words that frame a question rather
+   than name its topic (czy, mogę, jak, się, how, can, the…), but keeps words
+   in backticks and command-line flags. Each remaining word matches as
+   written, and also by its first six letters at half weight, so `deployować`
+   finds `deploy` and `Paragonu` finds `Paragon`. A word that matches nothing
+   either way falls back to vocabulary words that share most of its character
+   trigrams (the first four such words, and never an identifier with a digit,
+   `_` or `.`). The stems and trigrams come from the stored statistics, so an
+   index prepared by an earlier version needs no rebuild
+   ([decision](decisions.md#polish-aware-lexical-search-2026-12-03));
 2. fuses both lists with reciprocal-rank fusion (constant 60) into at most 40
    candidates;
 3. sends the original question and those complete candidate passages to the
@@ -163,7 +172,7 @@ the window of the passage that best matches the question's terms; `…` marks
 text cut before or after it. `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
 carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
-`retrievalRevision` (`qwen-voyage-v3`) and `found`, and, for a non-empty
+`retrievalRevision` (`qwen-voyage-v4`) and `found`, and, for a non-empty
 snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
 off, `status` is `off` and both counts are 0. When it is on, `status` is
 `complete` when no generated variant was dropped, `partial` when some were

@@ -27,7 +27,9 @@ dated **Status** line that cites its PR. After the fresh evaluation ([#15]), U8 
 U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
 now done, and the third held-out evaluation passed ([#22]). U1 stays open for
 its remaining release checks. U16 is new: it holds what U14 left open. U17 (done), U18, U21 (done) and U22 (done) come from dog-fooding on
-Polish notes: search abstained on answerable questions. U19 (paid-call cache, cost
+Polish notes: search abstained on answerable questions. U23 (done) tested the
+lexical overrides of abstention that other tools use; none passes, so U18 is
+next. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
 model stays.
@@ -37,39 +39,40 @@ the item says so.
 
 ## Ranked summary
 
-| Rank | ID  | Item                                                                  | Priority | Effort | Status                                                 |
-| ---: | --- | --------------------------------------------------------------------- | -------- | ------ | ------------------------------------------------------ |
-|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      | Open: evaluation `PASS` ([#22]); release checks remain |
-|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      | Done ([#11])                                           |
-|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    | Done ([#12])                                           |
-|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                                           |
-|    5 | U8  | Decide how to handle an expansion that fails literal validation       | P1       | M      | Done ([#20])                                           |
-|    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | Done ([#21])                                           |
-|    7 | U17 | Recalibrate abstention for recall on short Polish note queries        | P1       | S–M    | Done ([#28])                                           |
-|    8 | U19 | Cache every paid call; preflight cost; report billed cost             | P1       | M      | Done ([#26], [#27])                                    |
-|    9 | U20 | Replace the deprecated expansion model                                | P1       | M      | Done: expansion off                                    |
-|   10 | U21 | Stop abstaining on open questions whose topic is the answer           | P1       | S      | Done (v0.1.5)                                          |
-|   11 | U22 | Stop abstaining on permission and how-to questions                    | P1       | S      | Done                                                   |
-|   12 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
-|   13 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
-|   14 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
-|   15 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
-|   16 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
-|   17 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                           |
-|   18 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                           |
-|   19 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                           |
-|   20 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                           |
-|   21 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                               |
-|   22 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                           |
-|   23 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
-|   24 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
-|   25 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
-|   26 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
-|   27 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
-|   28 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
-|   29 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
-|   30 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
-|   31 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
+| Rank | ID  | Item                                                                    | Priority | Effort | Status                                                 |
+| ---: | --- | ----------------------------------------------------------------------- | -------- | ------ | ------------------------------------------------------ |
+|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries      | P1       | M      | Open: evaluation `PASS` ([#22]); release checks remain |
+|    2 | U2  | Disclose that search sends stored passages to the reranker              | P1       | S      | Done ([#11])                                           |
+|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                   | P1       | S–M    | Done ([#12])                                           |
+|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline        | P1       | M      | Done ([#11])                                           |
+|    5 | U8  | Decide how to handle an expansion that fails literal validation         | P1       | M      | Done ([#20])                                           |
+|    6 | U15 | Decide what search returns for questions the notes cannot answer        | P1       | M      | Done ([#21])                                           |
+|    7 | U17 | Recalibrate abstention for recall on short Polish note queries          | P1       | S–M    | Done ([#28])                                           |
+|    8 | U19 | Cache every paid call; preflight cost; report billed cost               | P1       | M      | Done ([#26], [#27])                                    |
+|    9 | U20 | Replace the deprecated expansion model                                  | P1       | M      | Done: expansion off                                    |
+|   10 | U21 | Stop abstaining on open questions whose topic is the answer             | P1       | S      | Done (v0.1.5)                                          |
+|   11 | U22 | Stop abstaining on permission and how-to questions                      | P1       | S      | Done                                                   |
+|   12 | U23 | Let Polish words find their notes; test lexical overrides of abstention | P1       | S–M    | Done: lexical leg; no override passes                  |
+|   13 | U14 | Investigate search latency at 4096 dimensions                           | P2       | S      | Done ([#23]); remainder is U16                         |
+|   14 | U18 | Keep unrelated bullets out of one passage in flat note lists            | P2       | M      | Proposal                                               |
+|   15 | M1  | Ship an agent usage guide and skill file, including folder roles        | P2       | S      | Proposal                                               |
+|   16 | M2  | `get <passageId>` returns the full prepared passage                     | P2       | M      | Proposal                                               |
+|   17 | U5  | Name the offending file in `SOURCE_INVALID`                             | P2       | S      | Proposal                                               |
+|   18 | A1  | Fail `prepare` when a source root is missing                            | P2       | S      | Done ([#13])                                           |
+|   19 | U12 | Remove or validate the half-implemented `retrieval.model` setting       | P2       | S      | Done ([#14])                                           |
+|   20 | U6  | Add `--help`, and accept queries that start with `-`                    | P2       | S      | Done ([#13])                                           |
+|   21 | U7  | Re-measure search performance at 4096 dimensions on the product path    | P2       | S–M    | Done ([#14])                                           |
+|   22 | M3  | Return read-only frontmatter metadata with results                      | P2       | M      | Proposal                                               |
+|   23 | U9  | Remove dead ranking code, unused exports and duplicate helpers          | P3       | S      | Done ([#14])                                           |
+|   24 | U10 | Remove or populate the stray tracked `.agent/memory.json`               | P3       | S      | Done ([#14])                                           |
+|   25 | U11 | Report preparation progress on stderr                                   | P3       | S      | Done ([#13])                                           |
+|   26 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`                | P3       | S      | Done ([#14])                                           |
+|   27 | U16 | Make cold search faster (packed vector file, overlapped loading)        | P3       | M–L    | Needs decision                                         |
+|   28 | A2  | Skip expansion when the lexical signal is already strong                | P3       | M–L    | Proposal                                               |
+|   29 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Proposal                                               |
+|   30 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Proposal                                               |
+|   31 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
+|   32 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
 
 ## Adopt from upstream
 
@@ -668,6 +671,10 @@ each project's README or docs. None of these tools was run.
   (p37, "jak zrobić rollback lumo.dev"). This is unverified.
 - **Effort:** M. It needs a chunking change, new captures on both note layouts
   and the g corpus, and a refit of U17.
+- **Next (after U23):** lexical evidence cannot tell a near-miss from its
+  answer, so the remaining empty answers (p43: one bullet inside a long
+  section) need smaller passages first. Index each bullet and table row as
+  its own passage, next to its section, with its heading path.
 - **Source:** U17 ([#28]), `src/chunks.ts` (blocks merged up to 500 tokens),
   `docs/evaluation/abstention-recall.json` (`notes-flat` rows).
 
@@ -756,6 +763,29 @@ each project's README or docs. None of these tools was run.
   [decision](decisions.md#permission-and-how-to-questions-2026-12-03).
 - **Source:** `src/question.ts`, `src/search.ts` (`ABSTENTION.topicScore`),
   `test/no-gatekeeping.test.ts`.
+
+### U23. Let Polish words find their notes; test lexical overrides of abstention — P1
+
+- **What:** Make the BM25 leg understand Polish questions (drop filler words,
+  match six-letter stems, fall back to character trigrams). Then test whether
+  strong lexical or retrieval evidence (both lists rank the passage first, it
+  holds most of the question's terms) or per-class profiles can stop
+  abstention from emptying answerable questions.
+- **Why:** A survey of 16 tools found that lexical evidence overrides score
+  floors elsewhere, and that no tool handles Polish morphology. BM25 could
+  not connect `deployować` with `deploy`.
+- **Effort:** S–M.
+- **Status:** Done 2026-12-03. The lexical leg ships, with no index rebuild.
+  The answer reaches the BM25 top 8 for 75 instead of 60 of 92 private
+  questions, and all 73 answerable questions in both synthetic layouts. End to
+  end nothing moves: answerable empty and unsupported with results are
+  unchanged on every set, and useful@8 is unchanged. nDCG@8 changes by −0.004
+  on g (one question, where the snippet misses the answer sentence) and by
+  +0.001 on f. No override passes: each one that answers an empty question
+  leaks private or g near-misses. See the
+  [decision](decisions.md#polish-aware-lexical-search-2026-12-03).
+- **Source:** `src/lexical.ts`, `scripts/retrieval-eval/abstention-veto-fit.ts`,
+  `scripts/retrieval-eval/abstention-capture.ts` (`matchedTerms`).
 
 ## Considered and rejected
 

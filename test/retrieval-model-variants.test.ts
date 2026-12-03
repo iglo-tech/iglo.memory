@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
-import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
+import { matchedTerms, type Capture } from '@/scripts/retrieval-eval/abstention-capture';
+import { rowsOf, VETOES } from '@/scripts/retrieval-eval/abstention-veto-fit';
+import { queryTerms } from '@/src/lexical';
 import { classify } from '@/scripts/retrieval-eval/expansion-screen';
 import { counts, fit } from '@/scripts/retrieval-eval/variant-fit';
 import { displayed, PRODUCT_RULE } from '@/scripts/retrieval-eval/variant-report';
@@ -135,4 +137,50 @@ test('an expansion effort variant sends that effort with the product model', asy
   ).rejects.toThrow();
   expect(sent.model).toBe(EXPANSION_MODEL);
   expect(sent.reasoning?.effort).toBe('none');
+});
+
+test('captures count the question terms each passage holds, as a word or a stem', () => {
+  const chunk = {
+    passageId: 'p',
+    source: '.agent/knowledge/lumo-serwery.md',
+    headings: ['Serwery'],
+    heading: 'Serwery',
+    text: '- deploy po merge do main\n- ssh tylko przez Tailscale',
+    start: 0,
+    end: 1,
+    startLine: 1,
+    endLine: 3,
+    chunkHash: 'h',
+  };
+  // logować: absent; ssh: a word; serwery: the heading; deployować: the stem.
+  const terms = queryTerms('jak się logować po ssh na serwery i deployować');
+  expect(terms).toEqual(['logować', 'ssh', 'serwery', 'deployować']);
+  expect(matchedTerms(chunk, terms)).toBe(3);
+});
+
+test('the veto fit lists only abstained questions above the cutoff', () => {
+  const rich = (c: Capture, rank: number) => {
+    c.candidates[0]!.vectorRank = rank;
+    c.candidates[0]!.lexicalRank = rank;
+    c.candidates[0]!.matchedTerms = 2;
+    c.contentTerms = 2;
+    return c;
+  };
+  const captures = [
+    rich(capture('answered', 'which port', 0.8, 0.6), 1),
+    rich(capture('kept-out', 'which port', 0.61, 0.6), 1),
+    rich(capture('near-miss', 'which version', 0.6, 0.6), 1),
+    rich(capture('below', 'which port', 0.4, 0.6), 1),
+  ];
+  const labels = new Map([
+    ['answered', true],
+    ['kept-out', true],
+    ['near-miss', false],
+    ['below', true],
+  ]);
+  const rows = rowsOf('s', captures, labels);
+  expect(rows.map((r) => r.id)).toEqual(['kept-out', 'near-miss']);
+  // A rank veto would answer the one and leak the other.
+  const [, rank1] = VETOES[0]!;
+  expect(rows.filter(rank1).map((r) => r.id)).toEqual(['kept-out', 'near-miss']);
 });

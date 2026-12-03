@@ -85,6 +85,16 @@ and raw timings, and removes the fixture. At 4096 dimensions the vectors take
 about 164 MB. Cold runs require Python3 and request cache eviction with
 fsync/POSIX_FADV_DONTNEED; they do not prove physical disk caches are empty.
 
+With `IGLO_BENCH_LEXICAL=N`, the script times `scoreLexical` alone on a
+synthetic vocabulary of N terms (Polish letters, 4–13 characters), parsing the
+index afresh for each sample as search does, with `IGLO_BENCH_UNMATCHED` query
+words (default 1) that no vocabulary word or stem finds, so the trigram
+fallback runs. It reports the samples and the peak RSS:
+
+```sh
+IGLO_BENCH_LEXICAL=80000 IGLO_BENCH_UNMATCHED=20 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 7
+```
+
 With `IGLO_BENCH_CLI=1`, the script runs the compiled production CLI with
 controlled fetch responses for embedding, expansion and rerank. Timing includes
 process startup, request/response serialization and
