@@ -1,35 +1,16 @@
 name: Release executables
-# Tags v* build, verify and publish every platform. Pushes to main, pull requests
-# touching the release path and manual runs build and verify the same matrix
-# without publishing.
+# Only version tags (v*) and manual runs. Tags build, verify and publish every
+# platform; manual runs build and verify the same matrix without publishing.
+# Never runs on branch pushes or pull requests (see AGENTS.md, "CI").
 on:
   push:
-    branches: [main]
     tags: ['v*']
-  pull_request:
-    paths:
-      - .github/workflows/release.yml
-      - install.sh
-      - native/**
-      - src/lock.ts
-      - scripts/build.sh
-      - scripts/check.sh
-      - scripts/native.sh
-      - scripts/package.sh
-      - scripts/qa-*
-      - scripts/third-party-notices.ts
-      - scripts/bun-runtime-licenses.json
-      - LICENSE
-      - NOTICE
-      - scripts/tokenizer-assets.ts
-      - package.json
-      - bun.lock
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 jobs:
   version:
     runs-on: ubuntu-24.04

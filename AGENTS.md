@@ -16,3 +16,22 @@
   `sh scripts/check.sh` runs lint, formatting, tests and strict typechecking.
 - Keep durable decisions and reproduction instructions in `docs/`. Keep run
   logs and task state outside tracked project files; do not commit `.ai/work`.
+
+# CI
+
+GitHub CI is not a test loop. These rules bind every session, worker and
+reviewer:
+
+1. Run all checks locally: typecheck, lint, tests and builds
+   (`sh scripts/check.sh`, `sh scripts/build.sh`), including cross-compiling
+   the darwin/linux binaries locally if needed. Never push a branch or
+   open/update a PR to find out whether something passes.
+2. Push only code that is already green locally, with one push per PR whenever
+   possible. No WIP pushes, no fixup pushes, no "let's see what CI says".
+3. Workflow triggers stay narrow. "Check and build" runs on `pull_request` and
+   on pushes to `main` only. "Release executables" runs only on `v*` tags and
+   `workflow_dispatch`. Both cancel in-progress runs per ref.
+4. If CI fails after a merge or tag, fix it locally first, then push once. Do
+   not retrigger in a loop.
+5. Cancel any of your CI runs that are queued or in progress and no longer
+   needed.
