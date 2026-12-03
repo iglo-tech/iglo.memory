@@ -75,11 +75,20 @@ export function chunkSource(
   // A leading YAML frontmatter block is body text, never heading syntax. It opens
   // with `---` on the first line and closes at the next `---` or `...` line. As in
   // Pandoc, a blank second line means the opening `---` is a thematic break.
+  // Every line before the closing one must look like part of a YAML mapping:
+  // indented (block scalars, nesting), blank, a `#` comment, a `-` list item or a
+  // `key:` entry. Any other line means the `---` was not frontmatter, so a stray
+  // opening `---` cannot swallow the document up to a later thematic break.
   // `frontmatter` is the line after the closing delimiter; 0 means none.
   let frontmatter = 0;
   if (/^---[ \t]*$/.test(lines[0] ?? '') && lines[1]?.trim()) {
-    const close = lines.findIndex((line, i) => i > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(line));
-    if (close > 0) frontmatter = close + 1;
+    for (let i = 1; i < lines.length; i++) {
+      if (/^(?:---|\.\.\.)[ \t]*$/.test(lines[i]!)) {
+        frontmatter = i + 1;
+        break;
+      }
+      if (!/^(?:[ \t]|$|#|-(?:[ \t]|$)|[^\s#:][^:]*:(?:[ \t]|$))/.test(lines[i]!)) break;
+    }
   }
   const onlyBlank = (start: number, end: number) =>
     lines.slice(start, end).every((line) => !line.trim());

@@ -60,13 +60,17 @@ split at source boundaries without dropping text (see the
 frontmatter. The closing `---` used to match the setext heading rule, which
 produced a junk heading and a stray metadata passage. Frontmatter opens with
 `---` on the first line, followed by a non-blank line, and closes at the next
-`---` or `...` line. It is one block of body text, never heading syntax, and
-stays whole when it fits the input limit. When only blank lines follow it before
-the first heading, it joins that heading's first passage. Otherwise it joins the
-text that follows it. It stays in a passage, rather than out of the index,
-because snapshot coverage allows only whitespace outside passages. Excluding it
-would need a new span kind and schema change. Parsing frontmatter into metadata
-is a separate roadmap item.
+`---` or `...` line. Every line in between must look like part of a YAML
+mapping: indented, blank, a `#` comment, a `-` list item or a `key:` entry. Any
+other line means the opening `---` is a thematic break, so it cannot swallow the
+document up to a later `---`. Frontmatter is one block of body text, never
+heading syntax, and stays whole when it fits the input limit. When only blank
+lines follow it before the first heading, it joins that heading's section.
+Otherwise it joins the text that follows it. It shares a passage with that text
+unless it exceeds the soft target. It stays in a passage, rather than out of the
+index, because snapshot coverage allows only whitespace outside passages.
+Excluding it would need a new span kind and schema change. Parsing frontmatter
+into metadata is a separate roadmap item.
 
 Headings accompany embedding inputs and results. Provider limits can still
 reject an input; preparation then fails without replacing the prior snapshot.

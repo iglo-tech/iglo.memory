@@ -119,6 +119,14 @@ test('leading YAML frontmatter is body text, not a heading or a passage of its o
   const variant = reconstruct('﻿---\r\na: b\r\n# a YAML comment\r\n...\r\n\r\n# H\r\nx\r\n');
   expect(variant.chunks.map((chunk) => chunk.headings)).toEqual([['H']]);
   expect(variant.chunks[0]!.start).toBe(0);
+  // Block scalars, nesting, lists, comments and blank lines stay inside frontmatter.
+  const yaml =
+    '---\ntitle: Auth\nsummary: |\n  Line one.\n\n  ## not a heading\ntags:\n- auth\n-\n  nested: x\n' +
+    '# comment\n"quoted key": y\n---\n';
+  const rich = reconstruct(yaml + '# Auth\n\nBody.\n');
+  expect(rich.chunks.map((chunk) => [chunk.headings, chunk.text])).toEqual([
+    [['Auth'], yaml + '# Auth\n\nBody.\n'],
+  ]);
   // A document that is only frontmatter keeps it as one passage without a heading.
   const only = reconstruct('---\ntitle: Auth\n---');
   expect(only.chunks.map((chunk) => [chunk.heading, chunk.text])).toEqual([
@@ -133,9 +141,30 @@ test('leading YAML frontmatter is body text, not a heading or a passage of its o
 });
 
 test('frontmatter-like text that is not frontmatter keeps ordinary Markdown parsing', () => {
-  // Unterminated: no closing delimiter, so nothing is frontmatter.
+  // Unterminated: no closing delimiter before a line that cannot be YAML, so nothing
+  // is frontmatter, even when a thematic break follows later.
   const open = reconstruct('---\ntitle: Auth\n\n# Heading\n\nText\n');
   expect(open.chunks.map((chunk) => chunk.headings)).toEqual([[], ['Heading']]);
+  const openRule = reconstruct('---\ntitle: Auth\n\n# Heading\n\nText\n\n---\n\nMore\n');
+  expect(openRule.chunks.map((chunk) => chunk.headings)).toEqual([[], ['Heading']]);
+  const paragraphs = (topic: string) =>
+    Array.from({ length: 12 }, (_, i) => `${topic} paragraph ${i} explains the rule in detail.`)
+      .join('\n\n')
+      .concat('\n\n');
+  const document = reconstruct(
+    '---\ntitle: Auth\nstatus: accepted\n\n# Auth\n\n## Rotation\n\n' +
+      paragraphs('Rotation') +
+      '## Revocation\n\n' +
+      paragraphs('Revocation') +
+      '---\n\nAppendix\n',
+  );
+  expect(new Set(document.chunks.map((chunk) => chunk.headings.join('/')))).toEqual(
+    new Set(['', 'Auth', 'Auth/Rotation', 'Auth/Revocation']),
+  );
+  const heading = reconstruct('---\n# Title\n\nBody\n\n## Two\n\nx\n\n---\n\nMore\n');
+  expect(heading.chunks.map((chunk) => chunk.headings)).toEqual([[], ['Title'], ['Title', 'Two']]);
+  const intro = reconstruct('---\nIntro paragraph\n\n# A\n\nx\n---\n\nend\n');
+  expect(intro.chunks.map((chunk) => chunk.headings)).toEqual([[], ['A'], ['A', 'x']]);
   // A leading `---` followed by a blank line is a thematic break.
   const rule = reconstruct('---\n\n# Title\n\nText\n\n---\n\nMore\n');
   expect(rule.chunks.map((chunk) => chunk.headings)).toEqual([[], ['Title']]);

@@ -113,10 +113,28 @@ test('a snapshot from the previous chunker is incompatible and prepare re-embeds
   writeFileSync(file, '---\ntitle: Auth\nstatus: accepted\n---\n# Auth\n\nTokens expire.\n');
   await prepare(root, config, embed, key);
   expect(CHUNKER).toBe('markdown-lossless-v3');
-  // Relabel the snapshot and every cached receipt as written by the previous chunker.
+  // The profile digest in the order used by profileFor.
+  const profileDigest = (profile: Record<string, unknown>) =>
+    'sha256:' +
+    sha256(
+      JSON.stringify([
+        profile.baseUrl,
+        profile.model,
+        profile.dimensions,
+        profile.encodingFormat,
+        profile.inputFormatting,
+        profile.chunker,
+        profile.normalization,
+        profile.tokenizer,
+        profile.queryFormatting,
+      ]),
+    );
+  // Relabel as a real v2 snapshot or receipt: previous chunker, matching digest.
   const relabel = (path: string) => {
     const value = JSON.parse(readFileSync(path, 'utf8'));
+    expect(profileDigest(value.profile)).toBe(value.profile.profile);
     value.profile.chunker = 'markdown-lossless-v2';
+    value.profile.profile = profileDigest(value.profile);
     writeFileSync(path, JSON.stringify(value));
   };
   const path = join(indexPath(root), 'snapshot.json');
