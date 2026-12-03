@@ -464,8 +464,7 @@ each project's README or docs. None of these tools was run.
   - Unused exports found with `knip` and confirmed with `grep`.
 - **Status:** Done 2026-12-03 in [#14]. It also un-exported
   `comparePassages` and the test `fixtures` array. knip then reported one new
-  unused export, `SOURCE_ROOTS` from [#13]; the roadmap status update
-  un-exports it.
+  unused export, `SOURCE_ROOTS` from [#13]; [#17] un-exports it.
 
 ### U10. Remove or populate the stray tracked `.agent/memory.json` — P3
 
@@ -578,3 +577,4 @@ that principle changes.
 [#13]: https://github.com/iglo-tech/iglo.memory/pull/13
 [#14]: https://github.com/iglo-tech/iglo.memory/pull/14
 [#15]: https://github.com/iglo-tech/iglo.memory/pull/15
+[#17]: https://github.com/iglo-tech/iglo.memory/pull/17
