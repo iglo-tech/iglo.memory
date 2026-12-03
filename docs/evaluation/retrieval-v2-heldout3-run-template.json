@@ -1,0 +1,10 @@
+{
+  "repository": "/ABSOLUTE/PATH/TO/iglo.memory",
+  "freeze": "docs/evaluation/retrieval-v2-heldout3-freeze.json",
+  "freezeSha256": "SHA-256 OF THE FREEZE JSON, FROM retrieval-v2-heldout3-freeze.md",
+  "corpusRoot": "/ABSOLUTE/PATH/TO/EVALUATION/corpus",
+  "storage": "/ABSOLUTE/PATH/TO/EVALUATION/run",
+  "baselineExecutable": "/ABSOLUTE/PATH/TO/EVALUATION/baseline-src/dist/iglo.mem",
+  "baselineExecutableSha256": "SHA-256 OF THE BUILT BASELINE EXECUTABLE",
+  "bun": "/ABSOLUTE/PATH/TO/bun"
+}

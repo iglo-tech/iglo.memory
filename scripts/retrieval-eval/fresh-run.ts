@@ -19,13 +19,16 @@ import {
   type Charge,
 } from '@/scripts/retrieval-eval/fresh-cost';
 import {
-  FRESH_FREEZE_SHA256,
   PIN_KEYS,
+  PROFILES,
+  profileForFreeze,
   PIN_PATHS,
   requireProductPin,
   validateFreshFreeze,
   validateFreshLabels,
   verifyFrozenBytes,
+  type Evaluation,
+  type EvaluationProfile,
   type FreshFreeze,
   type ProductPin,
 } from '@/scripts/retrieval-eval/fresh-contract';
@@ -43,10 +46,11 @@ import {
   type Observation,
 } from '@/scripts/retrieval-eval/records';
 import { mapExcerpt, type Excerpt } from '@/scripts/retrieval-eval/scoring';
-import { readConfig } from '@/src/config';
+import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, readConfig } from '@/src/config';
 import { requireCredential } from '@/src/credentials';
 import { AppError } from '@/src/errors';
 import { embed } from '@/src/embedding';
+import { EXPANSION_MODEL } from '@/src/expansion';
 import { prepare } from '@/src/prepare';
 import { readSnapshot } from '@/src/store';
 
@@ -62,6 +66,7 @@ export type FreshConfig = {
 };
 export type Loaded = {
   config: FreshConfig;
+  profile: EvaluationProfile;
   freeze: FreshFreeze;
   questions: Question[];
   sources: Map<string, string>;
@@ -85,17 +90,24 @@ export function parseFreshConfig(value: unknown): FreshConfig {
 }
 
 export async function loadFresh(config: FreshConfig): Promise<Loaded> {
-  check(config.freezeSha256 === FRESH_FREEZE_SHA256, 'Config names another freeze digest');
+  // The freeze path selects the evaluation; each accepts only its reviewed digest.
+  const profile = profileForFreeze(config.freeze);
+  check(config.freezeSha256 === profile.freezeSha256, 'Config names another freeze digest');
   const freezeBytes = await Bun.file(join(config.repository, config.freeze)).bytes();
   verifyFrozenBytes(freezeBytes, config.freezeSha256, 'Fresh freeze');
-  const freeze = validateFreshFreeze(JSON.parse(new TextDecoder().decode(freezeBytes)));
+  const freeze = validateFreshFreeze(JSON.parse(new TextDecoder().decode(freezeBytes)), profile);
   const corpusBytes = await Bun.file(join(config.repository, freeze.corpus.path)).bytes();
   verifyFrozenBytes(corpusBytes, freeze.corpus.sha256, 'Corpus manifest');
   const corpus = parseCorpus(JSON.parse(new TextDecoder().decode(corpusBytes)));
   const sources = await validateSources(corpus, config.corpusRoot);
   const labelBytes = await Bun.file(join(config.repository, freeze.labels.path)).bytes();
   verifyFrozenBytes(labelBytes, freeze.labels.sha256, 'Fresh labels');
-  const labels = validateFreshLabels(JSON.parse(new TextDecoder().decode(labelBytes)), sources);
+  const labels = validateFreshLabels(
+    JSON.parse(new TextDecoder().decode(labelBytes)),
+    sources,
+    'reviewed',
+    profile,
+  );
   verifyFrozenBytes(
     await Bun.file(config.baselineExecutable).bytes(),
     config.baselineExecutableSha256,
@@ -103,6 +115,7 @@ export async function loadFresh(config: FreshConfig): Promise<Loaded> {
   );
   return {
     config,
+    profile,
     freeze,
     questions: labels.questions,
     sources,
@@ -471,6 +484,17 @@ async function checkProduct(loaded: Loaded) {
 
 const stoppedPath = (loaded: Loaded) => join(loaded.config.storage, 'product-changed.json');
 
+/** The frozen prices cover only the frozen models: the build must use exactly those. */
+export function checkModels(loaded: Loaded) {
+  const proposal = loaded.freeze.systems.proposal;
+  check(
+    proposal.embeddingModel === DEFAULT_MODEL &&
+      proposal.expansionModel === EXPANSION_MODEL &&
+      proposal.rerankModel === DEFAULT_RERANK_MODEL,
+    'The product uses models the freeze does not price',
+  );
+}
+
 /** Dependencies must install from the pinned lockfile without change. */
 async function checkInstall(loaded: Loaded) {
   const run = await spawn(
@@ -499,6 +523,7 @@ export async function runFresh(
     'The product changed during an earlier run in this storage; it cannot be resumed',
   );
   const product = await checkProduct(loaded);
+  checkModels(loaded);
   // Code can change while the run is going: check again before every paid
   // unit and before the summary. Any change stops the run without a summary.
   const guard = async () => {
@@ -718,19 +743,24 @@ export function reviewPacket(questions: Question[], observations: FreshObservati
  * build (HEAD) in the freeze, then rebind the freeze digest in the contract
  * and the freeze document. Commit the result as one "pin product" commit.
  */
-export async function pinProduct(repository = resolve(dirname(import.meta.path), '../..')) {
-  const freezePath = join(repository, 'docs/evaluation/retrieval-v2-fresh-freeze.json');
+export async function pinProduct(
+  repository = resolve(dirname(import.meta.path), '../..'),
+  evaluation: Evaluation = 'retrieval-v2-fresh',
+) {
+  const profile = PROFILES[evaluation];
+  check(profile, `Unknown evaluation: ${evaluation}`);
+  const freezePath = join(repository, profile.freeze);
   const contractPath = join(repository, 'scripts/retrieval-eval/fresh-contract.ts');
-  const docPath = join(repository, 'docs/evaluation/retrieval-v2-fresh-freeze.md');
+  const docPath = join(repository, profile.document);
   const before = hash(await Bun.file(freezePath).bytes());
-  check(before === FRESH_FREEZE_SHA256, 'Freeze differs from the reviewed digest');
-  const freeze = validateFreshFreeze(await Bun.file(freezePath).json());
+  check(before === profile.freezeSha256, 'Freeze differs from the reviewed digest');
+  const freeze = validateFreshFreeze(await Bun.file(freezePath).json(), profile);
   check(
     Object.values(freeze.systems.proposal.build).every((id) => id === null),
     'The product is already pinned',
   );
   freeze.systems.proposal.build = await readPin(repository);
-  validateFreshFreeze(freeze);
+  validateFreshFreeze(freeze, profile);
   await Bun.write(freezePath, JSON.stringify(freeze, null, 2) + '\n');
   const format = await spawn(
     [join(repository, 'node_modules/.bin/oxfmt'), '--write', freezePath],
@@ -748,10 +778,11 @@ export async function pinProduct(repository = resolve(dirname(import.meta.path),
 
 export async function main(args: string[]) {
   const [command, configPath, reviewPath] = args;
-  if (command === 'pin' && args.length === 1) return pinProduct();
+  if (command === 'pin' && args.length <= 2)
+    return pinProduct(undefined, (configPath ?? 'retrieval-v2-fresh') as Evaluation);
   check(
     (command === 'run' || command === 'packet' || command === 'score') && configPath,
-    'Usage: bun scripts/retrieval-eval/fresh-run.ts pin | run|packet|score CONFIG.json [REVIEW.json]',
+    'Usage: bun scripts/retrieval-eval/fresh-run.ts pin [EVALUATION] | run|packet|score CONFIG.json [REVIEW.json]',
   );
   const loaded = await loadFresh(parseFreshConfig(await Bun.file(configPath).json()));
   if (command === 'run') return runFresh(loaded);

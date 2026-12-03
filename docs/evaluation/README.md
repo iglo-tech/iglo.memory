@@ -8,7 +8,10 @@ expansion ablations and limited bilingual coverage. [Frozen release gates](retri
 record the acceptance values chosen before held-out access.
 The [fresh held-out freeze](retrieval-v2-fresh-freeze.md) defines a new
 50-question evaluation of the shipped pipeline for 1.0 (roadmap U1). Its
-[results](retrieval-v2-fresh-results.md) record `NO_ROLLOUT`.
+[results](retrieval-v2-fresh-results.md) record `NO_ROLLOUT`. Its questions
+(f01–f50) were observed and now count as development data. The
+[third held-out freeze](retrieval-v2-heldout3-freeze.md) defines questions
+g01–g50 over an [extended corpus](corpus-heldout3.json) and has not been run.
 
 ## Corpus and reproduction
 

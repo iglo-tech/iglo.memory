@@ -65,20 +65,72 @@ export const PIN_KEYS = Object.keys(PIN_PATHS) as PinKey[];
  */
 export const FRESH_FREEZE_SHA256 =
   '921028e37347b574d31a67fb6ae77539054d083f816a2dd80d58fc7f380c4594';
+/**
+ * SHA-256 of `docs/evaluation/retrieval-v2-heldout3-freeze.json`, the third
+ * held-out set. Only its "pin product" commit may change it.
+ */
+export const HELDOUT3_FREEZE_SHA256 =
+  'b63b9ec6dd63e823244c7a49f81bcc544475089e7041926cbcb5d38b0dbf8d8f';
+
+export type Evaluation = 'retrieval-v2-fresh' | 'retrieval-v2-heldout3';
+/**
+ * Each frozen held-out evaluation shares the runner, the gates and the cost
+ * model, and has its own freeze, labels, digest and question namespace.
+ */
+export type EvaluationProfile = {
+  evaluation: Evaluation;
+  freeze: string;
+  document: string;
+  freezeSha256: string;
+  familyPrefix: string;
+  idPattern: RegExp;
+  /**
+   * The fresh freeze fixed the proposal's revision name and score cutoff. The
+   * third set leaves them to the pinned build, which may change them (U15).
+   */
+  fixedRevision: boolean;
+};
+export const PROFILES: Record<Evaluation, EvaluationProfile> = {
+  'retrieval-v2-fresh': {
+    evaluation: 'retrieval-v2-fresh',
+    freeze: 'docs/evaluation/retrieval-v2-fresh-freeze.json',
+    document: 'docs/evaluation/retrieval-v2-fresh-freeze.md',
+    freezeSha256: FRESH_FREEZE_SHA256,
+    familyPrefix: 'fresh-',
+    idPattern: /^[a-z][0-9]{2}$/,
+    fixedRevision: true,
+  },
+  'retrieval-v2-heldout3': {
+    evaluation: 'retrieval-v2-heldout3',
+    freeze: 'docs/evaluation/retrieval-v2-heldout3-freeze.json',
+    document: 'docs/evaluation/retrieval-v2-heldout3-freeze.md',
+    freezeSha256: HELDOUT3_FREEZE_SHA256,
+    familyPrefix: 'heldout3-',
+    idPattern: /^g[0-9]{2}$/,
+    fixedRevision: false,
+  },
+};
+export function profileForFreeze(path: string): EvaluationProfile {
+  const profile = Object.values(PROFILES).find((p) => p.freeze === path);
+  check(profile, `Unknown held-out freeze: ${path}`);
+  return profile;
+}
+
 export type FreshFreeze = {
   version: 1;
-  evaluation: 'retrieval-v2-fresh';
+  evaluation: Evaluation;
   corpus: { path: string; sha256: string };
   labels: { path: string; sha256: string };
   comparators: Record<string, unknown>;
   systems: {
     baseline: { commit: string; embeddingModel: string };
     proposal: {
-      retrievalRevision: string;
+      /** Fixed only by the fresh freeze; otherwise the pinned build decides. */
+      retrievalRevision?: string;
       embeddingModel: string;
       expansionModel: string;
       rerankModel: string;
-      minimumScore: number;
+      minimumScore?: number;
       build: ProductPin;
     };
   };
@@ -117,6 +169,7 @@ export function validateFreshLabels(
   value: unknown,
   sources: Map<string, string>,
   require: 'draft' | 'reviewed' = 'reviewed',
+  profile: EvaluationProfile = PROFILES['retrieval-v2-fresh'],
 ): Labels {
   const root = object(value);
   check(
@@ -147,10 +200,10 @@ export function validateFreshLabels(
     const q = object(item);
     for (const key of ['id', 'project', 'question', 'family', 'reason'])
       check(nonempty(q[key]), `Invalid ${key}`);
-    check(/^[a-z][0-9]{2}$/.test(String(q.id)) && !ids.has(String(q.id)), 'Duplicate/unsafe ID');
+    check(profile.idPattern.test(String(q.id)) && !ids.has(String(q.id)), 'Duplicate/unsafe ID');
     ids.add(String(q.id));
     check(
-      String(q.family).startsWith('fresh-') && !families.has(String(q.family)),
+      String(q.family).startsWith(profile.familyPrefix) && !families.has(String(q.family)),
       'Fresh families must be unique and prefixed',
     );
     families.add(String(q.family));
@@ -218,9 +271,12 @@ export function validateFreshLabels(
 }
 
 /** The numerical contract is fixed: a changed value is a different evaluation. */
-export function validateFreshFreeze(value: unknown): FreshFreeze {
+export function validateFreshFreeze(
+  value: unknown,
+  profile: EvaluationProfile = PROFILES['retrieval-v2-fresh'],
+): FreshFreeze {
   const root = object(value);
-  check(root.version === 1 && root.evaluation === 'retrieval-v2-fresh', 'Invalid fresh freeze');
+  check(root.version === 1 && root.evaluation === profile.evaluation, 'Invalid fresh freeze');
   for (const key of ['corpus', 'labels']) {
     const bound = object(root[key]);
     check(nonempty(bound.path) && digest(bound.sha256), `Invalid ${key} binding`);
@@ -279,12 +335,18 @@ export function validateFreshFreeze(value: unknown): FreshFreeze {
       base.embeddingModel === 'openai/text-embedding-3-small',
     'Changed baseline pin',
   );
+  // Models stay frozen in every profile: the cost bounds price them.
   check(
-    proposal.retrievalRevision === 'qwen-luna-voyage-v2' &&
-      proposal.embeddingModel === 'qwen/qwen3-embedding-8b' &&
+    proposal.embeddingModel === 'qwen/qwen3-embedding-8b' &&
       proposal.expansionModel === 'openai/gpt-5.6-luna' &&
-      proposal.rerankModel === 'voyageai/rerank-2.5' &&
-      proposal.minimumScore === 0.435546875,
+      proposal.rerankModel === 'voyageai/rerank-2.5',
+    'Changed proposal contract',
+  );
+  check(
+    profile.fixedRevision
+      ? proposal.retrievalRevision === 'qwen-luna-voyage-v2' &&
+          proposal.minimumScore === 0.435546875
+      : Object.keys(proposal).sort().join() === 'build,embeddingModel,expansionModel,rerankModel',
     'Changed proposal contract',
   );
   const build = object(proposal.build);
