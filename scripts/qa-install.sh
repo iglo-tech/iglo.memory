@@ -71,12 +71,17 @@ for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
   tar -C "$fake/stage" -czf "$old/$name-$platform.tar.gz" "$name" THIRD_PARTY_NOTICES.txt
 done
 (cd "$old" && for f in ./*.tar.gz; do printf '%s  %s\n' "$(sha256 "$f")" "${f#./}"; done >SHA256SUMS)
+# Downgrading to such a release removes the LICENSE and NOTICE of the newer one.
+install "$temp/old-home" "$fake" || fail 'install before downgrade'
+[ -s "$temp/old-home/.local/share/$name/LICENSE" ] || fail 'LICENSE before downgrade'
 install "$temp/old-home" "$old" || {
   cat "$temp/out" >&2
   fail 'install of a release without LICENSE and NOTICE'
 }
 [ -s "$temp/old-home/.local/share/$name/THIRD_PARTY_NOTICES.txt" ] || fail 'old release notices'
-[ ! -e "$temp/old-home/.local/share/$name/LICENSE" ] || fail 'old release LICENSE invented'
+for file in LICENSE NOTICE; do
+  [ ! -e "$temp/old-home/.local/share/$name/$file" ] || fail "stale $file kept after downgrade"
+done
 
 # A download URL wins over IGLO_MEMORY_VERSION, and the banner says where from.
 install "$home" "$fake" IGLO_MEMORY_VERSION=0.0.0 || fail 'reinstall'

@@ -7,14 +7,19 @@ import {
   bunRuntimeNotice,
   bunSources,
   componentTexts,
+  copyrightHolder,
+  downloadPinned,
   ensurePinnedText,
+  isPathStub,
   linked,
   linkedLibrariesNotice,
+  retry,
   tarFiles,
   type LicensedComponent,
 } from '@/scripts/third-party-notices';
 
 const text = 'Permission is hereby granted 😀\n';
+retry.delayMs = 0;
 const digest = (value: string | Uint8Array) =>
   new Bun.CryptoHasher('sha256').update(value).digest('hex');
 const sha256 = digest(text);
@@ -74,7 +79,12 @@ test('Bun runtime notice names the pinned sources and refuses a different WebKit
     'IGLO_MEMORY_BUN=/path/to/your/bun sh scripts/build.sh',
     'https://github.com/oven-sh/tinycc/tree/',
     'https://github.com/iglo-tech/iglo.memory',
-    'Written offer',
+    'Written offer (LGPL-2 section 6(b), LGPL-2.1 section 6(c))',
+    `${copyrightHolder},\nthe copyright holder of iglo.memory`,
+    'three years after we last distribute this release',
+    `oven-sh/bun at ${bun.commit}`,
+    `oven-sh/WebKit at ${bun.webkit}`,
+    'with its locked npm dependencies',
     '<license>',
     '<licensePage>',
     '<lgpl2>',
@@ -251,4 +261,81 @@ test('runtime license manifest pins every file to an immutable source', () => {
     'nodejs',
   ])
     expect(ids.has(id)).toBe(true);
+});
+
+test('the written offer names the copyright holder in LICENSE', async () => {
+  expect(await Bun.file('LICENSE').text()).toContain(`Copyright (c) 2026 ${copyrightHolder}`);
+});
+
+test('symlink targets fetched as raw files are recognized, short license texts are not', () => {
+  const encode = (value: string) => new TextEncoder().encode(value);
+  for (const stub of ['../LICENSE', 'LICENSE-MIT\n', './docs/COPYING', '/usr/share/LICENSE'])
+    expect(isPathStub(encode(stub))).toBe(true);
+  for (const genuine of ['MIT OR Apache-2.0', 'Public domain.\n', 'x'.repeat(200)])
+    expect(isPathStub(encode(genuine))).toBe(false);
+});
+
+// Reviewed license files shorter than 128 bytes. A new short file fails this test until its
+// text is checked and added here, so a symlink stub cannot slip into the manifest.
+const shortTexts: Record<string, string> = {
+  'crate:typenum@1.20.0 typenum-1.20.0/LICENSE': 'MIT OR Apache-2.0',
+  'crate:byteorder@1.5.0 byteorder-1.5.0/COPYING':
+    'This project is dual-licensed under the Unlicense and MIT licenses.\n\nYou may use this code under the terms of either license.\n',
+  'crate:memchr@2.8.0 memchr-2.8.0/COPYING':
+    'This project is dual-licensed under the Unlicense and MIT licenses.\n\nYou may use this code under the terms of either license.\n',
+};
+
+test('no manifest entry is a symlink stub', () => {
+  const short = linked.components.flatMap((component) =>
+    component.files
+      .filter((file) => file.bytes < 128)
+      .map((file) => ({ key: `${component.id} ${file.path}`, file })),
+  );
+  expect(short.map(({ key }) => key).sort()).toEqual(Object.keys(shortTexts).sort());
+  for (const { key, file } of short) {
+    const known = shortTexts[key] as string;
+    expect(digest(known)).toBe(file.sha256);
+    expect(isPathStub(new TextEncoder().encode(known))).toBe(false);
+  }
+  const icu = linked.components.find((component) => component.id === 'icu');
+  expect(icu?.files.map((file) => [file.path, file.bytes, file.sha256])).toEqual([
+    ['LICENSE', 27718, 'e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af'],
+  ]);
+});
+
+test('transient download failures are retried; other failures are not', async () => {
+  const statuses = [503, 429, 200];
+  let calls = 0;
+  const flaky = async () => {
+    calls++;
+    const status = statuses.shift() ?? 200;
+    return status === 200 ? new Response(text) : new Response('busy', { status });
+  };
+  expect(new TextDecoder().decode(await downloadPinned(pinned, flaky))).toBe(text);
+  expect(calls).toBe(3);
+  calls = 0;
+  await expect(
+    downloadPinned(pinned, async () => {
+      calls++;
+      return new Response('gone', { status: 404 });
+    }),
+  ).rejects.toThrow('(404)');
+  expect(calls).toBe(1);
+  calls = 0;
+  await expect(
+    downloadPinned(pinned, async () => {
+      calls++;
+      throw new Error('offline');
+    }),
+  ).rejects.toThrow('offline');
+  expect(calls).toBe(retry.attempts);
+});
+
+test('pins chosen by iglo.memory are marked', () => {
+  expect(
+    linked.components
+      .filter((component) => component.pinnedBy === 'iglo.memory')
+      .map((component) => component.id)
+      .sort(),
+  ).toEqual(['crate:selectors@0.33.0', 'esbuild', 'libbase64', 'uucode']);
 });

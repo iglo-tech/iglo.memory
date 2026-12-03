@@ -1,5 +1,6 @@
 import { mkdir, open, rename, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { version } from '@/package.json';
 import runtimeLicenses from '@/scripts/bun-runtime-licenses.json';
 
 const root = resolve(dirname(import.meta.path), '..');
@@ -26,6 +27,8 @@ export const bun = {
   webkit: '2e2aa2290fac856d6f451ceacb58f7f5b44dd057',
 } as const;
 export const repository = 'https://github.com/iglo-tech/iglo.memory';
+// The copyright holder named in LICENSE; makes the written source offer below.
+export const copyrightHolder = 'Bartek Igielski';
 export type PinnedFile = { url: string; sha256: string; bytes: number };
 const bunFile = (path: string, sha256: string, bytes: number): PinnedFile => ({
   url: `https://raw.githubusercontent.com/oven-sh/bun/${bun.commit}/${path}`,
@@ -101,6 +104,8 @@ export type LicensedComponent = {
   license: string;
   source: string;
   note?: string;
+  // Set when Bun records no revision and iglo.memory chose the pinned one.
+  pinnedBy?: 'iglo.memory';
   archive?: PinnedFile;
   files: LicenseFile[];
 };
@@ -113,6 +118,14 @@ export const linked = runtimeLicenses as RuntimeLicenses;
 type FetchFile = (url: string, init: RequestInit) => Promise<Response>;
 const hash = (bytes: Uint8Array) => new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
 const utf8 = (bytes: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+
+// A Git symlink fetched as a raw file is its target path, not a license text.
+export function isPathStub(bytes: Uint8Array) {
+  return bytes.byteLength < 128 && /^\.{0,2}\/?[\w./-]+\s*$/.test(new TextDecoder().decode(bytes));
+}
+
+// Attempts and the first back-off delay for transient download failures.
+export const retry = { attempts: 3, delayMs: 1_000 };
 
 async function readCached(directory: string, sha256: string, bytes: number) {
   const cached = Bun.file(join(directory, sha256));
@@ -138,9 +151,22 @@ async function writeCached(directory: string, sha256: string, bytes: Uint8Array)
   }
 }
 
-// Downloads exactly the pinned bytes, or throws. Never caches.
+// Downloads exactly the pinned bytes, or throws. Never caches. Network errors, 429 and 5xx
+// responses are retried with back-off; anything else fails at once.
 export async function downloadPinned(pinned: PinnedFile, fetchFile: FetchFile = fetch) {
-  const response = await fetchFile(pinned.url, { signal: AbortSignal.timeout(60_000) });
+  let response: Response | undefined;
+  for (let attempt = 1; ; attempt++) {
+    let transient: unknown;
+    try {
+      response = await fetchFile(pinned.url, { signal: AbortSignal.timeout(60_000) });
+      if (response.status !== 429 && response.status < 500) break;
+      transient = new Error(`Notice download failed: ${pinned.url} (${response.status})`);
+    } catch (error) {
+      transient = error;
+    }
+    if (attempt >= retry.attempts) throw transient;
+    await Bun.sleep(retry.delayMs * 2 ** (attempt - 1));
+  }
   if (!response.ok || !response.body)
     throw new Error(`Notice download failed: ${pinned.url} (${response.status})`);
   const reader = response.body.getReader(),
@@ -165,6 +191,7 @@ export async function downloadPinned(pinned: PinnedFile, fetchFile: FetchFile = 
   }
   if (size !== pinned.bytes || hash(bytes) !== pinned.sha256)
     throw new Error(`Notice hash/size mismatch: ${pinned.url}`);
+  if (isPathStub(bytes)) throw new Error(`Notice is a symlink target, not a text: ${pinned.url}`);
   return bytes;
 }
 
@@ -226,6 +253,7 @@ export async function componentTexts(
       if (!bytes || bytes.byteLength !== file.bytes || hash(bytes) !== file.sha256)
         throw new Error(`Notice hash/size mismatch: ${component.archive.url} ${file.path}`);
     }
+    if (isPathStub(bytes)) throw new Error(`${component.name}: ${file.path} is a symlink target`);
     const text = utf8(bytes);
     if (!cached) await writeCached(directory, file.sha256, bytes);
     texts.set(
@@ -288,7 +316,11 @@ Not reproduced here:
       parts = [
         `${label} ${component.name} ${component.version}
 License: ${component.license}
-Source: ${component.source}${component.note ? `\nNote: ${component.note}` : ''}`,
+Source: ${component.source}${component.note ? `\nNote: ${component.note}` : ''}${
+          component.pinnedBy
+            ? `\nPinned by: ${component.pinnedBy}; Bun records no revision for this text.`
+            : ''
+        }`,
       ];
     for (const [file, text] of files) {
       const heading = file.lines
@@ -315,8 +347,11 @@ export function bunRuntimeNotice(
     throw new Error(`Bun ${bun.version} does not pin WebKit ${bun.webkit}`);
   if (linked.bun.commit !== bun.commit || linked.bun.webkit !== bun.webkit)
     throw new Error('scripts/bun-runtime-licenses.json is for a different Bun; regenerate it');
-  const tinycc = linked.components.find((component) => component.id === 'tinycc');
-  if (!tinycc) throw new Error('scripts/bun-runtime-licenses.json has no TinyCC entry');
+  const tinyccEntry = linked.components.find((component) => component.id === 'tinycc');
+  const tinyccCommit = /\/tree\/([0-9a-f]{40})$/.exec(tinyccEntry?.source ?? '')?.[1];
+  if (!tinyccEntry || !tinyccCommit)
+    throw new Error('scripts/bun-runtime-licenses.json has no pinned TinyCC entry');
+  const tinycc = { ...tinyccEntry, commit: tinyccCommit };
   const tree = `https://github.com/oven-sh/bun/tree/${bun.commit}`,
     blob = `https://github.com/oven-sh/bun/blob/${bun.commit}`;
   return [
@@ -362,8 +397,8 @@ modifications. These are the exact sources:
   (TINYCC_COMMIT in ${blob}/scripts/build/deps/tinycc.ts)
 - Bun ${bun.version}: ${tree}
 - iglo.memory: the complete source of this executable is the iglo.memory
-  repository at the release tag of this executable, under the MIT License:
-  ${repository}
+  repository at tag v${version}, under the MIT License:
+  ${repository}/tree/v${version}
   Every release page also links "Source code" archives of that tag. The
   repository contains the lockfile and the build scripts.
 
@@ -373,18 +408,21 @@ To relink:
      script takes a local checkout:
        bun scripts/build.ts --profile=release --local-deps=tinycc=<dir>
      (see scripts/build/deps/README.md in the Bun source).
-  2. In an iglo.memory checkout at the release tag, run
+  2. In an iglo.memory checkout at tag v${version}, run
        IGLO_MEMORY_BUN=/path/to/your/bun sh scripts/build.sh
      \`bun build --compile\` embeds the Bun executable that runs it, so
      dist/iglo.memory then contains your modified runtime.
 
-Written offer: for at least three years after each iglo.memory release, its
-maintainers will give anyone who asks the materials that section 6a of the
-LGPL names for that release: the complete corresponding source code of the
-LGPL components above, and the iglo.memory source in a form that can be
-rebuilt against modified versions of them. The charge is no more than the cost
-of performing the distribution. Ask by opening an issue
-at ${repository}/issues.`,
+Written offer (LGPL-2 section 6(b), LGPL-2.1 section 6(c)): ${copyrightHolder},
+the copyright holder of iglo.memory, will give anyone who asks, for at least
+three years after we last distribute this release, the complete corresponding
+source of:
+  - oven-sh/WebKit at ${bun.webkit}
+  - oven-sh/tinycc at ${tinycc.commit}
+  - oven-sh/bun at ${bun.commit}
+  - iglo.memory at tag v${version}, with its locked npm dependencies
+for no more than the cost of performing the distribution. Ask by opening an
+issue at ${repository}/issues.`,
     `4. GNU Library General Public License version 2\n\n${texts.lgpl2}`,
     `5. GNU Lesser General Public License version 2.1\n\n${texts.lgpl21}`,
     `6. WebKit LICENSE-APPLE\n\n${texts.apple}`,

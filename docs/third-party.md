@@ -37,8 +37,11 @@ Every release tarball contains the executable, `LICENSE` (MIT), `NOTICE` (QMD
 attribution) and `THIRD_PARTY_NOTICES.txt`. `THIRD_PARTY_NOTICES.txt` is also
 a release asset of its own, listed in `SHA256SUMS`, so the release page links
 it. `scripts/package.sh` refuses to package without `LICENSE` and `NOTICE`,
-and the release workflow fails without them. The installer copies all three
-files to `${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`.
+and the release workflow fails without them. `package.sh` also refuses an
+executable whose embedded Bun (`BUN_BE_BUN=1 dist/iglo.memory --version`)
+differs from the Bun version the notices describe. The installer copies all
+three files to `${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`, and removes
+`LICENSE` and `NOTICE` there when it installs a release without them (v0.1.0).
 
 ## Bun runtime section
 
@@ -46,7 +49,11 @@ files to `${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`.
 runtime" section to the notices. `scripts/third-party-notices.ts` fetches each
 input from a pinned source, checks it against a recorded size and SHA-256, and
 caches verified copies in ignored `.cache/third-party-notices/`. Later builds
-work offline. A fresh build downloads about 10 MB. The section contains:
+work offline. A fresh build downloads about 10 MB; network errors, 429 and 5xx
+responses are retried twice with back-off. CI keeps the cache with
+`actions/cache`; every cached file is re-hashed before use. A fetched file that
+is only a path (a Git symlink served as its target) is rejected. The section
+contains:
 
 1. Bun's `LICENSE.md` and license documentation page, from the oven-sh/bun
    commit of tag `bun-v1.4.2`.
@@ -77,13 +84,16 @@ from:
 - the Node.js license (Bun compiles against the Node.js 26.3.0 headers);
 - code in Bun's repository with its own license, and the credits in Bun's
   `LICENSE.md` that Bun does not pin (esbuild, uucode, libbase64, LLVM
-  libc++abi). These are pinned at the upstream commit current on 2026-12-03.
+  libc++abi). Bun records the libc++abi tag; the other three are pinned at the
+  upstream commit current on 2026-12-03 and marked `pinnedBy: "iglo.memory"`.
 
 Nine npm packages ship no license file; their entry prints the license section
 of their README. `blake2b_simd` ships none either; its entry uses the license
 files of its repository at the packaged commit. `selectors` has no license file
 anywhere; its source files state MPL-2.0, so its entry prints the MPL-2.0 text
-from servo/servo.
+from servo/servo, also marked `pinnedBy: "iglo.memory"`. ICU's
+`icu4c/LICENSE` is a symlink, so the ICU entry pins the repository's root
+`LICENSE`.
 
 Not reproduced: SQLite (public domain, Linux only), libuv and Tigerbeetle's I/O
 code (Windows builds only), the macOS system ICU and C++ runtime, and the
@@ -128,10 +138,14 @@ is open with no reply). We meet section 6 of both licenses this way:
   executable with any Bun executable, for example one built against a modified
   JavaScriptCore; `bun build --compile` embeds the Bun that runs it.
   `BUN_BE_BUN=1 dist/iglo.memory --version` prints the embedded Bun version.
-- **Written offer (LGPL-2.1 section 6c, LGPL-2 section 6b).** We point to these
-  materials instead of shipping them with the executable, so the notices offer
-  them for three years after each release, at no more than distribution cost,
-  on request through a GitHub issue.
+- **Written offer (LGPL-2 section 6(b), LGPL-2.1 section 6(c)).** We point to
+  these materials instead of shipping them with the executable. So Bartek
+  Igielski, the copyright holder in `LICENSE`, offers in the notices the
+  complete corresponding source of oven-sh/WebKit, oven-sh/tinycc and
+  oven-sh/bun at the pinned commits, and of iglo.memory at the release tag
+  with its locked npm dependencies. The offer lasts at least three years after
+  we last distribute that release, costs no more than performing the
+  distribution, and is requested through a GitHub issue.
 
 ### Compliance assessment
 
@@ -139,9 +153,11 @@ is open with no reply). We meet section 6 of both licenses this way:
   the full iglo.memory source is public, and rebuilding it with a modified Bun
   produces the relinked executable.
 - We do not host the WebKit, TinyCC or Bun sources ourselves. The notices point
-  to the upstream commits on GitHub, and the written offer covers the case where
-  those disappear. Attaching the sources to each release would remove that
-  dependency; WebKit's tree alone has over 460,000 files, and we have not done it.
+  to the upstream commits on GitHub. The written offer covers every source
+  needed to relink, so it still holds if those repositories disappear; keeping
+  it means keeping copies of the pinned commits. Attaching the sources to each
+  release would remove that duty; WebKit's tree alone has over 460,000 files,
+  and we have not done it.
 - The notices carry license files, not per-file copyright headers. WebKit and
   other components have BSD-licensed files whose headers name further
   copyright holders. Collecting every header of every compiled file would need

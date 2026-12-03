@@ -114,10 +114,10 @@
       "note": "Linux executables only; macOS executables use the system ICU.",
       "files": [
         {
-          "path": "icu4c/LICENSE",
-          "url": "https://raw.githubusercontent.com/unicode-org/icu/21d1eb0f306e1141c10931e914dfc038c06121da/icu4c/LICENSE",
-          "sha256": "1e881ecf2862d01e6e5bc2b861e46886d2a6fb01499c0c508a209a7271b13cf2",
-          "bytes": 10
+          "path": "LICENSE",
+          "url": "https://raw.githubusercontent.com/unicode-org/icu/21d1eb0f306e1141c10931e914dfc038c06121da/LICENSE",
+          "sha256": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af",
+          "bytes": 27718
         }
       ]
     },
@@ -1864,6 +1864,7 @@
       "license": "MPL-2.0",
       "source": "https://crates.io/crates/selectors/0.33.0",
       "note": "Neither the crate nor servo/stylo contains a license file; its source files state MPL-2.0. This is the MPL-2.0 text. Text from servo/servo at commit 1127d08bb61f789189fb70d3712471df1b244df5.",
+      "pinnedBy": "iglo.memory",
       "archive": {
         "url": "https://static.crates.io/crates/selectors/selectors-0.33.0.crate",
         "sha256": "feef350c36147532e1b79ea5c1f3791373e61cbd9a6a2615413b3807bb164fb7",
@@ -4193,6 +4194,7 @@
       "license": "MIT",
       "source": "https://github.com/evanw/esbuild/tree/f6058f8364fe7ab91ca57a83e02577ed74c9cae4",
       "note": "Bun's transpiler, CSS lexer and module resolver are a port of esbuild. Bun pins no esbuild revision.",
+      "pinnedBy": "iglo.memory",
       "files": [
         {
           "path": "LICENSE.md",
@@ -4209,6 +4211,7 @@
       "license": "MIT",
       "source": "https://github.com/jacobsandlund/uucode/tree/1fb73433bba5d93366c57f23ff2e9d7939746500",
       "note": "Bun's grapheme breaking is ported from uucode. Bun pins no uucode revision.",
+      "pinnedBy": "iglo.memory",
       "files": [
         {
           "path": "LICENSE.md",
@@ -4225,6 +4228,7 @@
       "license": "BSD-2-Clause",
       "source": "https://github.com/aklomp/base64/tree/12a2a2a46d7163dd57d88b2f4ed0810f2a00a54b",
       "note": "Credited in Bun's LICENSE.md. Bun pins no libbase64 revision.",
+      "pinnedBy": "iglo.memory",
       "files": [
         {
           "path": "LICENSE",

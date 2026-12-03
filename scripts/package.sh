@@ -21,7 +21,12 @@ case "$(uname -s)-$(uname -m)" in
   *) fail "no release platform for $(uname -s) $(uname -m)" ;;
 esac
 if [ ! -x "$built" ] || [ ! -s dist/THIRD_PARTY_NOTICES.txt ]; then fail 'run sh scripts/build.sh first'; fi
-grep -q '^Bun runtime ' dist/THIRD_PARTY_NOTICES.txt || fail 'dist/THIRD_PARTY_NOTICES.txt has no Bun runtime section'
+noticed=$(sed -n 's/^Bun runtime \([0-9][0-9.]*\)$/\1/p' dist/THIRD_PARTY_NOTICES.txt | head -n 1)
+[ -n "$noticed" ] || fail 'dist/THIRD_PARTY_NOTICES.txt has no Bun runtime section'
+# The notices describe the pinned Bun; an IGLO_MEMORY_BUN build embeds another runtime.
+embedded=$(BUN_BE_BUN=1 "$built" --version) || fail "cannot read the Bun version embedded in $built"
+[ "$embedded" = "$noticed" ] ||
+  fail "$built embeds Bun $embedded, but the notices describe Bun $noticed; rebuild without IGLO_MEMORY_BUN"
 # Every distribution carries the project license and its attribution notice.
 for file in LICENSE NOTICE; do
   if [ ! -f "$file" ] || [ -L "$file" ] || [ ! -s "$file" ]; then fail "$file is missing or empty"; fi

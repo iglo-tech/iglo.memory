@@ -43,9 +43,10 @@ lock binding natively against the pinned `node-api-headers` devDependency.
      and `init`, `prepare`, `search`, `status` and `gc` in a fixture repository.
 
    `package.sh` also checks that the executable's architecture matches the
-   platform name, and refuses to package without `LICENSE`, `NOTICE` or a
-   "Bun runtime" notices section. The workflow then checks the tarball's file
-   list.
+   platform name. It refuses to package without `LICENSE`, `NOTICE` or a
+   "Bun runtime" notices section, or when the executable embeds a different
+   Bun version than the notices describe. The workflow then checks the
+   tarball's file list.
 
 3. `assemble` needs all four platforms. It downloads their tarballs, checks
    that their notices are byte-identical, adds that file as
@@ -117,7 +118,7 @@ It runs the staged executable once with `--version`, then renames it into place.
 The executable goes to `~/.local/bin` (override with `IGLO_MEMORY_INSTALL_DIR`).
 `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `NOTICE` go to
 `${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`. v0.1.0 tarballs have no
-`LICENSE` or `NOTICE`; the installer skips them.
+`LICENSE` or `NOTICE`; installing one removes those files from that directory.
 
 On macOS, an install through curl does not add the quarantine attribute. If a
 browser download is blocked by Gatekeeper, clear the attribute with

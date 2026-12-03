@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
   bun,
+  isPathStub,
   tarFiles,
   type LicensedComponent,
   type LicenseFile,
@@ -50,7 +51,9 @@ async function get(url: string) {
   }
 }
 
+// Every license file passes through here: UTF-8, and not a symlink fetched as its target path.
 function utf8(bytes: Uint8Array, where: string) {
+  if (isPathStub(bytes)) throw new Error(`${where} is a symlink target, not a license text`);
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
@@ -124,6 +127,7 @@ type GitHubSpec = {
   license: string;
   version?: string;
   note?: string;
+  pinnedBy?: 'iglo.memory';
   // Explicit files replace the root license files; `header` takes the leading comment.
   paths?: (string | { path: string; header: true })[];
   extra?: (string | { path: string; header: true })[];
@@ -157,6 +161,7 @@ async function github(spec: GitHubSpec): Promise<LicensedComponent> {
     license: spec.license,
     source: `https://github.com/${spec.repo}/tree/${commit}`,
     ...(spec.note ? { note: spec.note } : {}),
+    ...(spec.pinnedBy ? { pinnedBy: spec.pinnedBy } : {}),
     files,
   };
 }
@@ -238,7 +243,8 @@ components.push(
     version: `${icu[1]}.${icu[2]}`,
     license: 'Unicode-3.0 AND others listed in the file',
     note: 'Linux executables only; macOS executables use the system ICU.',
-    paths: ['icu4c/LICENSE'],
+    // icu4c/LICENSE is a symlink to this file.
+    paths: ['LICENSE'],
   }),
 );
 
@@ -484,6 +490,7 @@ for (const crate of [...crates.values()].sort(
       utf8(content, `${url} ${path}`);
       return { path, sha256: sha256(content), bytes: content.byteLength };
     });
+  let pinnedBy: 'iglo.memory' | undefined;
   let note =
     [crate.std ? 'A dependency of the Rust standard library.' : '', platformNote(crate.targets)]
       .filter(Boolean)
@@ -514,6 +521,7 @@ for (const crate of [...crates.values()].sort(
     } else if (fallback) {
       const fallbackCommit = await resolveRef(fallback.repo, fallback.ref);
       files.push(await rawFile(fallback.repo, fallbackCommit, fallback.path));
+      pinnedBy = 'iglo.memory';
       note = [`${fallback.note} Text from ${fallback.repo} at commit ${fallbackCommit}.`, note]
         .filter(Boolean)
         .join(' ');
@@ -526,6 +534,7 @@ for (const crate of [...crates.values()].sort(
     license: crate.license,
     source: `https://crates.io/crates/${crate.name}/${crate.version}`,
     ...(note ? { note } : {}),
+    ...(pinnedBy ? { pinnedBy } : {}),
     archive: { url, sha256: checksum, bytes: bytes.byteLength },
     files,
   });
@@ -641,6 +650,7 @@ components.push(
   }),
   await github({
     id: 'esbuild',
+    pinnedBy: 'iglo.memory',
     name: 'esbuild',
     repo: 'evanw/esbuild',
     ref: 'f6058f8364fe7ab91ca57a83e02577ed74c9cae4',
@@ -649,6 +659,7 @@ components.push(
   }),
   await github({
     id: 'uucode',
+    pinnedBy: 'iglo.memory',
     name: 'uucode',
     repo: 'jacobsandlund/uucode',
     ref: '1fb73433bba5d93366c57f23ff2e9d7939746500',
@@ -657,6 +668,7 @@ components.push(
   }),
   await github({
     id: 'libbase64',
+    pinnedBy: 'iglo.memory',
     name: 'libbase64',
     repo: 'aklomp/base64',
     ref: '12a2a2a46d7163dd57d88b2f4ed0810f2a00a54b',
