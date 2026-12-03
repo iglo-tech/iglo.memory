@@ -9,7 +9,7 @@ on them, and no paid call has used them.
 
 | File                                                                   | SHA-256                                                            |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [retrieval-v2-heldout3-freeze.json](retrieval-v2-heldout3-freeze.json) | `2d2de5b34f5dde1dfa9bb5816f84ba38b587dc419776d2f1ca5fa41482d332a3` |
+| [retrieval-v2-heldout3-freeze.json](retrieval-v2-heldout3-freeze.json) | `ee1b7ed8e7b4bf20999a72c660d1cf89b46f262f054d700acd041853f1f096a2` |
 | [retrieval-v2-heldout3-labels.json](retrieval-v2-heldout3-labels.json) | `eb93b15accc720e1562923de14abf73d8cbf23a44994bde6cb4bbf47666e4260` |
 | [corpus-heldout3.json](corpus-heldout3.json)                           | `cda19d529b6505b7e35be7091b9749b7a095d31fdd9f3722f7e6f7dce697f323` |
 
