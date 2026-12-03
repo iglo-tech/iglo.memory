@@ -51,10 +51,26 @@ requested behavior.
 
 The first implementation (`markdown-blocks-v1`) used a soft 5,000-code-point
 target and kept an indivisible oversized block intact. Retrieval v2 superseded
-those details: the chunker identity is `markdown-lossless-v2`, the soft target
+those details: the chunker identity is `markdown-lossless-v3`, the soft target
 is 500 Qwen body tokens, and a block too large for the embedding input limit is
 split at source boundaries without dropping text (see the
 [retrieval design](retrieval-v2-design.md#preparation-and-storage)).
+
+`markdown-lossless-v3` replaced `markdown-lossless-v2` to fix leading YAML
+frontmatter. The closing `---` used to match the setext heading rule, which
+produced a junk heading and a stray metadata passage. Frontmatter opens with
+`---` on the first line, followed by a non-blank line, and closes at the next
+`---` or `...` line. Every line in between must look like part of a YAML
+mapping: indented, blank, a `#` comment, a `-` list item or a `key:` entry. Any
+other line means the opening `---` is a thematic break, so it cannot swallow the
+document up to a later `---`. Frontmatter is one block of body text, never
+heading syntax, and stays whole when it fits the input limit. When only blank
+lines follow it before the first heading, it joins that heading's section.
+Otherwise it joins the text that follows it. It shares a passage with that text
+unless together they exceed the soft target. It stays in a passage, rather than
+out of the index, because snapshot coverage allows only whitespace outside
+passages. Excluding it would need a new span kind and schema change. Parsing
+frontmatter into metadata is a separate roadmap item.
 
 Headings accompany embedding inputs and results. Provider limits can still
 reject an input; preparation then fails without replacing the prior snapshot.

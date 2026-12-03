@@ -4,7 +4,7 @@ import { AppError } from '@/src/errors';
 import { directory, missing, readBytes } from '@/src/files';
 import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
-export const CHUNKER = 'markdown-lossless-v2';
+export const CHUNKER = 'markdown-lossless-v3';
 export const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
 export const sha256 = (value: string | Uint8Array): string =>
   new Bun.CryptoHasher('sha256').update(value).digest('hex');
@@ -72,7 +72,27 @@ export function chunkSource(
   const markerOf = (line: string) => /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
   const opens = (marker: RegExpExecArray | null) =>
     marker && !(marker[1]![0] === '`' && marker[2]!.includes('`'));
-  for (let i = 0; i < lines.length; i++) {
+  // A leading YAML frontmatter block is body text, never heading syntax. It opens
+  // with `---` on the first line and closes at the next `---` or `...` line. As in
+  // Pandoc, a blank second line means the opening `---` is a thematic break.
+  // Every line before the closing one must look like part of a YAML mapping:
+  // indented (block scalars, nesting), blank, a `#` comment, a `-` list item or a
+  // `key:` entry. Any other line means the `---` was not frontmatter, so a stray
+  // opening `---` cannot swallow the document up to a later thematic break.
+  // `frontmatter` is the line after the closing delimiter; 0 means none.
+  let frontmatter = 0;
+  if (/^---[ \t]*$/.test(lines[0] ?? '') && lines[1]?.trim()) {
+    for (let i = 1; i < lines.length; i++) {
+      if (/^(?:---|\.\.\.)[ \t]*$/.test(lines[i]!)) {
+        frontmatter = i + 1;
+        break;
+      }
+      if (!/^(?:[ \t]|$|#|-(?:[ \t]|$)|[^\s#:][^:]*:(?:[ \t]|$))/.test(lines[i]!)) break;
+    }
+  }
+  const onlyBlank = (start: number, end: number) =>
+    lines.slice(start, end).every((line) => !line.trim());
+  for (let i = frontmatter; i < lines.length; i++) {
     const line = lines[i]!,
       marker = markerOf(line);
     if (fence) {
@@ -93,11 +113,16 @@ export function chunkSource(
     if (!atx && !setext) continue;
     const level = atx ? atx[1]!.length : setext![1]![0] === '=' ? 1 : 2;
     const title = atx ? (atx[2] ?? '').replace(/[ \t]+#+[ \t]*$/, '').trim() : line.trim();
-    sections.push({ start: sectionStart, end: i, headings });
+    // Frontmatter followed only by blank lines joins the first heading's section,
+    // so it never forms a passage of its own.
+    const joins = frontmatter && !sections.length && onlyBlank(frontmatter, i);
+    if (!joins) {
+      sections.push({ start: sectionStart, end: i, headings });
+      sectionStart = i;
+    }
     while (ancestry.length && ancestry.at(-1)!.level >= level) ancestry.pop();
     ancestry.push({ level, title });
     headings = ancestry.map((item) => item.title);
-    sectionStart = i;
     if (setext) i++;
   }
   sections.push({ start: sectionStart, end: lines.length, headings });
@@ -145,7 +170,12 @@ export function chunkSource(
     let code = false;
     fence = '';
     fenceSize = 0;
-    for (let i = section.start; i < section.end; i++) {
+    // Frontmatter is one block that stays intact when it fits, like code.
+    if (section.start === 0 && frontmatter) {
+      blocks.push({ start: 0, end: offset(frontmatter), code: true });
+      blockStart = frontmatter;
+    }
+    for (let i = blockStart; i < section.end; i++) {
       const line = lines[i]!,
         marker = markerOf(line);
       if (opens(marker) || /^(?: {4}|\t)/.test(line)) code = true;
