@@ -884,99 +884,137 @@ fits use the same sets they are checked on; the leave-one-set-out checks in
 the results show how far they move. A new frozen held-out set (U1) is still
 the confirmation.
 
-## Permission questions (2026-12-03)
+## Permission and how-to questions (2026-12-03)
 
-Roadmap U22. **Problem.** In dog-fooding v0.1.5 on the owner's private
-real-world Polish notes corpus, 8 of 10 fresh queries were answered. One
-permission question ("may I deploy site X", in Polish) returned
-`no_relevant_passages`, although a note answers it.
+Roadmap U22. **Problem.** Two dog-food misses on the owner's private
+real-world Polish notes corpus returned `no_relevant_passages`, although a note
+answers each. On v0.1.5, 8 of 10 fresh queries were answered, and the miss was
+a permission question ("may I deploy site X", in Polish). On v0.1.6 the miss
+was a how-to question ("how to deploy site X", in Polish), answered by the same
+note.
 
-**Trace** (expansion off, as shipped). No stage before abstention lost the
-answer. The answer passage was first in the vector list, seventh in BM25, and
-first after rerank at 0.724, well above the 0.4355 cutoff. The question's best
-cosine was 0.784, to the same passage, so the lift was −0.060. The question is
-not an open form, so the strict 0.025 lift applied and search abstained. The
-corpus copy used for U21 gives the same trace (lift −0.063). A permission
-question names the topic of the rule that answers it, so its cosine to that
-rule is high. The reranker scores the rule lower, because the rule never says
-"yes" or "no" in the question's words.
+**Trace** (expansion off, as shipped). In both, no stage before abstention
+lost the answer. The answer passage was first in the vector list and first
+after rerank, well above the 0.4355 cutoff: 0.724 for the permission question
+and 0.687 for the how-to one. Each question's best cosine was higher still,
+0.784 and 0.794, to the same passage, so the lifts were −0.060 and −0.107. The
+permission question was not an open form, so it needed the strict 0.025. The
+how-to question is open ("jak" and a verb), but −0.107 is below the open lift
+(−0.0875). A question that names the topic of its answer has a high cosine to
+that passage. The reranker scores the passage lower, because a rule or a
+setup note never says "yes, you may" or "do it like this" in the question's
+words.
 
-**Data.** The private set gains the owner's query plus 21 answerable yes/no
-questions in Polish and English (18 of them ask whether something is allowed
-or expected), and 9 unsupported ones whose topic is not in the notes. The
-synthetic notes gain 16 answerable yes/no questions (12 permission forms) and
-6 unsupported ones (`slice: "yes-no"`, `near-miss`, `unrelated`). Under the
-strict rule, 3 of the 22 private yes/no answers are empty. All three ask
-about the note behind the owner's miss (lifts −0.152, −0.060 and +0.001). The
-other permission answers lift +0.04 to +0.30, and the factual yes/no answers
-("is X deployed") lift +0.13 to +0.18.
+**Data.** The private set now has 119 queries: the earlier 66, both owner
+misses, and two new classes, each with Polish and English variants. The
+yes/no class has 22 answerable questions (14 permission forms) and 9
+unsupported ones. The how-to class has 16 answerable questions and 6
+unsupported ones. Both synthetic layouts gain 16 answerable and 6 unsupported
+yes/no questions (`slice: "yes-no"`), and 12 answerable and 5 unsupported
+how-to questions (`slice: "how-to"`). Under v0.1.6's rule, 3 of the 22 yes/no
+answers and 2 of the 16 how-to answers are empty. All five ask about the note
+behind the owner's misses. Their lifts are −0.152 to +0.001, and their best
+rerank scores are 0.622 to 0.724.
 
-**Why a score floor.** Treating every permission question as open answers 2
-of the 3 private misses, but returns results for 3 unsupported questions
-(1 private, 1 in each synthetic layout). Their best rerank scores are 0.47 to
-0.53, against 0.69 and 0.72 for the two answers it gains. So a permission
-question takes the open lift only when its best rerank score is at least
-`permissionScore`, 0.6. Every floor from 0.55 to 0.68 gives the same counts on
-every set, and 0.6 sits in that gap. Treating every yes/no question as open
-(without the floor) answers no further yes/no question, and returns results
-for 2 more unsupported questions in each synthetic layout than the shipped
-rule.
+**Why a topic score, not a lower lift.** Unsupported open questions sit at the
+same lifts. "How does product Y deploy", for a product whose deploy is not in
+the notes, has a lift of −0.093 and a best score of 0.601. So no lift
+threshold separates the two groups. The best rerank score does. Among open and
+permission questions, every unsupported one with a lift below the thresholds
+has a best score of at most 0.601. Every answer it would gain scores 0.622 or
+more. So an open or permission question keeps its results when its best
+rerank score is at least `topicScore`, 0.61, whatever its lift. Below 0.61 the
+lifts apply as before: −0.0875 for open questions and 0.025 for everything
+else. On every set, any value from 0.602 to 0.622 gives the same counts, and
+0.61 is the middle of that gap. Above it, a lift floor would change nothing:
+no unsupported open or permission question on any set, the older d, h and f
+calibration sets included, scores 0.61 with a lift below the thresholds. A
+floor of −0.12 would still answer both owner misses, but it would leave one
+private answer (lift −0.152) empty. The U21 open near-miss f46 scores 0.528.
+Specific questions keep the strict rule. Held-out near misses for one value
+(g42, g46–g49) score 0.70 to 0.78 with lifts just below zero. A floor for
+them would return results for 5 of 11 g unsupported questions.
+
+An earlier revision of this change gave permission questions the open lift
+from a best score of 0.6 up. The topic score replaces that. A permission question below
+0.61 now needs the strict lift; none of the measured questions was in that
+band.
 
 **Rule.** `questionKind` in `src/question.ts` returns `open`, `permission` or
-`specific` from the opening words, after removing diacritics.
+`specific` from the opening words, after removing diacritics. Open forms are
+unchanged ([open questions](#open-questions-relax-the-lift-rule-2026-12-03)),
+so "jak deployować X" was already open. Permission forms:
 
-- Polish: `czy` followed by `wolno`, `można`, `mogę`, `możemy`, `może`, `mam`,
-  `mamy`, `muszę`, `musimy`, `trzeba`, `należy`, `powinienem` (and other forms
-  of `powinien`/`powinna`), `potrzebuję` or `potrzeba`. One subject may come
-  first: `ja`, `my`, `asystent`, `agent`, `agenci`.
+- Polish: `czy`, a modal (`wolno`, `można`, `mogę`, `możemy`, `mam`, `mamy`,
+  `muszę`, `musimy`, `trzeba`, `należy`, forms of `powinien`/`powinna`), at
+  most two short words (`mi`, `nam`, `się`, `sam`, `też`, `już`…) and an
+  infinitive (a word ending in -ć): "czy wolno mi deployować", "czy mam pisać".
 - English: `can`, `may`, `must`, `should` or `shall` followed by `I` or `we`;
-  `am I` or `are we` followed by `allowed`, `permitted` or `supposed`; `is it
-ok/okay/fine/allowed/safe`; `do I/we need` and `do I/we have to`.
+  `am I` or `are we` followed by `allowed`, `permitted` or `supposed` and `to`;
+  `is it ok/okay/fine/allowed/safe to`; `do I/we need to` and `do I/we have
+to`. Then a verb.
+
+These are specific, not permission questions:
+
+- a modal with a noun: "czy mam hasło do X", "czy mamy klucz API", "do I need
+  the API key";
+- a verb followed by a value noun from the open rule's list, after at most one
+  other word: "czy trzeba podać PIN", "can I get the password", "should I use
+  port 5432". The list now includes PIN;
+- the third person: "czy może to być DNS", "czy agent może X";
+- a yes/no question about a fact: "czy lumo.notes ma telemetrię", "is the panel
+  public".
 
 Open forms take precedence ("how should we name branches" stays open). A
-yes/no question about a fact ("czy lumo.notes ma telemetrię", "is the panel
-public") stays specific. A kept permission answer below the strong lift is
-`confidence: "low"`. A rule without `permissionScore` (older fitted rule
-files) treats permission questions as specific. `retrievalRevision` stays
+result kept by the topic score below the strong lift is `confidence: "low"`.
+A rule without `topicScore` (older fitted rule files) uses the lifts alone.
+`variant-fit.ts` does not fit `topicScore`. It copies the shipped value, lists
+it under `unfitted` in the rule file and prints a warning, because 0.61 is on
+the scale of `mongodb/rerank-2.5`
+([model replacement](model-replacement.md)). `retrievalRevision` stays
 `qwen-voyage-v3`, because it names the models and stages, not the thresholds.
 
-| Set (answerable empty, unsupported nonempty) | Before     | After      |
+| Set (answerable empty, unsupported nonempty) | v0.1.6     | After      |
 | -------------------------------------------- | ---------- | ---------- |
 | g                                            | 1/39, 1/11 | 1/39, 1/11 |
-| notes                                        | 2/61, 2/26 | 2/61, 2/26 |
-| notes-flat                                   | 1/61, 7/26 | 1/61, 7/26 |
-| private real-world Polish notes, 97 queries  | 4/77, 0/20 | 2/77, 0/20 |
-| of which the earlier 66 queries              | 1/55, 0/11 | 1/55, 0/11 |
-| of which the 31 new yes/no and owner queries | 3/22, 0/9  | 1/22, 0/9  |
+| notes                                        | 2/73, 2/31 | 2/73, 2/31 |
+| notes-flat                                   | 1/73, 8/31 | 1/73, 8/31 |
+| private real-world Polish notes, 119 queries | 6/93, 0/26 | 1/93, 0/26 |
+| of which the earlier 66                      | 1/55, 0/11 | 1/55, 0/11 |
+| of which the yes/no class                    | 3/22, 0/9  | 0/22, 0/9  |
+| of which the how-to class                    | 2/16, 0/6  | 0/16, 0/6  |
 
-All counts use expansion-off captures with the shipped reranker (the
-synthetic additions and the private set were captured for this change, on a
-fresh copy of the private notes). Every found private answer has an expected
-file in its top eight. No g question changes state, so g useful@8 (0.692)
-and nDCG@8 (0.424, both with ungraded excerpts as 0) are unchanged, a paired
-delta of 0. g has two permission questions (g09, g33), and both are answered
-before and after. The private queries, labels and traces stay outside the
-repository. The captures billed $0.065.
+All counts use expansion-off captures with the shipped reranker. The new
+synthetic and private questions were captured for this change, on a fresh copy
+of the private notes. d, h and f (older calibration scores) are unchanged too.
+Every found private answer has an expected file in its top eight. No g
+question changes state, so g useful@8 (0.692) and nDCG@8 (0.424, both with
+ungraded excerpts as 0) are unchanged, a paired delta of 0. The remaining
+private miss is the earlier one: not an open or permission form, with a lift
+of −0.013. The private queries, labels and traces stay outside the
+repository. The captures billed $0.085.
 
 **No gatekeeping, on the default path.** `test/no-gatekeeping.test.ts` used to
 pass its own empty expansion, a term-match reranker and the rule, so it did
 not test what ships. It now prepares and searches with the default embedding
-model and no replaced stage: expansion and abstention are the product
-defaults, and the real embedding and rerank clients talk to a stub provider.
-The stub reproduces score shapes measured on real notes. A passage that holds
-the asked password or IP scores well above its cosine. The permission rule
-scores below its cosine, as in the dog-food miss. Near misses score low. The
-test checks that the password, the IP and the rule are returned, that both
-near misses are empty, and that no chat request is sent. It fails if the
-permission rule is removed.
+model and no replaced stage, so expansion and abstention are the product
+defaults. The real embedding and rerank clients talk to a stub provider that
+reproduces score shapes measured on real notes:
+
+- a passage that holds the asked password or IP scores well above its cosine;
+- a permission rule or a deploy note scores below its cosine, as in both
+  dog-food misses;
+- near misses score low.
+
+The test checks that the password, the IP, the rule and the deploy note are
+returned, that three near misses are empty, and that no chat request is sent.
+It fails if the topic score is removed.
 
 `scripts/retrieval-eval/abstention-capture.ts` ran expansion whenever no
 variant was set, although the product turned it off in U20. An unset variant
 now runs the product's own stage.
 
-**What it does not fix.** One private permission question is still empty: its
-answer ranks first, at 0.62, with a lift of −0.152. Reaching it would need an
-open lift below −0.15, which returns results for many unsupported questions.
-The earlier miss with a lift of −0.013 is unchanged; it is not a permission
-form. As with open questions, only the opening words count, in Polish and
-English only.
+**What it does not fix.** The topic score rests on few points: one unsupported
+question at 0.601 and answers from 0.622. A near miss that the reranker scores
+above 0.61 would now return results. Only the opening words count, in Polish
+and English only.

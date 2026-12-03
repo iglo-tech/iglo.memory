@@ -107,16 +107,24 @@ test('search abstains when the best rerank score barely lifts above the best cos
   // An open question needs only the open lift, which is below zero.
   expect(abstains(0.75, 0.81, ABSTENTION)).toBe(true);
   expect(abstains(0.75, 0.81, ABSTENTION, 'open')).toBe(false);
-  expect(abstains(0.7, 0.8, ABSTENTION, 'open')).toBe(true);
+  expect(abstains(0.6, 0.7, ABSTENTION, 'open')).toBe(true);
   expect(abstains(0.1, 0.9, null, 'open')).toBe(false);
-  // A permission question takes the open lift only from the permission score up.
+  // From the topic score up, open and permission questions need no lift.
   expect(abstains(0.72, 0.78, ABSTENTION, 'permission')).toBe(false);
+  expect(abstains(0.69, 0.79, ABSTENTION, 'open')).toBe(false);
   expect(abstains(0.72, 0.78, ABSTENTION, 'specific')).toBe(true);
   expect(abstains(0.5, 0.53, ABSTENTION, 'permission')).toBe(true);
+  // Exactly at the topic score no lift is needed; just below, the lifts apply.
+  expect(abstains(0.61, 0.8, ABSTENTION, 'permission')).toBe(false);
+  expect(abstains(0.61, 0.8, ABSTENTION, 'open')).toBe(false);
+  expect(abstains(0.6099, 0.66, ABSTENTION, 'permission')).toBe(true);
+  expect(abstains(0.6099, 0.8, ABSTENTION, 'open')).toBe(true);
+  expect(abstains(0.6099, 0.69, ABSTENTION, 'open')).toBe(false);
   expect(abstains(0.5, 0.53, ABSTENTION, 'open')).toBe(false);
-  // A rule without a permission score treats them as specific questions.
-  const { permissionScore: _, ...withoutPermission } = ABSTENTION;
-  expect(abstains(0.72, 0.78, withoutPermission, 'permission')).toBe(true);
+  // Without a topic score, the lifts alone decide.
+  const { topicScore: _, ...withoutTopic } = ABSTENTION;
+  expect(abstains(0.72, 0.78, withoutTopic, 'permission')).toBe(true);
+  expect(abstains(0.69, 0.79, withoutTopic, 'open')).toBe(true);
   expect(confidence(0.8, 0.7, ABSTENTION)).toBe('high');
   expect(confidence(0.75, 0.7, ABSTENTION)).toBe('low');
   expect(confidence(0.85, 0.84, ABSTENTION)).toBe('high');

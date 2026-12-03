@@ -85,3 +85,20 @@
 {"id": "v04", "query": "can I upgrade Postgres on latarnia", "answerable": false, "slice": "near-miss"}
 {"id": "v05", "query": "czy mogę zjeść pizzę na kolację", "answerable": false, "slice": "unrelated"}
 {"id": "v06", "query": "am I allowed to park in front of the office", "answerable": false, "slice": "unrelated"}
+{"id": "h01", "query": "jak deployować lumo.dev", "answerable": true, "slice": "how-to", "evidence": ["deploy lumo.dev: Coolify"]}
+{"id": "h02", "query": "jak zrobić backup Ghosta", "answerable": true, "slice": "how-to", "evidence": ["backup Ghosta: cron 3:00"]}
+{"id": "h03", "query": "jak wydać nową wersję lumo.notes", "answerable": true, "slice": "how-to", "evidence": ["release: tag `v*`"]}
+{"id": "h04", "query": "jak zalogować się na kompas", "answerable": true, "slice": "how-to", "evidence": ["tylko klucze ed25519"]}
+{"id": "h05", "query": "jak wejść do panelu Coolify", "answerable": true, "slice": "how-to", "evidence": ["dostęp tylko przez Tailscale"]}
+{"id": "h06", "query": "jak puścić migracje w Paragonie", "answerable": true, "slice": "how-to", "evidence": ["migracje Drizzle odpalane ręcznie"]}
+{"id": "h07", "query": "how do I deploy Paragon", "answerable": true, "slice": "how-to", "evidence": ["deploy Paragonu"]}
+{"id": "h08", "query": "how do I release lumo.notes", "answerable": true, "slice": "how-to", "evidence": ["release: tag `v*`"]}
+{"id": "h09", "query": "how do I roll back lumo.dev", "answerable": true, "slice": "how-to", "evidence": ["rollback przez poprzedni obraz w Coolify"]}
+{"id": "h10", "query": "jak naprawić pełny dysk na kompasie", "answerable": true, "slice": "how-to", "evidence": ["max-size=10m"]}
+{"id": "h11", "query": "jak parzyć kawę", "answerable": true, "slice": "how-to", "evidence": ["15 g na 250 ml"]}
+{"id": "h12", "query": "how to monitor certificate expiry", "answerable": true, "slice": "how-to", "evidence": ["Uptime Kuma sprawdza wygasanie TLS"]}
+{"id": "w01", "query": "jak deployować Szafę", "answerable": false, "slice": "near-miss"}
+{"id": "w02", "query": "jak skonfigurować Kubernetesa", "answerable": false, "slice": "near-miss"}
+{"id": "w03", "query": "how do I set up Sentry for Paragon", "answerable": false, "slice": "near-miss"}
+{"id": "w04", "query": "how do I renew the OVH domain", "answerable": false, "slice": "near-miss"}
+{"id": "w05", "query": "jak upiec chleb", "answerable": false, "slice": "unrelated"}

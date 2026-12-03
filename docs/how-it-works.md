@@ -126,9 +126,11 @@ For a non-empty snapshot, search:
    look, how do I, why) need only a lift of −0.0875, because a passage on
    their topic is the answer
    ([decision](decisions.md#open-questions-relax-the-lift-rule-2026-12-03)).
-   So do permission questions (czy wolno mi, czy mogę, can I, should I)
-   whose best rerank score is at least 0.6: the rule on their topic answers
-   them ([decision](decisions.md#permission-questions-2026-12-03)). Results kept only by a lift
+   An open question, or a permission question (czy wolno mi X-ować, czy mogę
+   X-ować, can I X), which the rule on its topic answers, needs no lift at all
+   when its best rerank score is at least 0.61: its cosine to the answer can
+   be as high as the rerank score, or higher
+   ([decision](decisions.md#permission-and-how-to-questions-2026-12-03)). Results kept only by a lift
    below 0.07 are marked low confidence. This check applies only to the
    default Qwen embedding model, for which it was calibrated
    ([decision](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)).
@@ -180,6 +182,11 @@ from provider responses), `unknownCostRequests`, and per call type
 (`embedding`, `expansion`, `rerank`) the calls served from the cache
 (`cached`), the calls sent (`paid`; embeddings count inputs), the HTTP
 `requests` made, backup and retry requests included, and their `spentUsd`.
+On a cold search `unknownCostRequests` is often 1. When the question's
+embedding takes over 2 seconds, search sends one identical backup request and
+aborts whichever loses. The aborted request returns no response, so its bill
+cannot be read. The provider may still charge it (about $0.0000003 for one
+question). In 277 measured searches, every unknown cost was such a request.
 
 ## Paid-call cache
 

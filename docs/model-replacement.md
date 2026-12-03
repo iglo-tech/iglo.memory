@@ -100,6 +100,13 @@ bun scripts/retrieval-eval/variant-report.ts --rule rule.json ...
 
 The fit prints a leave-one-set-out check; trust it over the in-sample counts.
 
+`topicScore` is not fitted. The rule file copies the shipped value (0.61,
+chosen for `mongodb/rerank-2.5`) and lists it under `unfitted`. On another
+reranker's scale it can be meaningless. Look at the open and permission
+questions in the report (`questionKind` in `src/question.ts`). Either set a
+value from that reranker's answered and unsupported open and permission
+questions, or remove the field, so that the lifts alone decide.
+
 ## 4. Gates
 
 Switch only when all of these hold against the current model:
@@ -121,7 +128,8 @@ Switch only when all of these hold against the current model:
    `src/expansion.ts`. A change in what search returns also bumps
    `RETRIEVAL_REVISION` in `src/search.ts`.
 2. For a new reranker, set its fitted thresholds in `src/search.ts`
-   (`MINIMUM_SCORE`, `ABSTENTION`). Do not add the old reranker's ID to
+   (`MINIMUM_SCORE`, `ABSTENTION`), and a checked or removed
+   `topicScore` (step 3). Do not add the old reranker's ID to
    `LEGACY_RERANK_MODELS` in `src/config.ts`: `validateConfig` maps every ID
    on that list to `DEFAULT_RERANK_MODEL`, so the list is only for earlier IDs
    of the same model. A config that pins the old reranker in

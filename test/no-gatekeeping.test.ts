@@ -56,9 +56,13 @@ const QUESTIONS: Record<string, Shape> = {
   // reranker scores it at or below its cosine (the v0.1.5 dog-food miss).
   'czy wolno mi deployować stronę': { deploy: { cosine: 0.78, rerank: 0.72 } },
   'can I deploy the site myself': { deploy: { cosine: 0.69, rerank: 0.69 } },
+  // How-to questions: the same shape (the v0.1.6 dog-food miss).
+  'jak deployować stronę': { deploy: { cosine: 0.79, rerank: 0.69 } },
+  'how do I deploy the site': { deploy: { cosine: 0.75, rerank: 0.63 } },
   // Near misses the notes do not answer: an on-topic passage scores low.
   'jakie jest hasło do routera': { password: { cosine: 0.6, rerank: 0.52 } },
   'czy wolno mi puszczać muzykę po 22': { quiet: { cosine: 0.47, rerank: 0.47 } },
+  'jak deployować bloga': { deploy: { cosine: 0.7, rerank: 0.6 } },
 };
 const BASE_COSINE = 0.42;
 const BASE_RERANK = 0.2;
@@ -161,7 +165,12 @@ test('search returns a password, an IP and a permission rule that the notes cont
   const coffee = await ask('ile kawy na V60');
   expect(coffee.found).toBe(true);
   expect(coffee.results[0]!.snippet).toContain('V60');
-  for (const query of ['czy wolno mi deployować stronę', 'can I deploy the site myself']) {
+  for (const query of [
+    'czy wolno mi deployować stronę',
+    'can I deploy the site myself',
+    'jak deployować stronę',
+    'how do I deploy the site',
+  ]) {
     const permission = await ask(query);
     expect({ query, found: permission.found }).toEqual({ query, found: true });
     expect(permission.results[0]!.snippet).toContain('agenci nie wdrażają');
@@ -169,7 +178,11 @@ test('search returns a password, an IP and a permission rule that the notes cont
     expect(permission).toMatchObject({ confidence: 'low' });
   }
   // A value the notes lack is still "not found", for the same reason.
-  for (const query of ['jakie jest hasło do routera', 'czy wolno mi puszczać muzykę po 22'])
+  for (const query of [
+    'jakie jest hasło do routera',
+    'czy wolno mi puszczać muzykę po 22',
+    'jak deployować bloga',
+  ])
     expect(await ask(query)).toMatchObject({
       query,
       found: false,
@@ -177,7 +190,7 @@ test('search returns a password, an IP and a permission rule that the notes cont
     });
   // Expansion is off by default: no chat request was ever sent.
   expect(paths.some((path) => path.endsWith('/chat/completions'))).toBe(false);
-  expect(paths.filter((path) => path.endsWith('/rerank'))).toHaveLength(7);
+  expect(paths.filter((path) => path.endsWith('/rerank'))).toHaveLength(10);
 });
 
 test('expansion keeps a sensitive term and the prompt does not ask to withhold anything', () => {

@@ -124,7 +124,7 @@ export function fuseCandidates(
 }
 // Development-selected; see docs/decisions.md ("Abstain when the notes do not
 // answer", its recall-first recalibration and "Open questions: relax the lift
-// rule" and "Permission questions"). Calibrated only for the default Qwen embedding profile and Voyage
+// rule" and "Permission and how-to questions"). Calibrated only for the default Qwen embedding profile and Voyage
 // rerank-2.5: neither score is a probability.
 export const MINIMUM_SCORE = 0.435546875;
 export type Abstention = {
@@ -132,18 +132,18 @@ export type Abstention = {
   /** Replaces `minimumLift` for open questions (see src/question.ts). */
   openLift: number;
   /**
-   * A permission question also takes `openLift`, but only while its best
-   * rerank score is at least this. Absent: permission questions take
-   * `minimumLift`, as before.
+   * An open or permission question whose best rerank score is at least this
+   * keeps its results whatever the lift. Absent: open questions need
+   * `openLift` and permission questions `minimumLift`.
    */
-  permissionScore?: number;
+  topicScore?: number;
   strongLift: number;
   confidentScore: number;
 };
 export const ABSTENTION: Abstention = {
   minimumLift: 0.025,
   openLift: -0.0875,
-  permissionScore: 0.6,
+  topicScore: 0.61,
   strongLift: 0.07,
   confidentScore: 0.85,
 };
@@ -153,9 +153,11 @@ export const ABSTENTION: Abstention = {
  * Abstain unless the best rerank score is confident on its own, or rises at
  * least `minimumLift` above the best cosine of the original question. An open
  * question (how does X look, how do I, why) is answered by a passage on its
- * topic, so it only needs `openLift`, which may be below zero. So does a
- * permission question (can I, czy wolno mi) whose best rerank score reaches
- * `permissionScore`: the rule on its topic answers it.
+ * topic, so it only needs `openLift`, which may be below zero. When the
+ * reranker rates that passage at least `topicScore`, an open question or a
+ * permission question (can I, czy wolno mi), which the rule on its topic
+ * answers, needs no lift at all: its cosine to the passage can be as high as
+ * the rerank score, or higher.
  */
 export function abstains(
   topRerank: number,
@@ -164,12 +166,9 @@ export function abstains(
   kind: QuestionKind = 'specific',
 ) {
   if (rule === null || topRerank >= rule.confidentScore) return false;
-  const relaxed =
-    kind === 'open' ||
-    (kind === 'permission' &&
-      rule.permissionScore !== undefined &&
-      topRerank >= rule.permissionScore);
-  return topRerank - topCosine < (relaxed ? rule.openLift : rule.minimumLift);
+  if (kind !== 'specific' && rule.topicScore !== undefined && topRerank >= rule.topicScore)
+    return false;
+  return topRerank - topCosine < (kind === 'open' ? rule.openLift : rule.minimumLift);
 }
 /**
  * `low` marks results kept only by the recall-first margin: a lift between

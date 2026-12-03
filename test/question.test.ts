@@ -80,6 +80,19 @@ test('questions for one specific value keep the strict rule', () => {
     'Does the CLI need a key?',
     'Can the worker run offline?',
     'canIdeploy',
+    // A modal with a noun, a verb with a value noun, or third person.
+    'czy mam hasło do X',
+    'czy mam dostęp do bazy',
+    'czy mamy klucz API do Stripe',
+    'czy trzeba podać PIN',
+    'czy może to być DNS',
+    'czy agent może tagować wydania',
+    'czy mogę zmienić hasło do panelu',
+    'czy potrzebuję klucza',
+    'can I get the password',
+    'do I need the API key',
+    'should I use port 5432',
+    'can we see our API keys',
   ])
     expect({ query, kind: questionKind(query) }).toEqual({ query, kind: 'specific' });
 });
@@ -87,7 +100,7 @@ test('questions for one specific value keep the strict rule', () => {
 test('permission questions ask whether something is allowed or expected', () => {
   for (const query of [
     'czy wolno mi deployować lumo.dev',
-    'Czy mogę sam wydać nową wersję?',
+    'Czy mogę sam zrobić release?',
     'czy moge dodac uzytkownika do bazy',
     'czy można pushować w piątek',
     'czy powinienem squashować commity',
@@ -96,8 +109,8 @@ test('permission questions ask whether something is allowed or expected', () => 
     'czy muszę podpisywać CLA',
     'czy mam pisać testy do skryptów',
     'czy należy archiwizować notatki',
-    'czy agent może tagować wydania',
-    'czy my możemy zmienić nazwę projektu',
+    'czy możemy zmienić nazwę projektu',
+    'czy wolno nam teraz restartować serwer',
     'Can I run the migration myself?',
     'may we publish the post',
     'Should I rebase before merging?',
@@ -106,7 +119,7 @@ test('permission questions ask whether something is allowed or expected', () => 
     'are we supposed to ask first',
     'Is it ok to skip the changelog?',
     'is it okay to restart the container',
-    'Do I need a review for docs changes?',
+    'Do I need to update the docs?',
     'do we have to run migrations by hand',
   ])
     expect({ query, kind: questionKind(query) }).toEqual({ query, kind: 'permission' });

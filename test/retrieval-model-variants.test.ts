@@ -86,8 +86,10 @@ test('captures are displayed under any rule without searching again', () => {
   expect(displayed(capture('b', 'which port', 0.61, 0.6), PRODUCT_RULE)).toEqual([]);
   // An open question needs only the open lift.
   expect(displayed(capture('c', 'how do I deploy', 0.61, 0.6), PRODUCT_RULE)).toHaveLength(1);
-  // So does a permission question whose best score reaches the permission score.
+  // From the topic score up, open and permission questions need no lift.
   expect(displayed(capture('f', 'can I deploy', 0.61, 0.66), PRODUCT_RULE)).toHaveLength(1);
+  expect(displayed(capture('h', 'how do I deploy', 0.61, 0.75), PRODUCT_RULE)).toHaveLength(1);
+  expect(displayed(capture('i', 'how do I deploy', 0.6, 0.75), PRODUCT_RULE)).toEqual([]);
   expect(displayed(capture('g', 'can I deploy', 0.55, 0.6), PRODUCT_RULE)).toEqual([]);
   expect(
     displayed(capture('d', 'which port', 0.61, 0.6), { minimumScore: 0, abstention: null }),

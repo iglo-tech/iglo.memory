@@ -15,7 +15,7 @@
  * of which at least one should be displayed.
  *
  * - `--rule`: `{ "minimumScore": n, "abstention": { minimumLift, openLift,
- *   permissionScore?, strongLift, confidentScore } | null }`. Default: the product's rule. A
+ *   topicScore?, strongLift, confidentScore } | null }`. Default: the product's rule. A
  *   capture searched with rerank off always uses no cutoff and no abstention,
  *   as search does for that variant.
  * - g is scored with computeFresh against the stock baseline of SUMMARY (a
@@ -43,7 +43,12 @@ import type { Excerpt } from '@/scripts/retrieval-eval/scoring';
 import { questionKind } from '@/src/question';
 import { ABSTENTION, abstains, MINIMUM_SCORE, type Abstention } from '@/src/search';
 
-export type Rule = { minimumScore: number; abstention: Abstention | null };
+export type Rule = {
+  minimumScore: number;
+  abstention: Abstention | null;
+  /** Fields copied from the shipped rule rather than fitted (variant-fit.ts). */
+  unfitted?: string[];
+};
 export const PRODUCT_RULE: Rule = { minimumScore: MINIMUM_SCORE, abstention: ABSTENTION };
 
 const repository = join(import.meta.dir, '../..');

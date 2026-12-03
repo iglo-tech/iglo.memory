@@ -49,7 +49,7 @@ the item says so.
 |    8 | U19 | Cache every paid call; preflight cost; report billed cost             | P1       | M      | Done ([#26], [#27])                                    |
 |    9 | U20 | Replace the deprecated expansion model                                | P1       | M      | Done: expansion off                                    |
 |   10 | U21 | Stop abstaining on open questions whose topic is the answer           | P1       | S      | Done (v0.1.5)                                          |
-|   11 | U22 | Stop abstaining on permission questions (czy wolno mi, can I)         | P1       | S      | Done                                                   |
+|   11 | U22 | Stop abstaining on permission and how-to questions                    | P1       | S      | Done                                                   |
 |   12 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
 |   13 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
 |   14 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
@@ -734,27 +734,28 @@ each project's README or docs. None of these tools was run.
 - **Source:** `src/question.ts`, `src/search.ts` (`ABSTENTION.openLift`),
   `scripts/retrieval-eval/abstention-open-fit.ts`.
 
-### U22. Stop abstaining on permission questions (czy wolno mi, can I) — P1
+### U22. Stop abstaining on permission and how-to questions — P1
 
-- **What:** Treat yes/no permission and policy questions ("czy wolno mi X",
-  "czy mogę X", "can I X", "should I X") like open questions when the
-  reranker still rates their best passage well.
-- **Why:** In dog-fooding v0.1.5, 8 of 10 fresh real queries were answered.
-  One permission question came back empty although a note holds the rule.
-  Its answer ranked first after rerank (0.72, above the cutoff), but the
-  question has a higher cosine to that note (0.78), so the lift was negative
-  and the strict rule for specific-value questions abstained.
+- **What:** Keep the results of open questions ("jak deployować X", "how do I
+  X") and yes/no permission questions ("czy wolno mi X", "can I X") when the
+  reranker rates their best passage well, whatever its cosine.
+- **Why:** Dog-fooding v0.1.5 and v0.1.6 each left one real query empty
+  although a note answers it: a permission question and a how-to question
+  about the same note. In both, the answer ranked first after rerank (0.72
+  and 0.69), but the question's cosine to it was higher (0.78 and 0.79). The
+  lift was negative, and below the threshold for the question's class.
 - **Effort:** S.
-- **Status:** Done 2026-12-03. `src/question.ts` adds a permission kind; such
-  a question takes the open lift (−0.0875) when its best rerank score is at
-  least 0.6, otherwise the strict 0.025. On a private real-world Polish notes
-  corpus (97 queries: the earlier 66, the new owner query, and 22 answerable
-  and 9 unsupported yes/no questions), answerable questions with no results
-  fall from 4 of 77 to 2, and unsupported questions with results stay at 0 of 20. g, both synthetic layouts (now with 16 answerable and 6 unsupported
-  yes/no questions) and g useful@8 and nDCG@8 are unchanged. See the
-  [decision](decisions.md#permission-questions-2026-12-03).
-- **Source:** `src/question.ts`, `src/search.ts`
-  (`ABSTENTION.permissionScore`), `test/no-gatekeeping.test.ts`.
+- **Status:** Done 2026-12-03. `src/question.ts` adds a permission kind. An
+  open or permission question whose best rerank score is at least
+  `topicScore` (0.61) needs no lift. On a private real-world Polish notes
+  corpus of 119 queries (the earlier 66, both owner misses, and new yes/no
+  and how-to classes), answerable questions with no results fall from 6 of 93
+  to 1, and unsupported questions with results stay at 0 of 26. g, both
+  synthetic layouts (now with yes/no and how-to questions), and g useful@8 and
+  nDCG@8 are unchanged. See the
+  [decision](decisions.md#permission-and-how-to-questions-2026-12-03).
+- **Source:** `src/question.ts`, `src/search.ts` (`ABSTENTION.topicScore`),
+  `test/no-gatekeeping.test.ts`.
 
 ## Considered and rejected
 
