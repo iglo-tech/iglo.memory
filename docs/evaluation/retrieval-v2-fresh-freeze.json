@@ -31,11 +31,11 @@
       "rerankModel": "voyageai/rerank-2.5",
       "minimumScore": 0.435546875,
       "build": {
-        "srcTree": null,
-        "packageJson": null,
-        "bunLock": null,
-        "observer": null,
-        "excerpts": null
+        "srcTree": "a20b46be6730aafd4a34b24ab974430a39c1b7a1",
+        "packageJson": "bf66d4caf119a25b3ce822c31bca0e842a011144",
+        "bunLock": "535e29502a8931ef50bbc3b4dcb49ff6f08ddcb9",
+        "observer": "658ce9bf841a77c8be3e9e0bed05f5cc01e8e749",
+        "excerpts": "924c8605c7d254ea3cf01ab136ac8b1c2c9ca2f9"
       }
     }
   },

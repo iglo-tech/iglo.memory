@@ -8,7 +8,7 @@ seen. No retrieval system has been run on them.
 
 | File                                                             | SHA-256                                                            |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [retrieval-v2-fresh-freeze.json](retrieval-v2-fresh-freeze.json) | `fead3d36ac50632f935fb323502f28c43c70e6fe9840af6edd9e69bd9fd64be5` |
+| [retrieval-v2-fresh-freeze.json](retrieval-v2-fresh-freeze.json) | `921028e37347b574d31a67fb6ae77539054d083f816a2dd80d58fc7f380c4594` |
 | [retrieval-v2-fresh-labels.json](retrieval-v2-fresh-labels.json) | `70254421506edadfc34f6da1c3950dd35ff66609097783b55ac4e0a490cfbf50` |
 | [corpus.json](corpus.json)                                       | `8883c190c1b97d9f44552d7b75419189b7cf2b14a539274f99fc183ef954fc74` |
 

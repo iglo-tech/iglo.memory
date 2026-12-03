@@ -64,7 +64,7 @@ export const PIN_KEYS = Object.keys(PIN_PATHS) as PinKey[];
  * must name the same digest. Only the "pin product" commit may change both.
  */
 export const FRESH_FREEZE_SHA256 =
-  'fead3d36ac50632f935fb323502f28c43c70e6fe9840af6edd9e69bd9fd64be5';
+  '921028e37347b574d31a67fb6ae77539054d083f816a2dd80d58fc7f380c4594';
 export type FreshFreeze = {
   version: 1;
   evaluation: 'retrieval-v2-fresh';
