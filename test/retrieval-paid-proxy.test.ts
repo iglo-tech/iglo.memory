@@ -62,48 +62,64 @@ async function start(cache: string, request: typeof fetch) {
   return { proxy, directory };
 }
 
-test('a stock client is answered through the cache and its bill is read from usage', async () => {
-  const cache = join(fixture(), 'cache');
-  const provider = upstream();
-  const { proxy, directory } = await start(cache, provider.fetch);
-  // The CA key is gone once the leaf is signed.
-  expect(readdirSync(directory).toSorted()).toEqual(['ca.pem', 'leaf.key', 'leaf.pem']);
-  const first = await client(proxy, ['alpha', 'beta']);
-  expect(first.status).toBe(200);
-  expect(proxy.attempts).toHaveLength(1);
-  expect(proxy.attempts[0]).toMatchObject({ kind: 'embedding', status: 200, cost: 0.00002 });
-  // A second proxy on the same cache: a new run, nothing paid.
-  const second = await start(cache, provider.fetch);
-  const replay = await client(second.proxy, ['beta', 'alpha']);
-  expect(provider.sent).toEqual([['alpha', 'beta']]);
-  expect(JSON.parse(replay.body!).data.map((d: { embedding: number[] }) => d.embedding)).toEqual([
-    [4, 1, 2],
-    [5, 1, 2],
-  ]);
-  expect(second.proxy.cache.stats.embedding).toMatchObject({ cached: 2, paid: 0, requests: 0 });
-}, 30_000);
+// The eval's TLS-intercepting proxy hands its test CA to the child via
+// NODE_EXTRA_CA_CERTS; macOS release runners reject that CA. The eval runs on Linux.
+const proxyTest = test.skipIf(process.platform === 'darwin');
 
-test('the proxy tunnels only to the provider', async () => {
-  const provider = upstream();
-  const { proxy } = await start(join(fixture(), 'cache'), provider.fetch);
-  const elsewhere = await client(proxy, ['x'], 'https://example.com/api/v1/embeddings');
-  // The CONNECT is refused: Bun reports the proxy's 403 as the response.
-  expect(elsewhere).toEqual({ status: 403, body: '' });
-  // On the provider, only the metered paid endpoints pass.
-  const unmetered = await client(proxy, ['x'], 'https://openrouter.ai/api/v1/auth/keys');
-  expect(unmetered).toEqual({ status: 403, body: 'Not proxied' });
-  expect(proxy.attempts).toHaveLength(0);
-  expect(provider.sent).toEqual([]);
-}, 30_000);
+proxyTest(
+  'a stock client is answered through the cache and its bill is read from usage',
+  async () => {
+    const cache = join(fixture(), 'cache');
+    const provider = upstream();
+    const { proxy, directory } = await start(cache, provider.fetch);
+    // The CA key is gone once the leaf is signed.
+    expect(readdirSync(directory).toSorted()).toEqual(['ca.pem', 'leaf.key', 'leaf.pem']);
+    const first = await client(proxy, ['alpha', 'beta']);
+    expect(first.status).toBe(200);
+    expect(proxy.attempts).toHaveLength(1);
+    expect(proxy.attempts[0]).toMatchObject({ kind: 'embedding', status: 200, cost: 0.00002 });
+    // A second proxy on the same cache: a new run, nothing paid.
+    const second = await start(cache, provider.fetch);
+    const replay = await client(second.proxy, ['beta', 'alpha']);
+    expect(provider.sent).toEqual([['alpha', 'beta']]);
+    expect(JSON.parse(replay.body!).data.map((d: { embedding: number[] }) => d.embedding)).toEqual([
+      [4, 1, 2],
+      [5, 1, 2],
+    ]);
+    expect(second.proxy.cache.stats.embedding).toMatchObject({ cached: 2, paid: 0, requests: 0 });
+  },
+  30_000,
+);
 
-test('a rejected input is isolated, and the accepted ones are cached on the way', async () => {
-  const provider = upstream();
-  const { proxy } = await start(join(fixture(), 'cache'), provider.fetch);
-  const failed = await client(proxy, ['a', 'b', 'POISON c', 'd']);
-  expect(failed.status).toBe(400);
-  expect([...proxy.rejected]).toEqual(['POISON c']);
-  const sent = provider.sent.length;
-  const retry = await client(proxy, ['a', 'b', 'd']);
-  expect(retry.status).toBe(200);
-  expect(provider.sent.length).toBe(sent);
-}, 30_000);
+proxyTest(
+  'the proxy tunnels only to the provider',
+  async () => {
+    const provider = upstream();
+    const { proxy } = await start(join(fixture(), 'cache'), provider.fetch);
+    const elsewhere = await client(proxy, ['x'], 'https://example.com/api/v1/embeddings');
+    // The CONNECT is refused: Bun reports the proxy's 403 as the response.
+    expect(elsewhere).toEqual({ status: 403, body: '' });
+    // On the provider, only the metered paid endpoints pass.
+    const unmetered = await client(proxy, ['x'], 'https://openrouter.ai/api/v1/auth/keys');
+    expect(unmetered).toEqual({ status: 403, body: 'Not proxied' });
+    expect(proxy.attempts).toHaveLength(0);
+    expect(provider.sent).toEqual([]);
+  },
+  30_000,
+);
+
+proxyTest(
+  'a rejected input is isolated, and the accepted ones are cached on the way',
+  async () => {
+    const provider = upstream();
+    const { proxy } = await start(join(fixture(), 'cache'), provider.fetch);
+    const failed = await client(proxy, ['a', 'b', 'POISON c', 'd']);
+    expect(failed.status).toBe(400);
+    expect([...proxy.rejected]).toEqual(['POISON c']);
+    const sent = provider.sent.length;
+    const retry = await client(proxy, ['a', 'b', 'd']);
+    expect(retry.status).toBe(200);
+    expect(provider.sent.length).toBe(sent);
+  },
+  30_000,
+);
