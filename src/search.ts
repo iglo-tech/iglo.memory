@@ -10,6 +10,7 @@ import { scoreLexical } from '@/src/lexical';
 import type { StoredChunk } from '@/src/store';
 import { requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
+import { isOpenQuestion } from '@/src/question';
 import { collect, loadVectors, readSnapshot, type Snapshot } from '@/src/store';
 import { costSince, PaidCache } from '@/src/paid-cache';
 
@@ -122,12 +123,20 @@ export function fuseCandidates(
   return ordered.filter((item) => selected.has(key(item.chunk)));
 }
 // Development-selected; see docs/decisions.md ("Abstain when the notes do not
-// answer" and its recall-first recalibration). Calibrated only for the default
-// Qwen embedding profile and Voyage rerank-2.5: neither score is a probability.
+// answer", its recall-first recalibration and "Open questions: relax the lift
+// rule"). Calibrated only for the default Qwen embedding profile and Voyage
+// rerank-2.5: neither score is a probability.
 export const MINIMUM_SCORE = 0.435546875;
-export type Abstention = { minimumLift: number; strongLift: number; confidentScore: number };
+export type Abstention = {
+  minimumLift: number;
+  /** Replaces `minimumLift` for open questions (see src/question.ts). */
+  openLift: number;
+  strongLift: number;
+  confidentScore: number;
+};
 export const ABSTENTION: Abstention = {
   minimumLift: 0.025,
+  openLift: -0.0875,
   strongLift: 0.07,
   confidentScore: 0.85,
 };
@@ -135,11 +144,20 @@ export const ABSTENTION: Abstention = {
  * Near-miss questions find passages on the right topic (high cosine) that the
  * reranker does not judge to answer them (little lift above that cosine).
  * Abstain unless the best rerank score is confident on its own, or rises at
- * least `minimumLift` above the best cosine of the original question.
+ * least `minimumLift` above the best cosine of the original question. An open
+ * question (how does X look, how do I, why) is answered by a passage on its
+ * topic, so it only needs `openLift`, which may be below zero.
  */
-export function abstains(topRerank: number, topCosine: number, rule: Abstention | null) {
+export function abstains(
+  topRerank: number,
+  topCosine: number,
+  rule: Abstention | null,
+  open = false,
+) {
   return (
-    rule !== null && topRerank < rule.confidentScore && topRerank - topCosine < rule.minimumLift
+    rule !== null &&
+    topRerank < rule.confidentScore &&
+    topRerank - topCosine < (open ? rule.openLift : rule.minimumLift)
   );
 }
 /**
@@ -307,7 +325,7 @@ export async function search(
           : null;
     const topRerank = scores[0]?.score ?? 0,
       topCosine = lists.vector[0]?.score ?? 0;
-    const abstained = abstains(topRerank, topCosine, abstention);
+    const abstained = abstains(topRerank, topCosine, abstention, isOpenQuestion(query));
     const results = (abstained ? [] : scores)
       .filter(({ score }) => score >= minimumScore)
       .slice(0, 8)

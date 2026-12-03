@@ -74,7 +74,9 @@ sample was fragile. Held-out unsupported results exceed the frozen limit.
 Search then abstains, returning no passages, unless the best rerank score is at
 least 0.85 or at least 0.025 above the best cosine of the original question. A
 near-miss question finds passages on its topic that the reranker does not judge
-to answer it. Results kept by a lift below 0.07 (and a score below 0.85) are
+to answer it. Open questions (how does X look, how do I, why) need only a
+lift of −0.0875 ([decision](decisions.md#open-questions-relax-the-lift-rule-2026-12-03)).
+Results kept by a lift below 0.07 (and a score below 0.85) are
 marked `confidence: "low"`. The check applies only to the default Qwen embedding
 model. See [the decision](decisions.md#abstain-when-the-notes-do-not-answer-2026-12-03)
 and [its recall-first recalibration](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)
