@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { sha256 } from '@/src/chunks';
+import { CHUNKER, sha256 } from '@/src/chunks';
 import { prepare } from '@/src/prepare';
 import { search, status, gc } from '@/src/search';
 import { readSnapshot, parseSnapshot, indexPath } from '@/src/store';
@@ -105,6 +105,37 @@ test('schema-1 commands do not mutate; failed migration preserves bytes and expl
   expect(readFileSync(path, 'utf8')).toBe(legacy);
   await prepare(root, config, embed, key);
   expect(readSnapshot(root, config).schemaVersion).toBe(2);
+});
+
+test('a snapshot from the previous chunker is incompatible and prepare re-embeds every passage', async () => {
+  const root = setup();
+  const file = join(root, '.agent/knowledge/a.md');
+  writeFileSync(file, '---\ntitle: Auth\nstatus: accepted\n---\n# Auth\n\nTokens expire.\n');
+  await prepare(root, config, embed, key);
+  expect(CHUNKER).toBe('markdown-lossless-v3');
+  // Relabel the snapshot and every cached receipt as written by the previous chunker.
+  const relabel = (path: string) => {
+    const value = JSON.parse(readFileSync(path, 'utf8'));
+    value.profile.chunker = 'markdown-lossless-v2';
+    writeFileSync(path, JSON.stringify(value));
+  };
+  const path = join(indexPath(root), 'snapshot.json');
+  relabel(path);
+  const vectors = join(indexPath(root), 'vectors');
+  for (const name of readdirSync(vectors)) if (name.endsWith('.json')) relabel(join(vectors, name));
+  const stale = readFileSync(path, 'utf8');
+  for (const operation of [
+    () => search(root, config, 'auth', noNetwork, noNetwork),
+    () => status(root, config),
+  ]) {
+    await expect(operation()).rejects.toThrow('incompatible');
+    expect(readFileSync(path, 'utf8')).toBe(stale);
+  }
+  const result = await prepare(root, config, embed, key);
+  const snapshot = readSnapshot(root, config);
+  expect(result).toMatchObject({ reusedVectors: 0, embeddedVectors: snapshot.chunks.length });
+  expect(snapshot.profile.chunker).toBe(CHUNKER);
+  expect(snapshot.chunks.map((chunk) => chunk.headings)).toEqual([['Auth']]);
 });
 
 test('unknown custom models use single-input conservative batches without hidden configuration changes', async () => {

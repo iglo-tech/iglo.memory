@@ -37,9 +37,10 @@ never modified.
 
 Every file uses the same Markdown heading, paragraph and code-block processing.
 Line endings are normalized for indexing. Complete blocks are grouped toward a
-soft target of 500 Qwen body tokens, so results stay focused. Embedding inputs
-carry the project name, source path and heading ancestry as context. There is no
-local file length rejection or truncation. An oversized block is split at source
+soft target of 500 Qwen body tokens, so results stay focused. Leading YAML
+frontmatter is indexed as body text of the first passage; it never becomes a
+heading. Embedding inputs carry the project name, source path and heading
+ancestry as context. There is no local file length rejection or truncation. An oversized block is split at source
 boundaries without dropping text. Provider input limits still apply: if a
 provider rejects an input, preparation fails and the prior snapshot remains
 available.

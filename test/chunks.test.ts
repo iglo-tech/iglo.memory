@@ -109,3 +109,43 @@ test('ordinary paragraphs use the soft target even when the whole body fits hard
   expect(chunks.length).toBeGreaterThan(3);
   expect(chunks.every((chunk) => budgetFor().count(chunk.text) <= 500)).toBe(true);
 });
+
+test('leading YAML frontmatter is body text, not a heading or a passage of its own', () => {
+  const frontmatter = '---\ntitle: Auth\nstatus: accepted\n---\n';
+  const roadmap = reconstruct(frontmatter + '# Auth\n\nTokens expire after one hour.\n');
+  expect(roadmap.chunks.map((chunk) => chunk.headings)).toEqual([['Auth']]);
+  expect(roadmap.chunks[0]!.text).toStartWith(frontmatter + '# Auth');
+  // CRLF, a BOM, a `...` terminator and blank lines before the first heading.
+  const variant = reconstruct('﻿---\r\na: b\r\n# a YAML comment\r\n...\r\n\r\n# H\r\nx\r\n');
+  expect(variant.chunks.map((chunk) => chunk.headings)).toEqual([['H']]);
+  expect(variant.chunks[0]!.start).toBe(0);
+  // A document that is only frontmatter keeps it as one passage without a heading.
+  const only = reconstruct('---\ntitle: Auth\n---');
+  expect(only.chunks.map((chunk) => [chunk.heading, chunk.text])).toEqual([
+    ['', '---\ntitle: Auth\n---'],
+  ]);
+  // Text between frontmatter and the first heading keeps the frontmatter with it.
+  const preamble = reconstruct(frontmatter + 'Intro.\n\n# Auth\n\nBody.\n');
+  expect(preamble.chunks.map((chunk) => [chunk.headings, chunk.text])).toEqual([
+    [[], frontmatter + 'Intro.\n\n'],
+    [['Auth'], '# Auth\n\nBody.\n'],
+  ]);
+});
+
+test('frontmatter-like text that is not frontmatter keeps ordinary Markdown parsing', () => {
+  // Unterminated: no closing delimiter, so nothing is frontmatter.
+  const open = reconstruct('---\ntitle: Auth\n\n# Heading\n\nText\n');
+  expect(open.chunks.map((chunk) => chunk.headings)).toEqual([[], ['Heading']]);
+  // A leading `---` followed by a blank line is a thematic break.
+  const rule = reconstruct('---\n\n# Title\n\nText\n\n---\n\nMore\n');
+  expect(rule.chunks.map((chunk) => chunk.headings)).toEqual([[], ['Title']]);
+  expect(rule.chunks[1]!.text).toBe('# Title\n\nText\n\n---\n\nMore\n');
+  // Later `---` lines: a thematic break after a blank line, a setext underline otherwise.
+  const later = reconstruct(
+    '---\ntitle: Auth\n---\n# Auth\n\nBody\n\n---\n\nAfter the break\nSection\n---\nText\n',
+  );
+  expect(later.chunks.map((chunk) => chunk.headings)).toEqual([['Auth'], ['Auth', 'Section']]);
+  // `---` in the middle of a document never opens frontmatter.
+  const middle = reconstruct('Intro\n\n---\ntitle: x\n---\n');
+  expect(middle.chunks.map((chunk) => chunk.headings)).toEqual([[], ['title: x']]);
+});
