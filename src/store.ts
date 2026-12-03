@@ -1,4 +1,12 @@
-import { readdirSync, unlinkSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  openSync,
+  readdirSync,
+  readSync,
+  unlinkSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { endianness } from 'node:os';
 import { DEFAULT_MODEL, type Config } from '@/src/config';
@@ -356,52 +364,82 @@ export function vectorBytes(vector: number[]): Buffer {
   return bytes;
 }
 const littleEndian = endianness() === 'LE';
-function readVectorData(root: string, receipt: Receipt): { values: Float32Array; norm: number } {
+/**
+ * Reads one vector file into `values`, checks its size, digest and values, and
+ * returns its norm. The caller validates the vectors directory.
+ */
+function readVectorInto(path: string, vectorHash: string, values: Float32Array): number {
+  const bytes = new Uint8Array(values.buffer, values.byteOffset, values.byteLength);
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size !== bytes.length) throw new AppError('INDEX_INVALID');
+    for (let offset = 0; offset < bytes.length;) {
+      const read = readSync(fd, bytes, offset, bytes.length - offset, null);
+      if (!read) throw new AppError('INDEX_INVALID');
+      offset += read;
+    }
+  } finally {
+    closeSync(fd);
+  }
+  if ('sha256:' + sha256(bytes) !== vectorHash) throw new AppError('INDEX_INVALID');
+  if (!littleEndian) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+    for (let i = 0; i < values.length; i++) values[i] = view.getFloat32(i * 4, true);
+  }
+  // A non-finite value makes the sum non-finite; float32 squares cannot overflow a
+  // double. A zero sum means every value is zero, and float32 subnormals square to
+  // nonzero doubles.
+  let sumSquares = 0;
+  for (let i = 0; i < values.length; i++) sumSquares += values[i]! * values[i]!;
+  if (!Number.isFinite(sumSquares) || sumSquares === 0) throw new AppError('INDEX_INVALID');
+  return Math.sqrt(sumSquares);
+}
+function vectorPath(root: string, name: string) {
+  return join(indexPath(root), 'vectors', name);
+}
+export function readVector(root: string, receipt: Receipt): Float32Array {
   try {
     directory(join(indexPath(root), 'vectors'));
-    const bytes = readBytes(join(indexPath(root), 'vectors', receipt.vector));
-    if (
-      bytes.length !== receipt.profile.dimensions! * 4 ||
-      'sha256:' + sha256(bytes) !== receipt.vectorHash
-    )
-      throw new AppError('INDEX_INVALID');
-    // Keep the validated binary storage instead of allocating boxed-number
-    // arrays and copying them again. Fall back to explicit LE decoding when
-    // the platform or buffer alignment cannot support a direct view.
-    const direct = littleEndian && bytes.byteOffset % 4 === 0;
-    const values = direct
-      ? new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4)
-      : new Float32Array(bytes.length / 4);
-    let nonzero = false;
-    let sumSquares = 0;
-    for (let i = 0; i < values.length; i++) {
-      if (!direct) values[i] = bytes.readFloatLE(i * 4);
-      if (!Number.isFinite(values[i]!)) throw new AppError('INDEX_INVALID');
-      if (values[i] !== 0) nonzero = true;
-      sumSquares += values[i]! * values[i]!;
-    }
-    if (!nonzero) throw new AppError('INDEX_INVALID');
-    return { values, norm: Math.sqrt(sumSquares) };
+    const values = new Float32Array(receipt.profile.dimensions!);
+    readVectorInto(vectorPath(root, receipt.vector), receipt.vectorHash, values);
+    return values;
   } catch (error) {
     if (missing(error)) throw error;
     throw new AppError('INDEX_INVALID');
   }
 }
-export function readVector(root: string, receipt: Receipt): Float32Array {
-  return readVectorData(root, receipt).values;
-}
 export function loadVectors(root: string, snapshot: Snapshot, allowMissing = false) {
   const vectors = new Map<string, Float32Array>();
   const absent = new Set<string>();
   const norms = new Map<string, number>();
-  for (const chunk of snapshot.chunks) {
-    if (vectors.has(chunk.vector) || absent.has(chunk.vector)) continue;
+  const hashes = new Map<string, string>();
+  for (const chunk of snapshot.chunks) hashes.set(chunk.vector, chunk.vectorHash);
+  if (!hashes.size) return { vectors, norms, missingVectors: 0 };
+  const dimensions = snapshot.profile.dimensions!;
+  // Vectors are views into blocks of up to 1024 vectors, not one allocation each.
+  let storage = new Float32Array(0);
+  let slot = 0;
+  try {
+    directory(join(indexPath(root), 'vectors'));
+  } catch (error) {
+    if (!(allowMissing && missing(error))) throw new AppError('INDEX_INVALID');
+    return { vectors, norms, missingVectors: hashes.size };
+  }
+  for (const [name, vectorHash] of hashes) {
+    if (slot * dimensions === storage.length) {
+      storage = new Float32Array(
+        Math.min(1024, hashes.size - vectors.size - absent.size) * dimensions,
+      );
+      slot = 0;
+    }
+    const values = storage.subarray(slot * dimensions, (slot + 1) * dimensions);
     try {
-      const loaded = readVectorData(root, { ...chunk, profile: snapshot.profile });
-      vectors.set(chunk.vector, loaded.values);
-      norms.set(chunk.vector, loaded.norm);
+      norms.set(name, readVectorInto(vectorPath(root, name), vectorHash, values));
+      vectors.set(name, values);
+      slot++;
     } catch (error) {
-      if (allowMissing && missing(error)) absent.add(chunk.vector);
+      if (allowMissing && missing(error)) absent.add(name);
       else throw new AppError('INDEX_INVALID');
     }
   }

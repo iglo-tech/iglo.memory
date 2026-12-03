@@ -1,4 +1,4 @@
-import type { Chunk } from '@/src/chunks';
+import { compareUtf8, type Chunk } from '@/src/chunks';
 import { AppError } from '@/src/errors';
 import { record as isRecord } from '@/src/files';
 
@@ -185,8 +185,5 @@ export function scoreLexical(
   }
   return [...scores]
     .map(([passageId, score]) => ({ passageId, score }))
-    .sort(
-      (a, b) =>
-        b.score - a.score || Buffer.compare(Buffer.from(a.passageId), Buffer.from(b.passageId)),
-    );
+    .sort((a, b) => b.score - a.score || compareUtf8(a.passageId, b.passageId));
 }

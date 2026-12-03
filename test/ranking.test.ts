@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { chunkSource } from '@/src/chunks';
+import { chunkSource, compareUtf8 } from '@/src/chunks';
 import { profileFor, vectorName, type Snapshot } from '@/src/store';
 import { originalCandidates, fuseCandidates } from '@/src/search';
 import { buildLexical } from '@/src/lexical';
@@ -76,4 +76,21 @@ test('protected fusion preserves original top eights and fills with soft file di
   expect(fuseCandidates({ vector: [...vector, ...vector], lexical })).toEqual(results);
   expect(fuseCandidates({ vector, lexical: vector })).toHaveLength(40);
   expect(fuseCandidates({ vector: [], lexical: [] })).toEqual([]);
+});
+
+test('tie-break string order is UTF-8 byte order without allocating buffers', () => {
+  const alphabet = ['a', 'b', 'Z', 'ż', '\u07ff', '\ud7ff', '\ue000', '\uffff', '😀', '𝄞', '/'];
+  let seed = 7;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+  const strings = ['', ...alphabet];
+  for (let i = 0; i < 400; i++)
+    strings.push(
+      Array.from(
+        { length: 1 + Math.floor(random() * 4) },
+        () => alphabet[Math.floor(random() * alphabet.length)],
+      ).join(''),
+    );
+  for (const a of strings)
+    for (const b of strings)
+      expect(Math.sign(compareUtf8(a, b))).toBe(Buffer.compare(Buffer.from(a), Buffer.from(b)));
 });
