@@ -2,7 +2,8 @@
 
 > **Status.** This is the original product specification. It records the
 > product's intent and is amended where the shipped behaviour differs. Each
-> amendment is a dated note marked **Amendment** and is listed in
+> amendment has a dated note marked **Amendment** in its main section; other
+> sections it changes cite its ID. All amendments are listed in
 > [§19](#19-amendments). For current behaviour, these documents are
 > authoritative and win over this PRD where they differ:
 >
@@ -49,7 +50,7 @@ iglo.memory search "How does authentication work?"
 4. The tool has one default configuration.
 5. The tool returns one response format.
 6. Search operates only on the current worktree's prepared snapshot.
-7. Only preparation sends missing or changed document chunks to the embedding API.
+7. Only preparation sends missing or changed document chunks to the embedding API (search also sends stored passages to the reranker; see §14).
 8. The executable has no runtime dependencies.
 9. API keys are never stored in the repository.
 10. The tool never modifies Markdown source files.
@@ -67,8 +68,9 @@ The application must:
 - persist chunk text and source metadata for search without source access;
 - embed the user query;
 - compare the query vector against stored vectors;
+- match exact identifiers and technical terms with BM25 keyword retrieval (amendment A5);
+- expand the query and rerank candidates through OpenRouter (amendment A5);
 - rank the most relevant results;
-- include exact-match signals as a ranking bonus;
 - return source paths, headings, line ranges, scores, and snippets;
 - work correctly in multiple Git worktrees;
 - save all derived index data inside the repository;
@@ -161,7 +163,7 @@ Request format:
 }
 ```
 
-Document batches and search-time inputs use this same endpoint and model. The original query uses a single-element input array; the query variants generated during search are embedded in batches (see §10). Only text inputs and float vectors are required; no SDK, model discovery, or provider-routing configuration is required.
+Document batches and search-time inputs use this same endpoint and model. The original query uses a single-element input array; the query variants generated during search are embedded in batches (see §10, amendment A1). Only text inputs and float vectors are required; no SDK, model discovery, or provider-routing configuration is required.
 
 Relevant response fields:
 
@@ -401,15 +403,27 @@ Successful search response:
 ```json
 {
   "query": "How does authentication work?",
+  "responseVersion": 2,
+  "scoreKind": "ordinal",
+  "retrievalRevision": "qwen-luna-voyage-v2",
   "preparedAt": "2026-09-05T07:00:00Z",
   "results": [
     {
-      "score": 0.87,
+      "score": 1,
+      "passageId": "sha256:<passage hash>",
       "source": ".agent/knowledge/authentication.md",
       "heading": "Refresh token rotation",
       "startLine": 42,
       "endLine": 68,
-      "snippet": "Refresh tokens are rotated after every successful refresh..."
+      "snippet": "Refresh tokens are rotated after every successful refresh…",
+      "snippetSpan": {
+        "start": 1830,
+        "end": 1888,
+        "startLine": 44,
+        "startColumn": 1,
+        "endLine": 44,
+        "endColumn": 59
+      }
     }
   ]
 }
@@ -420,6 +434,9 @@ If no relevant result exists:
 ```json
 {
   "query": "How does authentication work?",
+  "responseVersion": 2,
+  "scoreKind": "ordinal",
+  "retrievalRevision": "qwen-luna-voyage-v2",
   "preparedAt": "2026-09-05T07:00:00Z",
   "results": []
 }
@@ -694,7 +711,7 @@ The implementation uses a linear cosine scan for this scope.
 - Editing, adding, moving, or deleting Markdown after preparation leaves search results and stored locations unchanged until the next successful preparation.
 - Search succeeds from a valid snapshot even if source Markdown cannot be read.
 - Missing or corrupt referenced vectors and incompatible settings produce explicit errors without repairs or partial results.
-- Embedding, expansion and reranking failures produce explicit errors without a ranking fallback.
+- Embedding, expansion and reranking failures produce explicit errors without a ranking fallback (amendment A5).
 - A successfully prepared empty source set returns an empty result list without calling OpenRouter.
 - Search includes the snapshot's preparation timestamp and leaves index data unchanged.
 
@@ -723,14 +740,14 @@ The project is complete when:
 
 ## 19. Amendments
 
-Each amendment is dated and marked in the section it changes.
+Each amendment has a dated note in its main section; other sections it changes cite its ID.
 
-| ID  | Date       | Sections                       | Change                                                                                                                        |
-| --- | ---------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| A1  | 2026-12-03 | §1, §12, §14                   | Search sends the query to the expansion and embedding models, and up to 40 complete stored passages to the reranker.         |
-| A2  | 2026-12-03 | §5, §6, §17                    | The default embedding model is `qwen/qwen3-embedding-8b` with 4096 dimensions.                                                |
-| A3  | 2026-12-03 | §6, §7                         | Chunking rules and the chunker identity follow `docs/decisions.md`.                                                           |
-| A4  | 2026-12-03 | §9                             | Embedding batches follow per-model request limits, not a fixed 64.                                                           |
-| A5  | 2026-12-03 | §10, §12, §17, §18             | Retrieval v2: BM25, query expansion, reciprocal-rank fusion and a hosted reranker replace cosine plus lexical bonuses.       |
-| A6  | 2026-12-03 | §11                            | The full error-code list and the v2 search response fields.                                                                   |
-| A7  | 2026-12-03 | §15                            | The build runs `scripts/build.sh`.                                                                                            |
+| ID  | Date       | Sections               | Change                                                                                                                 |
+| --- | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| A1  | 2026-12-03 | §1, §5, §12, §14       | Search sends the query to the expansion and embedding models, and up to 40 complete stored passages to the reranker.   |
+| A2  | 2026-12-03 | §5, §6, §17            | The default embedding model is `qwen/qwen3-embedding-8b` with 4096 dimensions.                                         |
+| A3  | 2026-12-03 | §6, §7                 | Chunking rules and the chunker identity follow `docs/decisions.md`.                                                    |
+| A4  | 2026-12-03 | §9                     | Embedding batches follow per-model request limits, not a fixed 64.                                                     |
+| A5  | 2026-12-03 | §3, §10, §12, §17, §18 | Retrieval v2: BM25, query expansion, reciprocal-rank fusion and a hosted reranker replace cosine plus lexical bonuses. |
+| A6  | 2026-12-03 | §11                    | The full error-code list and the v2 search response fields.                                                            |
+| A7  | 2026-12-03 | §15                    | The build runs `scripts/build.sh`.                                                                                     |

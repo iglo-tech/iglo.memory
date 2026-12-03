@@ -170,13 +170,14 @@ it to the company that runs each model. Their data policies apply.
 
 - **`prepare`** sends each new or changed passage for embedding, with your
   project name, file path and headings.
-- **`search`** sends your question and rephrasings generated from it. It also
-  sends your question with up to 40 matching passages (with the same context)
-  to put them in order.
+- **`search`** sends your question to be rephrased, then sends your question,
+  rephrasings of it and a short generated description of the topic for
+  embedding. It also sends your question with up to 40 matching passages (with
+  the same context) to put them in order.
 
 Never sent: files outside the two indexed folders, including `.agent/inbox/`.
-`prepare` does not send unchanged passages again. `init`, `status` and `gc` make no
-network calls, and neither does searching an empty index. Nothing goes anywhere
+`prepare` does not send unchanged passages again. `init`, `status` and `gc`
+make no network calls, and neither does searching an empty index. Nothing goes anywhere
 except OpenRouter. See
 [which model receives what](docs/how-it-works.md#what-providers-receive).
 
