@@ -67,10 +67,10 @@ document up to a later `---`. Frontmatter is one block of body text, never
 heading syntax, and stays whole when it fits the input limit. When only blank
 lines follow it before the first heading, it joins that heading's section.
 Otherwise it joins the text that follows it. It shares a passage with that text
-unless it exceeds the soft target. It stays in a passage, rather than out of the
-index, because snapshot coverage allows only whitespace outside passages.
-Excluding it would need a new span kind and schema change. Parsing frontmatter
-into metadata is a separate roadmap item.
+unless together they exceed the soft target. It stays in a passage, rather than
+out of the index, because snapshot coverage allows only whitespace outside
+passages. Excluding it would need a new span kind and schema change. Parsing
+frontmatter into metadata is a separate roadmap item.
 
 Headings accompany embedding inputs and results. Provider limits can still
 reject an input; preparation then fails without replacing the prior snapshot.
