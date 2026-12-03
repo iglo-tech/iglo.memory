@@ -85,12 +85,14 @@ and raw timings, and removes the fixture. At 4096 dimensions the vectors take
 about 164 MB. Cold runs require Python3 and request cache eviction with
 fsync/POSIX_FADV_DONTNEED; they do not prove physical disk caches are empty.
 
-With `IGLO_BENCH_CLI=1`, timing includes process startup, local request/response
-serialization, discovery/configuration, load/validation, fusion, reranking
-input preparation and output. Remote latency is excluded by the controlled
-responses. Without it, the script calls `search()` in-process with embedding,
-expansion and rerank stubbed; that excludes process startup and is not
-equivalent to end-to-end CLI timing.
+With `IGLO_BENCH_CLI=1`, the script runs the compiled production CLI with
+controlled fetch responses for embedding, expansion and rerank. Timing includes
+process startup, request/response serialization and
+discovery/config/load/validate/fusion/output; remote wait is zero. Without it,
+the script calls `search()` in-process with stubbed embedding, expansion and
+rerank. That covers local
+discovery/config/lock/load/validate/fusion/excerpt/serialization and excludes
+process startup and HTTP transport.
 
 On 2026-12-03, on an AMD Ryzen 5 5600 (6 cores, 12 threads, 32 GB RAM, NVMe
 SSD), Linux 7.0.0, Bun 1.4.2, at 4096 dimensions, with other work running (load
@@ -102,15 +104,17 @@ average 5.6–7.4):
 | Compiled CLI, warm |     100 | 1420 ms | 1853 ms | 2170 ms |
 | Compiled CLI, cold |      20 | 1846 ms | 2270 ms | 2329 ms |
 
-On that run, the compiled CLI did not meet the one-second target at 4096
-dimensions. `dist/benchmark-cli --version` alone took about 360 ms. A 20-sample
-CLI control at 1,536 dimensions had a median of 1073 ms on the same machine.
+PRD §16 requires: "vector search must complete in under one second excluding
+query embedding latency". The in-process maximum was 998 ms. The compiled CLI
+number is a stricter end-to-end measure, because it adds process startup and
+the rest of the command; it was over one second on that run.
+`dist/benchmark-cli --version` alone took about 360 ms. A 20-sample CLI control
+at 1,536 dimensions had a median of 1073 ms on the same machine.
 
 The earlier published maxima, 524 ms at 1,536 dimensions and 629 ms at 3,072,
-were measured on 2026-09-05, before lexical retrieval, expansion and reranking
-were added. These are observations from one runner, not guarantees for every
-machine or model. Use freshly reported hardware and timings when evaluating a
-change.
+were measured on 2026-09-05, before query expansion and reranking were added.
+These are observations from one runner, not guarantees for every machine or
+model. Use freshly reported hardware and timings when evaluating a change.
 
 ## Live-provider acceptance
 
