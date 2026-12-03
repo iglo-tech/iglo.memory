@@ -104,6 +104,11 @@ test('search abstains when the best rerank score barely lifts above the best cos
   expect(abstains(0.72, 0.7, ABSTENTION)).toBe(true);
   expect(abstains(0.85, 0.84, ABSTENTION)).toBe(false);
   expect(abstains(0.1, 0.9, null)).toBe(false);
+  // An open question needs only the open lift, which is below zero.
+  expect(abstains(0.75, 0.81, ABSTENTION)).toBe(true);
+  expect(abstains(0.75, 0.81, ABSTENTION, true)).toBe(false);
+  expect(abstains(0.7, 0.8, ABSTENTION, true)).toBe(true);
+  expect(abstains(0.1, 0.9, null, true)).toBe(false);
   expect(confidence(0.8, 0.7, ABSTENTION)).toBe('high');
   expect(confidence(0.75, 0.7, ABSTENTION)).toBe('low');
   expect(confidence(0.85, 0.84, ABSTENTION)).toBe('high');

@@ -675,3 +675,95 @@ Alternatives not chosen:
 - Keying expansions by a manual prompt version: easy to forget to bump.
 - Deduplicating in-flight requests: it would turn the search embedding hedge
   into a wait on the same slow request.
+
+## Open questions: relax the lift rule (2026-12-03)
+
+**Problem.** After the recall-first recalibration, the owner reran their real
+queries on a private real-world Polish notes corpus (16 queries). 13 were
+found and 1 unsupported question was correctly empty. The other 2 still came
+back `no_relevant_passages`. Both were open questions that describe a topic
+("how does X look", "what are the rules for X"). Their keyword rephrasings
+found the same note.
+
+**Trace.** A full trace of both searches (expansion, every candidate list,
+fusion, rerank, chunking) shows that no stage before abstention lost the
+answer. Expansion bridged the wording, and the answer passage was in the top
+two of the original vector list and in every generated list. It ranked first
+after rerank, with a score above 0.7, well above the 0.4355 cutoff. The answer
+passages were short sections, so chunking was not the cause. Abstention
+dropped both: their best cosines were above 0.7 as well, so both lifts were
+negative (between −0.07 and 0), below 0.025. A question that is the
+topic itself ("how does X look", "what are the rules for X") has a high cosine
+to the passage that answers it. The reranker then has no room to rise above
+that cosine.
+
+**Why lift alone cannot fix it.** Held-out near-misses sit at the same place.
+g42 scores 0.782 with a lift of −0.063, and g46, g47 and g49 sit at −0.020 to
+−0.021. Their best passage is also the top cosine passage, and the gap to the
+second rerank score is similar. A lift of −0.062 for every question would let 5
+of 11 g unsupported questions return results, against a gate of at most 1. No
+recorded score feature separated the two groups. Those features are the second
+and median rerank score, the best passage's own cosine and vector rank, and
+whether the top cosine passage is a title-only lead chunk. What differs is the
+question. All but one of the unsupported questions in the uncertain band on g,
+f, h and d ask for one specific value (which release, how much memory, the
+maximum size), and an on-topic passage can lack that value. The one
+exception, f46, asks how uv resolves lockfile merge conflicts. An open question
+asks for a description, a procedure or a reason, and an on-topic passage is
+its answer.
+
+**Rule.** `src/question.ts` marks a question as open by its opening words. In
+Polish these are `jak …` (but not `jak długo`, `jak często`, `jak dużo` or
+`jak się nazywa`), `czemu`, `dlaczego`, `po co`, and `jakie są` / `jakie mamy`.
+In English they are `how do/does/can/to …` (but not `how much/many/long/…`),
+`why`, `what are` and `what does … look like`, plus `opisz`, `wyjaśnij`,
+`describe` and `explain`. Every other question keeps the 0.025 lift. An open
+question needs a lift of at least `openLift`, −0.0875. The confident score
+(0.85) and the cutoff are unchanged. An open question kept below the strong
+lift (0.07) is still `confidence: "low"`. The match is deliberately narrow. A
+question it misses keeps the stricter rule, so the detector can only make
+search abstain less for the forms it names. The rule reads only the question, the
+rerank scores and the original question's cosine, so a change of expansion
+model (U20) leaves it as calibrated.
+
+**Fit.** `scripts/retrieval-eval/abstention-open-fit.ts` fits `openLift`
+offline from the recorded scores, with the objective and weight (2) of the
+recall-first fit, on d, h, f, `notes` and `notes-flat`. g is only checked.
+Weights 1.5 and 2 give −0.0875, inside an optimal range of −0.0925 to −0.0825.
+Weights from 3 up give −0.1675, which adds f46 (an open near-miss at −0.094).
+Weight 1 gives 0.0475. Leaving out f moves the fit to −0.1675, and leaving out
+both notes layouts moves it to 0.0725. Only the notes hold answerable open
+questions in the band, so the threshold rests on few points. Both real misses
+sit above −0.07. The nearest open unsupported questions sit just below the
+threshold: f46 at −0.094, and one private question.
+
+| Set (answerable empty, unsupported nonempty) | Before     | After      |
+| -------------------------------------------- | ---------- | ---------- |
+| d                                            | 0/26, 0/4  | 0/26, 0/4  |
+| h                                            | 0/39, 0/11 | 0/39, 0/11 |
+| f                                            | 1/39, 3/11 | 1/39, 3/11 |
+| g (check only)                               | 1/39, 1/11 | 1/39, 1/11 |
+| notes                                        | 2/45, 1/20 | 1/45, 1/20 |
+| notes-flat                                   | 2/45, 5/20 | 0/45, 5/20 |
+| private real-world Polish notes, 66 queries  | 4/55, 0/11 | 1/55, 0/11 |
+
+The private set is the owner's 16 queries plus 50 written for this check: 40
+natural Polish paraphrases and questions, and 10 unsupported questions, 6 of
+them open (for example a deploy of a product whose deploy is not in the notes).
+Every found answer has the expected file in its top eight, before and after.
+Its queries, labels and traces stay outside the repository.
+
+**Quality.** Ranking is unchanged, and no g, f, h or d question changes
+state, so useful@8 and nDCG@8 on g (0.744, 0.437) and f (0.615, 0.535) are
+the recorded values. On the synthetic notes, p37 ("jak zrobić rollback
+lumo.dev") is answered in both layouts and p43 in the flat one. Useful@8 rises
+from 0.956 to 0.978 (notes) and 1.000 (flat), and nDCG@8 from 0.927 to 0.950
+and from 0.922 to 0.966.
+
+**What it does not fix.** One private question (written for this check) is
+still empty. It is not an open form, and its lift is just below zero. Lowering the
+base lift to reach it would return results for 4 more synthetic unsupported
+questions (3 under headings, 1 flat), so it stays. Questions that put the topic before the
+question word, like "deploy X — jak wygląda?", are not detected and keep the
+strict rule. The detector covers Polish and English only. g has been observed
+before, so a new frozen held-out set (U1) is still the only confirmation.

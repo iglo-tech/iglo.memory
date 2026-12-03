@@ -345,3 +345,34 @@ test('the default Qwen profile abstains by rerank lift over the best cosine', as
     results: [],
   });
 });
+
+test('an open question is answered by an on-topic passage the reranker scores below its cosine', async () => {
+  const root = await prepared();
+  const ask = (query: string, queryVector: number[]) =>
+    search(
+      root,
+      config,
+      query,
+      async (inputs) => inputs.map(() => queryVector),
+      () => 'fixture',
+      {
+        expansion: noOp,
+        reranking: async (_query, documents) =>
+          documents.map((_, index) => ({ index, score: 0.75 })),
+      },
+    );
+  // Best cosine 0.81, rerank 0.75: lift -0.06. A value question abstains; an
+  // open one (how does X look) keeps its results, flagged low confidence.
+  const topical = [0.81, 0.5864, ...Array<number>(4094).fill(0)];
+  expect(await ask('which port does the configuration use', topical)).toMatchObject({
+    found: false,
+    results: [],
+  });
+  const open = await ask('jak wygląda configuration', topical);
+  expect(open).toMatchObject({ found: true, confidence: 'low' });
+  expect(open.results.length).toBeGreaterThan(0);
+  // Below the open lift (-0.0875) an open question still abstains.
+  expect(
+    await ask('how does the configuration work', [0.85, 0.5268, ...Array<number>(4094).fill(0)]),
+  ).toMatchObject({ found: false, results: [] });
+});
