@@ -83,16 +83,26 @@ export function proposalFit(root: string, project: string): ProposalFit {
 }
 
 // The baseline is a separate checkout with its own `@/` root, so its chunker runs in
-// its own process. It prints the formatted inputs its prepare would send.
+// its own process. It prints each formatted input its prepare would send, with
+// the source path it came from.
 const BASELINE_INPUTS = `
 import { formattedInput, scanSources } from '@/src/chunks';
 const [root, project] = Bun.argv.slice(-2);
 const unique = new Map(scanSources(root, project).chunks.map((c) => [c.chunkHash, c]));
-process.stdout.write(JSON.stringify([...unique.values()].map((c) => formattedInput(project, c))));
+process.stdout.write(JSON.stringify([...unique.values()].map((c) => [c.source, formattedInput(project, c)])));
 `;
 
+export type SourcedInput = { source: string; input: string };
 async function baselineInputs(source: string, root: string, project: string): Promise<string[]> {
-  const run = Bun.spawn(['bun', '-e', BASELINE_INPUTS, root, project], {
+  return (await baselineSourcedInputs(source, root, project)).map((item) => item.input);
+}
+/** The inputs the baseline checkout's own chunker builds for `root`, in prepare order. */
+export async function baselineSourcedInputs(
+  source: string,
+  root: string,
+  project: string,
+): Promise<SourcedInput[]> {
+  const run = Bun.spawn([process.execPath, '-e', BASELINE_INPUTS, root, project], {
     cwd: source,
     stdout: 'pipe',
     stderr: 'pipe',
@@ -103,7 +113,10 @@ async function baselineInputs(source: string, root: string, project: string): Pr
     run.exited,
   ]);
   if (code !== 0) throw new Error(`Baseline chunker failed for ${project}: ${stderr.trim()}`);
-  return JSON.parse(stdout) as string[];
+  return (JSON.parse(stdout) as [string, string][]).map(([path, input]) => ({
+    source: path,
+    input,
+  }));
 }
 
 if (import.meta.main) {
