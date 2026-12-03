@@ -163,6 +163,9 @@ test('price lookups use the highest listed endpoint price and flag increases', a
   );
   expect(current.chat['openai/gpt-5.6-luna']).toEqual({ prompt: 6e-7, completion: 3e-6 });
   expect(priceIncreases(prices, current)).toEqual(['voyageai/rerank-2.5']);
+  // A variant run prices only the models it calls; the replaced ones are not compared.
+  const variant = { embedding: ['qwen/qwen3-embedding-8b'], chat: ['other/model'], rerank: [] };
+  expect(priceIncreases(prices, { ...current, chat: {}, rerank: {} }, variant)).toEqual([]);
 });
 
 test('the observer can retain large prepare responses and read their cost', async () => {

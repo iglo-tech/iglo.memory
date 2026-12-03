@@ -3,18 +3,27 @@ import { AppError } from '@/src/errors';
 import { search } from '@/src/search';
 import { requireCredential } from '@/src/credentials';
 import { cacheDirectory, costSince, PaidCache } from '@/src/paid-cache';
+import { EXPANSION_EFFORT, EXPANSION_MODEL } from '@/src/config';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
 
 /**
  * An evaluation variant of the proposal: another expansion or rerank model,
- * or either stage off (`null`). Unset fields keep the product's own stage.
+ * or either stage off (`null`), and another reasoning effort for expansion.
+ * Unset fields keep the product's own stage.
  */
-export type ProposalVariant = { expansionModel?: string | null; rerankModel?: string | null };
+export type ProposalVariant = {
+  expansionModel?: string | null;
+  expansionEffort?: string;
+  rerankModel?: string | null;
+};
 export const VARIANT_ENV = {
   expansionModel: 'IGLO_EVAL_EXPANSION_MODEL',
+  expansionEffort: 'IGLO_EVAL_EXPANSION_EFFORT',
   rerankModel: 'IGLO_EVAL_RERANK_MODEL',
 } as const;
+/** Reasoning efforts an expansion variant may send. */
+export const EXPANSION_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high'];
 
 /** The variant as environment for the observer process; `off` turns a stage off. */
 export const variantEnvironment = (variant: ProposalVariant = {}) =>
@@ -31,6 +40,7 @@ export function variantFromEnvironment(env: Record<string, string | undefined>):
   };
   return {
     expansionModel: read(VARIANT_ENV.expansionModel),
+    expansionEffort: read(VARIANT_ENV.expansionEffort) ?? undefined,
     rerankModel: read(VARIANT_ENV.rerankModel),
   };
 }
@@ -38,12 +48,18 @@ export function variantFromEnvironment(env: Record<string, string | undefined>):
 /** Search options that apply a variant through search's own stage seams. */
 export function variantOptions(variant: ProposalVariant) {
   const options: Parameters<typeof search>[5] = {};
-  const { expansionModel, rerankModel } = variant;
-  if (expansionModel === null)
-    options.expansion = async () => ({ lex: [], vec: [], hyde: [], dropped: 0 });
-  else if (expansionModel !== undefined)
+  const { expansionModel, expansionEffort, rerankModel } = variant;
+  if (expansionModel === null) options.expansion = null;
+  else if (expansionModel !== undefined || expansionEffort !== undefined)
     options.expansion = (query, key, transport, request) =>
-      expand(query, key, transport, request, expansionModel);
+      expand(
+        query,
+        key,
+        transport,
+        request,
+        expansionModel ?? EXPANSION_MODEL,
+        expansionEffort ?? EXPANSION_EFFORT,
+      );
   if (rerankModel === null) {
     // Fused order stands: equal scores keep it, and nothing is cut by score.
     options.reranking = async (_query, documents) =>

@@ -4,8 +4,14 @@ import type { Config } from '@/src/config';
 import { embed } from '@/src/embedding';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
-import { search } from '@/src/search';
+import { RETRIEVAL_REVISION, search } from '@/src/search';
 import { sourcePosition, type Snapshot } from '@/src/store';
+
+/**
+ * Revisions a proposal response may report: the pinned v2 build of the frozen
+ * evaluations, and the current pipeline.
+ */
+const PROPOSAL_REVISIONS = ['qwen-luna-voyage-v2', RETRIEVAL_REVISION];
 
 /** Validate source-owned v2 evidence. Presentation markers never become evidence. */
 export function proposalExcerpts(
@@ -17,7 +23,7 @@ export function proposalExcerpts(
   check(
     root.responseVersion === 2 &&
       root.scoreKind === 'ordinal' &&
-      root.retrievalRevision === 'qwen-luna-voyage-v2' &&
+      PROPOSAL_REVISIONS.includes(root.retrievalRevision as string) &&
       Array.isArray(root.results) &&
       root.results.length <= 8,
     'Invalid proposal response',

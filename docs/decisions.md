@@ -782,3 +782,104 @@ questions (3 under headings, 1 flat), so it stays. Questions that put the topic 
 question word, like "deploy X — jak wygląda?", are not detected and keep the
 strict rule. The detector covers Polish and English only. g has been observed
 before, so a new frozen held-out set (U1) is still the only confirmation.
+
+## Turn query expansion off (2026-12-03)
+
+Roadmap U20. `openai/gpt-5.6-luna`, the expansion model, is being deprecated.
+Expansion was about a third of each search's bill and most of its latency, and
+rerank about two thirds. The question was which model replaces it, and whether
+either paid stage earns its cost. Full numbers:
+[model replacement results](evaluation/model-replacement-results.md).
+
+**Expansion off.** With expansion off, search embeds the original question,
+fuses its vector and BM25 lists and reranks the top 40 with the same reranker.
+On g01–g50, useful@8 is unchanged and nDCG@8 is +0.005 against v0.1.5 (95%
+interval −0.000 to +0.012). Every answerable-empty and unsupported-nonempty
+count is unchanged on g, both synthetic note layouts and the private
+real-world Polish notes corpus (66 queries), and the expected file is in the
+private top eight as often (0.994 of answers, against 0.989). Search p95 falls
+from 4.6–5.1 s with gpt-6-luna expansion to 0.7 s (v0.1.5's g run: 7.9 s per
+search process), and the bill per search from $0.00072 to $0.00050. It also removes a failure
+mode: in the v0.1.5 measurement one of 50 searches failed with
+`EXPANSION_FAILED`.
+
+Why it adds nothing here: the reranker reads at most 40 fused candidates. Five
+of the six evaluated corpora have under 300 passages, so the original
+question's lists already put the answer in the pool, and the reranker, not the
+pool, decides what is shown. Expansion changed the top eight on 17 of 50 g
+questions, all in the larger uv and Fastify corpora, without changing what
+was useful.
+
+**Expansion only where it helps.** No rule was found, because no evaluated set
+shows a question that expansion helped: every abstention outcome, and every
+g useful@8 grade, is the same with and without it. A rule needs such questions to
+learn from. If a larger corpus (thousands of passages) shows answers falling
+out of the top 40, measure expansion there (see
+[model replacement](model-replacement.md#turning-expansion-back-on)).
+
+**The pinned expansion model.** The code stays, with a vetted setting to turn
+it back on: `openai/gpt-6-luna` with reasoning `none`. From 17 candidates
+screened on 48 public questions, it had the fewest literal-check drops (1 of
+214 variants after the prompt change), a 1.4 s p95 and $0.000095 per call,
+less than half of gpt-5.6-luna at `low` ($0.00022). On the full sets it
+changes no abstention outcome and leaves useful@8 and nDCG@8 within noise
+(+0.0006). Four providers serve it. Of the other finalists, DeepSeek V4.1
+Flash (37 providers) and Tencent Hy4 Flash (4) drop more variants and have a
+slower tail; see the results.
+
+**Rerank stays, on `mongodb/rerank-2.5`.** Rerank off fails every gate: g
+nDCG@8 −0.036 (interval −0.074 to −0.005), and every unsupported question
+returns results on every set (11/11, 20/20, 20/20, 11/11), because the
+abstention rule reads rerank scores. Five other rerankers were measured with
+expansion off, each with its own cutoff and abstention thresholds fitted on
+all four sets. None passes:
+
+- `mongodb/rerank-3-lite` and `mongodb/rerank-2.5-lite` cost 40% of rerank-2.5
+  but leave 3–4 of 55 private answerable questions empty (gate: at most 1)
+  and score lower on g useful@8;
+- `cohere/rerank-5-fast` returns results for 3 of 11 g unsupported questions
+  (gate: at most 1);
+- `mongodb/rerank-3` (same price) leaves 4 of 39 g and 3 of 55 private
+  answerable questions empty;
+- `cohere/rerank-5-pro` (same price, slower) keeps g but leaves 3 of 45
+  synthetic answerable questions empty in each layout.
+
+`voyageai/rerank-2.5` is an unlisted legacy alias of the listed
+`mongodb/rerank-2.5`: all 50 g reranks return the same order and scores under
+both IDs. The product now sends the listed ID. `retrieval.model` still accepts
+the old one (`LEGACY_RERANK_MODELS`). The cutoff and abstention thresholds are
+unchanged: refitted on the four sets they reproduce the shipped counts.
+
+**No gatekeeping.** Search never filters or withholds content. A password, an
+IP or any other value in the notes is returned like any other text, and an
+empty result means only that the notes lack it. The expansion prompt's
+password example used to read like a refusal ("do not replace password with
+credential management"); it now says why the hypothetical passage stays empty
+(it would have to invent the value) and that keyword variants keep the word
+password. `test/no-gatekeeping.test.ts` indexes notes with a fake password and
+IP and checks that search returns both. The README and how-it-works no longer
+suggest that content is filtered.
+
+**Pinning.** `src/config.ts` holds every model as an exact listed ID:
+`DEFAULT_RERANK_MODEL`, `EXPANSION_ENABLED`, `EXPANSION_MODEL`,
+`EXPANSION_EFFORT`. The paid-call cache keys expansions by the whole request
+and reranks by model, so the changes cannot reuse an old answer.
+`retrievalRevision` is now `qwen-voyage-v3`, and search reports
+`expansion.status: "off"`. [Model replacement](model-replacement.md) is the
+procedure for the next change.
+
+Alternatives not chosen:
+
+- Keep expansion on with gpt-6-luna: equal quality for 15% more per search and
+  about 2 s more at p50, with one more provider dependency.
+- A cheaper reranker: every candidate fails a gate; rerank-2.5 is the only
+  one that passes.
+- Keep `voyageai/rerank-2.5`: an unlisted alias can disappear without notice.
+
+Limits: excerpts the held-out review never graded count as grade 0 in the
+g scores. That works against any variant that shows new excerpts, so a
+variant's loss may be overstated, never its gain; no decision depended on
+them, so none were graded. g has been observed before, and the threshold
+fits use the same sets they are checked on; the leave-one-set-out checks in
+the results show how far they move. A new frozen held-out set (U1) is still
+the confirmation.

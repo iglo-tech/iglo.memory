@@ -114,14 +114,12 @@ For a non-empty snapshot, search:
 
 1. embeds the original question and scores it against the prepared vectors and
    BM25 statistics;
-2. asks a query-expansion model for up to two keyword variants, two rephrasings
-   and one short hypothetical passage, and searches with those too;
-3. fuses all lists with reciprocal-rank fusion (constant 60, original lists
-   weighted twice) into at most 40 candidates;
-4. sends the original question and those complete candidate passages to the
-   `voyageai/rerank-2.5` reranker, and keeps up to eight passages above a fixed
-   score cutoff;
-5. abstains, returning no passages, unless the best rerank score is at least
+2. fuses both lists with reciprocal-rank fusion (constant 60) into at most 40
+   candidates;
+3. sends the original question and those complete candidate passages to the
+   `mongodb/rerank-2.5` reranker (Voyage rerank-2.5), and keeps up to eight
+   passages above a fixed score cutoff;
+4. abstains, returning no passages, unless the best rerank score is at least
    0.85, or at least 0.025 above the best embedding cosine of the original
    question. A question that fails both found passages on the right topic
    that the reranker does not judge to answer it. Open questions (how does X
@@ -132,11 +130,20 @@ For a non-empty snapshot, search:
    default Qwen embedding model, for which it was calibrated
    ([decision](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)).
 
+Query expansion is off. It asked a model for up to two keyword variants, two
+rephrasings and one short hypothetical passage, and searched with those too.
+Turning it off changed no abstention outcome on any evaluation set and kept
+useful@8 and nDCG@8 within noise, and it removes about 1.5 s and a third of
+the bill from each search
+([decision](decisions.md#turn-query-expansion-off-2026-12-03)). The code stays,
+with a vetted model pinned, so it can be turned back on (`EXPANSION_ENABLED`
+in `src/config.ts`). When it is on, a generated variant that loses or invents
+an exact name, flag, path or number, or is otherwise malformed, is dropped and
+the others are kept; if all are dropped, search uses the original question
+alone.
+
 Any provider failure, invalid provider output or timeout is an error. There is
-no partial result and no keyword-only fallback. The one exception is a single
-generated variant that loses or invents an exact name, flag, path or number, or
-is otherwise malformed: search drops that variant and keeps the others. If all
-are dropped, it searches with the original question alone. One 30-second deadline covers
+no partial result and no keyword-only fallback. One 30-second deadline covers
 lock wait, loading, all provider calls and output. Each provider request is
 limited to ten seconds and the remaining time. Each stage sends at most two
 requests. When a query embedding has not answered after two seconds, search
@@ -151,11 +158,13 @@ the window of the passage that best matches the question's terms; `…` marks
 text cut before or after it. `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
 carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
-`retrievalRevision` and `found`, and, for a non-empty snapshot, `expansion`:
-`{ "status", "variants", "dropped" }`. `status` is `complete` when no generated
-variant was dropped, `partial` when some were dropped and others used, and
-`skipped` when all were dropped and only the original question was searched.
-`variants` counts the variants used and `dropped` the rejected ones. `found` is
+`retrievalRevision` (`qwen-voyage-v3`) and `found`, and, for a non-empty
+snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
+off, `status` is `off` and both counts are 0. When it is on, `status` is
+`complete` when no generated variant was dropped, `partial` when some were
+dropped and others used, and `skipped` when all were dropped and only the
+original question was searched; `variants` counts the variants used and
+`dropped` the rejected ones. `found` is
 `true` when `results` is non-empty, and then `confidence` is `high`, `low` or
 `unrated`. `low` means the best passage only just cleared the abstention check:
 in calibration about a third of those questions were not answered by the notes,
@@ -249,8 +258,9 @@ Changing the model, the project name or the chunking rules makes the existing
 snapshot incompatible (`INDEX_INCOMPATIBLE`) until `prepare` runs again.
 Rotating the key does not require re-embedding.
 
-`retrieval.model` is optional and must be `voyageai/rerank-2.5`; any other value
-fails with `CONFIG_INVALID`.
+`retrieval.model` is optional and must be `mongodb/rerank-2.5`, or
+`voyageai/rerank-2.5`, the same model's ID until v0.1.5; any other value fails
+with `CONFIG_INVALID`.
 
 ## Credentials
 
@@ -302,12 +312,14 @@ OpenRouter and the provider serving each model receive:
 | Command   | Model                                       | Data                                                                     |
 | --------- | ------------------------------------------- | ------------------------------------------------------------------------ |
 | `prepare` | embedding model (`qwen/qwen3-embedding-8b`) | new or changed passages, each with project name, path and headings       |
-| `search`  | embedding model                             | the question, plus the generated rephrasings and hypothetical passage    |
-| `search`  | expansion model (`openai/gpt-5.6-luna`)     | the question                                                             |
-| `search`  | reranker (`voyageai/rerank-2.5`)            | the question and up to 40 complete candidate passages with their context |
+| `search`  | embedding model                             | the question                                                             |
+| `search`  | reranker (`mongodb/rerank-2.5`)             | the question and up to 40 complete candidate passages with their context |
 
-Do not put secrets in the indexed Markdown. `init`, `status` and `gc` make no
-network requests.
+Search does not filter or withhold anything: a password, an IP or any other
+value in the indexed Markdown is searched, returned and sent to these
+providers like any other text. An empty result (`found: false`) means only
+that the notes do not contain the answer. Keep in the indexed folders only
+what you accept sending. `init`, `status` and `gc` make no network requests.
 
 ## Keeping the index fresh
 

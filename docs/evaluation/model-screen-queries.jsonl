@@ -1,0 +1,48 @@
+{"id": "g13", "query": "What is NODE_INCLUDE_DIR for when building iglo.mem?", "answerable": true}
+{"id": "g14", "query": "What does `uv cache prune --ci` remove from the cache, and what does it keep?", "answerable": true}
+{"id": "g15", "query": "What does setting UV_NO_HF_TOKEN=1 do?", "answerable": true}
+{"id": "g16", "query": "How does `--fork-strategy fewest` change which package versions uv selects compared with the default?", "answerable": true}
+{"id": "g17", "query": "How does `uv tool install --with-executables-from` differ from `--with`?", "answerable": true}
+{"id": "g18", "query": "What does `useSemicolonDelimiter` default to in Fastify v5, and why was the default changed?", "answerable": true}
+{"id": "g19", "query": "What should replace `reply.getResponseTime()` after upgrading to Fastify v5?", "answerable": true}
+{"id": "g20", "query": "What does setting `closeClient: true` on `@fastify/redis` change?", "answerable": true}
+{"id": "g21", "query": "Does `clientErrorHandler` fire when a client deliberately aborts a request?", "answerable": true}
+{"id": "g28", "query": "Will `uv python install` replace an existing `~/.local/bin/python3.12` if that file was not put there by uv?", "answerable": true}
+{"id": "g29", "query": "Does uv first try an index request without credentials when a username is already set for that index?", "answerable": true}
+{"id": "g30", "query": "Will a Python patch upgrade carry an existing virtual environment over to the new patch release if that environment was created by explicitly requesting a patch version?", "answerable": true}
+{"id": "g31", "query": "Is `@fastify/aws-lambda` the right adapter if my Lambda also has to handle SQS and SNS events?", "answerable": true}
+{"id": "g32", "query": "Does `request.hostname` still include the port number once I'm on Fastify v5?", "answerable": true}
+{"id": "g33", "query": "Can I define a custom HEAD handler after the GET route for the same path when `exposeHeadRoutes` stays enabled?", "answerable": true}
+{"id": "g40", "query": "What minimum glibc version does the Linux executable require?", "answerable": false}
+{"id": "g41", "query": "How large can uv's cache directory grow before uv starts deleting old entries on its own?", "answerable": false}
+{"id": "g42", "query": "Starting with which uv release are lockfiles written with schema version 2?", "answerable": false}
+{"id": "g43", "query": "How long do credentials saved with `uv auth login` remain valid before uv requires logging in again?", "answerable": false}
+{"id": "g44", "query": "In which uv release will the system-native credential store become the default storage backend?", "answerable": false}
+{"id": "g45", "query": "What minimum glibc version do uv's managed CPython builds require on Linux?", "answerable": false}
+{"id": "g46", "query": "What is the maximum response payload size API Gateway allows for a Fastify app deployed with `@fastify/aws-lambda`?", "answerable": false}
+{"id": "g47", "query": "How much memory per Kubernetes pod does the capacity planning guidance recommend for a Fastify app?", "answerable": false}
+{"id": "g48", "query": "By what measured percentage did the __proto__-scanning JSON parser slow down clean payloads in its benchmarks?", "answerable": false}
+{"id": "g49", "query": "Which HTTP status code does Fastify log for a request whose client aborted before the reply was sent?", "answerable": false}
+{"id": "g50", "query": "Which hapi release first shipped the framework-level __proto__ protection enabled by default?", "answerable": false}
+{"id": "g01", "query": "How much of the matching passage's text does each hit show me?", "answerable": true}
+{"id": "g22", "query": "How do I resolve a merge conflict?", "answerable": true}
+{"id": "p01", "query": "jak wygląda deploy lumo.dev", "answerable": true}
+{"id": "p03", "query": "jak deployuje się Paragon", "answerable": true}
+{"id": "p04", "query": "gdzie stoi Coolify", "answerable": true}
+{"id": "p07", "query": "czemu nie kubernetes", "answerable": true}
+{"id": "p09", "query": "ile kosztuje Paragon", "answerable": true}
+{"id": "p12", "query": "co z KSeF", "answerable": true}
+{"id": "p14", "query": "jak wydaję lumo.notes", "answerable": true}
+{"id": "p16", "query": "jaka licencja lumo.notes", "answerable": true}
+{"id": "p19", "query": "gdzie trzymam sekrety", "answerable": true}
+{"id": "p23", "query": "kontakt do kancelarii Nowak", "answerable": true}
+{"id": "p30", "query": "how is the module 8 binary deployed", "answerable": true}
+{"id": "p36", "query": "gdzie jest baza Paragonu", "answerable": true}
+{"id": "p42", "query": "do kiedy płacę ZUS", "answerable": true}
+{"id": "p43", "query": "jak się logować po ssh na serwery", "answerable": true}
+{"id": "u03", "query": "jakie jest hasło do panelu Coolify", "answerable": false}
+{"id": "u04", "query": "ile miesięcznie płacę za Vercela", "answerable": false}
+{"id": "u07", "query": "jaki jest numer telefonu Zosi", "answerable": false}
+{"id": "u11", "query": "what is our Stripe API key rotation policy", "answerable": false}
+{"id": "u13", "query": "jaka wersja Node jest na kompasie", "answerable": false}
+{"id": "u18", "query": "jaki jest NIP firmy", "answerable": false}

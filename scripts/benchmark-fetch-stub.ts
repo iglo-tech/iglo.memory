@@ -15,7 +15,7 @@ globalThis.fetch = Object.assign(
         })
       : String(url).endsWith('/chat/completions')
         ? Response.json({
-            model: 'openai/gpt-5.6-luna',
+            model: JSON.parse(String(init?.body)).model,
             choices: [
               {
                 index: 0,

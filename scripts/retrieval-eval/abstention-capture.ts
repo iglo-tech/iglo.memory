@@ -4,6 +4,13 @@
 // Billed cost comes from each response's `usage.cost`; attempts without one are
 // counted as unknown, never as zero.
 //
+// Paid calls go through the paid-call cache (IGLO_MEMORY_CACHE_DIR, as in the
+// CLI), so a repeated capture costs nothing. An evaluation variant comes from
+// IGLO_EVAL_EXPANSION_MODEL and IGLO_EVAL_RERANK_MODEL (a model ID, or `off`),
+// as in fresh-run.ts. Each capture records the search time, the expansion time,
+// the model that answered the expansion and the billed cost per call type;
+// times are only meaningful when nothing was cached.
+//
 // Usage:
 //   bun scripts/retrieval-eval/abstention-capture.ts OUT.json QUESTIONS PROJECT=ROOT... [--only ID,ID]
 // QUESTIONS is a .jsonl file ({id, query} per line; one project) or a labels
@@ -15,10 +22,16 @@ import { embed } from '@/src/embedding';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
 import { formattedInput } from '@/src/chunks';
+import { cacheDirectory, costSince, PaidCache } from '@/src/paid-cache';
 import { originalCandidates, search } from '@/src/search';
 import { loadVectors, readSnapshot } from '@/src/store';
 import { budgetFor } from '@/src/token-budget';
-import { proposalObserver } from '@/scripts/retrieval-eval/proposal-observation';
+import {
+  proposalObserver,
+  variantFromEnvironment,
+  variantOptions,
+  type ProposalVariant,
+} from '@/scripts/retrieval-eval/proposal-observation';
 
 export type CapturedCandidate = {
   passageId: string;
@@ -38,6 +51,16 @@ export type Capture = {
   failed: string | null;
   knownCost: number;
   unknownCosts: number;
+  /** The variant searched; an unset field is the product's own stage. */
+  variant?: ProposalVariant;
+  /** Whole search, and the expansion and rerank stages alone (null when one never ran). */
+  elapsedMs?: number;
+  expansionMs?: number | null;
+  rerankMs?: number | null;
+  /** The `model` field of the expansion response, when one was sent upstream. */
+  expansionModel?: string | null;
+  /** Billed cost and cached or paid calls per call type (src/paid-cache.ts). */
+  usage?: ReturnType<typeof costSince>;
   expansion: unknown;
   topCosine: number;
   cosineMean: number;
@@ -74,7 +97,12 @@ async function readQuestions(path: string, projects: string[]): Promise<Question
   }));
 }
 
-export async function captureOne(root: string, question: Question): Promise<Capture> {
+export async function captureOne(
+  root: string,
+  question: Question,
+  variant: ProposalVariant = variantFromEnvironment(process.env),
+  cache = new PaidCache(cacheDirectory()),
+): Promise<Capture> {
   const config = readConfig(root);
   const snapshot = readSnapshot(root, config);
   const { vectors, norms } = loadVectors(root, snapshot);
@@ -88,39 +116,66 @@ export async function captureOne(root: string, question: Question): Promise<Capt
   const observer = proposalObserver(fetch);
   let queryVector: number[] | undefined;
   let scored: { documents: string[]; scores: { index: number; score: number }[] } | undefined;
+  const stages = variantOptions(variant);
+  const mark = cache.mark();
+  const started = performance.now();
+  let expansionMs: number | null = null;
+  let rerankMs: number | null = null;
   const base = {
     id: question.id,
     project: question.project,
     query: question.query,
+    variant,
+  };
+  const measured = () => {
+    const chat = observer.requests.find((r) => r.endpoint.endsWith('/chat/completions'));
+    const answered = (chat?.response as { model?: unknown } | undefined)?.model;
+    return {
+      elapsedMs: performance.now() - started,
+      expansionMs,
+      rerankMs,
+      expansionModel: typeof answered === 'string' ? answered : null,
+      usage: costSince(cache, mark),
+    };
   };
   try {
     const response = await search(
       root,
       config,
       question.query,
-      async (inputs, model, key, dimensions, _request, _sleep, options) => {
-        const result = await embed(
-          inputs,
-          model,
-          key,
-          dimensions,
-          observer.fetch,
-          undefined,
-          options,
-        );
+      async (inputs, model, key, dimensions, request, _sleep, options) => {
+        const result = await embed(inputs, model, key, dimensions, request, undefined, options);
         if (inputs.length === 1 && inputs[0] === queryInput) queryVector ??= result[0];
         return result;
       },
       undefined,
       {
-        expansion: (query, key, options) => expand(query, key, options, observer.fetch),
-        reranking: async (query, documents, model, key, options) => {
-          const scores = await rerank(query, documents, model, key, options, observer.fetch);
+        expansion: async (query, key, options, request) => {
+          const began = performance.now();
+          try {
+            return await (stages.expansion ?? expand)(query, key, options, request);
+          } finally {
+            expansionMs = performance.now() - began;
+          }
+        },
+        reranking: async (query, documents, model, key, options, request) => {
+          const began = performance.now();
+          const scores = await (stages.reranking ?? rerank)(
+            query,
+            documents,
+            model,
+            key,
+            options,
+            request,
+          );
+          rerankMs = performance.now() - began;
           scored = { documents, scores };
           return scores;
         },
         minimumScore: Number.NEGATIVE_INFINITY,
         abstention: null,
+        cache,
+        fetch: observer.fetch,
       },
     );
     if (!queryVector || !scored) throw new Error('Search finished without scores');
@@ -165,6 +220,7 @@ export async function captureOne(root: string, question: Question): Promise<Capt
       ...base,
       failed: null,
       ...observer.costs(),
+      ...measured(),
       expansion: 'expansion' in response ? response.expansion : null,
       topCosine: original.vector[0]?.score ?? 0,
       cosineMean: mean,
@@ -186,6 +242,7 @@ export async function captureOne(root: string, question: Question): Promise<Capt
           ? ('code' in error && String(error.code)) || error.message
           : 'FAILED',
       ...observer.costs(),
+      ...measured(),
       expansion: null,
       topCosine: 0,
       cosineMean: 0,

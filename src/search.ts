@@ -1,5 +1,5 @@
 import { AppError } from '@/src/errors';
-import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, type Config } from '@/src/config';
+import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, EXPANSION_ENABLED, type Config } from '@/src/config';
 import { compareUtf8, formattedInput } from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
@@ -171,6 +171,13 @@ export function confidence(topRerank: number, topCosine: number, rule: Abstentio
     ? ('high' as const)
     : ('low' as const);
 }
+/**
+ * Names the retrieval pipeline in every response. v3: query expansion off
+ * (docs/decisions.md, "Turn query expansion off"); v2 expanded every question.
+ */
+export const RETRIEVAL_REVISION = 'qwen-voyage-v3';
+/** The response's `expansion` when the stage is off: nothing was generated. */
+const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
 }
@@ -182,8 +189,13 @@ export async function search(
   credential = requireCredential,
   options: {
     deadline?: number;
-    // Test seam: a stub may omit `dropped`, which then counts as zero.
-    expansion?: (...args: Parameters<typeof expand>) => Promise<Expansion & { dropped?: number }>;
+    /**
+     * The expansion stage; `null` turns it off. Default: `expand` when
+     * EXPANSION_ENABLED, else off. A stub may omit `dropped` (counts as zero).
+     */
+    expansion?:
+      | ((...args: Parameters<typeof expand>) => Promise<Expansion & { dropped?: number }>)
+      | null;
     reranking?: typeof rerank;
     minimumScore?: number;
     /** `null` turns abstention off; the default depends on the embedding model. */
@@ -221,7 +233,7 @@ export async function search(
         preparedAt: snapshot.preparedAt,
         responseVersion: 2,
         scoreKind: 'ordinal',
-        retrievalRevision: 'qwen-luna-voyage-v2',
+        retrievalRevision: RETRIEVAL_REVISION,
         found: false,
         reason: 'empty_index',
         cost: cost(),
@@ -256,8 +268,11 @@ export async function search(
         transport,
       ),
     );
+    const stage =
+      options.expansion !== undefined ? options.expansion : EXPANSION_ENABLED ? expand : null;
     const generated = observe(async () => {
-      const expansion = await (options.expansion ?? expand)(query, key, transport, request);
+      if (!stage) return { expansion: null, generatedVectors: [] };
+      const expansion = await stage(query, key, transport, request);
       checkSearchDeadline(deadline);
       const inputs = [
         ...expansion.vec.map((variant) => budget.formatQuery(variant)),
@@ -296,7 +311,7 @@ export async function search(
       lexical: lexicalCandidates(snapshot, byId, query),
     };
     const expanded: Candidate[][] = [];
-    for (const variant of expansion.lex) {
+    for (const variant of expansion?.lex ?? []) {
       checkSearchDeadline(deadline);
       expanded.push(lexicalCandidates(snapshot, byId, variant));
     }
@@ -348,9 +363,9 @@ export async function search(
         query,
         responseVersion: 2,
         scoreKind: 'ordinal',
-        retrievalRevision: 'qwen-luna-voyage-v2',
+        retrievalRevision: RETRIEVAL_REVISION,
         preparedAt: snapshot.preparedAt,
-        expansion: summarizeExpansion(expansion),
+        expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
         cost: cost(),
         found: false,
         reason: 'no_relevant_passages',
@@ -360,9 +375,9 @@ export async function search(
       query,
       responseVersion: 2,
       scoreKind: 'ordinal',
-      retrievalRevision: 'qwen-luna-voyage-v2',
+      retrievalRevision: RETRIEVAL_REVISION,
       preparedAt: snapshot.preparedAt,
-      expansion: summarizeExpansion(expansion),
+      expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
       cost: cost(),
       found: true,
       confidence: confidence(topRerank, topCosine, abstention),

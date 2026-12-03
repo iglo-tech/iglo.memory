@@ -7,7 +7,8 @@ import {
 } from '@/scripts/retrieval-eval/ablations';
 import { chunkSource } from '@/src/chunks';
 import { BASE_URL } from '@/src/embedding';
-import { expansionRequest, EXPANSION_MODEL } from '@/src/expansion';
+import { EXPANSION_MODEL } from '@/src/config';
+import { expansionRequest } from '@/src/expansion';
 import { buildLexical } from '@/src/lexical';
 import { profileFor, vectorName, type Snapshot } from '@/src/store';
 import type { Config } from '@/src/config';
