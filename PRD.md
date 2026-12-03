@@ -1,5 +1,19 @@
 # PRD: iglo.memory — Repo-Local Semantic Memory CLI
 
+> **Status.** This is the original product specification. It records the
+> product's intent and is amended where the shipped behaviour differs. Each
+> amendment is a dated note marked **Amendment** and is listed in
+> [§19](#19-amendments). For current behaviour, these documents are
+> authoritative and win over this PRD where they differ:
+>
+> - [docs/how-it-works.md](docs/how-it-works.md): commands, configuration,
+>   credentials and what providers receive;
+> - [docs/decisions.md](docs/decisions.md): accepted decisions made after this
+>   PRD;
+> - [docs/retrieval-v2-design.md](docs/retrieval-v2-design.md) and
+>   [docs/retrieval-contracts.md](docs/retrieval-contracts.md): retrieval and
+>   provider limits.
+
 ## 1. Product Summary
 
 Build a standalone CLI called `iglo.memory`.
@@ -22,7 +36,10 @@ The agent then searches the prepared data:
 iglo.memory search "How does authentication work?"
 ```
 
-`prepare` owns source scanning, change detection, chunking, and document embedding. `search` only embeds the query and searches the last successfully prepared snapshot. It never checks Markdown files for changes, updates the index, or repairs missing data. If it cannot search, it returns a JSON error and exits nonzero.
+`prepare` owns source scanning, change detection, chunking, and document embedding. `search` makes provider calls for the query (embedding, query expansion and reranking, see §10) and searches the last successfully prepared snapshot. It never checks Markdown files for changes, updates the index, or repairs missing data. If it cannot search, it returns a JSON error and exits nonzero.
+
+> **Amendment 2026-12-03 (A1).** Originally: "`search` only embeds the query".
+> Retrieval v2 added query expansion and reranking; see §10 and §14.
 
 ## 2. Core Principles
 
@@ -117,10 +134,14 @@ Default configuration:
 {
   "project": "example-project",
   "embedding": {
-    "model": "openai/text-embedding-3-small"
+    "model": "qwen/qwen3-embedding-8b"
   }
 }
 ```
+
+> **Amendment 2026-12-03 (A2).** The default embedding model is
+> `qwen/qwen3-embedding-8b` with 4096 dimensions. Originally:
+> `openai/text-embedding-3-small`. Examples in this PRD use the current default.
 
 OpenRouter is the only API integration. The model is configurable using an OpenRouter embedding model ID. The endpoint and credential environment variable are fixed, following the [OpenRouter embeddings guide](https://openrouter.ai/docs/api_reference/embeddings) and [API reference](https://openrouter.ai/docs/api/api-reference/embeddings/submit-an-embedding-request).
 
@@ -134,13 +155,13 @@ Request format:
 
 ```json
 {
-  "model": "openai/text-embedding-3-small",
+  "model": "qwen/qwen3-embedding-8b",
   "input": ["text to embed"],
   "encoding_format": "float"
 }
 ```
 
-Document batches and individual queries use this same endpoint and model. Queries use a single-element input array. Only text inputs and float vectors are required; no SDK, model discovery, or provider-routing configuration is required.
+Document batches and search-time inputs use this same endpoint and model. The original query uses a single-element input array; the query variants generated during search are embedded in batches (see §10). Only text inputs and float vectors are required; no SDK, model discovery, or provider-routing configuration is required.
 
 Relevant response fields:
 
@@ -190,12 +211,17 @@ The index must record the embedding profile used to create every vector:
 {
   "profile": "sha256:<hash-of-profile-settings>",
   "baseUrl": "https://openrouter.ai/api/v1",
-  "model": "openai/text-embedding-3-small",
-  "dimensions": 1536,
+  "model": "qwen/qwen3-embedding-8b",
+  "dimensions": 4096,
   "encodingFormat": "float",
-  "chunker": "markdown-sections-v1"
+  "chunker": "<chunker identity>"
 }
 ```
+
+> **Amendment 2026-12-03 (A3).** Originally the example named the chunker
+> `markdown-sections-v1`, a name the code never used. The current chunker
+> identity is recorded in
+> [docs/decisions.md](docs/decisions.md#one-markdown-pipeline-without-hard-input-limits).
 
 The profile identifier must change when any of the following changes:
 
@@ -213,6 +239,13 @@ The dimensions are discovered from the first successful API response during prep
 Search validates the stored profile and project against the current configuration and supported implementation versions. Incompatible settings require `iglo.memory prepare`; search never rebuilds or compares incompatible vectors.
 
 ## 7. Markdown Chunking
+
+> **Amendment 2026-12-03 (A3).** The chunking rules below are superseded by
+> [docs/decisions.md](docs/decisions.md#one-markdown-pipeline-without-hard-input-limits):
+> complete blocks are grouped toward a soft target of 500 Qwen body tokens, with
+> no hard maximum and no fixed overlap. Embedding inputs use the `Context:`
+> format in [docs/retrieval-contracts.md](docs/retrieval-contracts.md), not the
+> format shown here.
 
 The application uses one deterministic chunking strategy:
 
@@ -307,7 +340,11 @@ If nothing changed, preparation performs zero document-embedding API calls. It m
 
 If one section changed, only the chunks affected by that change are embedded again.
 
-Embedding batches use a fixed batch size of 64 chunks.
+Embedding batches are sized by the model's request limits. With the default Qwen model a request holds at most 32 inputs and 32,768 input tokens.
+
+> **Amendment 2026-12-03 (A4).** Originally: "a fixed batch size of 64
+> chunks". The limits per model are in
+> [docs/retrieval-contracts.md](docs/retrieval-contracts.md).
 
 Requests must be retried for:
 
@@ -327,37 +364,29 @@ The application exposes one search command:
 iglo.memory search "natural language query"
 ```
 
+> **Amendment 2026-12-03 (A5).** Retrieval v2 replaced the original search
+> algorithm. Originally, search embedded only the query, ranked by cosine
+> similarity weighted 0.80 plus fixed exact-phrase, token, heading and filename
+> bonuses, and stated "No reranking LLM is used". The steps below describe the
+> shipped pipeline. The reasons are in
+> [docs/decisions.md](docs/decisions.md#ranking-binary-loading-and-runtime-scope);
+> the details are in [docs/retrieval-v2-design.md](docs/retrieval-v2-design.md).
+
 The application internally performs:
 
 1. Load and validate the prepared snapshot and all referenced vectors from the current worktree; fail if missing, corrupt, or incompatible.
 2. Embed the query through OpenRouter using the snapshot's model and validate its dimensions.
-3. Cosine similarity against the snapshot's active chunk vectors.
-4. Exact phrase and token matching against chunk text.
-5. Heading and filename matching.
-6. Combined ranking.
-7. Deduplication by source file.
-8. Return of the top 8 results.
+3. Score the query against the snapshot's vectors (cosine similarity) and prepared BM25 keyword statistics.
+4. Ask a query-expansion model through OpenRouter for up to two keyword variants, up to two rephrasings and at most one short hypothetical passage. Search BM25 with the keyword variants; embed the rephrasings and the hypothetical passage and search the vectors with them.
+5. Fuse all lists with reciprocal-rank fusion into at most 40 candidate passages.
+6. Send the query and those complete candidate passages, each with its project, path and headings, to a reranker through OpenRouter.
+7. Return up to 8 passages in reranker order, keeping only those at or above a fixed score cutoff.
 
 The user does not choose the ranking strategy.
 
-Search performs no source discovery, freshness checks, document embedding, index writes, or automatic preparation. Its only remote operation is query embedding. A valid empty snapshot returns an empty result list without an API call. A missing or unusable index is an error, never an empty successful result or a partial search. Query embedding failure is an error; there is no lexical-only fallback.
-
-Internal scoring combines semantic similarity with lexical bonuses:
-
-```text
-finalScore =
-  cosineSimilarity * 0.80
-  + exactPhraseBonus
-  + tokenMatchBonus
-  + headingMatchBonus
-  + filenameMatchBonus
-```
-
-Bonus values are fixed constants in the implementation.
+Search performs no source discovery, freshness checks, document embedding, index writes, or automatic preparation. Its remote operations are the embedding, expansion and reranking requests above, all through OpenRouter. A valid empty snapshot returns an empty result list without an API call. A missing or unusable index is an error, never an empty successful result or a partial search. Any embedding, expansion or reranking failure is an error; there is no lexical-only fallback.
 
 The search must favor exact identifiers and technical terms when they appear, while still finding semantically related content when wording differs.
-
-No reranking LLM is used.
 
 No second search tool is required.
 
@@ -412,6 +441,16 @@ Errors return JSON to stdout and a nonzero exit code, for example:
 ```
 
 Use stable error codes for a missing index (`INDEX_NOT_READY`), corrupt or incomplete index (`INDEX_INVALID`), incompatible profile or project (`INDEX_INCOMPATIBLE`), missing credentials (`API_KEY_MISSING`), invalid credential storage (`CREDENTIALS_INVALID`), credential-save failure (`CREDENTIALS_SAVE_FAILED`), canceled setup (`SETUP_CANCELLED`), embedding failure (`EMBEDDING_FAILED`), and lock contention (`INDEX_BUSY`). Missing, invalid, or incompatible index errors direct the caller to run `iglo.memory prepare`; none trigger automatic repair.
+
+> **Amendment 2026-12-03 (A6).** The shipped CLI also uses `ARGUMENT_INVALID`,
+> `REPOSITORY_INVALID`, `CONFIG_INVALID`, `SETUP_REQUIRES_TTY`,
+> `INDEX_WRITE_FAILED`, `SOURCE_INVALID`, `QUERY_TOO_LARGE`, `EXPANSION_FAILED`,
+> `RERANK_FAILED`, `SEARCH_TIMEOUT` and `INTERNAL_ERROR`. Provider errors also
+> carry `stage` and `reason`. The README's troubleshooting table lists every
+> code. Search responses also carry `passageId`, `snippetSpan`,
+> `responseVersion`, `scoreKind` and `retrievalRevision`, and `score` is an
+> ordinal rank (`1`, `0.5`, `0.333333`…), not a similarity; see
+> [docs/how-it-works.md](docs/how-it-works.md#search).
 
 ## 12. CLI Commands
 
@@ -471,7 +510,7 @@ Returns a JSON summary, for example:
 
 ### `iglo.memory search "<query>"`
 
-The agent-facing search command. It validates the prepared index, embeds only the query, searches stored chunks, ranks, and returns JSON. It searches the last successfully prepared data regardless of subsequent source changes, or fails clearly if that data cannot be searched.
+The agent-facing search command. It validates the prepared index, expands and embeds the query, searches stored chunks, reranks the candidates, and returns JSON (amendments A1 and A5, see §10). It searches the last successfully prepared data regardless of subsequent source changes, or fails clearly if that data cannot be searched.
 
 ### `iglo.memory status`
 
@@ -539,7 +578,20 @@ The application must:
 - use HTTPS by default;
 - fail clearly if the API key is missing when an embedding request is needed.
 
-OpenRouter and its serving provider receive document chunks during preparation and queries during search. This must be clearly documented.
+OpenRouter and the provider serving each model receive:
+
+- during preparation, the embedding model receives each new or changed passage, with its project name, file path and headings;
+- during search, the expansion model receives the query;
+- during search, the embedding model receives the query and the rephrasings and hypothetical passage generated from it;
+- during search, the reranker receives the query and up to 40 complete stored passages, each with its project name, file path and headings.
+
+This must be clearly documented.
+
+> **Amendment 2026-12-03 (A1).** Originally: "OpenRouter and its serving
+> provider receive document chunks during preparation and queries during
+> search." That understated search, which also sends complete stored passages
+> to the reranker. The current list, with model names, is in
+> [docs/how-it-works.md](docs/how-it-works.md#what-providers-receive).
 
 ## 15. Technology
 
@@ -561,8 +613,13 @@ The application may use npm packages at build time, but the final executable mus
 Build command:
 
 ```bash
-bun build --compile src/cli.ts --outfile dist/iglo.memory
+sh scripts/build.sh
 ```
+
+> **Amendment 2026-12-03 (A7).** Originally: `bun build --compile src/cli.ts
+> --outfile dist/iglo.memory`. The build script also generates tokenizer
+> assets, compiles the native lock binding and writes third-party notices; see
+> [CONTRIBUTING.md](CONTRIBUTING.md#build).
 
 The resulting executable must run without requiring the user to install Bun, Node.js, or project dependencies.
 
@@ -592,7 +649,8 @@ The implementation uses a linear cosine scan for this scope.
 ### Configuration
 
 - Both document and query embeddings use `https://openrouter.ai/api/v1/embeddings` with bearer authentication from the environment override or shared credentials file.
-- The default model is `openai/text-embedding-3-small`; another OpenRouter embedding model ID can be configured.
+- The default model is `qwen/qwen3-embedding-8b` (amendment A2); another OpenRouter embedding model ID can be configured.
+- Query expansion uses OpenRouter's chat completions API and reranking uses OpenRouter's rerank API, with the same credentials (amendment A5).
 - Response vectors are matched by input index and validated before use.
 
 ### Credential setup and reuse
@@ -629,14 +687,14 @@ The implementation uses a linear cosine scan for this scope.
 
 - One natural-language query is sufficient.
 - The result contains source path, heading, line range, score, and snippet.
-- Exact technical terms receive a ranking bonus.
+- Exact technical terms are matched by BM25 keyword retrieval (amendment A5).
 - Semantic matches work when the query wording differs from the source wording.
 - The output is always valid JSON.
 - Search before preparation returns `INDEX_NOT_READY` and exits nonzero without scanning sources or embedding documents.
 - Editing, adding, moving, or deleting Markdown after preparation leaves search results and stored locations unchanged until the next successful preparation.
 - Search succeeds from a valid snapshot even if source Markdown cannot be read.
 - Missing or corrupt referenced vectors and incompatible settings produce explicit errors without repairs or partial results.
-- Query embedding failures produce explicit errors without a ranking fallback.
+- Embedding, expansion and reranking failures produce explicit errors without a ranking fallback.
 - A successfully prepared empty source set returns an empty result list without calling OpenRouter.
 - Search includes the snapshot's preparation timestamp and leaves index data unchanged.
 
@@ -654,7 +712,7 @@ The project is complete when:
 
 1. `iglo.memory init` creates a usable repository configuration and guides first-time credential setup, saving the key for reuse across worktrees.
 2. `iglo.memory search "<query>"` works as the only agent-facing search workflow.
-3. Document and query embeddings are generated through OpenRouter's embeddings API.
+3. Document and query embeddings are generated through OpenRouter's embeddings API; query expansion and reranking also run through OpenRouter (amendment A5).
 4. Embeddings are persisted as content-addressed binary files.
 5. `iglo.memory prepare` performs incremental indexing explicitly and can be run during worktree setup or from cron.
 6. Search returns ranked results with Markdown source locations and text from the last prepared snapshot, without source scanning or index mutation.
@@ -662,3 +720,17 @@ The project is complete when:
 8. The executable runs without runtime installation.
 9. The API key never enters the repository and shared credentials are stored with owner-only permissions.
 10. The full behavior is covered by automated tests, including credential setup/reuse/reset, environment precedence, non-interactive operation, secret redaction, API failures, explicit preparation, search without source access, missing/corrupt indexes, changed and deleted files, profile changes, failed preparation, and concurrent preparation/search/garbage collection.
+
+## 19. Amendments
+
+Each amendment is dated and marked in the section it changes.
+
+| ID  | Date       | Sections                       | Change                                                                                                                        |
+| --- | ---------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| A1  | 2026-12-03 | §1, §12, §14                   | Search sends the query to the expansion and embedding models, and up to 40 complete stored passages to the reranker.         |
+| A2  | 2026-12-03 | §5, §6, §17                    | The default embedding model is `qwen/qwen3-embedding-8b` with 4096 dimensions.                                                |
+| A3  | 2026-12-03 | §6, §7                         | Chunking rules and the chunker identity follow `docs/decisions.md`.                                                           |
+| A4  | 2026-12-03 | §9                             | Embedding batches follow per-model request limits, not a fixed 64.                                                           |
+| A5  | 2026-12-03 | §10, §12, §17, §18             | Retrieval v2: BM25, query expansion, reciprocal-rank fusion and a hosted reranker replace cosine plus lexical bonuses.       |
+| A6  | 2026-12-03 | §11                            | The full error-code list and the v2 search response fields.                                                                   |
+| A7  | 2026-12-03 | §15                            | The build runs `scripts/build.sh`.                                                                                            |

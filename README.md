@@ -175,7 +175,7 @@ it to the company that runs each model. Their data policies apply.
   to put them in order.
 
 Never sent: files outside the two indexed folders, including `.agent/inbox/`.
-Unchanged passages are not sent again. `init`, `status` and `gc` make no
+`prepare` does not send unchanged passages again. `init`, `status` and `gc` make no
 network calls, and neither does searching an empty index. Nothing goes anywhere
 except OpenRouter. See
 [which model receives what](docs/how-it-works.md#what-providers-receive).
