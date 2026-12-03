@@ -20,11 +20,14 @@ import {
 } from '@/scripts/retrieval-eval/fresh-cost';
 import {
   FRESH_FREEZE_SHA256,
+  PIN_KEYS,
+  PIN_PATHS,
   requireProductPin,
   validateFreshFreeze,
   validateFreshLabels,
   verifyFrozenBytes,
   type FreshFreeze,
+  type ProductPin,
 } from '@/scripts/retrieval-eval/fresh-contract';
 import {
   computeFresh,
@@ -241,6 +244,7 @@ async function setup(
   log: (line: string) => void,
   deps: FreshDeps,
   allowNewWork: boolean,
+  guard: () => Promise<void>,
 ) {
   const evidence: SetupEvidence[] = [];
   await mkdir(join(loaded.config.storage, 'setup'), { recursive: true, mode: 0o700 });
@@ -269,6 +273,7 @@ async function setup(
         check(allowNewWork, 'Observations exist but setup is incomplete; a rerun is not allowed');
         const reservation = prepareReservation(loaded, system, project.bytes);
         check(cap.admits(reservation), `Spending cap stops prepare: ${system}/${project.id}`);
+        await guard();
         const claim = await open(`${path}.claim`, 'wx', 0o600);
         await claim.close();
         const directory =
@@ -414,29 +419,71 @@ async function summaryFiles(storage: string) {
   return (await readdir(storage)).filter((n) => /^observations-[a-f0-9]{64}\.json$/.test(n)).sort();
 }
 
-/** The checked-out product must be exactly the pinned build, with a clean tree. */
+/** Untracked build outputs the product loads at run time; hashed into the run inputs. */
+export const GENERATED_PATHS = [
+  'dist/lock.node',
+  'assets/tokenizers/qwen3-embedding/tokenizer.json',
+  'assets/tokenizers/qwen3-embedding/tokenizer_config.json',
+];
+
+async function readPin(repository: string): Promise<ProductPin> {
+  const ids = await spawn(
+    ['git', 'rev-parse', ...PIN_KEYS.map((key) => `HEAD:${PIN_PATHS[key]}`)],
+    repository,
+  );
+  const values = ids.stdout.trim().split('\n');
+  check(ids.code === 0 && values.length === PIN_KEYS.length, 'Cannot read the product build');
+  return Object.fromEntries(PIN_KEYS.map((key, i) => [key, values[i]!])) as ProductPin;
+}
+
+/**
+ * The checked-out product must be exactly the pinned build, with a clean tree.
+ * Returns what identifies it: the commit and the generated files it loads.
+ */
 async function checkProduct(loaded: Loaded) {
   const repository = loaded.config.repository;
-  // No pathspec: every tracked change and every untracked, unignored file counts.
-  const status = await spawn(['git', 'status', '--porcelain'], repository);
+  // No pathspec, and flags that override any status.showUntrackedFiles or
+  // submodule setting: every tracked change and untracked, unignored file counts.
+  const status = await spawn(
+    ['git', 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'],
+    repository,
+  );
   check(
     status.code === 0 && status.stdout === '',
     'Commit or remove all changes before a fresh run',
   );
   const pin = requireProductPin(loaded.freeze.systems.proposal.build);
-  const ids = await spawn(
-    ['git', 'rev-parse', 'HEAD:src', 'HEAD:package.json', 'HEAD:bun.lock'],
-    repository,
-  );
-  const [srcTree, packageJson, bunLock] = ids.stdout.trim().split('\n');
+  const current = await readPin(repository);
   check(
-    ids.code === 0 &&
-      srcTree === pin.srcTree &&
-      packageJson === pin.packageJson &&
-      bunLock === pin.bunLock,
+    PIN_KEYS.every((key) => current[key] === pin[key]),
     'The checked-out product differs from the pinned build',
   );
-  return (await spawn(['git', 'rev-parse', 'HEAD'], repository)).stdout.trim();
+  const generated: Record<string, string> = {};
+  for (const path of GENERATED_PATHS) {
+    const file = Bun.file(join(repository, path));
+    check(await file.exists(), `Missing generated product file: ${path}`);
+    generated[path] = hash(await file.bytes());
+  }
+  const head = await spawn(['git', 'rev-parse', 'HEAD'], repository);
+  check(head.code === 0, 'Cannot read HEAD');
+  return { head: head.stdout.trim(), generated };
+}
+
+const stoppedPath = (loaded: Loaded) => join(loaded.config.storage, 'product-changed.json');
+
+/** Dependencies must install from the pinned lockfile without change. */
+async function checkInstall(loaded: Loaded) {
+  const run = await spawn(
+    [loaded.config.bun, 'install', '--frozen-lockfile', '--dry-run'],
+    loaded.config.repository,
+  );
+  check(run.code === 0, 'The pinned lockfile does not install without change');
+  // Drop the timing line so a resumed run keeps the same identity.
+  return {
+    command: 'bun install --frozen-lockfile --dry-run',
+    exitCode: run.code,
+    output: run.stdout.split('\n').filter((line) => line.trim() && !/^\[[\d.]+m?s\]/.test(line)),
+  };
 }
 
 /** Per question: baseline, then proposal. Each unit runs at most once. */
@@ -447,19 +494,42 @@ export async function runFresh(
 ) {
   // Before any paid call: pinned product, clean tree, one run identity, and
   // prices no higher than the frozen values the bounds use.
-  const head = await checkProduct(loaded);
+  check(
+    !(await Bun.file(stoppedPath(loaded)).exists()),
+    'The product changed during an earlier run in this storage; it cannot be resumed',
+  );
+  const product = await checkProduct(loaded);
+  // Code can change while the run is going: check again before every paid
+  // unit and before the summary. Any change stops the run without a summary.
+  const guard = async () => {
+    let now: Awaited<ReturnType<typeof checkProduct>>;
+    let reason: string | null = null;
+    try {
+      now = await checkProduct(loaded);
+      if (serialize(now) !== serialize(product)) reason = 'Build or generated files differ';
+    } catch (error) {
+      reason = (error as Error).message;
+    }
+    if (reason === null) return;
+    // A durable marker: this storage can never produce a summary afterwards.
+    await publishOnce(stoppedPath(loaded), { version: 1, reason, at: new Date().toISOString() });
+    throw new Error(`The product changed during the run: ${reason}`);
+  };
+  const install = await checkInstall(loaded);
   const existing = await identityFolders(loaded.config.storage);
   check(existing.length <= 1, 'Storage holds more than one run identity; a rerun is not allowed');
   const cap = new SpendingCap(loaded.freeze.spending.capUsd);
   const frozen = loaded.freeze.spending.prices;
   const increases = priceIncreases(frozen, await currentPrices(pricedModels(loaded), deps.request));
   check(!increases.length, `Prices rose above frozen values: ${increases.join(', ')}`);
-  const setupEvidence = await setup(loaded, cap, log, deps, existing.length === 0);
+  const setupEvidence = await setup(loaded, cap, log, deps, existing.length === 0, guard);
   const inputs = {
     version: 1,
     hashes: loaded.hashes,
-    repositoryHead: head,
+    repositoryHead: product.head,
     productPin: loaded.freeze.systems.proposal.build,
+    generated: product.generated,
+    install,
     baselineExecutableSha256: loaded.config.baselineExecutableSha256,
     runnerBun: Bun.version,
     observerBun: {
@@ -533,6 +603,7 @@ export async function runFresh(
               root(loaded, 'proposal', question.project),
               question.question,
             ];
+      await guard();
       let observation: Observation | null = null;
       try {
         observation = await runUnit(outputs, inputs, unit, (id) =>
@@ -590,6 +661,7 @@ export async function runFresh(
     observations,
   };
   const path = join(loaded.config.storage, `observations-${identity}.json`);
+  await guard();
   if (await Bun.file(path).exists())
     check((await Bun.file(path).text()) === serialize(summary), 'Observation summary differs');
   else await publishOnce(path, summary);
@@ -657,17 +729,7 @@ export async function pinProduct(repository = resolve(dirname(import.meta.path),
     Object.values(freeze.systems.proposal.build).every((id) => id === null),
     'The product is already pinned',
   );
-  const ids = await spawn(
-    ['git', 'rev-parse', 'HEAD:src', 'HEAD:package.json', 'HEAD:bun.lock'],
-    repository,
-  );
-  check(ids.code === 0, 'Cannot read the product build from HEAD');
-  const [srcTree, packageJson, bunLock] = ids.stdout.trim().split('\n');
-  freeze.systems.proposal.build = {
-    srcTree: srcTree!,
-    packageJson: packageJson!,
-    bunLock: bunLock!,
-  };
+  freeze.systems.proposal.build = await readPin(repository);
   validateFreshFreeze(freeze);
   await Bun.write(freezePath, JSON.stringify(freeze, null, 2) + '\n');
   const format = await spawn(
@@ -699,6 +761,7 @@ export async function main(args: string[]) {
   check(
     folders.length === 1 &&
       summaries.length === 1 &&
+      !(await Bun.file(stoppedPath(loaded)).exists()) &&
       summaries[0] === `observations-${folders[0]}.json`,
     'Expected exactly one run identity and its summary',
   );

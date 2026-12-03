@@ -44,20 +44,27 @@ export type FreshGates = {
   };
 };
 /**
- * Git object IDs of the measured product build. `null` until the single
- * "pin product" commit fills them in; a run refuses an unpinned freeze.
+ * Git object IDs of the measured product build: the product source, its
+ * dependency manifests, the search observer and the excerpt mapper. `null`
+ * until the single "pin product" commit fills them in; a run refuses an
+ * unpinned freeze.
  */
-export type ProductPin = {
-  srcTree: string | null;
-  packageJson: string | null;
-  bunLock: string | null;
-};
+export const PIN_PATHS = {
+  srcTree: 'src',
+  packageJson: 'package.json',
+  bunLock: 'bun.lock',
+  observer: 'scripts/retrieval-eval/proposal-observation.ts',
+  excerpts: 'scripts/retrieval-eval/proposal.ts',
+} as const;
+export type PinKey = keyof typeof PIN_PATHS;
+export type ProductPin = Record<PinKey, string | null>;
+export const PIN_KEYS = Object.keys(PIN_PATHS) as PinKey[];
 /**
  * SHA-256 of `docs/evaluation/retrieval-v2-fresh-freeze.json`. The run config
  * must name the same digest. Only the "pin product" commit may change both.
  */
 export const FRESH_FREEZE_SHA256 =
-  '189b1382ab3efe6fc488cd595e89e025357dc732a5ea8a4ada21a33311ea19b8';
+  'fead3d36ac50632f935fb323502f28c43c70e6fe9840af6edd9e69bd9fd64be5';
 export type FreshFreeze = {
   version: 1;
   evaluation: 'retrieval-v2-fresh';
@@ -282,7 +289,7 @@ export function validateFreshFreeze(value: unknown): FreshFreeze {
   );
   const build = object(proposal.build);
   check(
-    Object.keys(build).sort().join() === 'bunLock,packageJson,srcTree' &&
+    Object.keys(build).sort().join() === [...PIN_KEYS].sort().join() &&
       Object.values(build).every(
         (id) => id === null || (typeof id === 'string' && /^[a-f0-9]{40}$/.test(id)),
       ),
@@ -314,12 +321,12 @@ export function validateFreshFreeze(value: unknown): FreshFreeze {
 }
 
 /** Bind by content, not commit: a rebase must not change what was frozen. */
-export function requireProductPin(pin: ProductPin): Required<{ [K in keyof ProductPin]: string }> {
+export function requireProductPin(pin: ProductPin): Record<PinKey, string> {
   check(
-    pin.srcTree !== null && pin.packageJson !== null && pin.bunLock !== null,
+    PIN_KEYS.every((key) => pin[key] !== null),
     'The freeze has no product pin yet; commit the pin before a fresh run',
   );
-  return pin as Required<{ [K in keyof ProductPin]: string }>;
+  return pin as Record<PinKey, string>;
 }
 
 export function verifyFrozenBytes(bytes: Uint8Array | string, expected: string, what: string) {

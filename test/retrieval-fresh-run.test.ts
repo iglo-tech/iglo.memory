@@ -2,8 +2,15 @@ import { afterEach, expect, test } from 'bun:test';
 import { chmodSync, mkdirSync, readdirSync, renameSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { hash } from '@/scripts/retrieval-eval/corpus';
-import { FRESH_FREEZE_SHA256, type FreshFreeze } from '@/scripts/retrieval-eval/fresh-contract';
 import {
+  FRESH_FREEZE_SHA256,
+  PIN_KEYS,
+  PIN_PATHS,
+  type FreshFreeze,
+  type ProductPin,
+} from '@/scripts/retrieval-eval/fresh-contract';
+import {
+  GENERATED_PATHS,
   pinProduct,
   runFresh,
   type FreshDeps,
@@ -45,11 +52,14 @@ async function harness(options: { capUsd?: number; prepareFailures?: number } = 
   await Bun.write(join(repo, 'src/a.ts'), 'export const a = 1;\n');
   await Bun.write(join(repo, 'package.json'), '{}\n');
   await Bun.write(join(repo, 'bun.lock'), '{}\n');
+  for (const key of PIN_KEYS.slice(3)) await Bun.write(join(repo, PIN_PATHS[key]), `// ${key}\n`);
+  await Bun.write(join(repo, '.gitignore'), 'dist/\n/assets/\n');
+  for (const path of GENERATED_PATHS) await Bun.write(join(repo, path), path);
   await git(repo, 'init', '-q');
   await git(repo, 'add', '.');
   await git(repo, 'commit', '-qm', 'product');
-  const [srcTree, packageJson, bunLock] = (
-    await git(repo, 'rev-parse', 'HEAD:src', 'HEAD:package.json', 'HEAD:bun.lock')
+  const ids = (
+    await git(repo, 'rev-parse', ...PIN_KEYS.map((key) => `HEAD:${PIN_PATHS[key]}`))
   ).split('\n');
   await Bun.write(join(base, 'failures'), String(options.prepareFailures ?? 0));
   const baseline = join(bin, 'baseline');
@@ -71,18 +81,18 @@ echo '{"results":[]}'
     bun,
     `#!/bin/sh
 if [ "$1" = --version ]; then echo 0.0.0-fake; exit 0; fi
+if [ "$1" = install ]; then printf 'bun install\\n\\n fixture@1.0.0\\n\\n[%sms] done\\n' $$; exit 0; fi
 echo "$3" >> ${base}/observer.log
+if [ -f ${base}/mutate ]; then echo '// changed' >> ${repo}/src/a.ts; fi
 echo '{"status":"FAIL","requests":[{"endpoint":"https://openrouter.ai/api/v1/embeddings","payload":{"model":"qwen/qwen3-embedding-8b","input":["q"]},"outcome":"RESPONSE","status":200,"cost":0.3}]}'
 `,
   );
   chmodSync(baseline, 0o755);
   chmodSync(bun, 0o755);
   const freeze = structuredClone(committed);
-  freeze.systems.proposal.build = {
-    srcTree: srcTree!,
-    packageJson: packageJson!,
-    bunLock: bunLock!,
-  };
+  freeze.systems.proposal.build = Object.fromEntries(
+    PIN_KEYS.map((key, i) => [key, ids[i]!]),
+  ) as ProductPin;
   freeze.spending.capUsd = options.capUsd ?? 3;
   const text = '# Fixture\nPrepare explicitly.\n';
   const questions: Question[] = ['q01', 'q02', 'q03'].map((id) => ({
@@ -247,10 +257,40 @@ test('a dirty tree or a product other than the pinned build is refused before pa
   await expect(runFresh(h.loaded, () => {}, h.deps)).rejects.toThrow(
     'differs from the pinned build',
   );
-  h.loaded.freeze.systems.proposal.build = { srcTree: null, packageJson: null, bunLock: null };
+  h.loaded.freeze.systems.proposal.build = Object.fromEntries(
+    PIN_KEYS.map((key) => [key, null]),
+  ) as ProductPin;
   await expect(runFresh(h.loaded, () => {}, h.deps)).rejects.toThrow('no product pin yet');
   expect(h.requests).toEqual([]);
   expect(await h.baselineLog()).toEqual([]);
+});
+
+test('untracked files count even when git status is configured to hide them', async () => {
+  const h = await harness();
+  await git(h.repo, 'config', 'status.showUntrackedFiles', 'no');
+  mkdirSync(join(h.repo, 'src/extra'));
+  await Bun.write(join(h.repo, 'src/extra/b.ts'), 'export const b = 2;\n');
+  await expect(runFresh(h.loaded, () => {}, h.deps)).rejects.toThrow(
+    'Commit or remove all changes',
+  );
+  expect(h.requests).toEqual([]);
+});
+
+test('a product change mid-run stops the run for good, without a summary', async () => {
+  const h = await harness();
+  // The fake observer edits src/ on its first search.
+  await Bun.write(join(h.repo, '../mutate'), '');
+  await expect(runFresh(h.loaded, () => {}, h.deps)).rejects.toThrow(
+    'The product changed during the run',
+  );
+  expect(await h.observerLog()).toEqual(['Question q01?']);
+  expect(await h.baselineLog()).toEqual(['prepare', 'search']);
+  expect(readdirSync(h.storage).filter((name) => name.startsWith('observations-'))).toEqual([]);
+  expect(await Bun.file(join(h.storage, 'product-changed.json')).exists()).toBe(true);
+  // Restoring the code does not make the storage usable again.
+  await git(h.repo, 'checkout', '--', 'src');
+  await expect(runFresh(h.loaded, () => {}, h.deps)).rejects.toThrow('cannot be resumed');
+  expect(await h.observerLog()).toHaveLength(1);
 });
 
 test('a failed prepare is recorded and charged, then retried up to three attempts', async () => {
@@ -278,9 +318,19 @@ test('pin writes the HEAD build into the freeze and rebinds its digest once', as
     'docs/evaluation/retrieval-v2-fresh-freeze.json',
     'docs/evaluation/retrieval-v2-fresh-freeze.md',
     'scripts/retrieval-eval/fresh-contract.ts',
+    PIN_PATHS.observer,
+    PIN_PATHS.excerpts,
     'src/a.ts',
   ])
     await Bun.write(join(repo, path), path === 'src/a.ts' ? 'x\n' : Bun.file(path));
+  const original = Object.fromEntries(
+    await Promise.all(
+      [
+        'docs/evaluation/retrieval-v2-fresh-freeze.md',
+        'scripts/retrieval-eval/fresh-contract.ts',
+      ].map(async (path) => [path, await Bun.file(path).text()]),
+    ),
+  );
   await Bun.write(join(repo, 'package.json'), '{}\n');
   await Bun.write(join(repo, 'bun.lock'), '{}\n');
   await Bun.write(join(repo, '.oxfmtrc.json'), Bun.file('.oxfmtrc.json'));
@@ -289,11 +339,21 @@ test('pin writes the HEAD build into the freeze and rebinds its digest once', as
   await git(repo, 'add', '.');
   await git(repo, 'commit', '-qm', 'product');
   const pinned = await pinProduct(repo);
-  expect(pinned.build.srcTree).toBe(await git(repo, 'rev-parse', 'HEAD:src'));
+  const ids = (
+    await git(repo, 'rev-parse', ...PIN_KEYS.map((key) => `HEAD:${PIN_PATHS[key]}`))
+  ).split('\n');
+  expect(pinned.build).toEqual(
+    Object.fromEntries(PIN_KEYS.map((key, i) => [key, ids[i]!])) as ProductPin,
+  );
   const freezeBytes = await Bun.file(
     join(repo, 'docs/evaluation/retrieval-v2-fresh-freeze.json'),
   ).bytes();
   expect(hash(freezeBytes)).toBe(pinned.freezeSha256);
+  // Nothing but the build pin changes in the freeze.
+  const after = JSON.parse(new TextDecoder().decode(freezeBytes)) as FreshFreeze;
+  expect(after.systems.proposal.build).toEqual(pinned.build);
+  after.systems.proposal.build = committed.systems.proposal.build;
+  expect(after).toEqual(committed);
   const formatted = Bun.spawnSync(
     [
       join(repo, 'node_modules/.bin/oxfmt'),
@@ -307,9 +367,9 @@ test('pin writes the HEAD build into the freeze and rebinds its digest once', as
     'docs/evaluation/retrieval-v2-fresh-freeze.md',
     'scripts/retrieval-eval/fresh-contract.ts',
   ]) {
+    // Nothing but the digest changes in the contract and the document.
     const text = await Bun.file(join(repo, path)).text();
-    expect(text).toContain(pinned.freezeSha256);
-    expect(text).not.toContain(FRESH_FREEZE_SHA256);
+    expect(text.split(pinned.freezeSha256)).toEqual(original[path]!.split(FRESH_FREEZE_SHA256));
   }
   await expect(pinProduct(repo)).rejects.toThrow('reviewed digest');
 });

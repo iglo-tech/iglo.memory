@@ -8,7 +8,7 @@ seen. No retrieval system has been run on them.
 
 | File                                                             | SHA-256                                                            |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [retrieval-v2-fresh-freeze.json](retrieval-v2-fresh-freeze.json) | `189b1382ab3efe6fc488cd595e89e025357dc732a5ea8a4ada21a33311ea19b8` |
+| [retrieval-v2-fresh-freeze.json](retrieval-v2-fresh-freeze.json) | `fead3d36ac50632f935fb323502f28c43c70e6fe9840af6edd9e69bd9fd64be5` |
 | [retrieval-v2-fresh-labels.json](retrieval-v2-fresh-labels.json) | `70254421506edadfc34f6da1c3950dd35ff66609097783b55ac4e0a490cfbf50` |
 | [corpus.json](corpus.json)                                       | `8883c190c1b97d9f44552d7b75419189b7cf2b14a539274f99fc183ef954fc74` |
 
@@ -197,7 +197,8 @@ proposal prepare bill.
   [fresh-contract.ts](../../scripts/retrieval-eval/fresh-contract.ts). It
   verifies the frozen bytes, the corpus, the labels and the baseline
   executable. Before any paid call it refuses any change in the working tree,
-  tracked or untracked; a product other than the pinned build; storage that
+  tracked or untracked, whatever the git status settings; a product other than
+  the pinned build, checked again during the run (see [Product pin](#product-pin)); storage that
   holds another run identity; and prices above the frozen values. It prepares
   under the retry rule above and records each search exactly once through
   exclusive claims. An interrupted unit is never repeated: its claim stays, it
@@ -218,10 +219,25 @@ proposal prepare bill.
 
 ## Product pin
 
-`systems.proposal.build` in the freeze names the measured product: the git
-tree of `src/` and the blobs of `package.json` and `bun.lock`. The runner
-compares them with `HEAD` and refuses to run on any difference. They are empty
-until the search transport fix merges. The only freeze change allowed after
+`systems.proposal.build` in the freeze names the measured product by git
+object id: the tree of `src/`, the blobs of `package.json` and `bun.lock`, and
+the blobs of the search observer (`proposal-observation.ts`) and the excerpt
+mapper (`proposal.ts`). The runner compares them with `HEAD` and refuses to run
+on any difference.
+
+The product also loads files git does not track: `dist/lock.node` and the two
+Qwen tokenizer files in `assets/tokenizers/qwen3-embedding/`. The run inputs
+record their SHA-256, and the output of `bun install --frozen-lockfile
+--dry-run`, which must succeed. The contents of `node_modules` are not hashed;
+only the pinned `bun.lock` and that dry run bind them.
+
+The runner repeats the product check before every prepare attempt, before every
+search and before it writes the summary. It requires the same commit, a clean
+tree and the same generated files each time. On any change it writes
+`product-changed.json` to storage and stops without a summary; that storage can
+never be resumed, packeted or scored.
+
+The pin ids are empty until the search transport fix merges. The only freeze change allowed after
 review is one "pin product" commit:
 
 1. Rebase on the `main` commit that contains the transport fix.
