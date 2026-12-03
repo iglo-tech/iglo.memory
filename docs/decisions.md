@@ -181,11 +181,11 @@ conflicts with the standalone executable and its no-local-model constraint
 Query expansion and reranking arrived with retrieval v2; the same brief records
 that the v2 request supersedes the PRD's exclusion of them (the [PRD](../PRD.md)
 said "No reranking LLM is used" until its amendment A5). Typed
-lexical/vector/HyDE expansion was adopted when the expansion research cited QMD's documented routing of `lex`
-variants to BM25 and `vec`/`hyde` variants to vector search (commit `8d52b0b`).
-The reciprocal-rank fusion constant 60 and double weight for the original query
-were first specified in commit `d965d18` (`docs/specs/retrieval-v2.md`); QMD's
-README documents the same values.
+lexical/vector/HyDE expansion was adopted when the expansion research cited
+QMD's documented routing of `lex` variants to BM25 and `vec`/`hyde` variants to
+vector search (commit `8d52b0b`). The reciprocal-rank fusion constant 60 and
+double weight for the original query were first specified in commit `d965d18`
+(`docs/specs/retrieval-v2.md`); QMD's README documents the same values.
 
 Deliberate differences from QMD, as implemented here:
 

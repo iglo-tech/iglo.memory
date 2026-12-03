@@ -5,7 +5,7 @@ import { directory, missing, readBytes } from '@/src/files';
 import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
 export const CHUNKER = 'markdown-lossless-v3';
-export const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
+const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
 export const sha256 = (value: string | Uint8Array): string =>
   new Bun.CryptoHasher('sha256').update(value).digest('hex');
 export type Chunk = {

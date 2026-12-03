@@ -21,32 +21,40 @@ and `--version` ([#6](https://github.com/iglo-tech/iglo.memory/pull/6)). The
 provenance notes ([#7](https://github.com/iglo-tech/iglo.memory/pull/7)) are
 merged and are cited below where they bear on an item.
 
+**Status, 2026-12-03.** [#10] (MIT license) and [#11] to [#14] are merged. The
+last four resolve A1, U2, U3, U4, U6, U7 and U9–U13; each resolved item has a
+dated **Status** line that cites its PR. U1 is still open. U14 is new: it comes from the U7 measurement.
+The other items are unchanged proposals. Their **What**, **Why** and
+**Source** text records the repository at `16cbe17`; where it no longer holds,
+the item says so.
+
 ## Ranked summary
 
-| Rank | ID  | Item                                                                  | Priority | Effort |
-| ---: | --- | --------------------------------------------------------------------- | -------- | ------ |
-|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      |
-|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      |
-|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    |
-|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      |
-|    5 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      |
-|    6 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      |
-|    7 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      |
-|    8 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      |
-|    9 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      |
-|   10 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      |
-|   11 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    |
-|   12 | U8  | Decide how to handle an expansion that fails literal validation       | P2       | M      |
-|   13 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      |
-|   14 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      |
-|   15 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      |
-|   16 | U11 | Report preparation progress on stderr                                 | P3       | S      |
-|   17 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      |
-|   18 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    |
-|   19 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      |
-|   20 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    |
-|   21 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      |
-|   22 | M6  | Return folder context from index files                                | P3       | M      |
+| Rank | ID  | Item                                                                  | Priority | Effort | Status                                     |
+| ---: | --- | --------------------------------------------------------------------- | -------- | ------ | ------------------------------------------ |
+|    1 | U1  | Decide the release status of retrieval v2 before shipping binaries    | P1       | M      | Open: fresh evaluation in progress ([#15]) |
+|    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      | Done ([#11])                               |
+|    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    | Done ([#12])                               |
+|    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                               |
+|    5 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | New                                        |
+|    6 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                   |
+|    7 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                   |
+|    8 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                   |
+|    9 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                               |
+|   10 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                               |
+|   11 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                               |
+|   12 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                               |
+|   13 | U8  | Decide how to handle an expansion that fails literal validation       | P2       | M      | Proposal                                   |
+|   14 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                   |
+|   15 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                               |
+|   16 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                               |
+|   17 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                               |
+|   18 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                               |
+|   19 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                   |
+|   20 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                   |
+|   21 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                   |
+|   22 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                   |
+|   23 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                   |
 
 ## Adopt from upstream
 
@@ -82,6 +90,12 @@ concern SQLite, MCP and local models, which this project rejects (see
   missing root leaves the index unchanged and the CLI warns, while an existing
   empty folder still deactivates its documents. This proposal is stricter than
   QMD: it fails instead of warning, because `prepare` runs unattended from cron.
+- **Status:** Done 2026-12-03 in [#13], narrower than proposed above. Git
+  does not keep empty folders, so a missing root can be the intended state in a
+  fresh clone or worktree. `prepare` fails with a new code, `SOURCE_MISSING`,
+  only when the published snapshot holds documents under the missing root, and
+  keeps that snapshot. Otherwise a missing root counts as empty. `init` now adds
+  an empty `.gitkeep` to both folders.
 
 ### A2. Skip expansion when the lexical signal is already strong — P3
 
@@ -265,7 +279,7 @@ each project's README or docs. None of these tools was run.
   and PR #6 is about to publish release binaries. Users need to know what
   quality claim a release makes.
 - **Status:** v0.x decision recorded in `docs/decisions.md`; remains open for
-  1.0.
+  1.0. 2026-12-03: fresh frozen evaluation in progress ([#15]).
 - **Effort:** M. Most of the cost is evaluation and documentation, not code.
 - **Source:**
   - `docs/evaluation/README.md:4-5`.
@@ -295,6 +309,9 @@ each project's README or docs. None of these tools was run.
   two-sentence note. It overlaps U4 and the planned README rewrite.
 - **Source:** the lines above, `docs/retrieval-contracts.md:43-44` (rerank sends
   complete `documents`, 1–40), `docs/retrieval-v2-design.md:60`.
+- **Status:** Done 2026-12-03 in [#11]. PRD amendment A1 corrects §1, §2,
+  §5, §12 and §14, and §14 lists what each model receives. It also corrected
+  the README privacy section, which [#9] had already rewritten.
 
 ### U3. Stop YAML frontmatter from being chunked as a heading — P1
 
@@ -307,8 +324,11 @@ each project's README or docs. None of these tools was run.
   fragments compete with real passages. Frontmatter is common in knowledge-base
   conventions (see M3).
 - **Effort:** S–M. The parser fix is small, but it changes the chunker identity
-  (`markdown-lossless-v2`), so every user re-embeds on the next `prepare`.
+  (then `markdown-lossless-v2`), so every user re-embeds on the next `prepare`.
 - **Source:** `src/chunks.ts:87-93`, `src/chunks.ts:7`.
+- **Status:** Done 2026-12-03 in [#12]. A leading frontmatter block joins the
+  first passage instead of forming headings. The chunker identity is now
+  `markdown-lossless-v3`.
 
 ### U4. Reconcile README, decisions and PRD with the shipped v2 pipeline — P1
 
@@ -333,9 +353,11 @@ each project's README or docs. None of these tools was run.
     supersedes that exclusion, but the PRD itself still says it.
   - **Batch size.** `README.md:66` says batches of 64. The Qwen limit is 32
     (`docs/retrieval-contracts.md:31-32`).
-  - **Chunker identity.** `docs/decisions.md:52` names `markdown-blocks-v1`, and
-    `PRD.md:196` names `markdown-sections-v1`. The code uses
-    `markdown-lossless-v2` (`src/chunks.ts:7`).
+  - **Chunker identity.** `docs/decisions.md:52` named `markdown-blocks-v1`, and
+    `PRD.md:196` named `markdown-sections-v1`. The code used
+    `markdown-lossless-v2` (`src/chunks.ts:7`). Now `docs/decisions.md` names
+    the current identity, `markdown-lossless-v3`, and the PRD names none
+    (amendment A3).
   - **Error codes.** The README list omits 13 codes, including
     `EXPANSION_FAILED`, `RERANK_FAILED`, `SEARCH_TIMEOUT`, `QUERY_TOO_LARGE`,
     `SOURCE_INVALID`, `CONFIG_INVALID`, `REPOSITORY_INVALID`,
@@ -346,6 +368,10 @@ each project's README or docs. None of these tools was run.
     is Linux x86_64".
   - **Config.** Do not document `retrieval.model` as it stands; U12 removes or
     restricts it first.
+- **Status:** Done 2026-12-03 in [#11]. The PRD now opens with a status note
+  naming the authoritative documents, and dated amendments A1–A7 are listed in
+  its §19. Most README and `docs/how-it-works.md` fixes had already landed in
+  [#9]. After U12, `docs/how-it-works.md` documents `retrieval.model`.
 
 ### U5. Name the offending file in `SOURCE_INVALID` — P2, _needs decision_
 
@@ -374,24 +400,32 @@ each project's README or docs. None of these tools was run.
   amended to allow human help text.
 - **Source:** `src/arguments.ts:8-28` (`!value.startsWith('-')` at `:24`).
   Exercised with the built `dist/iglo.memory`.
+- **Status:** Done 2026-12-03 in [#13]. `--help`, `-h` and `help` print a
+  JSON usage object on stdout and exit 0. `search -- "<query>"` accepts a query
+  that starts with `-`. PRD §12 lists the options.
 
 ### U7. Re-measure search performance at 4096 dimensions on the product path — P2
 
 - **What:** Rerun the 10,000-chunk benchmark at 4096 dimensions, the production
   default, through the compiled CLI with expansion and rerank stubbed, and
   publish the numbers.
-- **Why:** The published maxima (524 ms and 629 ms) are for 1,536 and 3,072
-  dimensions. PRD §16 requires under one second for local work. The default
-  in-process mode already calls `search()` with expansion and rerank stubbed;
-  only the `IGLO_BENCH_PROFILE=1` stage breakdown times the unused v1-style
-  `rank()`, so its per-stage numbers do not describe the product path.
-- **Effort:** S–M. The scripts exist, but `docs/verification.md` needs updating.
-  The benchmark also creates its fixture with `mkdtempSync('/tmp/iglo-benchmark-')`.
-  At 4096 dimensions, 10,000 float32 vectors take about 164 MB, which is risky
-  where `/tmp` is a small RAM disk. Honour `TMPDIR` first.
+- **Why:** The maxima published at the time (524 ms and 629 ms, measured
+  2026-09-05) were for 1,536 and 3,072 dimensions, before query expansion and
+  reranking were added. PRD §16 requires under one second for local work. The
+  default in-process mode already called `search()` with expansion and rerank
+  stubbed; only the `IGLO_BENCH_PROFILE=1` stage breakdown timed the unused
+  v1-style `rank()`, so its per-stage numbers did not describe the product path.
+- **Effort:** S–M. The scripts existed, but `docs/verification.md` needed
+  updating. The benchmark also created its fixture with
+  `mkdtempSync('/tmp/iglo-benchmark-')`. At 4096 dimensions, 10,000 float32
+  vectors take about 164 MB, which is risky where `/tmp` is a small RAM disk.
 - **Source:** `docs/verification.md:57-60`, `:72`. `scripts/benchmark.ts:19-20`,
   `:75`, `:91` (profile branch), `:108-123` (default `search()` path).
   `docs/evaluation/retrieval-v2-heldout.md:70`. `PRD.md:576`.
+- **Status:** Done 2026-12-03 in [#14]. The benchmark fixture now goes under
+  `$TMPDIR`, and the `IGLO_BENCH_PROFILE=1` branch is gone with `rank()`.
+  `docs/verification.md` publishes the 4096-dimension numbers. The compiled CLI
+  took over one second; U14 follows that up.
 
 ### U8. Decide how to handle an expansion that fails literal validation — P2, _needs decision_
 
@@ -428,6 +462,10 @@ each project's README or docs. None of these tools was run.
   - `src/config.ts:14`, `src/files.ts:78`, `src/lexical.ts:104`.
   - `src/files.ts:15`, `src/repository.ts:14`.
   - Unused exports found with `knip` and confirmed with `grep`.
+- **Status:** Done 2026-12-03 in [#14]. It also un-exported
+  `comparePassages` and the test `fixtures` array. knip then reported one new
+  unused export, `SOURCE_ROOTS` from [#13]; the roadmap status update
+  un-exports it.
 
 ### U10. Remove or populate the stray tracked `.agent/memory.json` — P3
 
@@ -439,6 +477,9 @@ each project's README or docs. None of these tools was run.
   Running `prepare` in this repository would silently use it.
 - **Effort:** S.
 - **Source:** `.agent/memory.json`, commit `cccbfbe`.
+- **Status:** Done 2026-12-03 in [#14]. The file is deleted, and
+  `.gitignore` ignores `/.agent/memory.json` and `/.agent/memory-index/` at the
+  repository root.
 
 ### U11. Report preparation progress on stderr — P3
 
@@ -448,6 +489,8 @@ each project's README or docs. None of these tools was run.
   embedding batches without any output. The PRD allows progress on stderr.
 - **Effort:** S.
 - **Source:** `src/prepare.ts:72-90` (batch loop, no output), `PRD.md:368`.
+- **Status:** Done 2026-12-03 in [#13]. When stderr is a terminal, `prepare`
+  prints one scan line and one line per embedding batch there.
 
 ### U12. Remove or validate the half-implemented `retrieval.model` setting — P2
 
@@ -466,6 +509,10 @@ each project's README or docs. None of these tools was run.
   `retrieval.model` with only that check), `src/errors.ts:27` (message),
   `src/search.ts:264-267` (passes it to rerank), `src/rerank.ts:12-14` (rejects
   it).
+- **Status:** Done 2026-12-03 in [#14], by validation rather than removal, so
+  existing valid configs keep working. When `retrieval` is present, its `model`
+  must be `voyageai/rerank-2.5`; anything else fails with `CONFIG_INVALID` when
+  the config loads.
 
 ### U13. Replace the dynamic import in `scripts/benchmark-cli.ts` — P3
 
@@ -477,6 +524,30 @@ each project's README or docs. None of these tools was run.
   catch it today, so it has to be fixed by hand.
 - **Effort:** S. Verify with `IGLO_BENCH_CLI=1` after the change.
 - **Source:** `scripts/benchmark-cli.ts:1-33`, `AGENTS.md`.
+- **Status:** Done 2026-12-03 in [#14]. The stub lives in
+  `scripts/benchmark-fetch-stub.ts`, imported statically before `@/src/cli`.
+
+### U14. Investigate search latency at 4096 dimensions — P2
+
+- **What:** Find where search time goes at the default 4096 dimensions, then
+  decide whether a fix is needed. Investigations:
+  - rerun the 4096-dimension benchmark on an idle host;
+  - profile compiled-CLI startup;
+  - profile snapshot and vector loading.
+- **Why:** PRD §16 asks that "vector search must complete in under one second
+  excluding query embedding latency" for up to 10,000 chunks. On 2026-12-03, at
+  4096 dimensions on 10,000 chunks, with expansion and rerank stubbed:
+  - the compiled CLI had a warm median of 1420 ms and a p95 of 1853 ms;
+  - in-process `search()` had a median of 708 ms and a maximum of 998 ms;
+  - a 1,536-dimension CLI control had a median of 1073 ms;
+  - `--version` alone took about 360 ms.
+
+  The host was loaded (load average 5.6–7.4). The in-process maximum is just
+  under the limit, and agents run the CLI. No cause is established yet.
+
+- **Effort:** S to investigate. Any fix is sized after profiling.
+- **Source:** `docs/verification.md` ("Search performance"), PRD §16,
+  `scripts/benchmark.ts`, U7 ([#14]).
 
 ## Considered and rejected
 
@@ -499,3 +570,11 @@ that principle changes.
 | Freshness warnings in search output                       | QMD moved-file notice, thr `warnings`                                                                                                                                                          | Search must not inspect sources (principle 11, PRD §8).                                                                                                                             |
 | Caching expansion responses and rerank scores             | QMD `llm_cache` table ([Data Storage](https://github.com/tobi/qmd#data-storage)), rerank score cache in [2cfaa6a](https://github.com/tobi/qmd/commit/2cfaa6a94e9c11929e750a8bd58463ed85045f20) | Rejected for now. It gives search a write path and persists queries, and results derived from passages, on disk. Revisit only with latency evidence (A2 is the cheaper first step). |
 | Link-graph traversal                                      | basic-memory [Relations](https://github.com/basicmachines-co/basic-memory#relations)                                                                                                           | A second search workflow. Returning extracted links as result fields could fit later, but there is no evidence of need yet.                                                         |
+
+[#9]: https://github.com/iglo-tech/iglo.memory/pull/9
+[#10]: https://github.com/iglo-tech/iglo.memory/pull/10
+[#11]: https://github.com/iglo-tech/iglo.memory/pull/11
+[#12]: https://github.com/iglo-tech/iglo.memory/pull/12
+[#13]: https://github.com/iglo-tech/iglo.memory/pull/13
+[#14]: https://github.com/iglo-tech/iglo.memory/pull/14
+[#15]: https://github.com/iglo-tech/iglo.memory/pull/15
