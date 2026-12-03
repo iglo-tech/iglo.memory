@@ -152,6 +152,7 @@ export async function prepare(
       );
       cachedVectors++;
     }
+    meter.stats.embedding.cached += cachedVectors;
     // A batch the provider rejects as invalid input is split until the rejected
     // input is isolated; its document is skipped and reported, the rest proceed.
     const embedIsolated = async (batch: string[]): Promise<(number[] | null)[]> => {
