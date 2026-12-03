@@ -13,6 +13,10 @@ The [fresh held-out freeze](retrieval-v2-fresh-freeze.md) defines a new
 [third held-out freeze](retrieval-v2-heldout3-freeze.md) defines questions
 g01–g50 over an [extended corpus](corpus-heldout3.json). Its
 [results](retrieval-v2-heldout3-results.md) record `PASS`.
+The [dog-food set](dogfood-pl/README.md) holds synthetic Polish notes and
+queries. With [abstention-recall.json](abstention-recall.json) it recalibrates
+abstention for recall
+([decision](../decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)).
 
 ## Corpus and reproduction
 

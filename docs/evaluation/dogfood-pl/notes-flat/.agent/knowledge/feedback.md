@@ -1,0 +1,30 @@
+# Feedback i ustalenia
+
+- Kuba o licencjach: core zawsze MIT, żadnego BSL ani "source available"; płatne mogą być tylko hostowane dodatki
+- Kuba: nie chce darmowego planu w Paragonie, tylko 14-dniowy trial
+- Kuba o pisaniu: krótkie zdania, bez marketingowego bełkotu, zero emoji w dokumentacji
+- Kuba: wolę jeden VPS niż Kubernetesa, dopóki ruch < 100 req/s
+- Kuba o kursie: nagrywać po jednym module tygodniowo, nie poprawiać w nieskończoność
+- Ola: logo lumo za mało kontrastowe na ciemnym tle, poprawić przed konferencją
+- Ola uważa, że landing Paragonu ma za dużo tekstu nad foldem
+- Ola prefers Figma over Penpot, mostly because of plugins
+- Marek: od 2027 faktury tylko przez KSeF, trzeba zdążyć z integracją
+- Marek radzi ryczałt 12% dla usług IT, przeliczyć w grudniu
+- Marek: samochód w leasingu się nie opłaca przy tym przebiegu
+- Zosia: checkout za wolny na mobile, chce poprawki do końca miesiąca
+- Zosia zgłosiła, że maile z zamówieniami lądują w spamie (SPF?)
+- Ania: skrypty modułów za długie, ciąć dygresje
+- Ania: w module 3 brakuje przykładu z `?` na Option
+- Piotr: Traefik labels zamiast ręcznego nginx — mniej klikania
+- Piotr o monitoringu: alerty tylko na rzeczy, które budzą w nocy
+- Ola: font Inter za generyczny, proponuje Satoshi
+- Ola: dark mode na lumo.dev ma za niski kontrast linków
+- Zosia: chce zniżki w abonamencie od stycznia
+- Zosia: zadowolona z nowej strony produktu, konwersja +12%
+- Marek: koszty Hetznera księgować jako import usług
+- Marek: brakuje faktury za Fastmaila za październik
+- Kuba: newsletter max raz na dwa tygodnie, inaczej ludzie się wypisują
+- Kuba: nie przyjmować nowych klientów WordPress
+- Kuba o kursie: cena nie niżej niż 299 zł nawet w promocji
+- ewa (kancelaria): prosi o fakturę zbiorczą raz na kwartał
+- czytelnik bloga: prośba o artykuł o Tailscale ACL

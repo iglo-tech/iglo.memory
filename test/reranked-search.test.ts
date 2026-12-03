@@ -2,7 +2,14 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepare } from '@/src/prepare';
-import { abstains, ABSTENTION, MINIMUM_SCORE, search, type Abstention } from '@/src/search';
+import {
+  abstains,
+  ABSTENTION,
+  confidence,
+  MINIMUM_SCORE,
+  search,
+  type Abstention,
+} from '@/src/search';
 import { AppError } from '@/src/errors';
 import { readSnapshot } from '@/src/store';
 import { cleanup, repository } from '@/test/helpers';
@@ -80,7 +87,7 @@ test('search abstains when the best rerank score barely lifts above the best cos
       ...(abstention === undefined ? {} : { abstention }),
     });
   // Every cosine is 1. Other embedding models are not calibrated: no abstention.
-  expect((await ask(0.9)).found).toBe(true);
+  expect(await ask(0.9)).toMatchObject({ found: true, confidence: 'unrated' });
   // Lift -0.1 and below the confident score: abstain.
   const abstained = await ask(0.8, ABSTENTION);
   expect(abstained.results).toEqual([]);
@@ -88,9 +95,17 @@ test('search abstains when the best rerank score barely lifts above the best cos
   // The per-passage cutoff still applies when abstention is off.
   expect((await ask(MINIMUM_SCORE - 0.01, null)).found).toBe(false);
   // A confident score answers even without lift.
-  expect((await ask(ABSTENTION.confidentScore, ABSTENTION)).found).toBe(true);
+  expect(await ask(ABSTENTION.confidentScore, ABSTENTION)).toMatchObject({
+    found: true,
+    confidence: 'high',
+  });
   expect(abstains(0.8, 0.7, ABSTENTION)).toBe(false);
-  expect(abstains(0.75, 0.7, ABSTENTION)).toBe(true);
+  expect(abstains(0.75, 0.7, ABSTENTION)).toBe(false);
+  expect(abstains(0.72, 0.7, ABSTENTION)).toBe(true);
   expect(abstains(0.85, 0.84, ABSTENTION)).toBe(false);
   expect(abstains(0.1, 0.9, null)).toBe(false);
+  expect(confidence(0.8, 0.7, ABSTENTION)).toBe('high');
+  expect(confidence(0.75, 0.7, ABSTENTION)).toBe('low');
+  expect(confidence(0.85, 0.84, ABSTENTION)).toBe('high');
+  expect(confidence(0.75, 0.7, null)).toBe('unrated');
 });

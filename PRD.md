@@ -419,6 +419,7 @@ Successful search response:
   "retrievalRevision": "qwen-luna-voyage-v2",
   "preparedAt": "2026-09-05T07:00:00.000Z",
   "found": true,
+  "confidence": "high",
   "results": [
     {
       "score": 1,
@@ -464,6 +465,13 @@ If no relevant result exists:
 > has no passages, so no provider was called). The fields are additive and
 > `responseVersion` stays 2. The abstention rule and its evidence are in
 > [docs/decisions.md](docs/decisions.md#abstain-when-the-notes-do-not-answer-2026-12-03).
+
+> **Amendment 2026-12-03 (A10).** Abstention now favours recall: search returns
+> weak matches rather than nothing. A response with `found: true` also carries
+> `confidence`: `high`, `low` (only the recall-first margin kept the results; the
+> agent should check them) or `unrated` (no calibrated rule for the configured
+> embedding model). The field is additive and `responseVersion` stays 2. See
+> [docs/decisions.md](docs/decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03).
 
 The output must never include full documents by default. The agent receives enough information to identify and read the source file itself.
 
@@ -788,3 +796,4 @@ Each amendment has a dated note in its main section; other sections it changes c
 | A7  | 2026-12-03 | §15                    | The build runs `scripts/build.sh`.                                                                                     |
 | A8  | 2026-12-03 | §10, §11, §17          | Expansion variants that fail validation are dropped and reported in `expansion`, instead of failing the search.        |
 | A9  | 2026-12-03 | §11                    | Search abstains on questions the notes cannot answer; responses carry `found` and, when empty, `reason`.               |
+| A10 | 2026-12-03 | §11                    | Abstention favours recall; responses with results carry `confidence` (`high`, `low` or `unrated`).                     |

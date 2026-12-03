@@ -1,0 +1,26 @@
+# Infrastruktura
+
+- serwer główny: Hetzner CX32, Falkenstein, Ubuntu 24.04, hostname `kompas`
+- Coolify v4 na `kompas`, panel pod coolify.lumo.dev, dostęp tylko przez Tailscale
+- drugi serwer: Hetzner CAX11 (ARM) `latarnia` — monitoring (Uptime Kuma, Grafana)
+- DNS: Cloudflare dla wszystkich domen; rejestrator OVH dla .pl
+- backupy: restic → Backblaze B2, codziennie 2:30, retencja 7 daily / 4 weekly / 6 monthly
+- sekrety: 1Password, vault "Infra"; w CI przez `op` CLI i service account
+- maile: Fastmail, aliasy per serwis
+- SSH: tylko klucze ed25519, root login wyłączony, fail2ban
+- Postgres dla małych projektów na `kompas` w Dockerze, wersja 16
+- monitoring certów: Uptime Kuma sprawdza wygasanie TLS co 12 h
+- koszt infra ~38 EUR/mies. (bez Vercela)
+- Incydenty: 2026-08-14: `kompas` pełny dysk (logi Dockera), naprawione log rotation `max-size=10m`
+- Incydenty: 2026-10-02: Coolify update zepsuł Traefika, rollback do v4.0.0-beta.360
+- Docker 27 na `kompas`, compose v2
+- swap 4 GB na `kompas`, vm.swappiness=10
+- unattended-upgrades włączone, restart w nocy z niedzieli na poniedziałek
+- Hetzner firewall: otwarte tylko 80/443, SSH tylko przez Tailscale
+- logi: Loki na `latarnia`, retencja 14 dni
+- Grafana dashboard "kompas" — CPU, RAM, dysk, kontenery
+- Uptime Kuma powiadomienia przez ntfy na telefon
+- Coolify backup bazy Coolify do S3 (B2) co noc
+- registry obrazów: GHCR, tokeny w 1Password
+- `kompas` dysk 160 GB, zajęte ~60%
+- Hetzner snapshot `kompas` przed każdym większym update

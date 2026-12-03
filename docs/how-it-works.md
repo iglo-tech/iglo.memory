@@ -89,11 +89,12 @@ For a non-empty snapshot, search:
    `voyageai/rerank-2.5` reranker, and keeps up to eight passages above a fixed
    score cutoff;
 5. abstains, returning no passages, unless the best rerank score is at least
-   0.85, or at least 0.07 above the best embedding cosine of the original
+   0.85, or at least 0.025 above the best embedding cosine of the original
    question. A question that fails both found passages on the right topic
-   that the reranker does not judge to answer it. This check applies only to
-   the default Qwen embedding model, for which it was calibrated
-   ([decision](decisions.md#abstain-when-the-notes-do-not-answer-2026-12-03)).
+   that the reranker does not judge to answer it. Results kept only by a lift
+   below 0.07 are marked low confidence. This check applies only to the
+   default Qwen embedding model, for which it was calibrated
+   ([decision](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)).
 
 Any provider failure, invalid provider output or timeout is an error. There is
 no partial result and no keyword-only fallback. The one exception is a single
@@ -119,7 +120,11 @@ carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
 variant was dropped, `partial` when some were dropped and others used, and
 `skipped` when all were dropped and only the original question was searched.
 `variants` counts the variants used and `dropped` the rejected ones. `found` is
-`true` when `results` is non-empty. Otherwise it is `false`, and `reason` is
+`true` when `results` is non-empty, and then `confidence` is `high`, `low` or
+`unrated`. `low` means the best passage only just cleared the abstention check:
+in calibration about a third of those questions were not answered by the notes,
+so read the passages before relying on them. `unrated` means the embedding model
+has no calibrated check. Otherwise `found` is `false`, and `reason` is
 `no_relevant_passages` (search ran and abstained, or no passage passed the
 cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
 provider).

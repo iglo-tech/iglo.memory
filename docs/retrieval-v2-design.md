@@ -72,10 +72,12 @@ question-out thresholds ranged from 0.361328125 to 0.443359375; the small unsupp
 sample was fragile. Held-out unsupported results exceed the frozen limit.
 
 Search then abstains, returning no passages, unless the best rerank score is at
-least 0.85 or at least 0.07 above the best cosine of the original question. A
+least 0.85 or at least 0.025 above the best cosine of the original question. A
 near-miss question finds passages on its topic that the reranker does not judge
-to answer it. The check applies only to the default Qwen embedding model. See
-[the decision](decisions.md#abstain-when-the-notes-do-not-answer-2026-12-03)
+to answer it. Results kept by a lift below 0.07 (and a score below 0.85) are
+marked `confidence: "low"`. The check applies only to the default Qwen embedding
+model. See [the decision](decisions.md#abstain-when-the-notes-do-not-answer-2026-12-03)
+and [its recall-first recalibration](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)
 for the calibration and its limits.
 
 `src/presentation.ts` selects contiguous windows of at most 400 code points using

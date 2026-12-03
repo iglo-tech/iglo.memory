@@ -121,11 +121,15 @@ export function fuseCandidates(
   return ordered.filter((item) => selected.has(key(item.chunk)));
 }
 // Development-selected; see docs/decisions.md ("Abstain when the notes do not
-// answer"). Calibrated only for the default Qwen embedding profile and Voyage
-// rerank-2.5: neither score is a probability.
+// answer" and its recall-first recalibration). Calibrated only for the default
+// Qwen embedding profile and Voyage rerank-2.5: neither score is a probability.
 export const MINIMUM_SCORE = 0.435546875;
-export type Abstention = { minimumLift: number; confidentScore: number };
-export const ABSTENTION: Abstention = { minimumLift: 0.07, confidentScore: 0.85 };
+export type Abstention = { minimumLift: number; strongLift: number; confidentScore: number };
+export const ABSTENTION: Abstention = {
+  minimumLift: 0.025,
+  strongLift: 0.07,
+  confidentScore: 0.85,
+};
 /**
  * Near-miss questions find passages on the right topic (high cosine) that the
  * reranker does not judge to answer them (little lift above that cosine).
@@ -136,6 +140,17 @@ export function abstains(topRerank: number, topCosine: number, rule: Abstention 
   return (
     rule !== null && topRerank < rule.confidentScore && topRerank - topCosine < rule.minimumLift
   );
+}
+/**
+ * `low` marks results kept only by the recall-first margin: a lift between
+ * `minimumLift` and `strongLift`. About a third of those were near misses in
+ * calibration, so the reader should check them. `unrated`: no calibrated rule.
+ */
+export function confidence(topRerank: number, topCosine: number, rule: Abstention | null) {
+  if (rule === null) return 'unrated' as const;
+  return topRerank >= rule.confidentScore || topRerank - topCosine >= rule.strongLift
+    ? ('high' as const)
+    : ('low' as const);
 }
 export function checkSearchDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
@@ -279,7 +294,9 @@ export async function search(
         : config.embedding.model === DEFAULT_MODEL
           ? ABSTENTION
           : null;
-    const abstained = abstains(scores[0]?.score ?? 0, lists.vector[0]?.score ?? 0, abstention);
+    const topRerank = scores[0]?.score ?? 0,
+      topCosine = lists.vector[0]?.score ?? 0;
+    const abstained = abstains(topRerank, topCosine, abstention);
     const results = (abstained ? [] : scores)
       .filter(({ score }) => score >= minimumScore)
       .slice(0, 8)
@@ -317,6 +334,7 @@ export async function search(
       preparedAt: snapshot.preparedAt,
       expansion: summarizeExpansion(expansion),
       found: true,
+      confidence: confidence(topRerank, topCosine, abstention),
       results,
     };
   } catch (error) {

@@ -1,0 +1,238 @@
+// Capture the per-candidate scores that abstention rules are fitted on: one real
+// production search per question (paid: about $0.00075 each), with abstention
+// and the score cutoff turned off so every candidate's rerank score is kept.
+// Billed cost comes from each response's `usage.cost`; attempts without one are
+// counted as unknown, never as zero.
+//
+// Usage:
+//   bun scripts/retrieval-eval/abstention-capture.ts OUT.json QUESTIONS PROJECT=ROOT... [--only ID,ID]
+// QUESTIONS is a .jsonl file ({id, query} per line; one project) or a labels
+// JSON file ({questions: [{id, project, question}]}). Each ROOT must already be
+// prepared (`iglo.memory prepare`). Completed questions already in OUT are kept
+// and skipped, so an interrupted capture resumes without paying twice.
+import { readConfig } from '@/src/config';
+import { embed } from '@/src/embedding';
+import { expand } from '@/src/expansion';
+import { rerank } from '@/src/rerank';
+import { formattedInput } from '@/src/chunks';
+import { originalCandidates, search } from '@/src/search';
+import { loadVectors, readSnapshot } from '@/src/store';
+import { budgetFor } from '@/src/token-budget';
+import { proposalObserver } from '@/scripts/retrieval-eval/proposal-observation';
+
+export type CapturedCandidate = {
+  passageId: string;
+  source: string;
+  startLine: number;
+  endLine: number;
+  rerank: number;
+  cosine: number;
+  vectorRank: number | null;
+  lexicalRank: number | null;
+  lexicalScore: number | null;
+};
+export type Capture = {
+  id: string;
+  project: string;
+  query: string;
+  failed: string | null;
+  knownCost: number;
+  unknownCosts: number;
+  expansion: unknown;
+  topCosine: number;
+  cosineMean: number;
+  cosineSd: number;
+  topLexical: number | null;
+  /** Fused candidates in rerank order (highest first), as search scored them. */
+  candidates: CapturedCandidate[];
+  /** The top eight by rerank score, as displayed, before any cutoff or abstention. */
+  results: {
+    passageId: string;
+    source: string;
+    snippet: string;
+    snippetSpan: { start: number; end: number; startLine: number; endLine: number };
+  }[];
+};
+
+type Question = { id: string; project: string; query: string };
+async function readQuestions(path: string, projects: string[]): Promise<Question[]> {
+  const text = await Bun.file(path).text();
+  if (path.endsWith('.jsonl')) {
+    if (projects.length !== 1) throw new Error('A .jsonl question file needs exactly one project');
+    return text
+      .split('\n')
+      .filter((line) => line.trim())
+      .map((line) => {
+        const value = JSON.parse(line);
+        return { id: value.id, project: projects[0]!, query: value.query };
+      });
+  }
+  return JSON.parse(text).questions.map((q: { id: string; project: string; question: string }) => ({
+    id: q.id,
+    project: q.project,
+    query: q.question,
+  }));
+}
+
+export async function captureOne(root: string, question: Question): Promise<Capture> {
+  const config = readConfig(root);
+  const snapshot = readSnapshot(root, config);
+  const { vectors, norms } = loadVectors(root, snapshot);
+  const byInput = new Map(
+    snapshot.chunks.map((chunk) => [
+      formattedInput(config.project, chunk, config.embedding.model),
+      chunk,
+    ]),
+  );
+  const queryInput = budgetFor(config.embedding.model).formatQuery(question.query);
+  const observer = proposalObserver(fetch);
+  let queryVector: number[] | undefined;
+  let scored: { documents: string[]; scores: { index: number; score: number }[] } | undefined;
+  const base = {
+    id: question.id,
+    project: question.project,
+    query: question.query,
+  };
+  try {
+    const response = await search(
+      root,
+      config,
+      question.query,
+      async (inputs, model, key, dimensions, _request, _sleep, options) => {
+        const result = await embed(
+          inputs,
+          model,
+          key,
+          dimensions,
+          observer.fetch,
+          undefined,
+          options,
+        );
+        if (inputs.length === 1 && inputs[0] === queryInput) queryVector ??= result[0];
+        return result;
+      },
+      undefined,
+      {
+        expansion: (query, key, options) => expand(query, key, options, observer.fetch),
+        reranking: async (query, documents, model, key, options) => {
+          const scores = await rerank(query, documents, model, key, options, observer.fetch);
+          scored = { documents, scores };
+          return scores;
+        },
+        minimumScore: Number.NEGATIVE_INFINITY,
+        abstention: null,
+      },
+    );
+    if (!queryVector || !scored) throw new Error('Search finished without scores');
+    const original = originalCandidates(snapshot, vectors, question.query, queryVector, norms);
+    const vectorRank = new Map(original.vector.map((c, i) => [c.chunk.passageId, i + 1]));
+    const lexical = new Map(
+      original.lexical.map((c, i) => [c.chunk.passageId, { rank: i + 1, score: c.score }]),
+    );
+    const query = Float64Array.from(queryVector);
+    let queryNorm = 0;
+    for (const value of query) queryNorm += value * value;
+    queryNorm = Math.sqrt(queryNorm);
+    const cosine = new Map<string, number>();
+    for (const chunk of snapshot.chunks) {
+      const values = vectors.get(chunk.vector)!;
+      let dot = 0,
+        size = 0;
+      for (let i = 0; i < values.length; i++) {
+        dot += values[i]! * query[i]!;
+        size += values[i]! * values[i]!;
+      }
+      cosine.set(chunk.passageId, dot / (Math.sqrt(size) * queryNorm));
+    }
+    const all = [...cosine.values()];
+    const mean = all.reduce((sum, v) => sum + v, 0) / all.length;
+    const sd = Math.sqrt(all.reduce((sum, v) => sum + (v - mean) ** 2, 0) / all.length);
+    const candidates = scored.scores.map(({ index, score }) => {
+      const chunk = byInput.get(scored!.documents[index]!)!;
+      return {
+        passageId: chunk.passageId,
+        source: chunk.source,
+        startLine: chunk.startLine,
+        endLine: chunk.endLine,
+        rerank: score,
+        cosine: cosine.get(chunk.passageId)!,
+        vectorRank: vectorRank.get(chunk.passageId) ?? null,
+        lexicalRank: lexical.get(chunk.passageId)?.rank ?? null,
+        lexicalScore: lexical.get(chunk.passageId)?.score ?? null,
+      };
+    });
+    return {
+      ...base,
+      failed: null,
+      ...observer.costs(),
+      expansion: 'expansion' in response ? response.expansion : null,
+      topCosine: original.vector[0]?.score ?? 0,
+      cosineMean: mean,
+      cosineSd: sd,
+      topLexical: original.lexical[0]?.score ?? null,
+      candidates,
+      results: response.results.map((r) => ({
+        passageId: r.passageId,
+        source: r.source,
+        snippet: r.snippet,
+        snippetSpan: r.snippetSpan,
+      })),
+    };
+  } catch (error) {
+    return {
+      ...base,
+      failed:
+        error instanceof Error
+          ? ('code' in error && String(error.code)) || error.message
+          : 'FAILED',
+      ...observer.costs(),
+      expansion: null,
+      topCosine: 0,
+      cosineMean: 0,
+      cosineSd: 0,
+      topLexical: null,
+      candidates: [],
+      results: [],
+    };
+  }
+}
+
+if (import.meta.main) {
+  const args = Bun.argv.slice(2);
+  const onlyAt = args.indexOf('--only');
+  const only = onlyAt >= 0 ? new Set(args.splice(onlyAt, 2)[1]!.split(',')) : null;
+  const [out, questionsPath, ...pairs] = args;
+  if (!out || !questionsPath || !pairs.length) {
+    process.stderr.write(
+      'Usage: bun abstention-capture.ts OUT.json QUESTIONS PROJECT=ROOT... [--only ID,ID]\n',
+    );
+    process.exit(1);
+  }
+  const roots = new Map(pairs.map((pair) => pair.split('=', 2) as [string, string]));
+  const questions = await readQuestions(questionsPath, [...roots.keys()]);
+  const file = Bun.file(out);
+  const done: Capture[] = (await file.exists()) ? (await file.json()).captures : [];
+  const have = new Set(done.filter((c) => !c.failed).map((c) => c.id));
+  let known = 0,
+    unknown = 0;
+  for (const question of questions) {
+    if (have.has(question.id) || (only && !only.has(question.id))) continue;
+    const root = roots.get(question.project);
+    if (!root) throw new Error(`No root for project ${question.project}`);
+    const capture = await captureOne(root, question);
+    known += capture.knownCost;
+    unknown += capture.unknownCosts;
+    const index = done.findIndex((c) => c.id === question.id);
+    if (index >= 0) done[index] = capture;
+    else done.push(capture);
+    done.sort((a, b) => a.id.localeCompare(b.id));
+    await Bun.write(out, JSON.stringify({ version: 1, captures: done }) + '\n');
+    const top = capture.candidates[0];
+    process.stderr.write(
+      `${question.id} ${capture.failed ?? 'ok'} rerank ${top?.rerank.toFixed(3)} cosine ${capture.topCosine.toFixed(3)} billed $${known.toFixed(6)} unknown ${unknown}\n`,
+    );
+  }
+  process.stderr.write(
+    `Billed this run: $${known.toFixed(6)}; attempts without a bill: ${unknown}\n`,
+  );
+}
