@@ -23,9 +23,10 @@ merged and are cited below where they bear on an item.
 
 **Status, 2026-12-03.** [#10] (MIT license) and [#11] to [#14] are merged. The
 last four resolve A1, U2, U3, U4, U6, U7 and U9–U13; each resolved item has a
-dated **Status** line that cites its PR. U1 is still open; its evaluation passed ([#22]). U14 is new: it comes from the U7 measurement.
-After the fresh evaluation ([#15]), U8 is raised to P1 and U15 is new; both
-block U1.
+dated **Status** line that cites its PR. After the fresh evaluation ([#15]), U8 was raised to P1 and U15 was added;
+U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
+now done, and the third held-out evaluation passed ([#22]). U1 stays open for
+its remaining release checks. U16 is new: it holds what U14 left open.
 The other items are unchanged proposals. Their **What**, **Why** and
 **Source** text records the repository at `16cbe17`; where it no longer holds,
 the item says so.
@@ -38,9 +39,9 @@ the item says so.
 |    2 | U2  | Disclose that search sends stored passages to the reranker            | P1       | S      | Done ([#11])                                           |
 |    3 | U3  | Stop YAML frontmatter from being chunked as a heading                 | P1       | S–M    | Done ([#12])                                           |
 |    4 | U4  | Reconcile README, decisions and PRD with the shipped v2 pipeline      | P1       | M      | Done ([#11])                                           |
-|    5 | U8  | Decide how to handle an expansion that fails literal validation       | P1       | M      | Needs decision; caused 3 fresh-eval failures           |
-|    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | New                                                    |
-|    7 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | New                                                    |
+|    5 | U8  | Decide how to handle an expansion that fails literal validation       | P1       | M      | Done ([#20])                                           |
+|    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | Done ([#21])                                           |
+|    7 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
 |    8 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
 |    9 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
 |   10 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
@@ -53,11 +54,12 @@ the item says so.
 |   17 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
 |   18 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
 |   19 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
-|   20 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
-|   21 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
-|   22 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
-|   23 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
-|   24 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
+|   20 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
+|   21 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
+|   22 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
+|   23 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
+|   24 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
+|   25 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
 
 ## Adopt from upstream
 
@@ -457,6 +459,10 @@ each project's README or docs. None of these tools was run.
   `HTTP/2` for `HTTP2`, and f47 dropped `HeroDevs`. Re-running `parseExpansion`
   on the recorded responses reproduces each rejection. The f47 failure also
   made `unsupported.misleading` inconclusive. U1 cannot pass while this stays.
+  Done 2026-12-03 in [#20]: an invalid variant is dropped and the rest are
+  used; if none survives, search runs with the original question alone. A new
+  `expansion` field reports `complete`, `partial` or `skipped`. In the third
+  held-out evaluation ([#22]) no search failed and 5 of 50 were `partial`.
 - **Effort:** M. It touches design, tests and possibly re-evaluation.
 - **Source:** `docs/evaluation/retrieval-v2-heldout.md:33-35`,
   `docs/retrieval-v2-design.md:81-82`,
@@ -564,6 +570,14 @@ each project's README or docs. None of these tools was run.
   The host was loaded (load average 5.6–7.4). The in-process maximum is just
   under the limit, and agents run the CLI. No cause is established yet.
 
+- **Status:** Done 2026-12-03 in [#23]. Ranking, scores and the index format
+  are unchanged. The compiled CLI's warm median fell from 1183 ms to 519 ms
+  (p95 540 ms) on the same host, and `--version` from 350 ms to 17 ms
+  (`docs/verification.md`). Most of the time had gone to loading the tokenizer
+  as a JS module, building tokenizers for every query and allocating in sort
+  tie-breaks. Cold search, after page-cache eviction, still takes about
+  1.4 s (median 1445 ms); U16 tracks that.
+
 - **Effort:** S to investigate. Any fix is sized after profiling.
 - **Source:** `docs/verification.md` ("Search performance"), PRD §16,
   `scripts/benchmark.ts`, U7 ([#14]).
@@ -584,8 +598,30 @@ each project's README or docs. None of these tools was run.
   stays.
 - **Effort:** M. Calibration needs development questions, not the held-out set,
   and a new frozen evaluation afterwards.
+- **Status:** Done 2026-12-03 in [#21]. Search returns no passages unless the
+  best rerank score is at least 0.85, or at least 0.07 above the best cosine of
+  the question. The output says `found: false` with a `reason`. In the third
+  held-out evaluation ([#22]) it returned nothing for all 11 unsupported
+  questions, and also for 3 of 39 answerable ones (g01, g11, g38).
 - **Source:** `docs/evaluation/retrieval-v2-fresh-results.md` ("Gates",
   "Unsupported questions"), `src/search.ts` (score cutoff).
+
+### U16. Make cold search faster — P3, _needs decision_
+
+- **What:** Options left open by U14 ([#23]):
+  - a packed vector file per snapshot under a new `schemaVersion` (one open and
+    one hash instead of 10,000), which needs one `prepare` rebuild;
+  - loading vectors while the embedding and expansion requests are in flight;
+  - cheaper snapshot validation, such as a cache keyed by the snapshot digest;
+  - one pass over the vectors for all query vectors.
+- **Why:** After U14, warm search at 4096 dimensions on 10,000 chunks is under
+  one second, but cold search still takes about 1.4 s. On the current format
+  the rest is I/O and integrity checks: about 250 ms to open and hash the
+  vector files and about 170 ms to parse and validate a 21 MB snapshot.
+- **Effort:** M–L. The first and third options change the index or integrity
+  design.
+- **Source:** [#23] ("Remainder for the roadmap"), `docs/verification.md`
+  ("Search performance").
 
 ## Considered and rejected
 
@@ -617,4 +653,7 @@ that principle changes.
 [#14]: https://github.com/iglo-tech/iglo.memory/pull/14
 [#15]: https://github.com/iglo-tech/iglo.memory/pull/15
 [#17]: https://github.com/iglo-tech/iglo.memory/pull/17
+[#20]: https://github.com/iglo-tech/iglo.memory/pull/20
+[#21]: https://github.com/iglo-tech/iglo.memory/pull/21
 [#22]: https://github.com/iglo-tech/iglo.memory/pull/22
+[#23]: https://github.com/iglo-tech/iglo.memory/pull/23
