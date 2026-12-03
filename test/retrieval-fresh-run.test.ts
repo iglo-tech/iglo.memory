@@ -312,64 +312,70 @@ test('a failed prepare is recorded and charged, then retried up to three attempt
   expect(await thrice.observerLog()).toEqual([]);
 });
 
-test('pin writes the HEAD build into the freeze and rebinds its digest once', async () => {
-  const repo = join(fixture(), 'repo');
-  for (const path of [
-    'docs/evaluation/retrieval-v2-fresh-freeze.json',
-    'docs/evaluation/retrieval-v2-fresh-freeze.md',
-    'scripts/retrieval-eval/fresh-contract.ts',
-    PIN_PATHS.observer,
-    PIN_PATHS.excerpts,
-    'src/a.ts',
-  ])
-    await Bun.write(join(repo, path), path === 'src/a.ts' ? 'x\n' : Bun.file(path));
-  const original = Object.fromEntries(
-    await Promise.all(
-      [
-        'docs/evaluation/retrieval-v2-fresh-freeze.md',
-        'scripts/retrieval-eval/fresh-contract.ts',
-      ].map(async (path) => [path, await Bun.file(path).text()]),
-    ),
-  );
-  await Bun.write(join(repo, 'package.json'), '{}\n');
-  await Bun.write(join(repo, 'bun.lock'), '{}\n');
-  await Bun.write(join(repo, '.oxfmtrc.json'), Bun.file('.oxfmtrc.json'));
-  symlinkSync(resolve('node_modules'), join(repo, 'node_modules'));
-  await git(repo, 'init', '-q');
-  await git(repo, 'add', '.');
-  await git(repo, 'commit', '-qm', 'product');
-  const pinned = await pinProduct(repo);
-  const ids = (
-    await git(repo, 'rev-parse', ...PIN_KEYS.map((key) => `HEAD:${PIN_PATHS[key]}`))
-  ).split('\n');
-  expect(pinned.build).toEqual(
-    Object.fromEntries(PIN_KEYS.map((key, i) => [key, ids[i]!])) as ProductPin,
-  );
-  const freezeBytes = await Bun.file(
-    join(repo, 'docs/evaluation/retrieval-v2-fresh-freeze.json'),
-  ).bytes();
-  expect(hash(freezeBytes)).toBe(pinned.freezeSha256);
-  // Nothing but the build pin changes in the freeze.
-  const after = JSON.parse(new TextDecoder().decode(freezeBytes)) as FreshFreeze;
-  expect(after.systems.proposal.build).toEqual(pinned.build);
-  after.systems.proposal.build = committed.systems.proposal.build;
-  expect(after).toEqual(committed);
-  const formatted = Bun.spawnSync(
-    [
-      join(repo, 'node_modules/.bin/oxfmt'),
-      '--check',
+// Once the "pin product" commit lands, no unpinned freeze has the reviewed
+// digest; the pinned freeze is then covered by the digest and validation tests.
+const alreadyPinned = Object.values(committed.systems.proposal.build).some((id) => id !== null);
+test.skipIf(alreadyPinned)(
+  'pin writes the HEAD build into the freeze and rebinds its digest once',
+  async () => {
+    const repo = join(fixture(), 'repo');
+    for (const path of [
       'docs/evaluation/retrieval-v2-fresh-freeze.json',
-    ],
-    { cwd: repo },
-  );
-  expect(formatted.exitCode).toBe(0);
-  for (const path of [
-    'docs/evaluation/retrieval-v2-fresh-freeze.md',
-    'scripts/retrieval-eval/fresh-contract.ts',
-  ]) {
-    // Nothing but the digest changes in the contract and the document.
-    const text = await Bun.file(join(repo, path)).text();
-    expect(text.split(pinned.freezeSha256)).toEqual(original[path]!.split(FRESH_FREEZE_SHA256));
-  }
-  await expect(pinProduct(repo)).rejects.toThrow('reviewed digest');
-});
+      'docs/evaluation/retrieval-v2-fresh-freeze.md',
+      'scripts/retrieval-eval/fresh-contract.ts',
+      PIN_PATHS.observer,
+      PIN_PATHS.excerpts,
+      'src/a.ts',
+    ])
+      await Bun.write(join(repo, path), path === 'src/a.ts' ? 'x\n' : Bun.file(path));
+    const original = Object.fromEntries(
+      await Promise.all(
+        [
+          'docs/evaluation/retrieval-v2-fresh-freeze.md',
+          'scripts/retrieval-eval/fresh-contract.ts',
+        ].map(async (path) => [path, await Bun.file(path).text()]),
+      ),
+    );
+    await Bun.write(join(repo, 'package.json'), '{}\n');
+    await Bun.write(join(repo, 'bun.lock'), '{}\n');
+    await Bun.write(join(repo, '.oxfmtrc.json'), Bun.file('.oxfmtrc.json'));
+    symlinkSync(resolve('node_modules'), join(repo, 'node_modules'));
+    await git(repo, 'init', '-q');
+    await git(repo, 'add', '.');
+    await git(repo, 'commit', '-qm', 'product');
+    const pinned = await pinProduct(repo);
+    const ids = (
+      await git(repo, 'rev-parse', ...PIN_KEYS.map((key) => `HEAD:${PIN_PATHS[key]}`))
+    ).split('\n');
+    expect(pinned.build).toEqual(
+      Object.fromEntries(PIN_KEYS.map((key, i) => [key, ids[i]!])) as ProductPin,
+    );
+    const freezeBytes = await Bun.file(
+      join(repo, 'docs/evaluation/retrieval-v2-fresh-freeze.json'),
+    ).bytes();
+    expect(hash(freezeBytes)).toBe(pinned.freezeSha256);
+    // Nothing but the build pin changes in the freeze.
+    const after = JSON.parse(new TextDecoder().decode(freezeBytes)) as FreshFreeze;
+    expect(after.systems.proposal.build).toEqual(pinned.build);
+    after.systems.proposal.build = committed.systems.proposal.build;
+    expect(after).toEqual(committed);
+    const formatted = Bun.spawnSync(
+      [
+        join(repo, 'node_modules/.bin/oxfmt'),
+        '--check',
+        'docs/evaluation/retrieval-v2-fresh-freeze.json',
+      ],
+      { cwd: repo },
+    );
+    expect(formatted.exitCode).toBe(0);
+    for (const path of [
+      'docs/evaluation/retrieval-v2-fresh-freeze.md',
+      'scripts/retrieval-eval/fresh-contract.ts',
+    ]) {
+      // Nothing but the digest changes in the contract and the document.
+      const text = await Bun.file(join(repo, path)).text();
+      expect(text.split(pinned.freezeSha256)).toEqual(original[path]!.split(FRESH_FREEZE_SHA256));
+    }
+    await expect(pinProduct(repo)).rejects.toThrow('reviewed digest');
+  },
+);
