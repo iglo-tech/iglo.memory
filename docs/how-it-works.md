@@ -91,9 +91,12 @@ For a non-empty snapshot, search:
 
 Any provider failure, invalid provider output or timeout is an error. There is
 no partial result and no keyword-only fallback. One 30-second deadline covers
-lock wait, loading, all provider calls and output. Each provider attempt is
-limited to ten seconds and the remaining time; transient failures get at most
-one retry. An empty snapshot returns no results without a key or network.
+lock wait, loading, all provider calls and output. Each provider request is
+limited to ten seconds and the remaining time. Each stage sends at most two
+requests. When a query embedding has not answered after two seconds, search
+sends one identical backup request and uses whichever answers first. Otherwise
+a transient failure gets one retry. An empty snapshot returns no results without
+a key or network.
 
 Each result has `score` (the ordinal rank `1`, `0.5`, `0.333333`…, not a
 probability), `passageId`, `source`, `heading`, `startLine`, `endLine`, a

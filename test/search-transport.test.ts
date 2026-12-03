@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { embed } from '@/src/embedding';
+import { embed, SEARCH_EMBEDDING_HEDGE_MS } from '@/src/embedding';
 import { errorResponse } from '@/src/errors';
 import { requestSearchJson } from '@/src/search-transport';
 
@@ -347,4 +347,239 @@ test('cancelled default retry timer does not keep a CLI process alive', async ()
     clearTimeout(timeout);
     child.kill();
   }
+});
+
+const stalledBody = (onCancel: () => void) =>
+  new Response(
+    new ReadableStream<Uint8Array>({
+      cancel() {
+        onCancel();
+      },
+    }),
+  );
+
+test('a hedge after a slow first request wins and the loser is aborted mid-body', async () => {
+  for (const stalled of ['fetch', 'body']) {
+    const signals: AbortSignal[] = [];
+    let cancelled = false;
+    const started = performance.now();
+    const result = await requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 30 },
+      request(async (_, init) => {
+        signals.push(init!.signal!);
+        if (signals.length === 1)
+          return stalled === 'fetch'
+            ? new Promise<Response>(() => {})
+            : stalledBody(() => {
+                cancelled = true;
+              });
+        return Response.json({ hedge: true });
+      }),
+    );
+    expect(result).toEqual({ hedge: true });
+    expect(signals).toHaveLength(2);
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
+    if (stalled === 'body') expect(cancelled).toBe(true);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(25);
+    expect(performance.now() - started).toBeLessThan(1000);
+  }
+});
+
+test('a fast first request sends no hedge, and a late first success beats the hedge', async () => {
+  let calls = 0;
+  expect(
+    await requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 50 },
+      request(async () => {
+        calls++;
+        return Response.json({ first: true });
+      }),
+    ),
+  ).toEqual({ first: true });
+  await Bun.sleep(80);
+  expect(calls).toBe(1);
+  const signals: AbortSignal[] = [];
+  expect(
+    await requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 10 },
+      request(async (_, init) => {
+        signals.push(init!.signal!);
+        if (signals.length === 1) {
+          await Bun.sleep(40);
+          return Response.json({ first: true });
+        }
+        return new Promise<Response>(() => {});
+      }),
+    ),
+  ).toEqual({ first: true });
+  expect(signals).toHaveLength(2);
+  expect(signals[1]!.aborted).toBe(true);
+});
+
+test('both requests slow: per-request limit fails the stage, the deadline wins over it', async () => {
+  let calls = 0;
+  const signals: AbortSignal[] = [];
+  const stall = request(async (_, init) => {
+    calls++;
+    signals.push(init!.signal!);
+    return new Promise<Response>(() => {});
+  });
+  const started = performance.now();
+  await expect(
+    requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 20, attemptLimit: 60 },
+      stall,
+    ),
+  ).rejects.toMatchObject({
+    code: 'EMBEDDING_FAILED',
+    details: { stage: 'embedding', reason: 'transport' },
+  });
+  // The hedge starts at 20 ms and is cut off at 80 ms; no third request follows.
+  expect(performance.now() - started).toBeGreaterThanOrEqual(75);
+  expect(performance.now() - started).toBeLessThan(1000);
+  expect(calls).toBe(2);
+  expect(signals.every((signal) => signal.aborted)).toBe(true);
+  calls = 0;
+  signals.length = 0;
+  await expect(
+    requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), deadline: performance.now() + 60, hedgeAfter: 20 },
+      stall,
+    ),
+  ).rejects.toMatchObject({ code: 'SEARCH_TIMEOUT' });
+  expect(calls).toBe(2);
+  expect(signals.every((signal) => signal.aborted)).toBe(true);
+});
+
+test('a stage never sends a third request, whether the hedge or the retry came second', async () => {
+  // First pending, hedge fails transiently: wait for the first, then stop.
+  let calls = 0;
+  await expect(
+    requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 10, attemptLimit: 50 },
+      request(async () => {
+        if (++calls === 1) return new Promise<Response>(() => {});
+        return new Response('', { status: 503 });
+      }),
+      async () => {},
+    ),
+  ).rejects.toMatchObject({ code: 'EMBEDDING_FAILED', details: { reason: 'transport' } });
+  await Bun.sleep(30);
+  expect(calls).toBe(2);
+  // First fails before the hedge delay: the retry replaces the hedge.
+  calls = 0;
+  const waits: number[] = [];
+  await expect(
+    requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 20, attemptLimit: 80 },
+      request(async () => {
+        if (++calls === 1) return new Response('', { status: 429 });
+        return new Promise<Response>(() => {});
+      }),
+      async (ms) => {
+        waits.push(ms);
+      },
+    ),
+  ).rejects.toMatchObject({ code: 'EMBEDDING_FAILED', details: { reason: 'transport' } });
+  await Bun.sleep(40);
+  expect(calls).toBe(2);
+  expect(waits).toEqual([250]);
+  // A transient first failure after the hedge started also sends nothing more.
+  calls = 0;
+  expect(
+    await requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 10 },
+      request(async () => {
+        if (++calls === 1) {
+          await Bun.sleep(30);
+          return new Response('', { status: 500 });
+        }
+        await Bun.sleep(60);
+        return Response.json({ hedge: true });
+      }),
+      async () => {
+        throw new Error('Must not sleep');
+      },
+    ),
+  ).toEqual({ hedge: true });
+  expect(calls).toBe(2);
+});
+
+test('a permanent hedge failure ends the stage and aborts the pending request', async () => {
+  const signals: AbortSignal[] = [];
+  await expect(
+    requestSearchJson(
+      'https://test.invalid',
+      {},
+      { ...options(), hedgeAfter: 10 },
+      request(async (_, init) => {
+        signals.push(init!.signal!);
+        if (signals.length === 1) return new Promise<Response>(() => {});
+        return new Response('PROVIDER_SECRET', { status: 400 });
+      }),
+    ),
+  ).rejects.toMatchObject({ code: 'EMBEDDING_FAILED', details: { reason: 'provider' } });
+  expect(signals).toHaveLength(2);
+  expect(signals.every((signal) => signal.aborted)).toBe(true);
+});
+
+test('caller cancellation aborts the first request and its hedge', async () => {
+  const controller = new AbortController();
+  const signals: AbortSignal[] = [];
+  const pending = requestSearchJson(
+    'https://test.invalid',
+    {},
+    { ...options(), signal: controller.signal, hedgeAfter: 5 },
+    request(async (_, init) => {
+      signals.push(init!.signal!);
+      return new Promise<Response>(() => {});
+    }),
+  );
+  await Bun.sleep(30);
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({
+    code: 'EMBEDDING_FAILED',
+    details: { reason: 'transport' },
+  });
+  expect(signals).toHaveLength(2);
+  expect(signals.every((signal) => signal.aborted)).toBe(true);
+});
+
+test('search embedding hedges after SEARCH_EMBEDDING_HEDGE_MS by default', async () => {
+  expect(SEARCH_EMBEDDING_HEDGE_MS).toBe(2000);
+  const sent: number[] = [];
+  const started = performance.now();
+  const vectors = await embed(
+    ['a'],
+    'model',
+    'key',
+    2,
+    request(async () => {
+      sent.push(performance.now() - started);
+      if (sent.length === 1) return new Promise<Response>(() => {});
+      return Response.json({ data: [{ index: 0, embedding: [1, 0] }] });
+    }),
+    undefined,
+    { deadline: performance.now() + 30_000 },
+  );
+  expect(vectors).toEqual([[1, 0]]);
+  expect(sent).toHaveLength(2);
+  expect(sent[1]!).toBeGreaterThanOrEqual(1990);
+  expect(sent[1]!).toBeLessThan(3000);
 });
