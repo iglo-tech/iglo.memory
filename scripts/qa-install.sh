@@ -4,7 +4,8 @@
 #   sh scripts/qa-install.sh                 # fake assets: success, upgrade, tampering
 #   sh scripts/qa-install.sh RELEASE_DIR     # also install and smoke-test real assets
 #
-# RELEASE_DIR holds iglo.memory-<os>-<arch>.tar.gz for this machine and SHA256SUMS.
+# RELEASE_DIR holds iglo.memory-<os>-<arch>.tar.gz for this machine, THIRD_PARTY_NOTICES.txt
+# and SHA256SUMS.
 # Set EXPECT_VERSION to require the installed executable to report that version.
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -38,10 +39,14 @@ mkdir -p "$fake/stage"
 printf '#!/bin/sh\necho "{\\"version\\":\\"%s\\"}"\n' 0.0.0-fake >"$fake/stage/$name"
 chmod 755 "$fake/stage/$name"
 printf 'fake notices\n' >"$fake/stage/THIRD_PARTY_NOTICES.txt"
+printf 'fake license\n' >"$fake/stage/LICENSE"
+printf 'fake notice\n' >"$fake/stage/NOTICE"
 for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
-  tar -C "$fake/stage" -czf "$fake/$name-$platform.tar.gz" "$name" THIRD_PARTY_NOTICES.txt
+  tar -C "$fake/stage" -czf "$fake/$name-$platform.tar.gz" "$name" LICENSE NOTICE THIRD_PARTY_NOTICES.txt
 done
-(cd "$fake" && for f in ./*.tar.gz; do printf '%s  %s\n' "$(sha256 "$f")" "${f#./}"; done >SHA256SUMS)
+# Like a release: the notices are also an asset of their own, listed in SHA256SUMS.
+cp "$fake/stage/THIRD_PARTY_NOTICES.txt" "$fake/THIRD_PARTY_NOTICES.txt"
+(cd "$fake" && for f in ./*.tar.gz ./THIRD_PARTY_NOTICES.txt; do printf '%s  %s\n' "$(sha256 "$f")" "${f#./}"; done >SHA256SUMS)
 
 home="$temp/home"
 install "$home" "$fake" || {
@@ -52,11 +57,26 @@ bin="$home/bin/$name"
 [ -x "$bin" ] || fail 'installed executable missing'
 case "$(ls -l "$bin")" in -rwxr-xr-x*) ;; *) fail "unexpected mode: $(ls -l "$bin")" ;; esac
 "$bin" | grep -q 0.0.0-fake || fail 'installed executable output'
-cmp -s "$home/.local/share/$name/THIRD_PARTY_NOTICES.txt" "$fake/stage/THIRD_PARTY_NOTICES.txt" ||
-  fail 'notices not installed'
+for file in THIRD_PARTY_NOTICES.txt LICENSE NOTICE; do
+  cmp -s "$home/.local/share/$name/$file" "$fake/stage/$file" || fail "$file not installed"
+done
 grep -q "export PATH=\"$home/bin:\$PATH\"" "$temp/out" || fail 'missing PATH guidance'
 grep -q "$name init" "$temp/out" || fail 'missing next step'
 before=$(sha256 "$bin")
+
+# v0.1.0 tarballs hold only the executable and the notices; they still install.
+old="$temp/old"
+mkdir -p "$old"
+for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+  tar -C "$fake/stage" -czf "$old/$name-$platform.tar.gz" "$name" THIRD_PARTY_NOTICES.txt
+done
+(cd "$old" && for f in ./*.tar.gz; do printf '%s  %s\n' "$(sha256 "$f")" "${f#./}"; done >SHA256SUMS)
+install "$temp/old-home" "$old" || {
+  cat "$temp/out" >&2
+  fail 'install of a release without LICENSE and NOTICE'
+}
+[ -s "$temp/old-home/.local/share/$name/THIRD_PARTY_NOTICES.txt" ] || fail 'old release notices'
+[ ! -e "$temp/old-home/.local/share/$name/LICENSE" ] || fail 'old release LICENSE invented'
 
 # A download URL wins over IGLO_MEMORY_VERSION, and the banner says where from.
 install "$home" "$fake" IGLO_MEMORY_VERSION=0.0.0 || fail 'reinstall'
@@ -126,7 +146,7 @@ tampered="$temp/tampered"
 cp -R "$fake" "$tampered"
 printf '#!/bin/sh\necho tampered\n' >"$tampered/stage/$name"
 for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
-  tar -C "$tampered/stage" -czf "$tampered/$name-$platform.tar.gz" "$name" THIRD_PARTY_NOTICES.txt
+  tar -C "$tampered/stage" -czf "$tampered/$name-$platform.tar.gz" "$name" LICENSE NOTICE THIRD_PARTY_NOTICES.txt
 done
 refuse 'tampered tarball' 'checksum mismatch' "$tampered"
 refuse 'unpublished latest release' 'no published release' "$fake" IGLO_MEMORY_DOWNLOAD_URL= \
@@ -153,6 +173,12 @@ install "$home" "$assets" || {
   fail 'install of release assets'
 }
 bin="$home/bin/$name"
+# The license, the attribution notice and the release's notices asset are installed too.
+for file in LICENSE NOTICE; do
+  cmp -s "$home/.local/share/$name/$file" "$root/$file" || fail "installed $file differs from $file"
+done
+cmp -s "$home/.local/share/$name/THIRD_PARTY_NOTICES.txt" "$assets/THIRD_PARTY_NOTICES.txt" ||
+  fail 'installed notices differ from the THIRD_PARTY_NOTICES.txt release asset'
 reported=$("$bin" --version)
 printf '%s\n' "$reported"
 if [ -n "${EXPECT_VERSION:-}" ]; then

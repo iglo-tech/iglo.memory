@@ -18,6 +18,9 @@ on:
       - scripts/package.sh
       - scripts/qa-*
       - scripts/third-party-notices.ts
+      - scripts/bun-runtime-licenses.json
+      - LICENSE
+      - NOTICE
       - scripts/tokenizer-assets.ts
       - package.json
       - bun.lock
@@ -55,6 +58,12 @@ jobs:
             echo "::error::Tag $REF_NAME points at $GITHUB_SHA, which is not on main"
             exit 1
           fi
+          for file in LICENSE NOTICE; do
+            if [ ! -s "$file" ]; then
+              echo "::error::$file is missing; every release ships it"
+              exit 1
+            fi
+          done
       - name: Lint shell scripts
         run: shellcheck install.sh scripts/native.sh scripts/package.sh scripts/qa-install.sh
 
@@ -90,13 +99,17 @@ jobs:
         run: sh scripts/check.sh
       - name: Build standalone executable
         run: sh scripts/build.sh
-      - name: Package executable and notices
+      - name: Package executable, license and notices
         run: |
           sh scripts/package.sh dist/release
           test -f "dist/release/iglo.memory-$PLATFORM.tar.gz"
+          test "$(tar -tzf "dist/release/iglo.memory-$PLATFORM.tar.gz" | LC_ALL=C sort | tr '\n' ' ')" = \
+            'LICENSE NOTICE THIRD_PARTY_NOTICES.txt iglo.memory '
           mkdir "$RUNNER_TEMP/packaged"
           tar -xzf "dist/release/iglo.memory-$PLATFORM.tar.gz" -C "$RUNNER_TEMP/packaged"
           grep -q '^Bun runtime ' "$RUNNER_TEMP/packaged/THIRD_PARTY_NOTICES.txt"
+          cmp LICENSE "$RUNNER_TEMP/packaged/LICENSE"
+          cmp NOTICE "$RUNNER_TEMP/packaged/NOTICE"
       - name: Verify source CLI flows
         run: npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
       - name: Verify packaged executable in terminals
@@ -128,7 +141,7 @@ jobs:
           pattern: iglo.memory-*.tar.gz
           path: release
           merge-multiple: true
-      - name: Require every platform and write SHA256SUMS
+      - name: Require every platform, publish the notices and write SHA256SUMS
         working-directory: release
         run: |
           ls -l
@@ -136,7 +149,14 @@ jobs:
             test -s "iglo.memory-$platform.tar.gz"
           done
           test "$(ls | wc -l)" -eq 4
-          sha256sum iglo.memory-*.tar.gz > SHA256SUMS
+          # Every tarball carries the same notices; publish that file as its own asset.
+          for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            tar -xzOf "iglo.memory-$platform.tar.gz" THIRD_PARTY_NOTICES.txt > "$RUNNER_TEMP/notices-$platform"
+            cmp "$RUNNER_TEMP/notices-linux-x64" "$RUNNER_TEMP/notices-$platform"
+          done
+          cp "$RUNNER_TEMP/notices-linux-x64" THIRD_PARTY_NOTICES.txt
+          grep -q '^Bun runtime ' THIRD_PARTY_NOTICES.txt
+          sha256sum iglo.memory-*.tar.gz THIRD_PARTY_NOTICES.txt > SHA256SUMS
           cat SHA256SUMS
       - name: Install from the assembled release directory
         run: sh scripts/qa-install.sh release
@@ -169,7 +189,7 @@ jobs:
       - name: Re-check SHA256SUMS
         working-directory: release
         run: sha256sum --check --strict SHA256SUMS
-      - name: Attest build provenance of the tarballs
+      - name: Attest build provenance of the tarballs and notices
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-checksums: release/SHA256SUMS
@@ -187,4 +207,4 @@ jobs:
           if [ -f "$notes" ]; then set -- "$@" --notes-file "$notes"; fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$TAG" --generate-notes "$@" \
-            iglo.memory-*.tar.gz SHA256SUMS
+            iglo.memory-*.tar.gz THIRD_PARTY_NOTICES.txt SHA256SUMS

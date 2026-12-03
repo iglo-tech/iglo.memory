@@ -6,8 +6,8 @@ Releases are GitHub Releases built by
 
 ## Assets
 
-Each release has four tarballs, plus one `SHA256SUMS` file (in `sha256sum` format)
-that covers all of them:
+Each release has four tarballs, `THIRD_PARTY_NOTICES.txt`, and one `SHA256SUMS`
+file (in `sha256sum` format) that covers all of them:
 
 | Asset                             | Built and verified on          |
 | --------------------------------- | ------------------------------ |
@@ -16,8 +16,10 @@ that covers all of them:
 | `iglo.memory-darwin-x64.tar.gz`   | `macos-15-intel` (Intel)       |
 | `iglo.memory-darwin-arm64.tar.gz` | `macos-15` (Apple silicon)     |
 
-Each tarball holds the executable `iglo.memory` (mode 0755) and
-`THIRD_PARTY_NOTICES.txt`. The Linux builds need glibc; musl distributions are
+Each tarball holds the executable `iglo.memory` (mode 0755), `LICENSE`,
+`NOTICE` and `THIRD_PARTY_NOTICES.txt`. The notices are identical on every
+platform; the standalone asset is the same file, so the release page links it
+([license record](third-party.md)). The Linux builds need glibc; musl distributions are
 not supported. The x64 executables use Bun's default (non-baseline) x64 runtime, which
 needs a CPU with AVX2. For each platform, `scripts/native.sh` compiles the native
 lock binding natively against the pinned `node-api-headers` devDependency.
@@ -25,8 +27,8 @@ lock binding natively against the pinned `node-api-headers` devDependency.
 ## Workflow
 
 1. `version` reads `package.json` `version`. On a tag push it fails unless the
-   tag is exactly `v<version>`. It also runs shellcheck on the installer and
-   release scripts.
+   tag is exactly `v<version>`. It fails if `LICENSE` or `NOTICE` is missing.
+   It also runs shellcheck on the installer and release scripts.
 2. `build` runs on the native runner for each platform: `scripts/check.sh` (lint,
    format, tests, typecheck), `scripts/build.sh`, `scripts/package.sh`, then QA.
    - `qa-cli.ts`: source command flows.
@@ -41,13 +43,17 @@ lock binding natively against the pinned `node-api-headers` devDependency.
      and `init`, `prepare`, `search`, `status` and `gc` in a fixture repository.
 
    `package.sh` also checks that the executable's architecture matches the
-   platform name.
+   platform name, and refuses to package without `LICENSE`, `NOTICE` or a
+   "Bun runtime" notices section. The workflow then checks the tarball's file
+   list.
 
-3. `assemble` needs all four platforms. It downloads their tarballs, writes
-   `SHA256SUMS`, and installs linux-x64 from that combined directory.
+3. `assemble` needs all four platforms. It downloads their tarballs, checks
+   that their notices are byte-identical, adds that file as
+   `THIRD_PARTY_NOTICES.txt`, writes `SHA256SUMS`, and installs linux-x64 from
+   that combined directory.
 4. `publish` runs only for a tag push, and it is the only job with
    `contents: write`. It re-checks the sums, attests build provenance for every
-   tarball listed in `SHA256SUMS` (`actions/attest`), and runs
+   file listed in `SHA256SUMS` (`actions/attest`), and runs
    `gh release create`. Notes are the curated `docs/release-notes/<tag>.md` when
    that file exists, followed by GitHub's generated change list. A tag containing
    `-` (for example `v0.2.0-rc.1`) creates a pre-release.
@@ -91,7 +97,8 @@ IGLO_MEMORY_VERSION=v0.2.0 IGLO_MEMORY_INSTALL_DIR="$TMPDIR/iglo-bin" \
 ```
 
 To test the installer before a release exists, point it at local assets.
-`scripts/package.sh` writes a tarball and `SHA256SUMS` for this machine:
+`scripts/package.sh` writes a tarball, `THIRD_PARTY_NOTICES.txt` and
+`SHA256SUMS` for this machine:
 
 ```sh
 sh scripts/build.sh && sh scripts/package.sh dist/release
@@ -108,7 +115,9 @@ the tarball and `SHA256SUMS` from that tag. `IGLO_MEMORY_DOWNLOAD_URL` overrides
 its `SHA256SUMS` entry.
 It runs the staged executable once with `--version`, then renames it into place.
 The executable goes to `~/.local/bin` (override with `IGLO_MEMORY_INSTALL_DIR`).
-The notices go to `${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`.
+`THIRD_PARTY_NOTICES.txt`, `LICENSE` and `NOTICE` go to
+`${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`. v0.1.0 tarballs have no
+`LICENSE` or `NOTICE`; the installer skips them.
 
 On macOS, an install through curl does not add the quarantine attribute. If a
 browser download is blocked by Gatekeeper, clear the attribute with

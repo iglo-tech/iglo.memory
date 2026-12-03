@@ -255,9 +255,12 @@ Set these before `sh`:
 Or download by hand: each
 [release](https://github.com/iglo-tech/iglo.memory/releases) has
 `iglo.memory-<os>-<arch>.tar.gz` files (`linux-x64`, `linux-arm64`,
-`darwin-x64`, `darwin-arm64`) and a `SHA256SUMS` file. Check the sum, unpack,
-and put `iglo.memory` on your `PATH`. Each tarball also carries build
-provenance you can check with `gh attestation verify`; see
+`darwin-x64`, `darwin-arm64`), `THIRD_PARTY_NOTICES.txt` and a `SHA256SUMS`
+file. Check the sum, unpack, and put `iglo.memory` on your `PATH`. Each tarball
+holds the executable, `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.txt`; the
+installer copies the last three to `~/.local/share/iglo.memory/`. Each file in
+`SHA256SUMS` also carries build provenance you can check with
+`gh attestation verify`; see
 [verifying a release](docs/releasing.md#verifying-a-release).
 
 The installer installs nothing unless the download's SHA-256 matches. It needs

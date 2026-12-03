@@ -2,10 +2,22 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bun, bunRuntimeNotice, bunSources, ensurePinnedText } from '@/scripts/third-party-notices';
+import {
+  bun,
+  bunRuntimeNotice,
+  bunSources,
+  componentTexts,
+  ensurePinnedText,
+  linked,
+  linkedLibrariesNotice,
+  tarFiles,
+  type LicensedComponent,
+} from '@/scripts/third-party-notices';
 
 const text = 'Permission is hereby granted 😀\n';
-const sha256 = new Bun.CryptoHasher('sha256').update(text).digest('hex');
+const digest = (value: string | Uint8Array) =>
+  new Bun.CryptoHasher('sha256').update(value).digest('hex');
+const sha256 = digest(text);
 const pinned = { url: 'https://example.test/LICENSE', sha256, bytes: Buffer.byteLength(text) };
 async function temporary(run: (directory: string) => Promise<void>) {
   const directory = await mkdtemp(join(tmpdir(), 'iglo-notices-'));
@@ -59,7 +71,10 @@ test('Bun runtime notice names the pinned sources and refuses a different WebKit
     `Bun runtime ${bun.version}`,
     bun.commit,
     `https://github.com/oven-sh/WebKit/tree/${bun.webkit}`,
-    'scripts/build.sh',
+    'IGLO_MEMORY_BUN=/path/to/your/bun sh scripts/build.sh',
+    'https://github.com/oven-sh/tinycc/tree/',
+    'https://github.com/iglo-tech/iglo.memory',
+    'Written offer',
     '<license>',
     '<licensePage>',
     '<lgpl2>',
@@ -72,4 +87,168 @@ test('Bun runtime notice names the pinned sources and refuses a different WebKit
     expect(source.url).toMatch(new RegExp(`/(${bun.commit}|${bun.webkit})/`));
   texts.webkitPin = 'export const WEBKIT_VERSION = "0000";';
   expect(() => bunRuntimeNotice(texts)).toThrow('does not pin WebKit');
+});
+
+// A gzipped ustar archive with one GNU long-name entry and one pax path entry.
+function tarball(entries: { name: string; body: string; type?: string }[]) {
+  const blocks: Uint8Array[] = [];
+  const header = (name: string, size: number, type: string) => {
+    const block = new Uint8Array(512),
+      put = (offset: number, value: string) => block.set(new TextEncoder().encode(value), offset);
+    put(0, name.slice(0, 99));
+    put(124, size.toString(8).padStart(11, '0'));
+    put(156, type);
+    put(257, 'ustar\u000000');
+    return block;
+  };
+  const pad = (bytes: Uint8Array) => {
+    const padded = new Uint8Array(Math.ceil(bytes.length / 512) * 512);
+    padded.set(bytes);
+    return padded;
+  };
+  for (const { name, body, type = '0' } of entries) {
+    const content = new TextEncoder().encode(body);
+    if (name.length > 99) {
+      const long = new TextEncoder().encode(`${name}\u0000`);
+      blocks.push(header('././@LongLink', long.length, 'L'), pad(long));
+    }
+    blocks.push(header(name, content.length, type), pad(content));
+  }
+  blocks.push(new Uint8Array(1024));
+  const tar = new Uint8Array(blocks.reduce((size, block) => size + block.length, 0));
+  let offset = 0;
+  for (const block of blocks) {
+    tar.set(block, offset);
+    offset += block.length;
+  }
+  return Bun.gzipSync(tar);
+}
+
+test('tar reader returns regular files, long names and pax paths', () => {
+  const long = `pkg-1.0.0/${'d/'.repeat(60)}LICENSE`;
+  const pax = 'pkg-1.0.0/LICENSES/MIT.txt';
+  const files = tarFiles(
+    tarball([
+      { name: 'pkg-1.0.0/', body: '', type: '5' },
+      { name: 'pkg-1.0.0/LICENSE', body: text },
+      { name: long, body: 'long' },
+      {
+        name: 'PaxHeader',
+        body: `${(` path=${pax}\n`.length + 2).toString()} path=${pax}\n`,
+        type: 'x',
+      },
+      { name: 'truncated-name', body: 'pax' },
+    ]),
+  );
+  expect([...files.keys()]).toEqual(['pkg-1.0.0/LICENSE', long, pax]);
+  expect(new TextDecoder().decode(files.get('pkg-1.0.0/LICENSE'))).toBe(text);
+  expect(new TextDecoder().decode(files.get(pax))).toBe('pax');
+});
+
+test('archive license files are verified, excerpted, cached and then read offline', async () => {
+  const source = '/*\n * MIT License header\n */\nint main(void) { return 0; }\n';
+  const archive = tarball([
+    { name: 'pkg-1.0.0/LICENSE', body: text },
+    { name: 'pkg-1.0.0/main.c', body: source },
+  ]);
+  const component: LicensedComponent = {
+    id: 'pkg',
+    name: 'pkg',
+    version: '1.0.0',
+    license: 'MIT',
+    source: 'https://example.test/pkg',
+    archive: {
+      url: 'https://example.test/pkg.tgz',
+      sha256: digest(archive),
+      bytes: archive.length,
+    },
+    files: [
+      { path: 'pkg-1.0.0/LICENSE', sha256, bytes: Buffer.byteLength(text) },
+      {
+        path: 'pkg-1.0.0/main.c',
+        sha256: digest(source),
+        bytes: Buffer.byteLength(source),
+        lines: [1, 3],
+      },
+    ],
+  };
+  await temporary(async (directory) => {
+    let downloads = 0;
+    const texts = await componentTexts(directory, component, async (url) => {
+      expect(url).toBe('https://example.test/pkg.tgz');
+      downloads++;
+      return new Response(archive);
+    });
+    expect(downloads).toBe(1);
+    expect([...texts.values()]).toEqual([text, '/*\n * MIT License header\n */']);
+    const offline = async (): Promise<Response> => {
+      throw new Error('Network forbidden');
+    };
+    expect([...(await componentTexts(directory, component, offline)).values()]).toHaveLength(2);
+    const changed = { ...component, files: [{ ...component.files[0]!, sha256: digest('other') }] };
+    await expect(
+      componentTexts(directory, changed, async () => new Response(archive)),
+    ).rejects.toThrow('hash/size mismatch');
+  });
+});
+
+test('identical license texts are printed once', () => {
+  const texts = Object.fromEntries(
+    Object.keys(bunSources).map((key) => [key, `<${key}>`]),
+  ) as Record<keyof typeof bunSources, string>;
+  const component = (id: string): LicensedComponent => ({
+    id,
+    name: id,
+    version: '1',
+    license: 'MIT',
+    source: `https://example.test/${id}`,
+    files: [{ path: 'LICENSE', sha256: '', bytes: 0 }],
+  });
+  const a = component('a'),
+    b = component('b'),
+    c = component('c');
+  const notice = linkedLibrariesNotice(texts, [
+    { component: a, texts: new Map([[a.files[0]!, 'MIT text']]) },
+    { component: b, texts: new Map([[b.files[0]!, 'MIT text']]) },
+    { component: c, texts: new Map([[c.files[0]!, '<apache>']]) },
+  ]);
+  expect(notice.split('MIT text')).toHaveLength(2);
+  expect(notice).toContain('--- LICENSE: same text as 8.1 LICENSE ---');
+  expect(notice).toContain('--- LICENSE: same text as section 7 ---');
+});
+
+test('runtime license manifest pins every file to an immutable source', () => {
+  expect(linked.bun).toEqual({ version: bun.version, commit: bun.commit, webkit: bun.webkit });
+  const ids = new Set<string>();
+  for (const component of linked.components) {
+    expect(ids.has(component.id)).toBe(false);
+    ids.add(component.id);
+    expect(component.files.length).toBeGreaterThan(0);
+    if (component.archive) {
+      expect(component.archive.url).toMatch(
+        /^https:\/\/(static\.crates\.io|registry\.npmjs\.org)\//,
+      );
+      expect(component.archive.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
+    for (const file of component.files) {
+      expect(file.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(file.bytes).toBeGreaterThan(0);
+      if (file.url)
+        expect(file.url).toMatch(
+          /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[0-9a-f]{40}\//,
+        );
+      else expect(component.archive).toBeDefined();
+    }
+  }
+  for (const id of [
+    'webkit',
+    'icu',
+    'tinycc',
+    'boringssl',
+    'zlib-ng',
+    'zstd',
+    'rust-std',
+    'nodejs',
+  ])
+    expect(ids.has(id)).toBe(true);
 });
