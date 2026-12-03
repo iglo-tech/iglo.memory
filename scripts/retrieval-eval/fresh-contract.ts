@@ -43,6 +43,21 @@ export type FreshGates = {
     maximumCostBoundViolations: number;
   };
 };
+/**
+ * Git object IDs of the measured product build. `null` until the single
+ * "pin product" commit fills them in; a run refuses an unpinned freeze.
+ */
+export type ProductPin = {
+  srcTree: string | null;
+  packageJson: string | null;
+  bunLock: string | null;
+};
+/**
+ * SHA-256 of `docs/evaluation/retrieval-v2-fresh-freeze.json`. The run config
+ * must name the same digest. Only the "pin product" commit may change both.
+ */
+export const FRESH_FREEZE_SHA256 =
+  '189b1382ab3efe6fc488cd595e89e025357dc732a5ea8a4ada21a33311ea19b8';
 export type FreshFreeze = {
   version: 1;
   evaluation: 'retrieval-v2-fresh';
@@ -57,6 +72,7 @@ export type FreshFreeze = {
       expansionModel: string;
       rerankModel: string;
       minimumScore: number;
+      build: ProductPin;
     };
   };
   gates: FreshGates;
@@ -71,6 +87,7 @@ export type FreshFreeze = {
   };
   execution: {
     timeoutMs: number;
+    prepareAttempts: number;
     order: string;
   };
 };
@@ -263,6 +280,14 @@ export function validateFreshFreeze(value: unknown): FreshFreeze {
       proposal.minimumScore === 0.435546875,
     'Changed proposal contract',
   );
+  const build = object(proposal.build);
+  check(
+    Object.keys(build).sort().join() === 'bunLock,packageJson,srcTree' &&
+      Object.values(build).every(
+        (id) => id === null || (typeof id === 'string' && /^[a-f0-9]{40}$/.test(id)),
+      ),
+    'Invalid product pin',
+  );
   const spending = object(root.spending),
     reservations = object(spending.reservations);
   check(spending.capUsd === 3, 'Changed spending cap');
@@ -281,11 +306,22 @@ export function validateFreshFreeze(value: unknown): FreshFreeze {
     'Changed spending reservations',
   );
   const execution = object(root.execution);
-  check(execution.timeoutMs === 60000 && nonempty(execution.order), 'Changed execution contract');
+  check(
+    execution.timeoutMs === 60000 && execution.prepareAttempts === 3 && nonempty(execution.order),
+    'Changed execution contract',
+  );
   return value as FreshFreeze;
 }
 
 /** Bind by content, not commit: a rebase must not change what was frozen. */
+export function requireProductPin(pin: ProductPin): Required<{ [K in keyof ProductPin]: string }> {
+  check(
+    pin.srcTree !== null && pin.packageJson !== null && pin.bunLock !== null,
+    'The freeze has no product pin yet; commit the pin before a fresh run',
+  );
+  return pin as Required<{ [K in keyof ProductPin]: string }>;
+}
+
 export function verifyFrozenBytes(bytes: Uint8Array | string, expected: string, what: string) {
   check(digest(expected), `Missing expected ${what} digest`);
   check(hash(bytes) === expected, `${what} differs from the frozen bytes`);

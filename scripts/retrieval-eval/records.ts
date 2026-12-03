@@ -137,15 +137,21 @@ export async function runUnit(
     return parseObservation(await Bun.file(path).json(), identity, unit);
   // A separate exclusive claim avoids two runners repeating a paid observation.
   const claim = await open(`${path}.claim`, 'wx', 0o600);
+  let started = false,
+    published = false;
   try {
     // Another runner may have completed between the first check and this claim.
     if (await Bun.file(path).exists())
       return parseObservation(await Bun.file(path).json(), identity, unit);
+    started = true;
     const result = parseObservation(await execute(identity), identity, unit);
     await publishOnce(path, result);
+    published = true;
     return result;
   } finally {
     await claim.close();
-    await unlink(`${path}.claim`);
+    // Once a paid command may have run, only a published result releases the
+    // claim; otherwise it stays as evidence and blocks a silent repeat.
+    if (!started || published) await unlink(`${path}.claim`);
   }
 }

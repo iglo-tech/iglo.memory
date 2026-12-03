@@ -38,6 +38,7 @@ export function computeFresh(
   sources: Map<string, string>,
   observations: FreshObservation[],
   spending: { capUsd: number; chargedUsd: number; stopped: boolean },
+  setupCharges: Charge[],
 ) {
   check(questions.length === freeze.gates.counts.questions, 'Changed question count');
   const review = validateCommon(reviewValue, questions, sources, expectedReviewHashes, {
@@ -110,6 +111,11 @@ export function computeFresh(
     expectedObservations: questions.length * 2,
     missing: incomplete,
     unresolvedRenderings: unresolved,
+    baselineFailures: cohorts.baseline.observations
+      .filter((r) => r.kind === 'actual' && r.failed)
+      .map((r) => r.question),
+    baselineFailureTreatment:
+      'A failed baseline search scores zero quality and does not block completion. On an unsupported question it has no nonempty or misleading value, so those two checks are inconclusive',
     spending,
   });
   const gates = freeze.gates;
@@ -222,11 +228,18 @@ export function computeFresh(
       unaccountedSearches: charges.filter((c) => c === null).length,
     },
   );
-  const violations = charges.reduce((n, c) => n + (c?.boundViolations ?? 0), 0);
+  const searchViolations = charges.reduce((n, c) => n + (c?.boundViolations ?? 0), 0),
+    prepareViolations = setupCharges.reduce((n, c) => n + c.boundViolations, 0);
+  const violations = searchViolations + prepareViolations;
   add(
     'costBoundViolations',
     violations <= gates.performance.maximumCostBoundViolations ? 'PASS' : 'FAIL',
-    { violations, maximum: gates.performance.maximumCostBoundViolations },
+    {
+      violations,
+      searchViolations,
+      prepareViolations,
+      maximum: gates.performance.maximumCostBoundViolations,
+    },
   );
   const failures = proposal.filter((r) => r.failed).length;
   add(

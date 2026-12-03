@@ -1,4 +1,4 @@
-import { mkdir, open, readdir } from 'node:fs/promises';
+import { mkdir, open, readdir, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { proposalExcerpts } from '@/scripts/retrieval-eval/proposal';
 import { proposalObserver } from '@/scripts/retrieval-eval/proposal-observation';
@@ -19,6 +19,8 @@ import {
   type Charge,
 } from '@/scripts/retrieval-eval/fresh-cost';
 import {
+  FRESH_FREEZE_SHA256,
+  requireProductPin,
   validateFreshFreeze,
   validateFreshLabels,
   verifyFrozenBytes,
@@ -39,6 +41,8 @@ import {
 } from '@/scripts/retrieval-eval/records';
 import { mapExcerpt, type Excerpt } from '@/scripts/retrieval-eval/scoring';
 import { readConfig } from '@/src/config';
+import { requireCredential } from '@/src/credentials';
+import { AppError } from '@/src/errors';
 import { embed } from '@/src/embedding';
 import { prepare } from '@/src/prepare';
 import { readSnapshot } from '@/src/store';
@@ -78,6 +82,7 @@ export function parseFreshConfig(value: unknown): FreshConfig {
 }
 
 export async function loadFresh(config: FreshConfig): Promise<Loaded> {
+  check(config.freezeSha256 === FRESH_FREEZE_SHA256, 'Config names another freeze digest');
   const freezeBytes = await Bun.file(join(config.repository, config.freeze)).bytes();
   verifyFrozenBytes(freezeBytes, config.freezeSha256, 'Fresh freeze');
   const freeze = validateFreshFreeze(JSON.parse(new TextDecoder().decode(freezeBytes)));
@@ -161,88 +166,149 @@ async function createRoot(loaded: Loaded, system: FreshSystem, project: string) 
   return directory;
 }
 
-type SetupEvidence = {
+export type SetupEvidence = {
   version: 1;
   system: FreshSystem;
   project: string;
+  attempt: number;
+  outcome: 'prepared' | 'failed';
+  failure: string | null;
   elapsedMs: number;
   result: unknown;
-  snapshotSha256: string;
+  snapshotSha256: string | null;
   charge: Charge;
   chargeRule: string;
 };
+/** Paid transport and credential; tests replace them, a real run never does. */
+export type FreshDeps = { request: typeof fetch; credential: () => string };
+const defaultDeps = (): FreshDeps => ({ request: fetch, credential: requireCredential });
 
-async function prepareProposal(directory: string, loaded: Loaded) {
+async function prepareProposal(directory: string, loaded: Loaded, deps: FreshDeps) {
   // Prepare responses hold up to 64 vectors of 4096 floats; keep them for cost.
-  const observer = proposalObserver(fetch, 256 * 1024 * 1024);
-  const result = await prepare(
-    directory,
-    readConfig(directory),
-    (inputs, model, key, dimensions, _request, sleep, options) =>
-      embed(inputs, model, key, dimensions, observer.fetch, sleep, options),
-  );
-  return { result, charge: chargeAttempts(observer.requests, loaded.freeze.spending.prices) };
+  const observer = proposalObserver(deps.request, 256 * 1024 * 1024);
+  const charge = () => chargeAttempts(observer.requests, loaded.freeze.spending.prices);
+  try {
+    const result = await prepare(
+      directory,
+      readConfig(directory),
+      (inputs, model, key, dimensions, _request, sleep, options) =>
+        embed(inputs, model, key, dimensions, observer.fetch, sleep, options),
+      deps.credential,
+    );
+    return { result, failure: null, charge: charge() };
+  } catch (error) {
+    return {
+      result: null,
+      failure: error instanceof AppError ? error.code : 'PREPARE_FAILED',
+      charge: charge(),
+    };
+  }
 }
 
-/** Prepare once per system and project. An interrupted prepare is never retried. */
-async function setup(loaded: Loaded, cap: SpendingCap, log: (line: string) => void) {
+async function prepareBaseline(directory: string, loaded: Loaded, reservation: number) {
+  const run = await spawn([loaded.config.baselineExecutable, 'prepare'], directory);
+  let result: unknown = null,
+    failure: string | null = null;
+  try {
+    result = JSON.parse(run.stdout);
+  } catch {
+    failure = 'UNREADABLE_OUTPUT';
+  }
+  if (run.code !== 0) {
+    const code = (result as { error?: { code?: unknown } } | null)?.error?.code;
+    failure = typeof code === 'string' ? code : (failure ?? 'PREPARE_FAILED');
+    result = null;
+  }
+  // The pinned executable does not expose usage: charge the full reservation.
+  const charge: Charge = {
+    knownUsd: 0,
+    boundedUsd: reservation,
+    unknownAttempts: 0,
+    boundViolations: 0,
+    attempts: 0,
+  };
+  return { result, failure, charge };
+}
+
+/**
+ * Prepare each system and project once. A failed attempt is recorded and
+ * charged; the next attempt reuses the same root, up to the frozen limit. An
+ * interrupted attempt (claim without evidence) is never retried.
+ */
+async function setup(
+  loaded: Loaded,
+  cap: SpendingCap,
+  log: (line: string) => void,
+  deps: FreshDeps,
+  allowNewWork: boolean,
+) {
   const evidence: SetupEvidence[] = [];
   await mkdir(join(loaded.config.storage, 'setup'), { recursive: true, mode: 0o700 });
   for (const system of ['baseline', 'proposal'] as const)
     for (const project of loaded.projects) {
-      const path = join(loaded.config.storage, 'setup', `${system}-${project.id}.json`);
-      if (await Bun.file(path).exists()) {
-        const saved = (await Bun.file(path).json()) as SetupEvidence;
-        cap.charge(chargeTotal(saved.charge));
-        evidence.push(saved);
-        continue;
-      }
-      const reservation = prepareReservation(loaded, system, project.bytes);
-      check(
-        !(await Bun.file(`${path}.claim`).exists()),
-        `Interrupted prepare: ${system}/${project.id}; investigate, do not retry`,
-      );
-      check(cap.admits(reservation), `Spending cap stops prepare: ${system}/${project.id}`);
-      const claim = await open(`${path}.claim`, 'wx', 0o600);
-      await claim.close();
-      const directory = await createRoot(loaded, system, project.id);
-      const started = performance.now();
-      let result: unknown, charge: Charge, rule: string;
-      if (system === 'baseline') {
-        const run = await spawn([loaded.config.baselineExecutable, 'prepare'], directory);
-        check(run.code === 0, `Baseline prepare failed: ${project.id}: ${run.stdout.trim()}`);
-        result = JSON.parse(run.stdout);
-        // The pinned executable does not expose usage: charge the full reservation.
-        charge = {
-          knownUsd: 0,
-          boundedUsd: reservation,
-          unknownAttempts: 0,
-          boundViolations: 0,
-          attempts: 0,
+      let prepared = false;
+      // Pre-registered in the freeze: at most this many attempts per system and project.
+      const attempts = loaded.freeze.execution.prepareAttempts;
+      for (let attempt = 1; attempt <= attempts && !prepared; attempt++) {
+        const path = join(
+          loaded.config.storage,
+          'setup',
+          `${system}-${project.id}-${attempt}.json`,
+        );
+        if (await Bun.file(path).exists()) {
+          const saved = (await Bun.file(path).json()) as SetupEvidence;
+          cap.charge(chargeTotal(saved.charge));
+          evidence.push(saved);
+          prepared = saved.outcome === 'prepared';
+          continue;
+        }
+        check(
+          !(await Bun.file(`${path}.claim`).exists()),
+          `Interrupted prepare: ${system}/${project.id} attempt ${attempt}; investigate, do not retry`,
+        );
+        check(allowNewWork, 'Observations exist but setup is incomplete; a rerun is not allowed');
+        const reservation = prepareReservation(loaded, system, project.bytes);
+        check(cap.admits(reservation), `Spending cap stops prepare: ${system}/${project.id}`);
+        const claim = await open(`${path}.claim`, 'wx', 0o600);
+        await claim.close();
+        const directory =
+          attempt === 1
+            ? await createRoot(loaded, system, project.id)
+            : root(loaded, system, project.id);
+        const started = performance.now();
+        const outcome =
+          system === 'baseline'
+            ? await prepareBaseline(directory, loaded, reservation)
+            : await prepareProposal(directory, loaded, deps);
+        cap.charge(chargeTotal(outcome.charge));
+        const row: SetupEvidence = {
+          version: 1,
+          system,
+          project: project.id,
+          attempt,
+          outcome: outcome.failure === null ? 'prepared' : 'failed',
+          failure: outcome.failure,
+          elapsedMs: performance.now() - started,
+          result: outcome.result,
+          snapshotSha256:
+            outcome.failure === null
+              ? hash(await Bun.file(join(directory, '.agent/memory-index/snapshot.json')).bytes())
+              : null,
+          charge: outcome.charge,
+          chargeRule:
+            system === 'baseline'
+              ? 'Stock executable: frozen reservation charged in full'
+              : 'Known billed cost plus upper bounds for attempts without known cost',
         };
-        rule = 'Stock executable: frozen reservation charged in full';
-      } else {
-        const prepared = await prepareProposal(directory, loaded);
-        result = prepared.result;
-        charge = prepared.charge;
-        rule = 'Known billed cost plus upper bounds for attempts without known cost';
+        await publishOnce(path, row);
+        await unlink(`${path}.claim`);
+        evidence.push(row);
+        prepared = row.outcome === 'prepared';
+        log(
+          `prepare ${system}/${project.id} attempt ${attempt}: ${row.outcome}, charged $${chargeTotal(outcome.charge).toFixed(6)}`,
+        );
       }
-      cap.charge(chargeTotal(charge));
-      const row: SetupEvidence = {
-        version: 1,
-        system,
-        project: project.id,
-        elapsedMs: performance.now() - started,
-        result,
-        snapshotSha256: hash(
-          await Bun.file(join(directory, '.agent/memory-index/snapshot.json')).bytes(),
-        ),
-        charge,
-        chargeRule: rule,
-      };
-      await publishOnce(path, row);
-      evidence.push(row);
-      log(`prepared ${system}/${project.id}: charged $${chargeTotal(charge).toFixed(6)}`);
+      check(prepared, `Prepare failed ${attempts} times: ${system}/${project.id}`);
     }
   return evidence;
 }
@@ -338,25 +404,62 @@ function excerptsFor(
   }
 }
 
-/** Per question: baseline, then proposal. Each unit runs at most once. */
-export async function runFresh(loaded: Loaded, log: (line: string) => void = console.error) {
-  // Before any paid call: the bound commit must be what runs, and prices must
-  // not exceed the frozen values the bounds use.
-  const dirty = await spawn(
-    ['git', 'status', '--porcelain', '--untracked-files=no', '--', 'src', 'scripts', 'docs'],
-    loaded.config.repository,
+async function identityFolders(storage: string) {
+  const directory = join(storage, 'observations');
+  if (!(await exists(directory))) return [];
+  return (await readdir(directory)).filter((name) => /^[a-f0-9]{64}$/.test(name)).sort();
+}
+async function summaryFiles(storage: string) {
+  if (!(await exists(storage))) return [];
+  return (await readdir(storage)).filter((n) => /^observations-[a-f0-9]{64}\.json$/.test(n)).sort();
+}
+
+/** The checked-out product must be exactly the pinned build, with a clean tree. */
+async function checkProduct(loaded: Loaded) {
+  const repository = loaded.config.repository;
+  // No pathspec: every tracked change and every untracked, unignored file counts.
+  const status = await spawn(['git', 'status', '--porcelain'], repository);
+  check(
+    status.code === 0 && status.stdout === '',
+    'Commit or remove all changes before a fresh run',
   );
-  check(dirty.code === 0 && dirty.stdout === '', 'Commit tracked changes before a fresh run');
-  const head = (await spawn(['git', 'rev-parse', 'HEAD'], loaded.config.repository)).stdout.trim();
+  const pin = requireProductPin(loaded.freeze.systems.proposal.build);
+  const ids = await spawn(
+    ['git', 'rev-parse', 'HEAD:src', 'HEAD:package.json', 'HEAD:bun.lock'],
+    repository,
+  );
+  const [srcTree, packageJson, bunLock] = ids.stdout.trim().split('\n');
+  check(
+    ids.code === 0 &&
+      srcTree === pin.srcTree &&
+      packageJson === pin.packageJson &&
+      bunLock === pin.bunLock,
+    'The checked-out product differs from the pinned build',
+  );
+  return (await spawn(['git', 'rev-parse', 'HEAD'], repository)).stdout.trim();
+}
+
+/** Per question: baseline, then proposal. Each unit runs at most once. */
+export async function runFresh(
+  loaded: Loaded,
+  log: (line: string) => void = console.error,
+  deps: FreshDeps = defaultDeps(),
+) {
+  // Before any paid call: pinned product, clean tree, one run identity, and
+  // prices no higher than the frozen values the bounds use.
+  const head = await checkProduct(loaded);
+  const existing = await identityFolders(loaded.config.storage);
+  check(existing.length <= 1, 'Storage holds more than one run identity; a rerun is not allowed');
   const cap = new SpendingCap(loaded.freeze.spending.capUsd);
   const frozen = loaded.freeze.spending.prices;
-  const increases = priceIncreases(frozen, await currentPrices(pricedModels(loaded)));
+  const increases = priceIncreases(frozen, await currentPrices(pricedModels(loaded), deps.request));
   check(!increases.length, `Prices rose above frozen values: ${increases.join(', ')}`);
-  const setupEvidence = await setup(loaded, cap, log);
+  const setupEvidence = await setup(loaded, cap, log, deps, existing.length === 0);
   const inputs = {
     version: 1,
     hashes: loaded.hashes,
     repositoryHead: head,
+    productPin: loaded.freeze.systems.proposal.build,
     baselineExecutableSha256: loaded.config.baselineExecutableSha256,
     runnerBun: Bun.version,
     observerBun: {
@@ -369,11 +472,20 @@ export async function runFresh(loaded: Loaded, log: (line: string) => void = con
   };
   const outputs = join(loaded.config.storage, 'observations');
   const identity = hash(serialize(inputs));
+  check(
+    existing.length === 0 || existing[0] === identity,
+    'Storage holds another run identity; a rerun is not allowed',
+  );
+  const summaries = await summaryFiles(loaded.config.storage);
+  check(
+    summaries.every((name) => name === `observations-${identity}.json`),
+    'Storage holds another run summary; a rerun is not allowed',
+  );
   const directory = join(outputs, identity);
   // Rebuild the ledger from durable files so a resumed run charges past work.
   const records = new Map<string, UnitRecord>();
   if (await exists(directory))
-    for (const name of await readdir(directory)) {
+    for (const name of (await readdir(directory)).sort()) {
       const match = /^((?:baseline|proposal)-[a-z][0-9]{2})\.json(\.claim)?$/.exec(name);
       if (!match) continue;
       const unit = match[1]!;
@@ -438,6 +550,8 @@ export async function runFresh(loaded: Loaded, log: (line: string) => void = con
       );
     }
   const observations: FreshObservation[] = [];
+  // Canonical order (setup, then label order) keeps the recorded total stable.
+  let chargedUsd = setupEvidence.reduce((n, row) => n + chargeTotal(row.charge), 0);
   for (const question of loaded.questions)
     for (const system of ['baseline', 'proposal'] as const) {
       const record = records.get(unitName(system, question.id));
@@ -453,6 +567,7 @@ export async function runFresh(loaded: Loaded, log: (line: string) => void = con
         });
         continue;
       }
+      chargedUsd += chargeTotal(freshCharge(loaded, system, record.observation));
       const scored = record.observation
         ? excerptsFor(loaded, system, question, record.observation)
         : { failed: true, excerpts: [] };
@@ -471,7 +586,7 @@ export async function runFresh(loaded: Loaded, log: (line: string) => void = con
     identity,
     inputs,
     setup: setupEvidence,
-    spending: { capUsd: cap.capUsd, chargedUsd: cap.spentUsd, stopped },
+    spending: { capUsd: cap.capUsd, chargedUsd, stopped },
     observations,
   };
   const path = join(loaded.config.storage, `observations-${identity}.json`);
@@ -526,18 +641,67 @@ export function reviewPacket(questions: Question[], observations: FreshObservati
   });
 }
 
+/**
+ * The only freeze change allowed after review: record the measured product
+ * build (HEAD) in the freeze, then rebind the freeze digest in the contract
+ * and the freeze document. Commit the result as one "pin product" commit.
+ */
+export async function pinProduct(repository = resolve(dirname(import.meta.path), '../..')) {
+  const freezePath = join(repository, 'docs/evaluation/retrieval-v2-fresh-freeze.json');
+  const contractPath = join(repository, 'scripts/retrieval-eval/fresh-contract.ts');
+  const docPath = join(repository, 'docs/evaluation/retrieval-v2-fresh-freeze.md');
+  const before = hash(await Bun.file(freezePath).bytes());
+  check(before === FRESH_FREEZE_SHA256, 'Freeze differs from the reviewed digest');
+  const freeze = validateFreshFreeze(await Bun.file(freezePath).json());
+  check(
+    Object.values(freeze.systems.proposal.build).every((id) => id === null),
+    'The product is already pinned',
+  );
+  const ids = await spawn(
+    ['git', 'rev-parse', 'HEAD:src', 'HEAD:package.json', 'HEAD:bun.lock'],
+    repository,
+  );
+  check(ids.code === 0, 'Cannot read the product build from HEAD');
+  const [srcTree, packageJson, bunLock] = ids.stdout.trim().split('\n');
+  freeze.systems.proposal.build = {
+    srcTree: srcTree!,
+    packageJson: packageJson!,
+    bunLock: bunLock!,
+  };
+  validateFreshFreeze(freeze);
+  await Bun.write(freezePath, JSON.stringify(freeze, null, 2) + '\n');
+  const format = await spawn(
+    [join(repository, 'node_modules/.bin/oxfmt'), '--write', freezePath],
+    repository,
+  );
+  check(format.code === 0, 'Formatting the freeze failed');
+  const after = hash(await Bun.file(freezePath).bytes());
+  for (const path of [contractPath, docPath]) {
+    const text = await Bun.file(path).text();
+    check(text.split(before).length === 2, `Expected one freeze digest in ${path}`);
+    await Bun.write(path, text.replace(before, after));
+  }
+  return { status: 'PINNED', build: freeze.systems.proposal.build, freezeSha256: after };
+}
+
 export async function main(args: string[]) {
   const [command, configPath, reviewPath] = args;
+  if (command === 'pin' && args.length === 1) return pinProduct();
   check(
     (command === 'run' || command === 'packet' || command === 'score') && configPath,
-    'Usage: bun scripts/retrieval-eval/fresh-run.ts run|packet|score CONFIG.json [REVIEW.json]',
+    'Usage: bun scripts/retrieval-eval/fresh-run.ts pin | run|packet|score CONFIG.json [REVIEW.json]',
   );
   const loaded = await loadFresh(parseFreshConfig(await Bun.file(configPath).json()));
   if (command === 'run') return runFresh(loaded);
-  const summaries = (await readdir(loaded.config.storage)).filter((n) =>
-    /^observations-[a-f0-9]{64}\.json$/.test(n),
+  // Packet and score accept only storage with exactly one run identity.
+  const folders = await identityFolders(loaded.config.storage);
+  const summaries = await summaryFiles(loaded.config.storage);
+  check(
+    folders.length === 1 &&
+      summaries.length === 1 &&
+      summaries[0] === `observations-${folders[0]}.json`,
+    'Expected exactly one run identity and its summary',
   );
-  check(summaries.length === 1, 'Expected exactly one observation summary');
   const summaryPath = join(loaded.config.storage, summaries[0]!);
   const summaryBytes = await Bun.file(summaryPath).bytes();
   const summary = JSON.parse(new TextDecoder().decode(summaryBytes));
@@ -564,6 +728,7 @@ export async function main(args: string[]) {
     loaded.sources,
     summary.observations,
     summary.spending,
+    (summary.setup as SetupEvidence[]).map((row) => row.charge),
   );
   const path = join(dirname(summaryPath), 'results.json');
   await publishOnce(path, result);

@@ -29,7 +29,8 @@
       "embeddingModel": "qwen/qwen3-embedding-8b",
       "expansionModel": "openai/gpt-5.6-luna",
       "rerankModel": "voyageai/rerank-2.5",
-      "minimumScore": 0.435546875
+      "minimumScore": 0.435546875,
+      "build": { "srcTree": null, "packageJson": null, "bunLock": null }
     }
   },
   "gates": {
@@ -92,6 +93,7 @@
   },
   "execution": {
     "timeoutMs": 60000,
-    "order": "For each question in label order: baseline search, then proposal search. One observation per system per question; no reruns."
+    "prepareAttempts": 3,
+    "order": "Each system prepares each project once; a failed prepare may be retried up to prepareAttempts attempts in all, each charged and recorded; an interrupted prepare is never retried. Then, for each question in label order: baseline search, then proposal search. One observation per system per question; no reruns."
   }
 }

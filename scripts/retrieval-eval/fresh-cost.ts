@@ -155,12 +155,20 @@ export async function currentPrices(
         completion = Math.max(completion, Number(object(tier).completion ?? 0));
       }
     }
-    check(Number.isFinite(prompt) && Number.isFinite(completion), `Invalid price for ${model}`);
+    // A zero or missing price would hide a paid model behind a free one.
+    check(
+      Number.isFinite(prompt) && prompt > 0 && Number.isFinite(completion),
+      `Invalid price for ${model}`,
+    );
     return { prompt, completion };
   };
   const result: Prices = { embedding: {}, chat: {}, rerank: {} };
   for (const model of models.embedding) result.embedding[model] = (await read(model)).prompt;
-  for (const model of models.chat) result.chat[model] = await read(model);
+  for (const model of models.chat) {
+    const price = await read(model);
+    check(price.completion > 0, `Invalid price for ${model}`);
+    result.chat[model] = price;
+  }
   for (const model of models.rerank) result.rerank[model] = (await read(model)).prompt;
   return result;
 }

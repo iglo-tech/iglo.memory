@@ -8,7 +8,7 @@ seen. No retrieval system has been run on them.
 
 | File                                                             | SHA-256                                                            |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [retrieval-v2-fresh-freeze.json](retrieval-v2-fresh-freeze.json) | `987f6c015fd9f5cf34341f9de0393f1f775fe03c420d5567d6dc1afd3d5ad308` |
+| [retrieval-v2-fresh-freeze.json](retrieval-v2-fresh-freeze.json) | `189b1382ab3efe6fc488cd595e89e025357dc732a5ea8a4ada21a33311ea19b8` |
 | [retrieval-v2-fresh-labels.json](retrieval-v2-fresh-labels.json) | `70254421506edadfc34f6da1c3950dd35ff66609097783b55ac4e0a490cfbf50` |
 | [corpus.json](corpus.json)                                       | `8883c190c1b97d9f44552d7b75419189b7cf2b14a539274f99fc183ef954fc74` |
 
@@ -24,12 +24,21 @@ bytes, so a rebase does not change what was frozen.
 | ambiguous   |         6 | Short, underspecified; the label fixes the intended reading  |
 | suffix      |         6 | The answer depends on a condition at the end of the question |
 | facets      |         6 | Two-part question; each part needs its own evidence          |
-| unsupported |        11 | On-topic question whose answer is not in the corpus          |
+| unsupported |        11 | On-topic near-miss whose answer is not in the corpus         |
 
 The 50 questions keep the original held-out mix: 39 answerable and 11
 unsupported. They cover iglo (13), uv (17) and Fastify (20) over the same frozen
 34-document [corpus](corpus.json); the original held-out set had 10, 17 and 23.
 IDs are `f01`–`f50` and every intent family starts with `fresh-`.
+
+The unsupported questions are deliberately on-topic documentation near-misses.
+Ten of them (f40–f49) ask for a limit, date, price, version or procedure that
+the project documents come close to but never state. Only f50 asks about a
+private deployment value. The original unsupported questions (h40–h50) asked
+mostly for private, deployment or measured data, such as a production cron
+expression or last month's bill. The fresh slice is therefore harder, and its
+result is not comparable to the original diagnostic's two nonempty results out
+of 11. The gate is unchanged.
 
 - **Drafting.** Three agents, one per project, wrote the questions from the
   corpus files only. They ran no retrieval system. Each evidence item was a
@@ -39,7 +48,8 @@ IDs are `f01`–`f50` and every intent family starts with `fresh-`.
   answer, answerability, slice fit, overlap with the 80 original questions,
   missing evidence and grades. Neither found a question that repeats an
   original question's fact.
-- **Adjudication.** 23 questions changed. Five were reworded: f26 was not
+- **Adjudication.** The Phase 1 implementation agent, which wrote this freeze,
+  adjudicated both reviews. 23 questions changed. Five were reworded: f26 was not
   ambiguous; f41 and f48 were arguably answered by a stated condition or policy;
   f09 and f45 were unclear. The rest added partial evidence, fixed split or
   truncated quotes, corrected grades, or corrected a stated answer (f08). f50 was kept unchanged, with the
@@ -56,10 +66,10 @@ answer to them.
 
 - **Proposal:** the shipped v2 search (`qwen-luna-voyage-v2`): Qwen3-Embedding-8B,
   prepared BM25, Luna-low expansion, Voyage rerank-2.5 through OpenRouter, score
-  cutoff 0.435546875. It runs at the `main` commit named for the run, which may
-  include the YAML-frontmatter chunker change. No corpus document starts with
-  YAML frontmatter; the only `---` lines are thematic breaks in Fastify's
-  `TypeScript.md`. Each search runs through the evaluation observer
+  cutoff 0.435546875. The measured build is pinned in the freeze (see
+  [Product pin](#product-pin)). No corpus document starts with YAML
+  frontmatter; the only `---` lines are thematic breaks in Fastify's
+  `TypeScript.md` and `Decorators.md` (line 546). Each search runs through the evaluation observer
   (`proposal-observation.ts`) in its own process, as in the original freeze.
 - **Native baseline:** iglo.mem at `9670f625661e46935ec1523bb70c6dd8b35d48e4`
   (`openai/text-embedding-3-small`), built with Bun 1.4.2. It is required.
@@ -67,8 +77,12 @@ answer to them.
   evaluation host, so it is not practical here. The QMD quality gates and the
   QMD query budget are dropped. The result can claim nothing about QMD.
 
-Each system gets its own copy of the frozen sources and its own index. Both
-prepare once. For each question in label order, the runner runs one baseline
+Each system gets its own copy of the frozen sources and its own index. Each
+system prepares each project once. A failed prepare may be retried in the same
+index, at most three attempts in all; every attempt is admitted against the
+cap, charged and recorded with its outcome and error code. An interrupted
+attempt is never retried. Three failures stop the run before any search. For
+each question in label order, the runner runs one baseline
 search, then one proposal search. There is one observation per system per
 question and no rerun.
 
@@ -89,7 +103,7 @@ failures included. Intervals are paired question bootstraps with seed 20260905,
 | `unsupported.misleading` | Zero misleading results, and not more than baseline                                               | Kept    |
 | `processLatencyP95`      | Proposal process p95 at most 15 seconds                                                           | Kept    |
 | `requestCostP95`         | Per-search cost p95 at most $0.002, counting each attempt without a known bill at its upper bound | Changed |
-| `costBoundViolations`    | No known bill exceeds its computed upper bound                                                    | New     |
+| `costBoundViolations`    | No known prepare or search bill exceeds its computed upper bound                                  | New     |
 | `failedQueries`          | At most one failed proposal search                                                                | Kept    |
 
 Changes from the [original release gates](retrieval-v2-release-gates.md), and
@@ -106,7 +120,11 @@ why:
   cost. The fresh runner never stops because a cost is unknown. It stops only
   when the run would exceed its hard cap (see below).
 - **Completion.** Missing observations and unreviewed excerpts were already
-  inconclusive; the fresh gate states this as an explicit check.
+  inconclusive; the fresh gate states this as an explicit check. A failed
+  baseline search is an observation, not missing work. Its evidence lists the
+  failed baseline questions. Such a search scores zero quality. On an
+  unsupported question it has no nonempty or misleading value, so both
+  `unsupported` checks are inconclusive.
 - **QMD.** Both QMD quality checks are dropped with the comparator.
 
 All other thresholds are the original frozen values.
@@ -158,16 +176,15 @@ Reservations:
   most $0.057, embeddings under $0.002. Two attempts each stay under $0.40.
 - **Baseline search: $0.001.** One short query embedding, at most four
   attempts.
-- **Prepare:** 16 × source bytes × the system's embedding price: four attempts
-  times four times the source bytes. The corpus has 485,578 bytes, so the
+- **Prepare:** 16 × source bytes × the system's embedding price per attempt:
+  four transport attempts times four times the source bytes. The corpus has 485,578 bytes, so the
   baseline reservation is $0.155 and the proposal reservation $0.311.
 
 **Expected cost.** Development smoke searches cost about $0.0007 each, so 50
-proposal searches should cost about $0.035. Proposal prepare should cost about
-$0.0012 (the iglo project cost $0.00011 for 45,365 bytes). Baseline prepare
-should cost about $0.003 and baseline searches almost nothing. Expected actual
-spending is about **$0.04**. About **$0.24** counts against the cap, because
-the baseline is charged its full reservations.
+proposal searches should cost about $0.035. The proposal prepare is charged as
+billed. The baseline prepare is charged its full $0.155 reservation and each
+baseline search $0.001. About **$0.24** counts against the cap, plus the
+proposal prepare bill.
 
 ## Evaluator changes
 
@@ -176,33 +193,59 @@ the baseline is charged its full reservations.
   unknown. It now takes a retention limit. Search keeps the 2 MiB default,
   which is above every search response limit; prepare uses 256 MiB.
 - **Fresh runner** ([fresh-run.ts](../../scripts/retrieval-eval/fresh-run.ts)).
-  It verifies the frozen bytes, the corpus, the labels and the baseline
-  executable; checks prices; refuses a dirty tracked tree; prepares each system
-  once; and records each search exactly once through exclusive claims. An
-  interrupted unit is never repeated: it stays charged at its reservation and
-  counts as missing. Repeated baseline snippets are mapped by the reported
-  start line.
+  It accepts only the freeze digest hard-coded in
+  [fresh-contract.ts](../../scripts/retrieval-eval/fresh-contract.ts). It
+  verifies the frozen bytes, the corpus, the labels and the baseline
+  executable. Before any paid call it refuses any change in the working tree,
+  tracked or untracked; a product other than the pinned build; storage that
+  holds another run identity; and prices above the frozen values. It prepares
+  under the retry rule above and records each search exactly once through
+  exclusive claims. An interrupted unit is never repeated: its claim stays, it
+  is charged at its reservation and it counts as missing. The recorded total is
+  summed in a fixed order from the stored evidence. Repeated baseline snippets
+  are mapped by the reported start line.
 - **Fresh scorer** ([fresh-score.ts](../../scripts/retrieval-eval/fresh-score.ts)).
   It applies the gates above with the unchanged common scorer, summaries and
   paired bootstrap.
 - **Contract** ([fresh-contract.ts](../../scripts/retrieval-eval/fresh-contract.ts))
   and **cost model** ([fresh-cost.ts](../../scripts/retrieval-eval/fresh-cost.ts)).
   Changing a frozen value fails validation.
-- Tests are in [retrieval-fresh.test.ts](../../test/retrieval-fresh.test.ts).
+- Tests are in [retrieval-fresh.test.ts](../../test/retrieval-fresh.test.ts)
+  and [retrieval-fresh-run.test.ts](../../test/retrieval-fresh-run.test.ts),
+  which runs the runner end to end with fake systems and no network.
   The original publication modules are unchanged, so the
   [offline replay](retrieval-v2-final/README.md) still verifies.
 
+## Product pin
+
+`systems.proposal.build` in the freeze names the measured product: the git
+tree of `src/` and the blobs of `package.json` and `bun.lock`. The runner
+compares them with `HEAD` and refuses to run on any difference. They are empty
+until the search transport fix merges. The only freeze change allowed after
+review is one "pin product" commit:
+
+1. Rebase on the `main` commit that contains the transport fix.
+2. Run `bun scripts/retrieval-eval/fresh-run.ts pin`. It writes the three ids
+   from `HEAD` into the freeze, formats it, and replaces the old freeze digest
+   with the new one in `fresh-contract.ts` and in this document.
+3. Commit only those three files as "pin product". The pin command refuses to
+   run if the freeze differs from the reviewed digest or is already pinned.
+
 ## Phase 2 procedure
 
-1. Rebase on the named `main` commit and commit. The runner refuses uncommitted
-   tracked changes and records the commit it ran.
+1. Pin the product as above. The runner refuses any uncommitted or untracked
+   change and records the commit it ran.
 2. Materialize the corpus (see [corpus instructions](README.md)) into
    evaluation storage outside tracked files.
 3. Build the baseline from `9670f62` with Bun 1.4.2 (`git archive`, then
    `scripts/build.sh`).
 4. Copy [the config template](retrieval-v2-fresh-run-template.json), fill in
    the paths and hashes, and run once:
-   `bun scripts/retrieval-eval/fresh-run.ts run CONFIG.json`.
+   `bun scripts/retrieval-eval/fresh-run.ts run CONFIG.json`. The runner
+   refuses storage that holds any other run identity, so a second run with
+   other inputs cannot start in the same storage. `packet` and `score` accept
+   only storage with exactly one identity and its summary. The full storage
+   listing, with sizes and hashes, is published with the result.
 5. `bun scripts/retrieval-eval/fresh-run.ts packet CONFIG.json` writes a blind
    review packet: each distinct displayed excerpt per question, without system
    names or ranks, in a seeded shuffled order.

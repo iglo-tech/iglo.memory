@@ -12,6 +12,7 @@ import {
 } from '@/scripts/retrieval-eval/fresh-cost';
 import {
   FRESH_ALLOCATION,
+  FRESH_FREEZE_SHA256,
   validateFreshFreeze,
   validateFreshLabels,
   type FreshFreeze,
@@ -39,6 +40,8 @@ test('the committed freeze binds the committed labels and corpus bytes', async (
   expect(hash(await Bun.file(freeze.corpus.path).bytes())).toBe(freeze.corpus.sha256);
   const doc = await Bun.file('docs/evaluation/retrieval-v2-fresh-freeze.md').text();
   expect(doc).toContain(hash(freezeBytes));
+  // The runner accepts only the reviewed digest, hard-coded in the contract.
+  expect(hash(freezeBytes)).toBe(FRESH_FREEZE_SHA256);
 });
 
 test('frozen gate values, comparators and cap cannot change silently', () => {
@@ -52,6 +55,9 @@ test('frozen gate values, comparators and cap cannot change silently', () => {
     ['comparator', (f) => ((f.comparators.qmd as { included: boolean }).included = true)],
     ['proposal', (f) => (f.systems.proposal.minimumScore = 0.4)],
     ['bootstrap', (f) => (f.gates.quality.bootstrap.seed = 1)],
+    ['pin', (f) => (f.systems.proposal.build.srcTree = 'HEAD')],
+    ['retries', (f) => (f.execution.prepareAttempts = 4)],
+    ['pin', (f) => Object.assign(f.systems.proposal.build, { extra: null })],
   ];
   for (const [, change] of variants) {
     const copy = structuredClone(freeze);
@@ -358,12 +364,18 @@ function observations(change: (rows: FreshObservation[]) => void = () => {}) {
   change(rows);
   return rows;
 }
-const score = (rows: FreshObservation[]) =>
-  computeFresh(freeze, freezeSha, questions, review(), reviewHashes, sources, rows, {
-    capUsd: 3,
-    chargedUsd: 0.4,
-    stopped: false,
-  });
+const score = (rows: FreshObservation[], setupCharges = [known(0.001), known(0.002)]) =>
+  computeFresh(
+    freeze,
+    freezeSha,
+    questions,
+    review(),
+    reviewHashes,
+    sources,
+    rows,
+    { capUsd: 3, chargedUsd: 0.4, stopped: false },
+    setupCharges,
+  );
 const status = (result: ReturnType<typeof score>) =>
   Object.fromEntries(result.checks.map((c) => [c.id, c.status]));
 const proposal = (rows: FreshObservation[], id: string) =>
@@ -411,12 +423,28 @@ test('cost p95 over the bound, a bound violation or slow p95 each fail', () => {
     ),
   );
   expect(status(violated).costBoundViolations).toBe('FAIL');
+  const prepareViolated = score(observations(), [{ ...known(0.001), boundViolations: 1 }]);
+  expect(status(prepareViolated).costBoundViolations).toBe('FAIL');
   const slow = score(
     observations((rows) =>
       ['f01', 'f02', 'f03'].forEach((id) => (proposal(rows, id).elapsedMs = 15001)),
     ),
   );
   expect(status(slow).processLatencyP95).toBe('FAIL');
+});
+
+test('a failed baseline search is reported and scores zero without blocking completion', () => {
+  const result = score(
+    observations((rows) => {
+      const row = rows.find((r) => r.system === 'baseline' && r.question === 'f02')!;
+      row.failed = true;
+      row.excerpts = [];
+    }),
+  );
+  const completion = result.checks.find((c) => c.id === 'completion')!;
+  expect(completion.status).toBe('PASS');
+  expect((completion.evidence as { baselineFailures: string[] }).baselineFailures).toEqual(['f02']);
+  expect(result.decision).toBe('PASS');
 });
 
 test('missing work or an unreviewed rendering is inconclusive, never a pass', () => {
