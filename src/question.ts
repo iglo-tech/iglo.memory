@@ -1,9 +1,12 @@
 // Open questions ask for a description, a procedure or a reason: "jak wygląda
 // deploy X", "how do I rotate keys", "why …", "jakie są zasady …". A passage on
-// the topic is the answer to them. Every other question is treated as asking
-// for one specific value (which release, how much, the password), where an
-// on-topic passage can still lack the asked fact. See docs/decisions.md
-// ("Open questions: relax the lift rule").
+// the topic is the answer to them. Permission questions ask whether something
+// is allowed or expected: "czy wolno mi X", "czy mogę X", "can I X", "should
+// I X". The rule or policy on X answers them, though it seldom says "yes" or
+// "no" in the asked words. Every other question is treated as asking for one
+// specific value (which release, how much, the password), where an on-topic
+// passage can still lack the asked fact. See docs/decisions.md ("Open
+// questions: relax the lift rule" and "Permission questions").
 //
 // The match is on the opening words only and is deliberately narrow: a
 // question it misses keeps the stricter rule, which can only abstain more.
@@ -35,12 +38,29 @@ const OPEN = [
   `^(?:opisz|wyjasnij|describe|explain)${END}`,
 ].map((pattern) => new RegExp(pattern, 'u'));
 
-export function isOpenQuestion(query: string): boolean {
+// "czy wolno mi", "czy mogę", "czy można", "czy powinienem", "czy trzeba",
+// "czy muszę", "czy mam", "czy agent może". A yes/no question about a fact
+// ("czy lumo.notes ma telemetrię") is not one: the reranker scores its answer
+// well already.
+const PL_PERMISSION = `^czy\\s+(?:(?:ja|my|asystent|agent|agenci)\\s+)?(?:wolno|mozna|moge|mozemy|moze|mam|mamy|musze|musimy|trzeba|nalezy|powinien\\p{L}*|powinn\\p{L}*|potrzebuje|potrzeba)${END}`;
+// "can I", "may we", "should I", "am I allowed to", "is it ok to", "do I need to".
+const EN_PERMISSION = `^(?:(?:can|may|must|should|shall)\\s+(?:i|we)|(?:am\\s+i|are\\s+we)\\s+(?:allowed|permitted|supposed)|is\\s+it\\s+(?:ok|okay|fine|allowed|safe)|do\\s+(?:i|we)\\s+(?:need|have\\s+to))${END}`;
+const PERMISSION = [PL_PERMISSION, EN_PERMISSION].map((pattern) => new RegExp(pattern, 'u'));
+
+export type QuestionKind = 'open' | 'permission' | 'specific';
+
+export function questionKind(query: string): QuestionKind {
   const text = query
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/ł/gu, 'l')
     .replace(/^[\s\p{P}]+/u, '');
-  return OPEN.some((pattern) => pattern.test(text));
+  if (OPEN.some((pattern) => pattern.test(text))) return 'open';
+  if (PERMISSION.some((pattern) => pattern.test(text))) return 'permission';
+  return 'specific';
+}
+
+export function isOpenQuestion(query: string): boolean {
+  return questionKind(query) === 'open';
 }

@@ -15,7 +15,7 @@
  * of which at least one should be displayed.
  *
  * - `--rule`: `{ "minimumScore": n, "abstention": { minimumLift, openLift,
- *   strongLift, confidentScore } | null }`. Default: the product's rule. A
+ *   permissionScore?, strongLift, confidentScore } | null }`. Default: the product's rule. A
  *   capture searched with rerank off always uses no cutoff and no abstention,
  *   as search does for that variant.
  * - g is scored with computeFresh against the stock baseline of SUMMARY (a
@@ -40,7 +40,7 @@ import {
 } from '@/scripts/retrieval-eval/fresh-score';
 import { withUngradedAsZero } from '@/scripts/retrieval-eval/rescore';
 import type { Excerpt } from '@/scripts/retrieval-eval/scoring';
-import { isOpenQuestion } from '@/src/question';
+import { questionKind } from '@/src/question';
 import { ABSTENTION, abstains, MINIMUM_SCORE, type Abstention } from '@/src/search';
 
 export type Rule = { minimumScore: number; abstention: Abstention | null };
@@ -56,7 +56,7 @@ export function displayed(capture: Capture, rule: Rule) {
     capture.variant?.rerankModel === null ? { minimumScore: 0, abstention: null } : rule;
   const score = new Map(capture.candidates.map((c) => [c.passageId, c.rerank]));
   const top = capture.candidates[0]?.rerank ?? 0;
-  if (abstains(top, capture.topCosine, effective.abstention, isOpenQuestion(capture.query)))
+  if (abstains(top, capture.topCosine, effective.abstention, questionKind(capture.query)))
     return [];
   return capture.results.filter((r) => score.get(r.passageId)! >= effective.minimumScore);
 }

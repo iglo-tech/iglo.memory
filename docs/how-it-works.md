@@ -125,7 +125,10 @@ For a non-empty snapshot, search:
    that the reranker does not judge to answer it. Open questions (how does X
    look, how do I, why) need only a lift of −0.0875, because a passage on
    their topic is the answer
-   ([decision](decisions.md#open-questions-relax-the-lift-rule-2026-12-03)). Results kept only by a lift
+   ([decision](decisions.md#open-questions-relax-the-lift-rule-2026-12-03)).
+   So do permission questions (czy wolno mi, czy mogę, can I, should I)
+   whose best rerank score is at least 0.6: the rule on their topic answers
+   them ([decision](decisions.md#permission-questions-2026-12-03)). Results kept only by a lift
    below 0.07 are marked low confidence. This check applies only to the
    default Qwen embedding model, for which it was calibrated
    ([decision](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)).

@@ -106,9 +106,17 @@ test('search abstains when the best rerank score barely lifts above the best cos
   expect(abstains(0.1, 0.9, null)).toBe(false);
   // An open question needs only the open lift, which is below zero.
   expect(abstains(0.75, 0.81, ABSTENTION)).toBe(true);
-  expect(abstains(0.75, 0.81, ABSTENTION, true)).toBe(false);
-  expect(abstains(0.7, 0.8, ABSTENTION, true)).toBe(true);
-  expect(abstains(0.1, 0.9, null, true)).toBe(false);
+  expect(abstains(0.75, 0.81, ABSTENTION, 'open')).toBe(false);
+  expect(abstains(0.7, 0.8, ABSTENTION, 'open')).toBe(true);
+  expect(abstains(0.1, 0.9, null, 'open')).toBe(false);
+  // A permission question takes the open lift only from the permission score up.
+  expect(abstains(0.72, 0.78, ABSTENTION, 'permission')).toBe(false);
+  expect(abstains(0.72, 0.78, ABSTENTION, 'specific')).toBe(true);
+  expect(abstains(0.5, 0.53, ABSTENTION, 'permission')).toBe(true);
+  expect(abstains(0.5, 0.53, ABSTENTION, 'open')).toBe(false);
+  // A rule without a permission score treats them as specific questions.
+  const { permissionScore: _, ...withoutPermission } = ABSTENTION;
+  expect(abstains(0.72, 0.78, withoutPermission, 'permission')).toBe(true);
   expect(confidence(0.8, 0.7, ABSTENTION)).toBe('high');
   expect(confidence(0.75, 0.7, ABSTENTION)).toBe('low');
   expect(confidence(0.85, 0.84, ABSTENTION)).toBe('high');

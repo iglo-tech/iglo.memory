@@ -26,14 +26,14 @@
 import { join } from 'node:path';
 import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
 import type { Rule } from '@/scripts/retrieval-eval/variant-report';
-import { isOpenQuestion } from '@/src/question';
+import { questionKind, type QuestionKind } from '@/src/question';
 import { ABSTENTION } from '@/src/search';
 
 type Row = {
   set: string;
   id: string;
   answerable: boolean;
-  open: boolean;
+  kind: QuestionKind;
   top: number;
   cos: number;
 };
@@ -62,8 +62,11 @@ async function labels(name: string, questionsPath?: string): Promise<Map<string,
   );
 }
 
+// The permission score is the product's, not fitted (src/search.ts).
+const relaxed = (r: Row) =>
+  r.kind === 'open' || (r.kind === 'permission' && r.top >= ABSTENTION.permissionScore!);
 const keeps = (r: Row, p: Params) =>
-  r.top >= p.cutoff && (r.top >= p.confident || r.top - r.cos >= (r.open ? p.open : p.lift));
+  r.top >= p.cutoff && (r.top >= p.confident || r.top - r.cos >= (relaxed(r) ? p.open : p.lift));
 
 export function counts(rows: Row[], p: Params) {
   const answerable = rows.filter((r) => r.answerable);
@@ -127,6 +130,7 @@ export const toRule = (p: Params): Rule => ({
   abstention: {
     minimumLift: p.lift,
     openLift: p.open,
+    permissionScore: ABSTENTION.permissionScore,
     strongLift: p.lift + (ABSTENTION.strongLift - ABSTENTION.minimumLift),
     confidentScore: p.confident === Infinity ? 2 : p.confident,
   },
@@ -150,7 +154,7 @@ if (import.meta.main) {
         set: name,
         id: c.id,
         answerable: answerable.get(c.id)!,
-        open: isOpenQuestion(c.query),
+        kind: questionKind(c.query),
         top: c.candidates[0]?.rerank ?? 0,
         cos: c.topCosine,
       });

@@ -17,7 +17,7 @@
 // JSON file ({questions: [{id, project, question}]}). Each ROOT must already be
 // prepared (`iglo.memory prepare`). Completed questions already in OUT are kept
 // and skipped, so an interrupted capture resumes without paying twice.
-import { readConfig } from '@/src/config';
+import { EXPANSION_ENABLED, readConfig } from '@/src/config';
 import { embed } from '@/src/embedding';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
@@ -117,6 +117,8 @@ export async function captureOne(
   let queryVector: number[] | undefined;
   let scored: { documents: string[]; scores: { index: number; score: number }[] } | undefined;
   const stages = variantOptions(variant);
+  const expansionStage =
+    stages.expansion !== undefined ? stages.expansion : EXPANSION_ENABLED ? expand : null;
   const mark = cache.mark();
   const started = performance.now();
   let expansionMs: number | null = null;
@@ -150,14 +152,17 @@ export async function captureOne(
       },
       undefined,
       {
-        expansion: async (query, key, options, request) => {
-          const began = performance.now();
-          try {
-            return await (stages.expansion ?? expand)(query, key, options, request);
-          } finally {
-            expansionMs = performance.now() - began;
-          }
-        },
+        // An unset variant runs the product's own stage, which may be off.
+        expansion: expansionStage
+          ? async (query, key, options, request) => {
+              const began = performance.now();
+              try {
+                return await expansionStage(query, key, options, request);
+              } finally {
+                expansionMs = performance.now() - began;
+              }
+            }
+          : null,
         reranking: async (query, documents, model, key, options, request) => {
           const began = performance.now();
           const scores = await (stages.reranking ?? rerank)(

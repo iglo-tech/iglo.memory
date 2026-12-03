@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { isOpenQuestion } from '@/src/question';
+import { isOpenQuestion, questionKind } from '@/src/question';
 
 test('open questions ask for a description, a procedure or a reason', () => {
   for (const query of [
@@ -31,7 +31,7 @@ test('open questions ask for a description, a procedure or a reason', () => {
     'How was the index rebuilt?',
     'How were the limits chosen?',
   ])
-    expect({ query, open: isOpenQuestion(query) }).toEqual({ query, open: true });
+    expect({ query, kind: questionKind(query) }).toEqual({ query, kind: 'open' });
 });
 
 test('questions for one specific value keep the strict rule', () => {
@@ -71,6 +71,46 @@ test('questions for one specific value keep the strict rule', () => {
     'what are our API keys',
     'What were the release dates?',
     '',
+    // Yes/no questions about a fact, not about what is allowed.
+    'czy lumo.notes ma telemetrię',
+    'czy backup działa',
+    'czy Ola może pracować w weekendy',
+    'czymś innym',
+    'Is the panel public?',
+    'Does the CLI need a key?',
+    'Can the worker run offline?',
+    'canIdeploy',
   ])
-    expect({ query, open: isOpenQuestion(query) }).toEqual({ query, open: false });
+    expect({ query, kind: questionKind(query) }).toEqual({ query, kind: 'specific' });
+});
+
+test('permission questions ask whether something is allowed or expected', () => {
+  for (const query of [
+    'czy wolno mi deployować lumo.dev',
+    'Czy mogę sam wydać nową wersję?',
+    'czy moge dodac uzytkownika do bazy',
+    'czy można pushować w piątek',
+    'czy powinienem squashować commity',
+    'czy powinnam pytać przed publikacją',
+    'czy trzeba aktualizować changelog',
+    'czy muszę podpisywać CLA',
+    'czy mam pisać testy do skryptów',
+    'czy należy archiwizować notatki',
+    'czy agent może tagować wydania',
+    'czy my możemy zmienić nazwę projektu',
+    'Can I run the migration myself?',
+    'may we publish the post',
+    'Should I rebase before merging?',
+    'must we sign the CLA',
+    'Am I allowed to rename the repo?',
+    'are we supposed to ask first',
+    'Is it ok to skip the changelog?',
+    'is it okay to restart the container',
+    'Do I need a review for docs changes?',
+    'do we have to run migrations by hand',
+  ])
+    expect({ query, kind: questionKind(query) }).toEqual({ query, kind: 'permission' });
+  // isOpenQuestion keeps its meaning: open questions only.
+  expect(isOpenQuestion('czy wolno mi deployować lumo.dev')).toBe(false);
+  expect(isOpenQuestion('jak wygląda deploy')).toBe(true);
 });

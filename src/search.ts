@@ -10,7 +10,7 @@ import { scoreLexical } from '@/src/lexical';
 import type { StoredChunk } from '@/src/store';
 import { requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
-import { isOpenQuestion } from '@/src/question';
+import { questionKind, type QuestionKind } from '@/src/question';
 import { collect, loadVectors, readSnapshot, type Snapshot } from '@/src/store';
 import { costSince, PaidCache } from '@/src/paid-cache';
 
@@ -124,19 +124,26 @@ export function fuseCandidates(
 }
 // Development-selected; see docs/decisions.md ("Abstain when the notes do not
 // answer", its recall-first recalibration and "Open questions: relax the lift
-// rule"). Calibrated only for the default Qwen embedding profile and Voyage
+// rule" and "Permission questions"). Calibrated only for the default Qwen embedding profile and Voyage
 // rerank-2.5: neither score is a probability.
 export const MINIMUM_SCORE = 0.435546875;
 export type Abstention = {
   minimumLift: number;
   /** Replaces `minimumLift` for open questions (see src/question.ts). */
   openLift: number;
+  /**
+   * A permission question also takes `openLift`, but only while its best
+   * rerank score is at least this. Absent: permission questions take
+   * `minimumLift`, as before.
+   */
+  permissionScore?: number;
   strongLift: number;
   confidentScore: number;
 };
 export const ABSTENTION: Abstention = {
   minimumLift: 0.025,
   openLift: -0.0875,
+  permissionScore: 0.6,
   strongLift: 0.07,
   confidentScore: 0.85,
 };
@@ -146,19 +153,23 @@ export const ABSTENTION: Abstention = {
  * Abstain unless the best rerank score is confident on its own, or rises at
  * least `minimumLift` above the best cosine of the original question. An open
  * question (how does X look, how do I, why) is answered by a passage on its
- * topic, so it only needs `openLift`, which may be below zero.
+ * topic, so it only needs `openLift`, which may be below zero. So does a
+ * permission question (can I, czy wolno mi) whose best rerank score reaches
+ * `permissionScore`: the rule on its topic answers it.
  */
 export function abstains(
   topRerank: number,
   topCosine: number,
   rule: Abstention | null,
-  open = false,
+  kind: QuestionKind = 'specific',
 ) {
-  return (
-    rule !== null &&
-    topRerank < rule.confidentScore &&
-    topRerank - topCosine < (open ? rule.openLift : rule.minimumLift)
-  );
+  if (rule === null || topRerank >= rule.confidentScore) return false;
+  const relaxed =
+    kind === 'open' ||
+    (kind === 'permission' &&
+      rule.permissionScore !== undefined &&
+      topRerank >= rule.permissionScore);
+  return topRerank - topCosine < (relaxed ? rule.openLift : rule.minimumLift);
 }
 /**
  * `low` marks results kept only by the recall-first margin: a lift between
@@ -340,7 +351,7 @@ export async function search(
           : null;
     const topRerank = scores[0]?.score ?? 0,
       topCosine = lists.vector[0]?.score ?? 0;
-    const abstained = abstains(topRerank, topCosine, abstention, isOpenQuestion(query));
+    const abstained = abstains(topRerank, topCosine, abstention, questionKind(query));
     const results = (abstained ? [] : scores)
       .filter(({ score }) => score >= minimumScore)
       .slice(0, 8)

@@ -23,7 +23,8 @@ synthetic. It calibrates the search abstention rule
   useful when it contains any of them, and each snippet is one evidence unit.
 - `slice`: free label. Answerable slices used so far are `analogue` (close
   analogues of the two real failures), `person-said` ("co X mówił o Y"),
-  `deploy`, `short`, `english` and `other`. Unsupported questions use
+  `deploy`, `short`, `english`, `yes-no` (permission and policy questions:
+  "czy wolno", "czy mogę", "can I", "should I") and `other`. Unsupported questions use
   `near-miss` (the topic is in the notes, the asked fact is not) or `unrelated`.
 
 To add a question, append a line with a new ID and run

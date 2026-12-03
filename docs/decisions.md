@@ -883,3 +883,100 @@ them, so none were graded. g has been observed before, and the threshold
 fits use the same sets they are checked on; the leave-one-set-out checks in
 the results show how far they move. A new frozen held-out set (U1) is still
 the confirmation.
+
+## Permission questions (2026-12-03)
+
+Roadmap U22. **Problem.** In dog-fooding v0.1.5 on the owner's private
+real-world Polish notes corpus, 8 of 10 fresh queries were answered. One
+permission question ("may I deploy site X", in Polish) returned
+`no_relevant_passages`, although a note answers it.
+
+**Trace** (expansion off, as shipped). No stage before abstention lost the
+answer. The answer passage was first in the vector list, seventh in BM25, and
+first after rerank at 0.724, well above the 0.4355 cutoff. The question's best
+cosine was 0.784, to the same passage, so the lift was −0.060. The question is
+not an open form, so the strict 0.025 lift applied and search abstained. The
+corpus copy used for U21 gives the same trace (lift −0.063). A permission
+question names the topic of the rule that answers it, so its cosine to that
+rule is high. The reranker scores the rule lower, because the rule never says
+"yes" or "no" in the question's words.
+
+**Data.** The private set gains the owner's query plus 21 answerable yes/no
+questions in Polish and English (18 of them ask whether something is allowed
+or expected), and 9 unsupported ones whose topic is not in the notes. The
+synthetic notes gain 16 answerable yes/no questions (12 permission forms) and
+6 unsupported ones (`slice: "yes-no"`, `near-miss`, `unrelated`). Under the
+strict rule, 3 of the 22 private yes/no answers are empty. All three ask
+about the note behind the owner's miss (lifts −0.152, −0.060 and +0.001). The
+other permission answers lift +0.04 to +0.30, and the factual yes/no answers
+("is X deployed") lift +0.13 to +0.18.
+
+**Why a score floor.** Treating every permission question as open answers 2
+of the 3 private misses, but returns results for 3 unsupported questions
+(1 private, 1 in each synthetic layout). Their best rerank scores are 0.47 to
+0.53, against 0.69 and 0.72 for the two answers it gains. So a permission
+question takes the open lift only when its best rerank score is at least
+`permissionScore`, 0.6. Every floor from 0.55 to 0.68 gives the same counts on
+every set, and 0.6 sits in that gap. Treating every yes/no question as open
+(without the floor) answers no further yes/no question, and returns results
+for 2 more unsupported questions in each synthetic layout than the shipped
+rule.
+
+**Rule.** `questionKind` in `src/question.ts` returns `open`, `permission` or
+`specific` from the opening words, after removing diacritics.
+
+- Polish: `czy` followed by `wolno`, `można`, `mogę`, `możemy`, `może`, `mam`,
+  `mamy`, `muszę`, `musimy`, `trzeba`, `należy`, `powinienem` (and other forms
+  of `powinien`/`powinna`), `potrzebuję` or `potrzeba`. One subject may come
+  first: `ja`, `my`, `asystent`, `agent`, `agenci`.
+- English: `can`, `may`, `must`, `should` or `shall` followed by `I` or `we`;
+  `am I` or `are we` followed by `allowed`, `permitted` or `supposed`; `is it
+ok/okay/fine/allowed/safe`; `do I/we need` and `do I/we have to`.
+
+Open forms take precedence ("how should we name branches" stays open). A
+yes/no question about a fact ("czy lumo.notes ma telemetrię", "is the panel
+public") stays specific. A kept permission answer below the strong lift is
+`confidence: "low"`. A rule without `permissionScore` (older fitted rule
+files) treats permission questions as specific. `retrievalRevision` stays
+`qwen-voyage-v3`, because it names the models and stages, not the thresholds.
+
+| Set (answerable empty, unsupported nonempty) | Before     | After      |
+| -------------------------------------------- | ---------- | ---------- |
+| g                                            | 1/39, 1/11 | 1/39, 1/11 |
+| notes                                        | 2/61, 2/26 | 2/61, 2/26 |
+| notes-flat                                   | 1/61, 7/26 | 1/61, 7/26 |
+| private real-world Polish notes, 97 queries  | 4/77, 0/20 | 2/77, 0/20 |
+| of which the earlier 66 queries              | 1/55, 0/11 | 1/55, 0/11 |
+| of which the 31 new yes/no and owner queries | 3/22, 0/9  | 1/22, 0/9  |
+
+All counts use expansion-off captures with the shipped reranker (the
+synthetic additions and the private set were captured for this change, on a
+fresh copy of the private notes). Every found private answer has an expected
+file in its top eight. No g question changes state, so g useful@8 (0.692)
+and nDCG@8 (0.424, both with ungraded excerpts as 0) are unchanged, a paired
+delta of 0. g has two permission questions (g09, g33), and both are answered
+before and after. The private queries, labels and traces stay outside the
+repository. The captures billed $0.065.
+
+**No gatekeeping, on the default path.** `test/no-gatekeeping.test.ts` used to
+pass its own empty expansion, a term-match reranker and the rule, so it did
+not test what ships. It now prepares and searches with the default embedding
+model and no replaced stage: expansion and abstention are the product
+defaults, and the real embedding and rerank clients talk to a stub provider.
+The stub reproduces score shapes measured on real notes. A passage that holds
+the asked password or IP scores well above its cosine. The permission rule
+scores below its cosine, as in the dog-food miss. Near misses score low. The
+test checks that the password, the IP and the rule are returned, that both
+near misses are empty, and that no chat request is sent. It fails if the
+permission rule is removed.
+
+`scripts/retrieval-eval/abstention-capture.ts` ran expansion whenever no
+variant was set, although the product turned it off in U20. An unset variant
+now runs the product's own stage.
+
+**What it does not fix.** One private permission question is still empty: its
+answer ranks first, at 0.62, with a lift of −0.152. Reaching it would need an
+open lift below −0.15, which returns results for many unsupported questions.
+The earlier miss with a lift of −0.013 is unchanged; it is not a permission
+form. As with open questions, only the opening words count, in Polish and
+English only.
