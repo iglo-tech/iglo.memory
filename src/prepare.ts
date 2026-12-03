@@ -155,10 +155,17 @@ export async function prepare(
     meter.stats.embedding.cached += cachedVectors;
     // A batch the provider rejects as invalid input is split until the rejected
     // input is isolated; its document is skipped and reported, the rest proceed.
+    // That needs proof the provider accepts other inputs in this run: while it
+    // has accepted none, a third rejected input, or rejection of everything,
+    // is a provider failure, and the previous snapshot stays published.
+    let acceptedInputs = 0;
+    let rejectedInputs = 0;
+    const providerFailure = () => acceptedInputs === 0 && rejectedInputs > 0;
     const embedIsolated = async (batch: string[]): Promise<(number[] | null)[]> => {
       try {
         const values = await embedding(batch, model, key, dimensions ?? undefined, request);
         if (values.length !== batch.length) throw new AppError('EMBEDDING_FAILED');
+        acceptedInputs += values.length;
         return values;
       } catch (error) {
         if (
@@ -167,7 +174,11 @@ export async function prepare(
           !REJECTED.has(error.status ?? 0)
         )
           throw error;
-        if (batch.length === 1) return [null];
+        if (batch.length === 1) {
+          rejectedInputs++;
+          if (providerFailure() && rejectedInputs >= 3) throw error;
+          return [null];
+        }
         const half = Math.ceil(batch.length / 2);
         return [
           ...(await embedIsolated(batch.slice(0, half))),
@@ -200,6 +211,7 @@ export async function prepare(
       embeddedVectors += accepted.length;
       progress(`Embedded ${embeddedVectors} of ${paid.length} chunks.`);
     }
+    if (providerFailure()) throw new AppError('EMBEDDING_FAILED');
     const kept = (source: string) => !skipped.has(source);
     const chunks = sources.chunks.filter((chunk) => kept(chunk.source));
     const documents = sources.sources.filter((source) => kept(source.source));

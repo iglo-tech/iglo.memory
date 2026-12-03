@@ -71,7 +71,12 @@ model's input limit is skipped before anything is sent. When the provider
 rejects a request as invalid input (HTTP 400, 413 or 422), `prepare` splits the
 batch until the rejected passage is isolated, skips that passage's document and
 embeds the rest. Skipped documents are left out of the published snapshot and
-listed in `skippedDocuments`; the next `prepare` tries them again.
+listed in `skippedDocuments`; the next `prepare` tries them again. Skipping
+needs the provider to accept other inputs in the same run. If it has accepted
+none, a rejection looks like a model or request problem rather than a bad
+document. Then, after at most three isolated rejections or once every input
+was rejected, `prepare` fails with `EMBEDDING_FAILED` and the previous snapshot
+stays published.
 
 The published snapshot lives at `.agent/memory-index/snapshot.json`, with one
 binary float32 vector file per embedding in `.agent/memory-index/vectors/`.

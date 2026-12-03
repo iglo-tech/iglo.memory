@@ -56,7 +56,14 @@ try {
       ],
       {
         cwd: root,
-        env: { ...process.env, HOME: home, OPENROUTER_API_KEY: 'dummy-key', PATH: '/nonexistent' },
+        // The paid-call cache stays inside the fixture: the transport is a stub.
+        env: {
+          ...process.env,
+          HOME: home,
+          IGLO_MEMORY_CACHE_DIR: join(home, 'paid-cache'),
+          OPENROUTER_API_KEY: 'dummy-key',
+          PATH: '/nonexistent',
+        },
         stdin: 'ignore',
         stdout: 'pipe',
         stderr: 'pipe',

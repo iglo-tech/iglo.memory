@@ -654,7 +654,11 @@ Search has no cap: one search costs under $0.001.
 **Bad documents.** A document whose passage exceeds the input limit, or that the
 provider rejects as invalid input, is skipped and reported in
 `skippedDocuments`; the rest of the run proceeds. Before, one such input failed
-the whole run after earlier batches had been paid for. The chunker already
+the whole run after earlier batches had been paid for. A rejection counts as a
+bad document only when the provider accepts other inputs in the same run.
+Otherwise a deprecated model or a malformed request would skip every document
+and publish an empty index, so `prepare` fails and the previous snapshot
+stays. The chunker already
 splits blocks to fit, so this is a defence, not an expected path.
 
 **Cost in output.** `prepare` and `search` report `cost` from the provider's

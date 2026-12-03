@@ -139,6 +139,34 @@ test('a document the provider rejects is skipped and reported; the rest publish'
   ]);
 });
 
+test('a provider that rejects everything fails prepare and keeps the published snapshot', async () => {
+  const root = project(FILES);
+  const cache = new PaidCache(join(fixture(), 'cache'));
+  await run(root, cache, provider().fetch);
+  const before = readSnapshot(root, readConfig(root));
+  writeFileSync(join(root, '.agent/knowledge/a.md'), sections('gamma', 30));
+  writeFileSync(join(root, '.agent/knowledge/c.md'), '# Single\n\nOne passage.\n');
+  // A model or request problem looks like invalid input; nothing is ever accepted.
+  const upstream = provider(() => 400);
+  const error = await run(root, cache, upstream.fetch).catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(AppError);
+  expect((error as AppError).code).toBe('EMBEDDING_FAILED');
+  expect(readSnapshot(root, readConfig(root))).toEqual(before);
+  // Isolation stops after three rejected inputs instead of bisecting every batch.
+  expect(upstream.sent.filter((batch) => batch.length === 1)).toHaveLength(3);
+});
+
+test('a lone rejected input cannot be told from a provider failure', async () => {
+  const root = project({ 'only.md': '# Only\n\nPOISON passage.\n' });
+  const error = await run(
+    root,
+    new PaidCache(join(fixture(), 'cache')),
+    provider(() => 400).fetch,
+  ).catch((e: unknown) => e);
+  expect((error as AppError).code).toBe('EMBEDDING_FAILED');
+  expect(existsSync(join(indexPath(root), 'snapshot.json'))).toBe(false);
+});
+
 test('an oversized document is split into passages that each fit the model', async () => {
   const long = '# Long\n\n' + 'Word after word, the paragraph never ends. '.repeat(6000);
   const root = project({ 'long.md': long });
