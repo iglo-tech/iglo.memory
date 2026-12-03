@@ -1,9 +1,9 @@
 # Design decisions
 
 These accepted decisions explain the implementation and supersede conflicting
-chunk-size and overlap rules in the original [PRD](../PRD.md). Usage is in the
-[README](../README.md); detailed command behavior, configuration and credential
-handling are in [how it works](how-it-works.md).
+rules in the original [PRD](../PRD.md), which carries dated amendments that
+point here. Usage is in the [README](../README.md); detailed command behavior,
+configuration and credential handling are in [how it works](how-it-works.md).
 
 ## Shared credentials without a secret-management service
 
@@ -164,8 +164,8 @@ conflicts with the standalone executable and its no-local-model constraint
 
 Query expansion and reranking arrived with retrieval v2; the same brief records
 that the v2 request supersedes the PRD's exclusion of them (the [PRD](../PRD.md)
-says "No reranking LLM is used"). Typed lexical/vector/HyDE expansion was
-adopted when the expansion research cited QMD's documented routing of `lex`
+said "No reranking LLM is used" until its amendment A5). Typed
+lexical/vector/HyDE expansion was adopted when the expansion research cited QMD's documented routing of `lex`
 variants to BM25 and `vec`/`hyde` variants to vector search (commit `8d52b0b`).
 The reciprocal-rank fusion constant 60 and double weight for the original query
 were first specified in commit `d965d18` (`docs/specs/retrieval-v2.md`); QMD's
