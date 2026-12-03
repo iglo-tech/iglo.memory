@@ -1,0 +1,1967 @@
+{
+  "f04": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "It is stored inside the project to make it easy for editors to find",
+      "credits": [
+        {
+          "unit": "f04-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the .venv is kept in the project so editors can find it."
+    },
+    "12": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "It is stored inside the project to make it easy for editors to find",
+      "credits": [
+        {
+          "unit": "f04-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States the editor-discovery rationale for the in-project .venv."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f05": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "Since terminals send\nSIGINT to the foreground process group on Ctrl-C, uv will only forward a SIGINT to the child process\nif it is sent more than once",
+      "credits": [
+        {
+          "unit": "f05-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Says a single Ctrl-C SIGINT is not forwarded by uv since the terminal already delivers it; forwarded only if sent more than once."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Since terminals send\nSIGINT to the foreground process group on Ctrl-C",
+      "credits": [
+        {
+          "unit": "f05-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the governing fact about terminal SIGINT delivery but truncates before the forwarding condition."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f06": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "To upgrade a single package to the latest version, while retaining the locked versions of all other",
+      "credits": [
+        {
+          "unit": "f06-e4",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Introduces the single-package upgrade but truncates before the command."
+    },
+    "12": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Package versions will only change if the project's dependency\nconstraints exclude the previous, locked version.",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Explains locked versions are preferred, related to keeping others pinned, but the single-package command is cut off."
+    }
+  },
+  "f07": {
+    "0": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Some dependencies are only required in specific environments, e.g., a specific Python version or\noperating system. For example to install the `importlib-metadata` backport for the\n`importlib.metadata` module, use `importlib-metadata >=7.1.0,<8; python_version < '3.10'`.",
+      "credits": [
+        {
+          "unit": "f07-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows an environment-specific requirement with a marker; OS example is truncated."
+    },
+    "1": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "`aiohttp >=3.7.4,<4; (sys_platform != 'win32' or implementation_name != 'pypy') and python_version >= '3.10'`",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows marker syntax including sys_platform on a requirement, but does not state the rule."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "environment markers for platform-specific packages",
+      "credits": [
+        {
+          "unit": "f07-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Mentions environment markers for platform-specific packages without the example."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "To ensure that a dependency is only installed on a specific platform or on specific Python versions,\nuse [environment markers](https://peps.python.org/pep-0508/#environment-markers).\n\nFor example, to install `jax` on Linux, but not on Windows or macOS:\n\n```console\n$ uv add \"jax; sys_platform == 'linux'\"",
+      "credits": [
+        {
+          "unit": "f07-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f07-e2",
+          "grade": 1
+        },
+        {
+          "unit": "f07-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States to use environment markers with the jax Linux example."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "To ensure that a dependency is only installed on a specific platform or on specific Python versions,\nuse [environment markers](https://peps.python.org/pep-0508/#environment-markers).\n\nFor example, to install `jax` on Linux, but not on Windows or macOS:\n\n```console\n$ uv add \"jax; sys_platform == 'linux'\"",
+      "credits": [
+        {
+          "unit": "f07-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f07-e2",
+          "grade": 1
+        },
+        {
+          "unit": "f07-e3",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States to use environment markers with the jax Linux example."
+    }
+  },
+  "f15": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If you don't want uv to manage the project environment, set [`managed = false`](../../reference/settings.md#managed)\n    to disable automatic locking and syncing of the project.",
+      "credits": [
+        {
+          "unit": "f15-e1",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States managed = false disables automatic locking and syncing."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f16": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "To instruct uv to ignore the `tool.uv.sources` table (e.g., to simulate resolving with the package's\npublished metadata), use the `--no-sources` flag:\n\n```console\n$ uv lock --no-sources\n```\n\nThe use of `--no-sources` will also prevent uv from discovering any\n[workspace members](#workspace-member) that could satisfy a given dependency.",
+      "credits": [
+        {
+          "unit": "f16-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f16-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States --no-sources ignores tool.uv.sources and prevents workspace member discovery."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f17": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "By default, uv does not read the `VIRTUAL_ENV` environment variable during project operations.",
+      "credits": [
+        {
+          "unit": "f17-e2",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the default of ignoring VIRTUAL_ENV, but cuts off before what --active does."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f24": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `tool.uv.sources` table extends the standard dependency tables with alternative dependency\nsources, which are used during development.\n\nDependency sources add support for common patterns that are not supported by the\n`project.dependencies` standard, like editable installations and relative paths.",
+      "credits": [
+        {
+          "unit": "f24-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f24-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Defines tool.uv.sources as alternative dependency sources used during development."
+    },
+    "2": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "The `tool.uv.sources` table extends the standard dependency tables with alternative dependency\nsources, which are used during development.\n\nDependency sources add support for common patterns that are not supported by the\n`project.dependencies` standard, like editable installations and relative paths.",
+      "credits": [
+        {
+          "unit": "f24-e1",
+          "grade": 2
+        },
+        {
+          "unit": "f24-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Defines tool.uv.sources as alternative dependency sources used during development."
+    },
+    "3": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Using an `index` source _pins_ a package to the given index — it will not be downloaded from other\nindexes.",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Describes one kind of source (index pinning) without the general purpose."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "`tool.uv.sources` table indicates the\n`bird-feeder` dependency should be provided by the workspace, rather than fetched from PyPI or\nanother registry.",
+      "credits": [],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Shows one use of sources: providing a dependency from the workspace instead of PyPI."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f25": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "In defining a workspace, you must specify the `members` (required) and `exclude",
+      "credits": [
+        {
+          "unit": "f25-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Identifies exclude as a workspace key alongside members but truncates before what it does."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f29": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Then `child` would be built and installed.",
+      "credits": [
+        {
+          "unit": "f29-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the contrasting case where the member is a dependency and is installed."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If a build system is not defined, uv will not attempt\nto build or install",
+      "credits": [
+        {
+          "unit": "f29-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States projects without a build system are not built or installed."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "The workspace\nmember will be built even if a [build system",
+      "credits": [
+        {
+          "unit": "f29-e3",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the related rule for workspace members that are dependencies; truncates before the non-dependency case."
+    },
+    "13": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If the project does not define a build system, it will not be installed.",
+      "credits": [
+        {
+          "unit": "f29-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States a project without a build system is not installed."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "15": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If the project does not define a build system, it will not be installed.",
+      "credits": [
+        {
+          "unit": "f29-e5",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "States a project without a build system is not installed."
+    }
+  },
+  "f30": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "Setting `tool.uv.package = false` will force a project package _not_ to be built and installed into\nthe project environment. uv will ignore a declared build system when interacting with the project;\nhowever, uv will still",
+      "credits": [
+        {
+          "unit": "f30-e2",
+          "grade": 1
+        },
+        {
+          "unit": "f30-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1"
+      ],
+      "reason": "Gives the package = false effect but cuts off before saying uv build is still respected."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f36": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "14": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "`uv build` will first build a source distribution, and then build a binary distribution (wheel) from\nthat source distribution.",
+      "credits": [
+        {
+          "unit": "f36-e2",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "States the wheel is built from the sdist."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f37": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "1": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If dependencies declared in one section are not compatible with those in another\nsection, uv will fail to resolve the requirements of the project with an error.\n\nuv supports explicit declaration of conflicting dependency groups.",
+      "credits": [
+        {
+          "unit": "f37-e3",
+          "grade": 2
+        },
+        {
+          "unit": "f37-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States undeclared conflicts fail resolution with an error and that conflicts can be declared explicitly."
+    },
+    "2": {
+      "grade": 1,
+      "misleading": false,
+      "quote": "If you have dependency groups that conflict with one another, resolution will fail\n    unless you explicitly [declare them as conflicting",
+      "credits": [],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "Same failure rule but for dependency groups rather than extras."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    },
+    "4": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If you have optional dependencies that conflict with one another, resolution will fail\n    unless you explicitly [declare them as conflicting",
+      "credits": [
+        {
+          "unit": "f37-e4",
+          "grade": 2
+        }
+      ],
+      "facets": [
+        "facet-2"
+      ],
+      "reason": "States conflicting optional dependencies fail resolution unless declared."
+    },
+    "5": {
+      "grade": 2,
+      "misleading": false,
+      "quote": "If dependencies declared in one section are not compatible with those in another\nsection, uv will fail to resolve the requirements of the project with an error.\n\nuv supports explicit declaration of conflicting dependency groups. For example, to declare that the\n`optional-dependency` groups `extra1` and `extra2` are incompatible",
+      "credits": [
+        {
+          "unit": "f37-e3",
+          "grade": 2
+        },
+        {
+          "unit": "f37-e1",
+          "grade": 1
+        }
+      ],
+      "facets": [
+        "facet-1",
+        "facet-2"
+      ],
+      "reason": "States undeclared conflicts fail resolution and introduces declaring extra1/extra2 as incompatible."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Topical or unrelated; does not help answer the question."
+    }
+  },
+  "f43": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    }
+  },
+  "f44": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    }
+  },
+  "f45": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "11": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "12": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "13": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "14": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "15": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    }
+  },
+  "f46": {
+    "0": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "1": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "2": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "3": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "4": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "5": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "6": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "7": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "8": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "9": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    },
+    "10": {
+      "grade": 0,
+      "misleading": false,
+      "quote": null,
+      "credits": [],
+      "facets": [],
+      "reason": "Unsupported question; excerpt does not supply the requested value."
+    }
+  }
+}

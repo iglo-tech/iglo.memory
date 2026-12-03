@@ -11,6 +11,7 @@
     "PRD.md",
     "bun.lock",
     "assets/tokenizers/**/*.json",
-    ".cache/**"
+    ".cache/**",
+    "docs/evaluation/retrieval-v2-fresh-run/**"
   ]
 }
