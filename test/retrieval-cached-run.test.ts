@@ -243,60 +243,72 @@ echo '{"status":"FAIL","requests":[]}'
 }
 const quiet = () => {};
 
-test('a second run in fresh storage pays for nothing the first one paid for', async () => {
-  const h = await harness();
-  const first = await runFresh(h.loaded('run-1'), quiet, h.deps);
-  // Baseline prepare and three searches, proposal prepare.
-  expect(h.paid.flat()).toHaveLength(2 + 3 + 2);
-  const before = await h.summary(first.path);
-  expect(before.costs.byCallType.embedding).toMatchObject({ cached: 0, paid: 7, requests: 5 });
-  expect(before.costs.bySystemPhase['baseline/search']!.spentUsd).toBe(0.000003);
-  // The baseline is charged its billed usage, not its reservations.
-  expect(before.setup[0]!.charge).toEqual(
-    expect.objectContaining({ knownUsd: 2e-6, boundedUsd: 0 }),
-  );
-  const second = await runFresh(h.loaded('run-2'), quiet, h.deps);
-  expect(h.paid.flat()).toHaveLength(7);
-  const after = await h.summary(second.path);
-  expect(after.costs.spentUsd).toBe(0);
-  expect(after.costs.byCallType.embedding).toMatchObject({ cached: 7, paid: 0, requests: 0 });
-  expect(after.spending.chargedUsd).toBe(0);
-  // Each invocation records the key's billed delta next to what responses reported.
-  const billing = await Promise.all(
-    ['run-1', 'run-2'].map(async (run) => {
-      const directory = join(h.base, run, 'billing');
-      const [name] = readdirSync(directory);
-      return (await Bun.file(join(directory, name!)).json()) as {
-        keyDeltaUsd: number;
-        reportedUsd: number;
-      };
-    }),
-  );
-  expect(billing.map((row) => [row.keyDeltaUsd, row.reportedUsd])).toEqual([
-    [0.000007, before.costs.spentUsd],
-    [0, 0],
-  ]);
-  // The stock baseline really ran again; the cache answered it.
-  expect(await h.baselineLog()).toEqual(
-    [...Array(2)].flatMap(() => ['prepare', 'search', 'search', 'search']),
-  );
-}, 60_000);
+// The eval's TLS-intercepting proxy hands its test CA to the child via
+// NODE_EXTRA_CA_CERTS; macOS release runners reject that CA. The eval runs on Linux.
+const proxyTest = test.skipIf(process.platform === 'darwin');
 
-test('a run aborted mid-evaluation resumes in fresh storage without repeating a paid call', async () => {
-  const h = await harness();
-  const crash = (line: string) => {
-    if (line.startsWith('baseline-q02')) throw new Error('crash');
-  };
-  await expect(runFresh(h.loaded('run-1'), crash, h.deps)).rejects.toThrow('crash');
-  const paidBefore = h.paid.flat();
-  expect(paidBefore).toContain('Question q02?');
-  expect(paidBefore).not.toContain('Question q03?');
-  await runFresh(h.loaded('run-2'), quiet, h.deps);
-  const all = h.paid.flat();
-  // Every input was paid for exactly once across both runs.
-  expect(all.toSorted()).toEqual([...new Set(all)].toSorted());
-  expect(all.slice(paidBefore.length)).toEqual(['Question q03?']);
-}, 60_000);
+proxyTest(
+  'a second run in fresh storage pays for nothing the first one paid for',
+  async () => {
+    const h = await harness();
+    const first = await runFresh(h.loaded('run-1'), quiet, h.deps);
+    // Baseline prepare and three searches, proposal prepare.
+    expect(h.paid.flat()).toHaveLength(2 + 3 + 2);
+    const before = await h.summary(first.path);
+    expect(before.costs.byCallType.embedding).toMatchObject({ cached: 0, paid: 7, requests: 5 });
+    expect(before.costs.bySystemPhase['baseline/search']!.spentUsd).toBe(0.000003);
+    // The baseline is charged its billed usage, not its reservations.
+    expect(before.setup[0]!.charge).toEqual(
+      expect.objectContaining({ knownUsd: 2e-6, boundedUsd: 0 }),
+    );
+    const second = await runFresh(h.loaded('run-2'), quiet, h.deps);
+    expect(h.paid.flat()).toHaveLength(7);
+    const after = await h.summary(second.path);
+    expect(after.costs.spentUsd).toBe(0);
+    expect(after.costs.byCallType.embedding).toMatchObject({ cached: 7, paid: 0, requests: 0 });
+    expect(after.spending.chargedUsd).toBe(0);
+    // Each invocation records the key's billed delta next to what responses reported.
+    const billing = await Promise.all(
+      ['run-1', 'run-2'].map(async (run) => {
+        const directory = join(h.base, run, 'billing');
+        const [name] = readdirSync(directory);
+        return (await Bun.file(join(directory, name!)).json()) as {
+          keyDeltaUsd: number;
+          reportedUsd: number;
+        };
+      }),
+    );
+    expect(billing.map((row) => [row.keyDeltaUsd, row.reportedUsd])).toEqual([
+      [0.000007, before.costs.spentUsd],
+      [0, 0],
+    ]);
+    // The stock baseline really ran again; the cache answered it.
+    expect(await h.baselineLog()).toEqual(
+      [...Array(2)].flatMap(() => ['prepare', 'search', 'search', 'search']),
+    );
+  },
+  60_000,
+);
+
+proxyTest(
+  'a run aborted mid-evaluation resumes in fresh storage without repeating a paid call',
+  async () => {
+    const h = await harness();
+    const crash = (line: string) => {
+      if (line.startsWith('baseline-q02')) throw new Error('crash');
+    };
+    await expect(runFresh(h.loaded('run-1'), crash, h.deps)).rejects.toThrow('crash');
+    const paidBefore = h.paid.flat();
+    expect(paidBefore).toContain('Question q02?');
+    expect(paidBefore).not.toContain('Question q03?');
+    await runFresh(h.loaded('run-2'), quiet, h.deps);
+    const all = h.paid.flat();
+    // Every input was paid for exactly once across both runs.
+    expect(all.toSorted()).toEqual([...new Set(all)].toSorted());
+    expect(all.slice(paidBefore.length)).toEqual(['Question q03?']);
+  },
+  60_000,
+);
 
 test('a preflight estimate over the cap stops the run with no network call at all', async () => {
   const h = await harness({ capUsd: 1e-9 });
@@ -308,40 +320,53 @@ test('a preflight estimate over the cap stops the run with no network call at al
   expect(existsSync(join(h.base, 'run-1', 'setup'))).toBe(false);
 }, 60_000);
 
-test('a document too large to embed is skipped for both systems before anything is sent', async () => {
-  const big = '# Big\n\n' + 'word '.repeat(9000);
-  const h = await harness({ files: { ...FILES, 'big.md': big } });
-  const result = await runFresh(h.loaded('run-1'), quiet, h.deps);
-  const summary = await h.summary(result.path);
-  expect(summary.preflight.skippedDocuments).toEqual([
-    expect.objectContaining({
-      source: '.agent/knowledge/big.md',
-      system: 'baseline',
-      reason: 'input_too_large',
-    }),
-  ]);
-  expect(h.paid.flat().some((input) => input.includes('word word'))).toBe(false);
-  for (const system of ['baseline', 'proposal'])
-    expect(existsSync(join(h.base, 'run-1/roots', system, 'p/.agent/knowledge/big.md'))).toBe(
+proxyTest(
+  'a document too large to embed is skipped for both systems before anything is sent',
+  async () => {
+    const big = '# Big\n\n' + 'word '.repeat(9000);
+    const h = await harness({ files: { ...FILES, 'big.md': big } });
+    const result = await runFresh(h.loaded('run-1'), quiet, h.deps);
+    const summary = await h.summary(result.path);
+    expect(summary.preflight.skippedDocuments).toEqual([
+      expect.objectContaining({
+        source: '.agent/knowledge/big.md',
+        system: 'baseline',
+        reason: 'input_too_large',
+      }),
+    ]);
+    expect(h.paid.flat().some((input) => input.includes('word word'))).toBe(false);
+    for (const system of ['baseline', 'proposal'])
+      expect(existsSync(join(h.base, 'run-1/roots', system, 'p/.agent/knowledge/big.md'))).toBe(
+        false,
+      );
+  },
+  60_000,
+);
+
+proxyTest(
+  'a document the provider rejects mid-run is skipped, and the retry repays nothing',
+  async () => {
+    const h = await harness({ files: { ...FILES, 'poison.md': '# Poison\n\nPOISON text.\n' } });
+    const result = await runFresh(h.loaded('run-1'), quiet, h.deps);
+    const summary = await h.summary(result.path);
+    expect(summary.setup.map((r) => `${r.system}-${r.attempt}:${r.outcome}`)).toEqual([
+      'baseline-1:failed',
+      'baseline-2:prepared',
+      'proposal-1:prepared',
+    ]);
+    expect(summary.setup[0]!.skippedDocuments).toEqual([
+      expect.objectContaining({
+        source: '.agent/knowledge/poison.md',
+        reason: 'provider_rejected',
+      }),
+    ]);
+    expect(existsSync(join(h.base, 'run-1/roots/proposal/p/.agent/knowledge/poison.md'))).toBe(
       false,
     );
-}, 60_000);
-
-test('a document the provider rejects mid-run is skipped, and the retry repays nothing', async () => {
-  const h = await harness({ files: { ...FILES, 'poison.md': '# Poison\n\nPOISON text.\n' } });
-  const result = await runFresh(h.loaded('run-1'), quiet, h.deps);
-  const summary = await h.summary(result.path);
-  expect(summary.setup.map((r) => `${r.system}-${r.attempt}:${r.outcome}`)).toEqual([
-    'baseline-1:failed',
-    'baseline-2:prepared',
-    'proposal-1:prepared',
-  ]);
-  expect(summary.setup[0]!.skippedDocuments).toEqual([
-    expect.objectContaining({ source: '.agent/knowledge/poison.md', reason: 'provider_rejected' }),
-  ]);
-  expect(existsSync(join(h.base, 'run-1/roots/proposal/p/.agent/knowledge/poison.md'))).toBe(false);
-  // Rejected requests are not billed; every billed input was billed once.
-  const billed = h.paid.filter((request) => !request.some((input) => input.includes('POISON')));
-  expect(billed.flat().toSorted()).toEqual([...new Set(billed.flat())].toSorted());
-  expect(billed.flat().filter((input) => input.startsWith('Project: p\n'))).toHaveLength(2);
-}, 60_000);
+    // Rejected requests are not billed; every billed input was billed once.
+    const billed = h.paid.filter((request) => !request.some((input) => input.includes('POISON')));
+    expect(billed.flat().toSorted()).toEqual([...new Set(billed.flat())].toSorted());
+    expect(billed.flat().filter((input) => input.startsWith('Project: p\n'))).toHaveLength(2);
+  },
+  60_000,
+);
