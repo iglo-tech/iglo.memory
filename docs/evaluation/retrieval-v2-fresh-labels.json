@@ -1,0 +1,1842 @@
+{
+  "version": 1,
+  "status": "reviewed",
+  "reviews": [
+    {
+      "reviewer": "review-a",
+      "kind": "agent",
+      "revision": "a4c650851099fd6529bc9af9698b9f2e97e8cb6225014f9113b0743e7caf0723"
+    },
+    {
+      "reviewer": "review-b",
+      "kind": "agent",
+      "revision": "6d719f47b3c4fa1c7ee269a16a8a542cb74f18151b5dd76cb49d66698892ec7c"
+    }
+  ],
+  "adjudication": "docs/evaluation/retrieval-v2-fresh-adjudication.json",
+  "questions": [
+    {
+      "id": "f01",
+      "project": "iglo",
+      "question": "Will a really long fenced snippet in my notes get chopped up or cut short when indexing?",
+      "family": "fresh-oversized-block-kept-intact",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks about handling of oversized indivisible blocks; answer: no truncation or length rejection, an indivisible oversized block is kept intact (only the provider may reject it).",
+      "evidence": [
+        {
+          "id": "f01-e1",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 1248,
+          "end": 1453,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States oversized indivisible blocks are retained intact and never truncated."
+        },
+        {
+          "id": "f01-e2",
+          "source": ".agent/knowledge/README.md",
+          "start": 1867,
+          "end": 1964,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly says long indivisible blocks are not truncated."
+        },
+        {
+          "id": "f01-e3",
+          "source": ".agent/knowledge/README.md",
+          "start": 1965,
+          "end": 2091,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Caveat: the provider may still reject an overly long input."
+        },
+        {
+          "id": "f01-e4",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 7844,
+          "end": 7871,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Original PRD rule keeping code blocks intact (its hard-split rules are superseded)."
+        },
+        {
+          "id": "f01-e5",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 1738,
+          "end": 1841,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Same provider-limit caveat as f01-e3, in the decisions doc."
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "project": "iglo",
+      "question": "If the AI provider can't be reached, will a query quietly fall back to plain word matching?",
+      "family": "fresh-no-lexical-fallback",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks whether search degrades to lexical-only results when query embedding fails; answer: no, it returns an error.",
+      "evidence": [
+        {
+          "id": "f02-e1",
+          "source": ".agent/knowledge/README.md",
+          "start": 2903,
+          "end": 2955,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States query failure is an error with no lexical fallback."
+        },
+        {
+          "id": "f02-e2",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 2126,
+          "end": 2226,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Decision that search never falls back to lexical search when embedding fails."
+        },
+        {
+          "id": "f02-e3",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 13058,
+          "end": 13129,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "PRD requirement: error, no lexical-only fallback."
+        },
+        {
+          "id": "f02-e4",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 26800,
+          "end": 26876,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Acceptance criterion: explicit error without fallback."
+        },
+        {
+          "id": "f02-e5",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 11356,
+          "end": 11484,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Query embedding retries, then returns a JSON error/nonzero exit: the unreachable-provider outcome, no fallback stated."
+        }
+      ]
+    },
+    {
+      "id": "f03",
+      "project": "iglo",
+      "question": "If two terminals save a new API key at the same moment, which one ends up kept?",
+      "family": "fresh-concurrent-credential-save",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks about concurrent credential saves; answer: last-commit-wins, with no credential lock (atomic replacement).",
+      "evidence": [
+        {
+          "id": "f03-e1",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 915,
+          "end": 1000,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the last committed save wins and no lock is used."
+        },
+        {
+          "id": "f03-e2",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 583,
+          "end": 691,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Explains the atomic-replacement save mechanism behind that behavior."
+        }
+      ]
+    },
+    {
+      "id": "f04",
+      "project": "uv",
+      "question": "Why does uv keep the virtualenv inside the project folder rather than in some central location?",
+      "family": "fresh-venv-location-rationale",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks for the rationale behind the in-project .venv; the docs say it is stored there so editors can find it for code completions and type hints.",
+      "evidence": [
+        {
+          "id": "f04-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/layout.md",
+          "start": 1107,
+          "end": 1243,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the reason the environment lives inside the project directory."
+        }
+      ]
+    },
+    {
+      "id": "f05",
+      "project": "uv",
+      "question": "On Linux, if I press Ctrl-C once while my program runs under uv run, does uv pass that interrupt on to it?",
+      "family": "fresh-ctrl-c-single-press",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Signal relaying on Unix: the terminal already delivers SIGINT to the foreground process group, so uv only forwards SIGINT if it is sent more than once or the child's process group differs.",
+      "evidence": [
+        {
+          "id": "f05-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/run.md",
+          "start": 3000,
+          "end": 3270,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Explains that a single Ctrl-C is not re-forwarded by uv unless repeated or the process group differs."
+        }
+      ]
+    },
+    {
+      "id": "f06",
+      "project": "uv",
+      "question": "How can I bump one library to its newest allowed release while every other pinned package stays exactly as it is?",
+      "family": "fresh-upgrade-single-package",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Upgrading a single locked package; the answer is `uv lock --upgrade-package <package>`, which keeps other locked versions.",
+      "evidence": [
+        {
+          "id": "f06-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 3448,
+          "end": 3562,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Mentions --upgrade-package in the uv add context, partial support."
+        },
+        {
+          "id": "f06-e4",
+          "source": ".agent/knowledge/docs/concepts/projects/sync.md",
+          "start": 5285,
+          "end": 5448,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Lead-in plus command: upgrades one package while retaining all other locked versions."
+        },
+        {
+          "id": "f06-e5",
+          "source": ".agent/knowledge/docs/concepts/projects/sync.md",
+          "start": 5567,
+          "end": 5756,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Explains \"newest allowed\": an upgrade never exceeds the declared constraints."
+        }
+      ]
+    },
+    {
+      "id": "f07",
+      "project": "uv",
+      "question": "How do I restrict a requirement so it only gets installed on one operating system and is skipped elsewhere?",
+      "family": "fresh-os-specific-dependency",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Platform-specific dependencies: add a PEP 508 environment marker to the requirement, e.g. `uv add \"jax; sys_platform == 'linux'\"`.",
+      "evidence": [
+        {
+          "id": "f07-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 3987,
+          "end": 4169,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Names environment markers as the mechanism."
+        },
+        {
+          "id": "f07-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 4171,
+          "end": 4239,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Introduces the concrete per-OS example."
+        },
+        {
+          "id": "f07-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 4252,
+          "end": 4291,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Concrete command adding an OS-restricted dependency."
+        },
+        {
+          "id": "f07-e4",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 27050,
+          "end": 27173,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Another explicit OS-only dependency specifier."
+        }
+      ]
+    },
+    {
+      "id": "f08",
+      "project": "fastify",
+      "question": "In an async route, what happens if I both return data and also push a response through the reply object?",
+      "family": "fresh-async-return-vs-send-precedence",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks about using both `return value` and `reply.send(value)` in an async handler; answer: the doc says the first one takes precedence, the second is discarded, and a warn log is emitted.",
+      "evidence": [
+        {
+          "id": "f08-e1",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 13612,
+          "end": 13757,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States directly that the returned value wins, the send is discarded and a warning is logged."
+        },
+        {
+          "id": "f08-e2",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 14182,
+          "end": 14327,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Explains that the resolved value is sent automatically, which is background for why the return value wins."
+        }
+      ]
+    },
+    {
+      "id": "f09",
+      "project": "fastify",
+      "question": "Why does the framework refuse to rely on packages that ship native code needing compilation at install time?",
+      "family": "fresh-binary-addons-forbidden",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Refers to the developer-experience principle: binary addons are forbidden because most JavaScript developers do not have a compiler.",
+      "evidence": [
+        {
+          "id": "f09-e1",
+          "source": ".agent/knowledge/docs/Reference/Principles.md",
+          "start": 1117,
+          "end": 1226,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Gives the rule and the reason."
+        }
+      ]
+    },
+    {
+      "id": "f10",
+      "project": "fastify",
+      "question": "How long does an older major version keep receiving security fixes after a newer major version is released?",
+      "family": "fresh-lts-security-window-after-next-major",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "LTS policy: a major release gets security updates for six more months after the next major is released; after that, community-provided fixes are still reviewed and released.",
+      "evidence": [
+        {
+          "id": "f10-e1",
+          "source": ".agent/knowledge/docs/Reference/LTS.md",
+          "start": 495,
+          "end": 733,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the six-month additional security window and what happens after it."
+        },
+        {
+          "id": "f10-e2",
+          "source": ".agent/knowledge/docs/Reference/LTS.md",
+          "start": 2548,
+          "end": 2703,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Covers security support beyond the LTS window, which is related but not the window itself."
+        }
+      ]
+    },
+    {
+      "id": "f11",
+      "project": "fastify",
+      "question": "Why is it bad for performance to tack a new field onto each incoming request inside a hook without declaring it first?",
+      "family": "fresh-decorator-object-shape-deopt",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Mutating the request object after instantiation changes its shape and makes the JavaScript engine deoptimize access; declaring the field with decorateRequest keeps the shape fixed.",
+      "evidence": [
+        {
+          "id": "f11-e1",
+          "source": ".agent/knowledge/docs/Reference/Decorators.md",
+          "start": 1340,
+          "end": 1457,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States that adding the property after instantiation deoptimizes access."
+        },
+        {
+          "id": "f11-e2",
+          "source": ".agent/knowledge/docs/Reference/Decorators.md",
+          "start": 597,
+          "end": 849,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Explains the object-shape mechanism and why declaring upfront is faster."
+        },
+        {
+          "id": "f11-e3",
+          "source": ".agent/knowledge/docs/Reference/Decorators.md",
+          "start": 850,
+          "end": 965,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "States adding a property in a hook changes object shape."
+        }
+      ]
+    },
+    {
+      "id": "f12",
+      "project": "fastify",
+      "question": "Why doesn't Express-style middleware get the framework's wrapped response object with its helper methods?",
+      "family": "fresh-middleware-no-reply-methods",
+      "slice": "paraphrase",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Middleware only sees Node's raw req/res because Fastify wraps them in Request/Reply after the middleware phase, so send and other Reply methods are not exposed.",
+      "evidence": [
+        {
+          "id": "f12-e1",
+          "source": ".agent/knowledge/docs/Reference/Middleware.md",
+          "start": 1110,
+          "end": 1450,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the limitation and its cause."
+        },
+        {
+          "id": "f12-e2",
+          "source": ".agent/knowledge/docs/Reference/Middleware.md",
+          "start": 1513,
+          "end": 1655,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Gives the workaround, not the reason."
+        }
+      ]
+    },
+    {
+      "id": "f13",
+      "project": "iglo",
+      "question": "When does init return SETUP_CANCELLED?",
+      "family": "fresh-setup-cancelled-code",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks about the SETUP_CANCELLED error code; answer: when the credential prompt is cancelled or hits end-of-input, without writing credentials (previous key preserved).",
+      "evidence": [
+        {
+          "id": "f13-e1",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 16658,
+          "end": 16741,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Defines exactly when SETUP_CANCELLED is returned."
+        },
+        {
+          "id": "f13-e2",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 15251,
+          "end": 15285,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Lists the code as the stable error for canceled setup."
+        },
+        {
+          "id": "f13-e3",
+          "source": ".agent/knowledge/README.md",
+          "start": 891,
+          "end": 948,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Effect of cancellation on the saved key."
+        },
+        {
+          "id": "f13-e4",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 17174,
+          "end": 17275,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Cancellation during --reset-credentials preserves the previous key."
+        },
+        {
+          "id": "f13-e5",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 24647,
+          "end": 24785,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Acceptance criterion for what cancellation leaves behind."
+        }
+      ]
+    },
+    {
+      "id": "f14",
+      "project": "iglo",
+      "question": "What does setting IGLO_BENCH_CLI=1 change when running the search benchmark?",
+      "family": "fresh-bench-cli-env",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Asks about the IGLO_BENCH_CLI variable; answer: it times the end-to-end compiled CLI; omitting it measures only the in-process path.",
+      "evidence": [
+        {
+          "id": "f14-e1",
+          "source": ".agent/knowledge/docs/verification.md",
+          "start": 3156,
+          "end": 3260,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Explains the difference the variable makes."
+        },
+        {
+          "id": "f14-e2",
+          "source": ".agent/knowledge/docs/verification.md",
+          "start": 2968,
+          "end": 3100,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Describes what the end-to-end CLI timing covers."
+        }
+      ]
+    },
+    {
+      "id": "f15",
+      "project": "uv",
+      "question": "What does setting managed = false under [tool.uv] do?",
+      "family": "fresh-managed-false",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "The `tool.uv.managed` setting; false stops uv from managing the project environment, disabling automatic locking and syncing.",
+      "evidence": [
+        {
+          "id": "f15-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/layout.md",
+          "start": 2134,
+          "end": 2311,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly states the effect of managed = false."
+        }
+      ]
+    },
+    {
+      "id": "f16",
+      "project": "uv",
+      "question": "What happens when I pass --no-sources to uv lock?",
+      "family": "fresh-no-sources-flag",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "--no-sources makes uv ignore the tool.uv.sources table (simulating published metadata) and also stops discovery of workspace members that could satisfy a dependency.",
+      "evidence": [
+        {
+          "id": "f16-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 15102,
+          "end": 15252,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Defines what --no-sources does."
+        },
+        {
+          "id": "f16-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 15293,
+          "end": 15438,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Additional effect on workspace member discovery."
+        },
+        {
+          "id": "f16-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 22319,
+          "end": 22469,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Related use of the flag with uv build; implies sources are disabled."
+        }
+      ]
+    },
+    {
+      "id": "f17",
+      "project": "uv",
+      "question": "What does the --active flag change about which environment uv project commands use?",
+      "family": "fresh-active-flag-virtual-env",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "By default uv ignores VIRTUAL_ENV in project operations; --active opts in to respecting VIRTUAL_ENV (--no-active silences the mismatch warning).",
+      "evidence": [
+        {
+          "id": "f17-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 7329,
+          "end": 7399,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the flag's effect."
+        },
+        {
+          "id": "f17-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 7122,
+          "end": 7328,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Gives the default behaviour the flag overrides."
+        }
+      ]
+    },
+    {
+      "id": "f18",
+      "project": "fastify",
+      "question": "What does warning FSTWRN002 mean and how do I fix it?",
+      "family": "fresh-fstwrn002-mixed-plugin-styles",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "FSTWRN002 means a plugin being registered mixes async and callback styles (an error in fastify@5); the fix is not to mix the two styles.",
+      "evidence": [
+        {
+          "id": "f18-e1",
+          "source": ".agent/knowledge/docs/Reference/Warnings.md",
+          "start": 1940,
+          "end": 2088,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "The warning table row gives the meaning and the fix."
+        },
+        {
+          "id": "f18-e2",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 30916,
+          "end": 30976,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "The corresponding error code FST_ERR_PLUGIN_INVALID_ASYNC_HANDLER describes the same condition without naming the warning."
+        }
+      ]
+    },
+    {
+      "id": "f19",
+      "project": "fastify",
+      "question": "When is FST_ERR_DEC_UNDECLARED thrown?",
+      "family": "fresh-fst-err-dec-undeclared",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "It is thrown when accessing a decorator that was never declared, e.g. via getDecorator on the instance/Request/Reply or request.setDecorator on a missing decorator.",
+      "evidence": [
+        {
+          "id": "f19-e1",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 18392,
+          "end": 18502,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Error table row describing when it occurs and the fix."
+        },
+        {
+          "id": "f19-e2",
+          "source": ".agent/knowledge/docs/Reference/Decorators.md",
+          "start": 9744,
+          "end": 9935,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States that getDecorator throws it for an undefined decorator."
+        },
+        {
+          "id": "f19-e4",
+          "source": ".agent/knowledge/docs/Reference/Decorators.md",
+          "start": 13416,
+          "end": 13606,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "setDecorator throws FST_ERR_DEC_UNDECLARED when the decorator does not exist."
+        },
+        {
+          "id": "f19-e5",
+          "source": ".agent/knowledge/docs/Reference/Decorators.md",
+          "start": 10826,
+          "end": 10927,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "getDecorator usage comment: error thrown when decorator missing."
+        },
+        {
+          "id": "f19-e6",
+          "source": ".agent/knowledge/docs/Reference/Decorators.md",
+          "start": 14184,
+          "end": 14248,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "setDecorator usage comment."
+        }
+      ]
+    },
+    {
+      "id": "f20",
+      "project": "fastify",
+      "question": "What is the default pluginTimeout and what happens when a plugin takes longer than that to load?",
+      "family": "fresh-plugin-timeout-default",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Default is 10000 ms; if a plugin does not load in time, ready completes with an Error coded ERR_AVVIO_PLUGIN_TIMEOUT (0 disables the check).",
+      "evidence": [
+        {
+          "id": "f20-e1",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 17061,
+          "end": 17287,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Gives the default, the timeout behaviour and how to disable it."
+        },
+        {
+          "id": "f20-e2",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 30497,
+          "end": 30565,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "FST_ERR_PLUGIN_TIMEOUT row describes the timeout failure but not the option default."
+        }
+      ]
+    },
+    {
+      "id": "f21",
+      "project": "fastify",
+      "question": "When does the onRequestAbort hook run?",
+      "family": "fresh-on-request-abort-hook",
+      "slice": "identifiers",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "It runs when the client closes the connection before the whole request has been processed, so nothing can be sent back; abort detection is not fully reliable.",
+      "evidence": [
+        {
+          "id": "f21-e1",
+          "source": ".agent/knowledge/docs/Reference/Hooks.md",
+          "start": 8276,
+          "end": 8455,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Defines when the hook fires."
+        },
+        {
+          "id": "f21-e2",
+          "source": ".agent/knowledge/docs/Reference/Hooks.md",
+          "start": 8468,
+          "end": 8518,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Caveat about the trigger's reliability."
+        }
+      ]
+    },
+    {
+      "id": "f22",
+      "project": "iglo",
+      "question": "How are results scored?",
+      "family": "fresh-ranking-weights",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: how search results are ranked; answer: cosine similarity weighted 0.80 plus fixed exact-phrase, text-token, heading-token and filename-token bonuses, minimum score 0.25.",
+      "evidence": [
+        {
+          "id": "f22-e1",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 3400,
+          "end": 3565,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Gives the full scoring formula and threshold."
+        },
+        {
+          "id": "f22-e2",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 13208,
+          "end": 13332,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Formula structure without the bonus values."
+        },
+        {
+          "id": "f22-e3",
+          "source": ".agent/knowledge/README.md",
+          "start": 2637,
+          "end": 2691,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Summary of the ranking approach."
+        },
+        {
+          "id": "f22-e4",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 12439,
+          "end": 12614,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Lists the scoring components without weights."
+        }
+      ]
+    },
+    {
+      "id": "f23",
+      "project": "iglo",
+      "question": "What leaves my machine?",
+      "family": "fresh-data-sent-to-provider",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: what data the tool sends to the external embedding service; answer: OpenRouter and its serving provider receive document chunks during prepare and query text during search.",
+      "evidence": [
+        {
+          "id": "f23-e1",
+          "source": ".agent/knowledge/README.md",
+          "start": 4555,
+          "end": 4663,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States exactly what is sent externally and when."
+        },
+        {
+          "id": "f23-e2",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 21894,
+          "end": 21999,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Same disclosure in the PRD."
+        },
+        {
+          "id": "f23-e3",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 21619,
+          "end": 21673,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Limits outgoing content to the configured sources."
+        },
+        {
+          "id": "f23-e4",
+          "source": ".agent/knowledge/README.md",
+          "start": 2472,
+          "end": 2527,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Search sends only the query."
+        },
+        {
+          "id": "f23-e5",
+          "source": ".agent/knowledge/README.md",
+          "start": 2093,
+          "end": 2173,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Prepare sends changed document inputs to OpenRouter."
+        },
+        {
+          "id": "f23-e6",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 2053,
+          "end": 2126,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Only missing document inputs are sent during preparation."
+        },
+        {
+          "id": "f23-e7",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 1572,
+          "end": 1654,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Only preparation sends (missing/changed) document chunks; partial."
+        }
+      ]
+    },
+    {
+      "id": "f24",
+      "project": "uv",
+      "question": "What are sources used for?",
+      "family": "fresh-sources-purpose",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Read 'sources' as uv's tool.uv.sources table (not source code or source distributions): it supplies alternative dependency sources such as git, path, URL, index or workspace during development, and only uv respects it.",
+      "evidence": [
+        {
+          "id": "f24-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 6182,
+          "end": 6320,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Defines what sources are for."
+        },
+        {
+          "id": "f24-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 6322,
+          "end": 6483,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Explains the use cases sources enable."
+        },
+        {
+          "id": "f24-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 372,
+          "end": 472,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "One-line definition in the dependency fields list."
+        },
+        {
+          "id": "f24-e4",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 7107,
+          "end": 7235,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Scope limitation of sources."
+        },
+        {
+          "id": "f24-e5",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 6732,
+          "end": 7086,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Enumerates the source kinds named in the reason."
+        }
+      ]
+    },
+    {
+      "id": "f25",
+      "project": "uv",
+      "question": "What does exclude do?",
+      "family": "fresh-workspace-exclude-key",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Read 'exclude' as the optional key of tool.uv.workspace: globs of directories that are not workspace members even if matched by `members` (e.g. packages/seeds).",
+      "evidence": [
+        {
+          "id": "f25-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/workspaces.md",
+          "start": 1339,
+          "end": 1558,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Defines the exclude key."
+        },
+        {
+          "id": "f25-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/workspaces.md",
+          "start": 1844,
+          "end": 1971,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Shows exclude removes directories from the member set."
+        },
+        {
+          "id": "f25-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/workspaces.md",
+          "start": 5254,
+          "end": 5384,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Worked example of exclude's effect."
+        },
+        {
+          "id": "f25-e4",
+          "source": ".agent/knowledge/docs/concepts/projects/workspaces.md",
+          "start": 2264,
+          "end": 2354,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Worked example: members include all of packages/ except the excluded seeds."
+        }
+      ]
+    },
+    {
+      "id": "f26",
+      "project": "fastify",
+      "question": "What are constraints for?",
+      "family": "fresh-route-constraints-purpose",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: the route `constraints` option (not TypeScript generic constraints, JSON-schema constraints or LTS constraints), which restricts which requests a route matches based on request properties such as the Host header or Accept-Version (built-in host and version, plus custom strategies).",
+      "evidence": [
+        {
+          "id": "f26-e1",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 20193,
+          "end": 20321,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States what constraints do."
+        },
+        {
+          "id": "f26-e2",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 20470,
+          "end": 20648,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Names the built-in constraints and the purpose of custom ones."
+        },
+        {
+          "id": "f26-e3",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 6731,
+          "end": 6848,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Route option definition of constraints."
+        },
+        {
+          "id": "f26-e4",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 25823,
+          "end": 25947,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Server-level description of the built-in constraints, focused on configuring strategies."
+        },
+        {
+          "id": "f26-e5",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 22882,
+          "end": 23003,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Host constraint restricts a route to certain Host header values; partial."
+        }
+      ]
+    },
+    {
+      "id": "f27",
+      "project": "fastify",
+      "question": "Why does my hook run twice?",
+      "family": "fresh-hook-chain-runs-twice",
+      "slice": "ambiguous",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Intended reading: a request/reply hook chain executing twice; causes are mixing the done callback with async/Promise style, or calling reply.send outside the promise chain without returning reply.",
+      "evidence": [
+        {
+          "id": "f27-e1",
+          "source": ".agent/knowledge/docs/Reference/Hooks.md",
+          "start": 10107,
+          "end": 10219,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Names mixing styles as the cause of double execution."
+        },
+        {
+          "id": "f27-e2",
+          "source": ".agent/knowledge/docs/Reference/Hooks.md",
+          "start": 9966,
+          "end": 10105,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Names a second cause of double execution."
+        },
+        {
+          "id": "f27-e3",
+          "source": ".agent/knowledge/docs/Reference/Hooks.md",
+          "start": 1306,
+          "end": 1522,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Related warning that calling done in async hooks duplicates handler invocation."
+        }
+      ]
+    },
+    {
+      "id": "f28",
+      "project": "iglo",
+      "question": "Does searching need an API key or network access if the prepared snapshot is empty?",
+      "family": "fresh-empty-snapshot-no-key",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "The empty-snapshot condition matters; answer: no, an empty prepared snapshot returns empty results without a key, network or API call.",
+      "evidence": [
+        {
+          "id": "f28-e1",
+          "source": ".agent/knowledge/README.md",
+          "start": 1335,
+          "end": 1401,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly addresses the empty-snapshot case."
+        },
+        {
+          "id": "f28-e2",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 12890,
+          "end": 12962,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "No API call for an empty snapshot."
+        },
+        {
+          "id": "f28-e3",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 26879,
+          "end": 26976,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Acceptance criterion for the empty case."
+        },
+        {
+          "id": "f28-e4",
+          "source": ".agent/knowledge/README.md",
+          "start": 1280,
+          "end": 1334,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "General rule that a key is only needed for embedding requests."
+        },
+        {
+          "id": "f28-e5",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 11939,
+          "end": 12041,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Key needed only for embedding requests (PRD counterpart of f28-e4)."
+        }
+      ]
+    },
+    {
+      "id": "f29",
+      "project": "uv",
+      "question": "Does uv install a workspace member that has no build system when no other package depends on it?",
+      "family": "fresh-virtual-workspace-member",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Condition is that the member is not a dependency: such members are virtual by default, so the member itself is not installed but its dependencies are.",
+      "evidence": [
+        {
+          "id": "f29-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 24869,
+          "end": 24940,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "States the rule for members nothing depends on."
+        },
+        {
+          "id": "f29-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 25284,
+          "end": 25389,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Concrete outcome for a build-system-less member with no dependents."
+        },
+        {
+          "id": "f29-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 25647,
+          "end": 25689,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Contrast case when the parent does depend on the member."
+        },
+        {
+          "id": "f29-e4",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 23624,
+          "end": 23784,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Defines virtual: package not installed, its dependencies are."
+        },
+        {
+          "id": "f29-e5",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 3255,
+          "end": 3371,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "General rule for projects without a build system."
+        }
+      ]
+    },
+    {
+      "id": "f30",
+      "project": "uv",
+      "question": "Can I still produce distributions with uv build for a project that sets tool.uv.package = false?",
+      "family": "fresh-package-false-explicit-build",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "Condition is tool.uv.package = false: uv won't build/install the project into the environment, but still respects explicit builds such as `uv build`.",
+      "evidence": [
+        {
+          "id": "f30-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 5646,
+          "end": 5818,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly answers that uv build still works under package = false."
+        },
+        {
+          "id": "f30-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 5521,
+          "end": 5645,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "General effect of the setting, without the uv build exception."
+        }
+      ]
+    },
+    {
+      "id": "f31",
+      "project": "fastify",
+      "question": "Can web browsers talk to a Fastify HTTP2 server when it runs without TLS?",
+      "family": "fresh-http2-plaintext-browsers",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "No: plaintext HTTP2 (h2c) works for microservices but is not supported by browsers, which support HTTP2 only over a secure connection.",
+      "evidence": [
+        {
+          "id": "f31-e1",
+          "source": ".agent/knowledge/docs/Reference/HTTP2.md",
+          "start": 1774,
+          "end": 1864,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly addresses the plaintext condition for browsers."
+        },
+        {
+          "id": "f31-e2",
+          "source": ".agent/knowledge/docs/Reference/HTTP2.md",
+          "start": 308,
+          "end": 384,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States browsers need a secure connection for HTTP2."
+        }
+      ]
+    },
+    {
+      "id": "f32",
+      "project": "fastify",
+      "question": "What does a version-constrained route return when the request has no Accept-Version header?",
+      "family": "fresh-versioned-route-missing-header",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "A request lacking the Accept-Version header gets a 404 for a versioned route.",
+      "evidence": [
+        {
+          "id": "f32-e1",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 22625,
+          "end": 22703,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the 404 outcome for the missing-header condition."
+        },
+        {
+          "id": "f32-e2",
+          "source": ".agent/knowledge/docs/Reference/Routes.md",
+          "start": 21064,
+          "end": 21159,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Says the header is required but not what the response is."
+        }
+      ]
+    },
+    {
+      "id": "f33",
+      "project": "fastify",
+      "question": "Does an error rethrown from a plugin's error handler reach the parent handler if it is a string rather than an Error?",
+      "family": "fresh-rethrow-non-error-propagation",
+      "slice": "suffix",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1"],
+      "reason": "No: a rethrown value that is not an Error instance skips the parent context handler and is caught by the default error handler.",
+      "evidence": [
+        {
+          "id": "f33-e1",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 10224,
+          "end": 10510,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Directly addresses the non-Error condition."
+        },
+        {
+          "id": "f33-e2",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 9653,
+          "end": 9738,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "General rethrow rule, without the non-Error exception."
+        },
+        {
+          "id": "f33-e3",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 10571,
+          "end": 10800,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Shows a thrown string does not propagate through the chain; Error instances do."
+        }
+      ]
+    },
+    {
+      "id": "f34",
+      "project": "iglo",
+      "question": "How many attempts does an embedding request get, and which kinds of errors are never retried?",
+      "family": "fresh-retry-bounds-and-permanent-errors",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "facet-1: retries are bounded to four attempts and a two-minute budget; facet-2: permanent errors (authentication, insufficient credit, invalid model, invalid input) are not retried.",
+      "evidence": [
+        {
+          "id": "f34-e1",
+          "source": ".agent/knowledge/README.md",
+          "start": 4374,
+          "end": 4522,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Gives the attempt bound and time budget."
+        },
+        {
+          "id": "f34-e2",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 11356,
+          "end": 11433,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Says retries are bounded, without the number."
+        },
+        {
+          "id": "f34-e3",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 11485,
+          "end": 11584,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Lists the error kinds that are never retried."
+        },
+        {
+          "id": "f34-e4",
+          "source": ".agent/knowledge/README.md",
+          "start": 4523,
+          "end": 4553,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "States permanent errors are not retried, without listing them."
+        },
+        {
+          "id": "f34-e5",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 11192,
+          "end": 11280,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "Lists which errors are retried; permanent errors are by contrast not."
+        }
+      ]
+    },
+    {
+      "id": "f35",
+      "project": "iglo",
+      "question": "How many chunks go into one embedding request, and how is each new vector file written safely?",
+      "family": "fresh-batch-size-and-vector-write",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "facet-1: batches of up to 64 chunks; facet-2: temporary file, complete binary write, dimension validation, then atomic publication at the final path.",
+      "evidence": [
+        {
+          "id": "f35-e1",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 11136,
+          "end": 11190,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the batch size."
+        },
+        {
+          "id": "f35-e2",
+          "source": ".agent/knowledge/README.md",
+          "start": 2093,
+          "end": 2173,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States the batch size in the README."
+        },
+        {
+          "id": "f35-e3",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 20818,
+          "end": 20948,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Lists the safe vector-write steps."
+        },
+        {
+          "id": "f35-e4",
+          "source": ".agent/knowledge/docs/decisions.md",
+          "start": 2807,
+          "end": 2922,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "Vectors are validated and written before snapshot publication."
+        },
+        {
+          "id": "f35-e5",
+          "source": ".agent/knowledge/PRD.md",
+          "start": 10582,
+          "end": 10614,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "Preparation step requiring atomic vector writes."
+        }
+      ]
+    },
+    {
+      "id": "f36",
+      "project": "uv",
+      "question": "Where does uv build write its outputs by default, and is the wheel built directly from the source tree or from the sdist?",
+      "family": "fresh-build-output-and-order",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "facet-1: artifacts go to a dist/ subdirectory of the project; facet-2: uv build first builds an sdist and then builds the wheel from that sdist.",
+      "evidence": [
+        {
+          "id": "f36-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/build.md",
+          "start": 1119,
+          "end": 1247,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Default output location."
+        },
+        {
+          "id": "f36-e2",
+          "source": ".agent/knowledge/docs/concepts/projects/build.md",
+          "start": 1460,
+          "end": 1586,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Wheel is built from the sdist."
+        },
+        {
+          "id": "f36-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/build.md",
+          "start": 1719,
+          "end": 1791,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "Alternative mode building both from source."
+        }
+      ]
+    },
+    {
+      "id": "f37",
+      "project": "uv",
+      "question": "How do I mark two extras as mutually incompatible, and what happens if conflicting extras are left undeclared?",
+      "family": "fresh-declare-conflicting-extras",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "facet-1: declare them in the [tool.uv] conflicts list (e.g. { extra = \"extra1\" }, { extra = \"extra2\" }); facet-2: otherwise uv resolves everything together and resolution fails with an error.",
+      "evidence": [
+        {
+          "id": "f37-e1",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 21564,
+          "end": 21732,
+          "grade": 1,
+          "facets": ["facet-1"],
+          "reason": "Introduces the conflicts declaration for extras."
+        },
+        {
+          "id": "f37-e3",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 21402,
+          "end": 21562,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Consequence of undeclared incompatible sections."
+        },
+        {
+          "id": "f37-e4",
+          "source": ".agent/knowledge/docs/concepts/projects/dependencies.md",
+          "start": 16702,
+          "end": 16883,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "States resolution fails for undeclared conflicting extras."
+        },
+        {
+          "id": "f37-e5",
+          "source": ".agent/knowledge/docs/concepts/projects/config.md",
+          "start": 21765,
+          "end": 21859,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Complete declaration of two conflicting extras under [tool.uv]."
+        }
+      ]
+    },
+    {
+      "id": "f38",
+      "project": "fastify",
+      "question": "Can I pass both logger and loggerInstance, and which methods must a custom logger instance implement?",
+      "family": "fresh-logger-instance-rules",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "Facet 1: no, providing both raises FST_ERR_LOG_LOGGER_AND_LOGGER_INSTANCE_PROVIDED. Facet 2: it must follow the Pino interface with info, error, debug, fatal, warn, trace, child (Logging.md also lists silent and a level property).",
+      "evidence": [
+        {
+          "id": "f38-e1",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 21088,
+          "end": 21180,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "States both options cannot be given together."
+        },
+        {
+          "id": "f38-e2",
+          "source": ".agent/knowledge/docs/Reference/Logging.md",
+          "start": 5680,
+          "end": 5842,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "Lists the required methods for a loggerInstance."
+        },
+        {
+          "id": "f38-e3",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 11036,
+          "end": 11197,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "loggerInstance option lists the required methods."
+        },
+        {
+          "id": "f38-e4",
+          "source": ".agent/knowledge/docs/Reference/Errors.md",
+          "start": 20194,
+          "end": 20310,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "FST_ERR_LOG_INVALID_LOGGER lists the required methods."
+        }
+      ]
+    },
+    {
+      "id": "f39",
+      "project": "fastify",
+      "question": "When I pass an Error to reply.send, what JSON fields does the client get, and what happens if its statusCode is below 400?",
+      "family": "fresh-reply-send-error-shape",
+      "slice": "facets",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": true,
+      "facets": ["facet-1", "facet-2"],
+      "reason": "Facet 1: the response has error, code, message and statusCode fields. Facet 2: a statusCode under 400 is automatically set to 500.",
+      "evidence": [
+        {
+          "id": "f39-e1",
+          "source": ".agent/knowledge/docs/Reference/Reply.md",
+          "start": 25693,
+          "end": 26033,
+          "grade": 2,
+          "facets": ["facet-1"],
+          "reason": "Gives the error response structure."
+        },
+        {
+          "id": "f39-e2",
+          "source": ".agent/knowledge/docs/Reference/Reply.md",
+          "start": 26169,
+          "end": 26287,
+          "grade": 2,
+          "facets": ["facet-2"],
+          "reason": "States the below-400 to 500 rule for send."
+        },
+        {
+          "id": "f39-e3",
+          "source": ".agent/knowledge/docs/Reference/Server.md",
+          "start": 53459,
+          "end": 53577,
+          "grade": 1,
+          "facets": ["facet-2"],
+          "reason": "Same rule stated for errors reaching setErrorHandler rather than reply.send."
+        }
+      ]
+    },
+    {
+      "id": "f40",
+      "project": "iglo",
+      "question": "What is the maximum number of input tokens OpenRouter accepts per text for the default embedding model?",
+      "family": "fresh-unans-provider-token-limit",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The docs only say provider input limits still apply and can reject inputs, and give the local 5,000-code-point soft target; no provider token limit number is stated.",
+      "evidence": []
+    },
+    {
+      "id": "f41",
+      "project": "iglo",
+      "question": "In which release or on what date will macOS or ARM builds of the executable become officially supported?",
+      "family": "fresh-unans-platform-roadmap-date",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The docs say only Linux x86_64 is supported and other OS/CPU ports need their own native-lock, terminal and clean-machine proof before support is advertised; no release, schedule or date is given.",
+      "evidence": []
+    },
+    {
+      "id": "f42",
+      "project": "iglo",
+      "question": "What precision or recall did the live-provider acceptance check measure for search ranking?",
+      "family": "fresh-unans-live-relevance-metrics",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The live-provider section describes a manual procedure (check expected ranking) and the benchmark reports latency only; no relevance metrics are reported.",
+      "evidence": []
+    },
+    {
+      "id": "f43",
+      "project": "uv",
+      "question": "What is the default network timeout when uv downloads packages from a custom [[tool.uv.index]]?",
+      "family": "fresh-index-download-timeout",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The docs describe defining indexes, pinning packages to them and the explicit flag, but never mention any network or download timeout value.",
+      "evidence": []
+    },
+    {
+      "id": "f44",
+      "project": "uv",
+      "question": "What is the maximum number of members a single uv workspace can contain?",
+      "family": "fresh-workspace-member-limit",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "Workspace docs cover members/exclude globs, the root and layouts, but state no limit on member count.",
+      "evidence": []
+    },
+    {
+      "id": "f45",
+      "project": "uv",
+      "question": "How do I make uv fetch Git dependencies through an HTTP proxy?",
+      "family": "fresh-git-ssh-proxy",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The Git source section only shows git+https/git+ssh URLs and tag/branch/rev/subdirectory options; proxy configuration is never discussed.",
+      "evidence": []
+    },
+    {
+      "id": "f46",
+      "project": "uv",
+      "question": "How does uv resolve merge conflicts inside uv.lock after a Git rebase?",
+      "family": "fresh-lockfile-merge-conflicts",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The docs cover lockfile creation, checking, upgrading and conflicting dependency declarations, but nothing about Git merge conflicts in uv.lock.",
+      "evidence": []
+    },
+    {
+      "id": "f47",
+      "project": "fastify",
+      "question": "How much does HeroDevs charge for Never Ending Support on an end-of-life Fastify major version?",
+      "family": "fresh-herodevs-pricing",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The LTS doc only says HeroDevs offers commercial security support for EOL versions and links to it; no price or plan terms appear anywhere in the corpus.",
+      "evidence": []
+    },
+    {
+      "id": "f48",
+      "project": "fastify",
+      "question": "When is Fastify 6 scheduled to be released?",
+      "family": "fresh-fastify6-node-support",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "The LTS schedule table ends at 5.0.0 (End of LTS TBD) and no document mentions a planned Fastify 6 release or date.",
+      "evidence": []
+    },
+    {
+      "id": "f49",
+      "project": "fastify",
+      "question": "In which Fastify version was the onRequestAbort hook first introduced?",
+      "family": "fresh-on-request-abort-introduced-version",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "Hooks.md documents what onRequestAbort does but never says when it was added; no other file mentions the hook or its introduction version.",
+      "evidence": []
+    },
+    {
+      "id": "f50",
+      "project": "fastify",
+      "question": "What keepAliveTimeout have we configured on our production Fastify servers behind the load balancer?",
+      "family": "fresh-our-prod-keepalive-timeout",
+      "slice": "unanswerable",
+      "secondary": [],
+      "split": "held-out",
+      "answerable": false,
+      "facets": [],
+      "reason": "Server.md only documents the keepAliveTimeout default (72000 ms) and its meaning; the corpus contains no deployment configuration for any specific production service.",
+      "evidence": []
+    }
+  ]
+}
