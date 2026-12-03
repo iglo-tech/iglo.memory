@@ -712,12 +712,27 @@ exception, f46, asks how uv resolves lockfile merge conflicts. An open question
 asks for a description, a procedure or a reason, and an on-topic passage is
 its answer.
 
-**Rule.** `src/question.ts` marks a question as open by its opening words. In
-Polish these are `jak …` (but not `jak długo`, `jak często`, `jak dużo` or
-`jak się nazywa`), `czemu`, `dlaczego`, `po co`, and `jakie są` / `jakie mamy`.
-In English they are `how do/does/can/to …` (but not `how much/many/long/…`),
-`why`, `what are` and `what does … look like`, plus `opisz`, `wyjaśnij`,
-`describe` and `explain`. Every other question keeps the 0.025 lift. An open
+**Rule.** `src/question.ts` marks a question as open by its opening words,
+after removing diacritics (ł becomes l), so "jak dlugo" and "jak długo" match
+alike.
+
+- Polish: `jak …`, except quantities (`jak długo`, `często`, `dużo`, `mało`,
+  `daleko`, `szybko` and similar) and names or literal values
+  (`jak się nazywa`, `jak nazywa się`, `jak brzmi`, `jak ma na imię`). Also `czemu`,
+  `dlaczego`, `po co`, `opisz` and `wyjaśnij`. `jakie są`, `jakie mamy` and
+  `jakie obowiązują` count only when no value noun follows (`hasła`, `klucze`,
+  `IP`, `porty`, `wersje`, `ceny`, `koszty`, `numery`, `limity`, `daty`,
+  `terminy`, `loginy`, `dane logowania`).
+- English: `how do/does/did/can/could/should/would/to/is/are/was/were …`,
+  except `how much/many/long/large/big/often/old/fast/far/high/small/soon`.
+  Also `why`, `what does … look like`, `describe` and `explain`.
+  `what are/were` counts only when no value noun follows (credentials, passwords,
+  keys, tokens, IPs, addresses, ports, versions, prices, costs, numbers,
+  limits, dates, deadlines), optionally after one modifier ("our API keys").
+- `jakie ma …` ("jakie ma IP serwer") is not open: it asks for one attribute
+  of one thing.
+
+Every other question keeps the 0.025 lift. An open
 question needs a lift of at least `openLift`, −0.0875. The confident score
 (0.85) and the cutoff are unchanged. An open question kept below the strong
 lift (0.07) is still `confidence: "low"`. The match is deliberately narrow. A
