@@ -2,8 +2,10 @@ import { afterEach, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
+import { expansionRequest, parseExpansion } from '@/src/expansion';
 import { cacheDirectory, PaidCache } from '@/src/paid-cache';
 import { prepareCap } from '@/src/pricing';
+import { parseRerank } from '@/src/rerank';
 import { cleanup, fixture } from '@/test/helpers';
 
 afterEach(cleanup);
@@ -31,7 +33,11 @@ function provider(respond?: (path: string, body: Record<string, unknown>) => Res
       return Response.json({
         model: body.model,
         choices: [
-          { index: 0, finish_reason: 'stop', message: { role: 'assistant', content: '{}' } },
+          {
+            index: 0,
+            finish_reason: 'stop',
+            message: { role: 'assistant', content: '{"lex":[],"vec":[],"hyde":[]}' },
+          },
         ],
         usage: { cost: 0.0002 },
       });
@@ -186,6 +192,80 @@ test('failed or unusable responses are never cached', async () => {
   expect(upstream.requests).toHaveLength(4);
   expect(cache.stats.embedding).toMatchObject({ requests: 2, unknownCostRequests: 2 });
   expect(cache.stats.expansion).toMatchObject({ requests: 2, usd: 0.0002 });
+});
+
+test('a response the product parser rejects is not cached, so the next call recovers', async () => {
+  let good = false;
+  const upstream = provider((path, body) => {
+    if (path.endsWith('/chat/completions'))
+      return Response.json({
+        model: body.model,
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'stop',
+            // Well-shaped, but not the expansion schema: search rejects it.
+            message: { role: 'assistant', content: good ? '{"lex":[],"vec":[],"hyde":[]}' : '{}' },
+          },
+        ],
+        usage: { cost: 0.0002 },
+      });
+    const documents = body.documents as string[];
+    return Response.json({
+      model: body.model,
+      // Bad: results without the echoed document, which the parser requires.
+      results: documents.map((text, index) => ({
+        index,
+        relevance_score: 0.5,
+        ...(good ? { document: { text } } : {}),
+      })),
+      usage: { cost: 0.00005 },
+    });
+  });
+  const cache = new PaidCache(join(fixture(), 'cache'));
+  const cached = cache.fetch(upstream.fetch);
+  const rerank = { model: 'voyageai/rerank-2.5', query: 'q', documents: ['a', 'b'], top_n: 2 };
+  const expansion = expansionRequest('Where are keys?');
+  await post(cached, '/chat/completions', expansion);
+  await post(cached, '/rerank', rerank);
+  good = true;
+  for (let i = 0; i < 2; i++) {
+    expect(
+      parseExpansion(await post(cached, '/chat/completions', expansion), 'Where are keys?'),
+    ).toMatchObject({ lex: [], vec: [], hyde: [] });
+    expect(parseRerank(await post(cached, '/rerank', rerank), rerank.documents)).toHaveLength(2);
+  }
+  // Bad once, good once, then cached.
+  expect(upstream.requests).toHaveLength(4);
+  expect(cache.stats.expansion).toMatchObject({ cached: 1, paid: 2 });
+  expect(cache.stats.rerank).toMatchObject({ cached: 1, paid: 2 });
+});
+
+test('a body longer than its call type allows passes through unread and is not cached', async () => {
+  const huge = 'x'.repeat(70 * 1024);
+  const upstream = provider(
+    () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(huge));
+            controller.close();
+          },
+        }),
+      ),
+  );
+  const cache = new PaidCache(join(fixture(), 'cache'));
+  const cached = cache.fetch(upstream.fetch);
+  const body = expansionRequest('Where are keys?');
+  for (let i = 0; i < 2; i++) {
+    const response = await cached(`${BASE}/chat/completions`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    expect(await response.text()).toBe(huge);
+  }
+  expect(upstream.requests).toHaveLength(2);
+  expect(cache.stats.expansion).toMatchObject({ requests: 2, unknownCostRequests: 2 });
 });
 
 test('a corrupt or truncated entry is ignored and fetched again', async () => {

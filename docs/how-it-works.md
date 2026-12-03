@@ -76,7 +76,9 @@ needs the provider to accept other inputs in the same run. If it has accepted
 none, a rejection looks like a model or request problem rather than a bad
 document. Then, after at most three isolated rejections or once every input
 was rejected, `prepare` fails with `EMBEDDING_FAILED` and the previous snapshot
-stays published.
+stays published. The error's `sources` lists the documents whose passages were
+rejected. A response is cached only when the product's own parser accepts it,
+so a malformed expansion or rerank reply is fetched again on the next search.
 
 The published snapshot lives at `.agent/memory-index/snapshot.json`, with one
 binary float32 vector file per embedding in `.agent/memory-index/vectors/`.

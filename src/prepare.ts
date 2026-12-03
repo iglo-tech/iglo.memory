@@ -159,8 +159,15 @@ export async function prepare(
     // has accepted none, a third rejected input, or rejection of everything,
     // is a provider failure, and the previous snapshot stays published.
     let acceptedInputs = 0;
+    const rejectedSources = new Set<string>();
     let rejectedInputs = 0;
     const providerFailure = () => acceptedInputs === 0 && rejectedInputs > 0;
+    const blocked = () =>
+      new AppError('EMBEDDING_FAILED', {
+        stage: 'embedding',
+        reason: 'provider_rejected',
+        sources: [...rejectedSources].sort(compareUtf8),
+      });
     const embedIsolated = async (batch: string[]): Promise<(number[] | null)[]> => {
       try {
         const values = await embedding(batch, model, key, dimensions ?? undefined, request);
@@ -176,7 +183,8 @@ export async function prepare(
           throw error;
         if (batch.length === 1) {
           rejectedInputs++;
-          if (providerFailure() && rejectedInputs >= 3) throw error;
+          rejectedSources.add(sourceOf(batch[0]!));
+          if (providerFailure() && rejectedInputs >= 3) throw blocked();
           return [null];
         }
         const half = Math.ceil(batch.length / 2);
@@ -211,7 +219,7 @@ export async function prepare(
       embeddedVectors += accepted.length;
       progress(`Embedded ${embeddedVectors} of ${paid.length} chunks.`);
     }
-    if (providerFailure()) throw new AppError('EMBEDDING_FAILED');
+    if (providerFailure()) throw blocked();
     const kept = (source: string) => !skipped.has(source);
     const chunks = sources.chunks.filter((chunk) => kept(chunk.source));
     const documents = sources.sources.filter((source) => kept(source.source));

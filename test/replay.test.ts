@@ -26,9 +26,16 @@ const V012_PREPARE_FIELDS = [
   'reusedVectors',
   'embeddedVectors',
 ];
-/** The search output without the fields added after v0.1.2 (cost and cache counts). */
+/**
+ * The search output without the fields added after v0.1.2: `cost` (this
+ * change) and `confidence` (v0.1.3). Ranking and rendering must match.
+ */
 const ranking = (output: string) => {
-  const { cost: _cost, ...rest } = JSON.parse(output) as Record<string, unknown>;
+  const {
+    cost: _cost,
+    confidence: _confidence,
+    ...rest
+  } = JSON.parse(output) as Record<string, unknown>;
   return JSON.stringify(rest);
 };
 const legacyPrepare = (output: string) => {

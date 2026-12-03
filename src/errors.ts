@@ -45,7 +45,9 @@ export type ErrorDetails =
       stage: 'embedding' | 'rerank' | 'expansion';
       reason: 'transport' | 'rate_limit' | 'provider' | 'invalid_response' | 'budget';
     }
-  | { estimatedUsd: number; capUsd: number; inputs: number; tokens: number };
+  | { estimatedUsd: number; capUsd: number; inputs: number; tokens: number }
+  /** The provider refused these documents' passages and accepted nothing else. */
+  | { stage: 'embedding'; reason: 'provider_rejected'; sources: string[] };
 export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,

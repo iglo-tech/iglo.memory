@@ -13,7 +13,9 @@ import { homedir, platform } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { sha256 } from '@/src/chunks';
 import { AppError } from '@/src/errors';
+import { parseExpansion } from '@/src/expansion';
 import { missing, readBytes, record } from '@/src/files';
+import { parseRerank } from '@/src/rerank';
 
 /**
  * A persistent, content-addressed cache for paid provider calls, applied as a
@@ -46,6 +48,17 @@ export type Attempt = {
 };
 const KINDS: CallKind[] = ['embedding', 'expansion', 'rerank'];
 const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
+/**
+ * Most bytes buffered for caching, per call type. Each is at least the search
+ * transport's own limit (src/embedding.ts, src/expansion.ts, src/rerank.ts),
+ * so a larger body passes through unread and the transport rejects it exactly
+ * as it would without the cache. Embedding responses grow with their inputs.
+ */
+const READ_LIMIT = {
+  expansion: () => 64 * 1024,
+  rerank: () => 2 * 1024 * 1024,
+  embedding: (inputs: number) => Math.max(512 * 1024, inputs * 128 * 1024),
+};
 const emptyStats = (): CallStats => ({
   cached: 0,
   paid: 0,
@@ -320,7 +333,7 @@ export class PaidCache {
           init!,
           body,
           chatKey(body),
-          chatValid,
+          (value) => expansionValid(value, body),
           onAttempt,
         );
       if (path.endsWith('/rerank'))
@@ -348,6 +361,8 @@ export class PaidCache {
     payload: unknown,
     onAttempt?: (attempt: Attempt) => void,
   ): Promise<{ text: string; value: unknown; response: Response } | { response: Response }> {
+    const inputs = record(payload) && Array.isArray(payload.input) ? payload.input.length : 1;
+    const limit = Math.min(MAX_RESPONSE_BYTES, READ_LIMIT[kind](inputs));
     const stats = this.stats[kind];
     stats.requests++;
     const report = (status: number | null, cost: number | null) => {
@@ -363,17 +378,23 @@ export class PaidCache {
       throw error;
     }
     const declared = Number(response.headers.get('Content-Length') ?? 0);
-    if (!response.ok || declared > MAX_RESPONSE_BYTES) {
+    if (!response.ok || declared > limit) {
       report(response.status, null);
       return { response };
     }
-    let text: string;
+    let read: Awaited<ReturnType<typeof readUpTo>>;
     try {
-      text = await response.text();
+      read = await readUpTo(response, limit);
     } catch (error) {
       report(response.status, null);
       throw error;
     }
+    if ('response' in read) {
+      // Over the limit: not cached, and handed on unchanged for the caller's limit.
+      report(response.status, null);
+      return read;
+    }
+    const { text } = read;
     const value = json(text);
     report(response.status, costOf(value));
     return {
@@ -535,20 +556,21 @@ function chatKey(body: Record<string, unknown>): unknown[] | null {
     hashOf(JSON.stringify(user.map((m) => (m as { content: unknown }).content))),
   ];
 }
-function chatValid(value: unknown) {
-  return (
-    record(value) &&
-    !Object.hasOwn(value, 'error') &&
-    Array.isArray(value.choices) &&
-    value.choices.length > 0 &&
-    value.choices.every(
-      (choice: unknown) =>
-        record(choice) &&
-        choice.finish_reason === 'stop' &&
-        record(choice.message) &&
-        typeof choice.message.content === 'string',
-    )
+/**
+ * Only a response the product's own parser accepts is stored: a cached reply
+ * that search would reject would fail that question on every later call.
+ */
+function expansionValid(value: unknown, body: Record<string, unknown>) {
+  const user = (body.messages as { role: string; content: unknown }[]).filter(
+    (message) => message.role === 'user',
   );
+  if (user.length !== 1 || typeof user[0]!.content !== 'string') return false;
+  try {
+    parseExpansion(value, user[0]!.content);
+    return true;
+  } catch {
+    return false;
+  }
 }
 function rerankKey(body: Record<string, unknown>): unknown[] | null {
   const { query, documents, ...rest } = body;
@@ -566,10 +588,53 @@ function rerankKey(body: Record<string, unknown>): unknown[] | null {
   ];
 }
 function rerankValid(value: unknown, body: Record<string, unknown>) {
-  return (
-    record(value) &&
-    !Object.hasOwn(value, 'error') &&
-    Array.isArray(value.results) &&
-    value.results.length === (body.documents as unknown[]).length
-  );
+  try {
+    parseRerank(value, body.documents as string[], body.model as string);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Reads at most `limit` bytes. A longer body is returned as a response that
+ * replays what was read, then streams the rest unread.
+ */
+async function readUpTo(
+  response: Response,
+  limit: number,
+): Promise<{ text: string } | { response: Response }> {
+  const reader = response.body?.getReader();
+  if (!reader) return { text: '' };
+  const parts: Uint8Array[] = [];
+  let length = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    parts.push(part.value);
+    length += part.value.byteLength;
+    if (length > limit) {
+      const rest = new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const read of parts) controller.enqueue(read);
+        },
+        async pull(controller) {
+          const next = await reader.read();
+          if (next.done) controller.close();
+          else controller.enqueue(next.value);
+        },
+        cancel(reason) {
+          return reader.cancel(reason);
+        },
+      });
+      return {
+        response: new Response(rest, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        }),
+      };
+    }
+  }
+  return { text: Buffer.concat(parts).toString('utf8') };
 }

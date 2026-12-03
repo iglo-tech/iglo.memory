@@ -164,6 +164,12 @@ test('a lone rejected input cannot be told from a provider failure', async () =>
     provider(() => 400).fetch,
   ).catch((e: unknown) => e);
   expect((error as AppError).code).toBe('EMBEDDING_FAILED');
+  // The error names the file to fix.
+  expect((error as AppError).details).toEqual({
+    stage: 'embedding',
+    reason: 'provider_rejected',
+    sources: ['.agent/knowledge/only.md'],
+  });
   expect(existsSync(join(indexPath(root), 'snapshot.json'))).toBe(false);
 });
 
