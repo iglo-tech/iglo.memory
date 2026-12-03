@@ -121,9 +121,13 @@ Switch only when all of these hold against the current model:
    `src/expansion.ts`. A change in what search returns also bumps
    `RETRIEVAL_REVISION` in `src/search.ts`.
 2. For a new reranker, set its fitted thresholds in `src/search.ts`
-   (`MINIMUM_SCORE`, `ABSTENTION`), and add the old ID to
-   `LEGACY_RERANK_MODELS` in `src/config.ts` so existing `retrieval.model`
-   settings stay valid.
+   (`MINIMUM_SCORE`, `ABSTENTION`). Do not add the old reranker's ID to
+   `LEGACY_RERANK_MODELS` in `src/config.ts`: `validateConfig` maps every ID
+   on that list to `DEFAULT_RERANK_MODEL`, so the list is only for earlier IDs
+   of the same model. A config that pins the old reranker in
+   `retrieval.model` should fail with `CONFIG_INVALID` instead of being
+   silently reranked by a different model under thresholds fitted for
+   another one.
 3. Update the model names in [how it works](how-it-works.md#what-providers-receive)
    and the README, add a dated entry to [decisions](decisions.md) and the
    numbers to `docs/evaluation/`.
