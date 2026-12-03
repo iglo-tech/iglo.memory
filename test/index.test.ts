@@ -141,7 +141,9 @@ test('prepare reports progress only to a terminal', async () => {
     () => 'dummy',
     (message) => messages.push(message),
   );
-  expect(messages[0]).toBe('Scanned 3 documents: 3 chunks, 0 reused, 3 to embed.');
+  expect(messages[0]).toBe(
+    'Scanned 3 documents: 3 chunks, 0 reused from the index, 0 from the cache, 3 to embed (48 tokens, estimated $0.000001, cap $1).',
+  );
   expect(messages.at(-1)).toBe('Embedded 3 of 3 chunks.');
   const written: string[] = [];
   const stream = (isTTY: boolean) => ({ isTTY, write: (text: string) => written.push(text) });

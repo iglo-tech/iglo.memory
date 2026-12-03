@@ -69,6 +69,8 @@ try {
         env: {
           ...process.env,
           OPENROUTER_API_KEY: 'dummy-benchmark',
+          // Stub responses must never reach the user's paid-call cache.
+          IGLO_MEMORY_CACHE: 'off',
           IGLO_BENCH_DIMENSIONS: String(dimensions),
           PATH: '/nonexistent',
         },

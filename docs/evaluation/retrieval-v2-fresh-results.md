@@ -124,17 +124,18 @@ $0.0350 for 50 searches. Of that, $0.0347 is billed cost and $0.00025 is the
 upper bound charged for 17 attempts without a known bill (aborted hedge
 requests, and one embedding still pending when f47 failed).
 
-The run charged **$0.2417** against the USD 3.00 cap:
+**Billed cost (corrected 2026-12-03).** Response `usage.cost` shows
+**$0.036** billed for the proposal: $0.00138 for prepare (iglo $0.000111,
+Fastify $0.001031, uv $0.000238) and $0.0347 for searches. The stock baseline
+reports no usage, and its bill was not measured for this corpus. An
+**estimate**, scaled by bytes from the baseline bill measured on the held-out-3
+corpus ([Paid-call cost](paid-call-cost.md)), is about $0.0026 for its prepare
+and under $0.0001 for its searches. That puts the whole run at about $0.039.
 
-- Proposal prepare: $0.00138, billed (iglo $0.000111, Fastify $0.001031, uv
-  $0.000238).
-- Baseline prepare: $0.1554, the full frozen reservations, because the stock
-  executable does not report usage.
-- Baseline searches: $0.050, the $0.001 reservation each.
-- Proposal searches: $0.0350.
-
-Known billed spending is about $0.036; the baseline's real bill is unknown and
-bounded by its reservations.
+**Cap charges, not bills.** The run charged **$0.2417** against the USD 3.00
+cap: the billed proposal cost plus the full frozen baseline reservations
+($0.1554 for prepare and $0.001 for each search). Those reservations were upper
+bounds and were never spent.
 
 ## Review
 

@@ -72,7 +72,16 @@ iglo.memory search "How do refresh tokens work?"
   "documents": 1,
   "chunks": 3,
   "reusedVectors": 0,
-  "embeddedVectors": 3
+  "cachedVectors": 0,
+  "embeddedVectors": 3,
+  "skippedDocuments": [],
+  "cost": {
+    "estimatedUsd": 0.000012,
+    "capUsd": 1,
+    "spentUsd": 0.000011,
+    "requests": 1,
+    "unknownCostRequests": 0
+  }
 }
 ```
 
@@ -167,6 +176,13 @@ Every command prints one JSON object. Errors print
   edited.
 - `prepare` builds the index in `.agent/memory-index/`. Unchanged passages are
   reused, so reruns are quick and cheap.
+- Every paid call (embeddings, rephrasings, ordering) is cached in your user
+  cache folder and shared by all worktrees. A passage or question is paid for
+  once; repeating it is free and returns the same result.
+- Before it sends anything, `prepare` estimates what the uncached passages will
+  cost and stops at $0 spent above $1 (`IGLO_MEMORY_PREPARE_MAX_USD`). A
+  document the provider refuses is skipped and listed, not fatal.
+  [Cache and spending](docs/how-it-works.md#paid-call-cache).
 - `search` reads only the index, so run `prepare` after you edit notes. It
   matches words and meaning, tries a few rephrasings of your question, and lets
   a hosted model put the best passages first. All of it runs through OpenRouter.
@@ -220,6 +236,15 @@ Your API key:
 - `OPENROUTER_API_KEY` overrides the saved key without changing it. Use it in
   CI and other non-interactive setups.
 
+Environment settings:
+
+- `IGLO_MEMORY_CACHE_DIR`: where paid results are cached (absolute path).
+  Default: `$XDG_CACHE_HOME/iglo.memory`, else `~/.cache/iglo.memory`, or
+  `~/Library/Caches/iglo.memory` on macOS.
+- `IGLO_MEMORY_CACHE=off`: do not cache paid results.
+- `IGLO_MEMORY_PREPARE_MAX_USD`: the most one `prepare` may be estimated to
+  spend (default `1`).
+
 `prepare` and `search` never prompt. The tool never runs on its own. To keep the
 index fresh, run `prepare` from your own cron job or Git hook
 ([example](docs/how-it-works.md#keeping-the-index-fresh)).
@@ -248,6 +273,8 @@ index fresh, run `prepare` from your own cron job or Git hook
 | `RERANK_FAILED`           | The request that orders the results failed.                             | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
 | `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                     | Retry.                                                                                                                                                                               |
 | `QUERY_TOO_LARGE`         | The question is too long.                                               | Ask a shorter question.                                                                                                                                                              |
+| `COST_CAP_EXCEEDED`       | `prepare` estimated more than its spending cap. Nothing was sent.       | Check `estimatedUsd` in the error. Raise `IGLO_MEMORY_PREPARE_MAX_USD`, or prepare fewer new notes at a time.                                                                        |
+| `SETTING_INVALID`         | An `IGLO_MEMORY_*` environment setting has a bad value.                 | `IGLO_MEMORY_CACHE` is `on` or `off`, `IGLO_MEMORY_CACHE_DIR` an absolute path, `IGLO_MEMORY_PREPARE_MAX_USD` a number like `0.5`.                                                   |
 | `INTERNAL_ERROR`          | Something unexpected failed.                                            | Retry. If it keeps happening, [open an issue](https://github.com/iglo-tech/iglo.memory/issues).                                                                                      |
 
 Errors from OpenRouter also include `stage` (`embedding`, `expansion` or

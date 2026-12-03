@@ -31,18 +31,29 @@ const messages = {
   EMBEDDING_FAILED:
     'The embedding request failed. Check OPENROUTER_API_KEY or run iglo.memory init --reset-credentials; also check model, provider input limits and connectivity.',
   INDEX_BUSY: 'The index is busy. Retry after the other operation finishes.',
+  COST_CAP_EXCEEDED:
+    'The estimated cost of embedding the uncached passages exceeds the prepare spending cap. Nothing was sent. Raise IGLO_MEMORY_PREPARE_MAX_USD, or prepare fewer changes at a time.',
+  SETTING_INVALID:
+    'An iglo.memory environment setting is invalid. IGLO_MEMORY_CACHE must be on or off, IGLO_MEMORY_CACHE_DIR an absolute path, and IGLO_MEMORY_PREPARE_MAX_USD a non-negative number.',
   INTERNAL_ERROR: 'The operation failed.',
 } as const;
 
 export type ErrorCode = keyof typeof messages;
 
+export type ErrorDetails =
+  | {
+      stage: 'embedding' | 'rerank' | 'expansion';
+      reason: 'transport' | 'rate_limit' | 'provider' | 'invalid_response' | 'budget';
+    }
+  | { estimatedUsd: number; capUsd: number; inputs: number; tokens: number }
+  /** The provider refused these documents' passages and accepted nothing else. */
+  | { stage: 'embedding'; reason: 'provider_rejected'; sources: string[] };
 export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,
-    readonly details?: {
-      stage: 'embedding' | 'rerank' | 'expansion';
-      reason: 'transport' | 'rate_limit' | 'provider' | 'invalid_response' | 'budget';
-    },
+    readonly details?: ErrorDetails,
+    /** Provider HTTP status, kept internal: it decides whether an input was rejected. */
+    readonly status?: number,
   ) {
     super(messages[code]);
     this.name = 'AppError';

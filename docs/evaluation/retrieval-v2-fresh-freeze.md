@@ -184,7 +184,9 @@ Reservations:
 proposal searches should cost about $0.035. The proposal prepare is charged as
 billed. The baseline prepare is charged its full $0.155 reservation and each
 baseline search $0.001. About **$0.24** counts against the cap, plus the
-proposal prepare bill.
+proposal prepare bill. This is a cap charge, not a bill: the reservations are
+upper bounds. The [results](retrieval-v2-fresh-results.md) give the billed
+cost, about $0.039.
 
 ## Evaluator changes
 
@@ -290,4 +292,4 @@ Only development questions were used. Total spending was about $0.01.
 - One runner smoke run on development questions `d09` and `d27` (iglo only)
   exercised prepare for both systems, both searches, exact excerpt mapping,
   the review packet and resume without repeats. It charged $0.018 against the
-  cap.
+  cap, mostly baseline reservations rather than billed cost.

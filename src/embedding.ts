@@ -90,7 +90,7 @@ export async function embed(
         await response.body?.cancel();
       } else if (!response.ok) {
         await response.body?.cancel();
-        throw new AppError('EMBEDDING_FAILED');
+        throw new AppError('EMBEDDING_FAILED', undefined, response.status);
       } else {
         try {
           body = await response.json();

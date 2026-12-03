@@ -17,6 +17,10 @@ The [dog-food set](dogfood-pl/README.md) holds synthetic Polish notes and
 queries. With [abstention-recall.json](abstention-recall.json) it recalibrates
 abstention for recall
 ([decision](../decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)).
+[Paid-call cost](paid-call-cost.md) records what an evaluation is billed now that
+every paid call is cached, how to run a cost measurement or a model variant, and
+how to rescore a new run against an earlier review. Earlier results quoted cap
+charges as costs; they now give the billed cost.
 
 ## Corpus and reproduction
 

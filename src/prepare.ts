@@ -1,5 +1,5 @@
 import type { Config } from '@/src/config';
-import { scanSources, formattedInput } from '@/src/chunks';
+import { compareUtf8, scanSources, formattedInput } from '@/src/chunks';
 import { embed, validVector } from '@/src/embedding';
 import { budgetFor } from '@/src/token-budget';
 import { buildLexical } from '@/src/lexical';
@@ -7,6 +7,8 @@ import { DEFAULT_MODEL } from '@/src/config';
 import { requireCredential } from '@/src/credentials';
 import { AppError } from '@/src/errors';
 import { withIndexLock } from '@/src/lock';
+import { costSince, PaidCache, usd } from '@/src/paid-cache';
+import { DEFAULT_PREPARE_CAP_USD, embeddingTokenPrice } from '@/src/pricing';
 import {
   ensureIndex,
   readSnapshot,
@@ -21,6 +23,17 @@ import {
 } from '@/src/store';
 
 export type Progress = (message: string) => void;
+export type SkipReason = 'input_too_large' | 'provider_rejected';
+export type PrepareOptions = {
+  /** Paid-call cache and meter. Without one, calls are metered but not cached. */
+  cache?: PaidCache;
+  /** Provider transport under the cache; tests replace it. */
+  fetch?: typeof fetch;
+  /** Most the uncached remainder may be estimated to cost, in USD. */
+  capUsd?: number;
+};
+/** Statuses that mean the provider refused the input itself, not the request. */
+const REJECTED = new Set([400, 413, 422]);
 
 // Progress is for people at a terminal; agents and cron get silence on stderr.
 export function terminalProgress(stream: {
@@ -36,6 +49,7 @@ export async function prepare(
   embedding = embed,
   credential = requireCredential,
   progress: Progress = () => {},
+  options: PrepareOptions = {},
 ) {
   return withIndexLock(root, async () => {
     ensureIndex(root);
@@ -76,61 +90,172 @@ export async function prepare(
     }
     const pending = [...wanted.values()].filter((chunk) => !reused.has(chunk.chunkHash));
     const receipts = new Map(reused);
-    let embeddedVectors = 0;
-    // Resolve credentials only when there is actual remote work.
-    const key = pending.length ? credential() : '';
+    const model = config.embedding.model;
+    const budget = budgetFor(model);
+    const meter = options.cache ?? new PaidCache(null);
+    const request = meter.fetch(options.fetch ?? fetch);
+    const mark = meter.mark();
+    const capUsd = options.capUsd ?? DEFAULT_PREPARE_CAP_USD;
     const inputs = new Map(
-      pending.map((chunk) => [
-        formattedInput(config.project, chunk, config.embedding.model),
-        chunk,
-      ]),
+      pending.map((chunk) => [formattedInput(config.project, chunk, model), chunk]),
     );
-    progress(
-      `Scanned ${sources.documents} documents: ${sources.chunks.length} chunks, ${reused.size} reused, ${inputs.size} to embed.`,
-    );
-    const budget = budgetFor(config.embedding.model);
-    for (const inputBatch of budget.batches([...inputs.keys()])) {
-      const batch = inputBatch.map((input) => inputs.get(input)!);
-      const values = await embedding(
-        inputBatch,
-        config.embedding.model,
-        key,
-        dimensions ?? undefined,
-      );
-      if (values.length !== batch.length) throw new AppError('EMBEDDING_FAILED');
-      const expected = config.embedding.model === DEFAULT_MODEL ? 4096 : (dimensions ?? undefined);
-      const checked = values.map((value) => validVector(value, expected));
-      dimensions ??= checked[0]!.length;
-      for (const value of checked) validVector(value, dimensions);
-      const profile = profileFor(config.embedding.model, dimensions);
-      batch.forEach((chunk, index) =>
-        receipts.set(chunk.chunkHash, saveVector(root, profile, chunk.chunkHash, checked[index]!)),
-      );
-      embeddedVectors += batch.length;
-      progress(`Embedded ${embeddedVectors} of ${inputs.size} chunks.`);
+    const sourceOf = (input: string) => inputs.get(input)!.source;
+    // Preflight. Nothing below spends until every input is classified (index,
+    // cache or paid), token-counted against the model limit and priced.
+    const skipped = new Map<string, SkipReason>();
+    const fromCache = new Map<string, number[]>();
+    const uncached: string[] = [];
+    let known = model === DEFAULT_MODEL ? 4096 : (dimensions ?? undefined);
+    for (const input of inputs.keys()) {
+      const vector = meter.readVector(model, null, input, known);
+      if (vector) {
+        known ??= vector.length;
+        fromCache.set(input, vector);
+      } else uncached.push(input);
     }
-    const profile = profileFor(config.embedding.model, dimensions);
+    const counts = new Map<string, number>();
+    for (const input of uncached) {
+      const tokens = budget.count(input);
+      if (tokens > budget.limit) skipped.set(sourceOf(input), 'input_too_large');
+      counts.set(input, tokens);
+    }
+    const paid = uncached.filter((input) => !skipped.has(sourceOf(input)));
+    const tokens = paid.reduce((sum, input) => sum + counts.get(input)!, 0);
+    const estimatedUsd = usd(tokens * embeddingTokenPrice(model));
+    for (const source of skipped.keys())
+      progress(`Skipping ${source}: a passage exceeds the embedding model input limit.`);
+    progress(
+      `Scanned ${sources.documents} documents: ${sources.chunks.length} chunks, ${reused.size} reused from the index, ${fromCache.size} from the cache, ${paid.length} to embed (${tokens} tokens, estimated $${estimatedUsd.toFixed(6)}, cap $${capUsd}).`,
+    );
+    if (estimatedUsd > capUsd)
+      throw new AppError('COST_CAP_EXCEEDED', {
+        estimatedUsd,
+        capUsd,
+        inputs: paid.length,
+        tokens,
+      });
+    // Resolve credentials only when there is actual remote work.
+    const key = paid.length ? credential() : '';
+    let cachedVectors = 0;
+    for (const [input, vector] of fromCache) {
+      const chunk = inputs.get(input)!;
+      if (skipped.has(chunk.source)) continue;
+      dimensions ??= vector.length;
+      receipts.set(
+        chunk.chunkHash,
+        saveVector(
+          root,
+          profileFor(model, dimensions),
+          chunk.chunkHash,
+          validVector(vector, dimensions),
+        ),
+      );
+      cachedVectors++;
+    }
+    meter.stats.embedding.cached += cachedVectors;
+    // A batch the provider rejects as invalid input is split until the rejected
+    // input is isolated; its document is skipped and reported, the rest proceed.
+    // That needs proof the provider accepts other inputs in this run: while it
+    // has accepted none, a third rejected input, or rejection of everything,
+    // is a provider failure, and the previous snapshot stays published.
+    let acceptedInputs = 0;
+    const rejectedSources = new Set<string>();
+    let rejectedInputs = 0;
+    const providerFailure = () => acceptedInputs === 0 && rejectedInputs > 0;
+    const blocked = () =>
+      new AppError('EMBEDDING_FAILED', {
+        stage: 'embedding',
+        reason: 'provider_rejected',
+        sources: [...rejectedSources].sort(compareUtf8),
+      });
+    const embedIsolated = async (batch: string[]): Promise<(number[] | null)[]> => {
+      try {
+        const values = await embedding(batch, model, key, dimensions ?? undefined, request);
+        if (values.length !== batch.length) throw new AppError('EMBEDDING_FAILED');
+        acceptedInputs += values.length;
+        return values;
+      } catch (error) {
+        if (
+          !(error instanceof AppError) ||
+          error.code !== 'EMBEDDING_FAILED' ||
+          !REJECTED.has(error.status ?? 0)
+        )
+          throw error;
+        if (batch.length === 1) {
+          rejectedInputs++;
+          rejectedSources.add(sourceOf(batch[0]!));
+          if (providerFailure() && rejectedInputs >= 3) throw blocked();
+          return [null];
+        }
+        const half = Math.ceil(batch.length / 2);
+        return [
+          ...(await embedIsolated(batch.slice(0, half))),
+          ...(await embedIsolated(batch.slice(half))),
+        ];
+      }
+    };
+    let embeddedVectors = 0;
+    for (const inputBatch of budget.batches(paid)) {
+      const batch = inputBatch.filter((input) => !skipped.has(sourceOf(input)));
+      if (!batch.length) continue;
+      const values = await embedIsolated(batch);
+      const expected = model === DEFAULT_MODEL ? 4096 : (dimensions ?? undefined);
+      const accepted: [string, number[]][] = [];
+      batch.forEach((input, index) => {
+        const value = values[index];
+        if (!value) {
+          skipped.set(sourceOf(input), 'provider_rejected');
+          progress(`Skipping ${sourceOf(input)}: the provider rejected one of its passages.`);
+        } else accepted.push([input, validVector(value, expected)]);
+      });
+      if (!accepted.length) continue;
+      dimensions ??= accepted[0]![1].length;
+      for (const [, value] of accepted) validVector(value, dimensions);
+      const profile = profileFor(model, dimensions);
+      for (const [input, value] of accepted) {
+        const chunk = inputs.get(input)!;
+        receipts.set(chunk.chunkHash, saveVector(root, profile, chunk.chunkHash, value));
+      }
+      embeddedVectors += accepted.length;
+      progress(`Embedded ${embeddedVectors} of ${paid.length} chunks.`);
+    }
+    if (providerFailure()) throw blocked();
+    const kept = (source: string) => !skipped.has(source);
+    const chunks = sources.chunks.filter((chunk) => kept(chunk.source));
+    const documents = sources.sources.filter((source) => kept(source.source));
     const snapshot: Snapshot = {
       schemaVersion: 2,
       project: config.project,
       preparedAt: new Date().toISOString(),
-      profile,
-      documents: sources.documents,
-      sources: sources.sources,
-      lexical: buildLexical(sources.chunks),
-      chunks: sources.chunks.map((chunk) => {
+      profile: profileFor(model, dimensions),
+      documents: documents.length,
+      sources: documents,
+      lexical: buildLexical(chunks),
+      chunks: chunks.map((chunk) => {
         const receipt = receipts.get(chunk.chunkHash)!;
         return { ...chunk, vector: receipt.vector, vectorHash: receipt.vectorHash };
       }),
     };
     publish(root, snapshot, config);
+    const spent = costSince(meter, mark);
     return {
       project: config.project,
       preparedAt: snapshot.preparedAt,
       documents: snapshot.documents,
       chunks: snapshot.chunks.length,
       reusedVectors: reused.size,
+      cachedVectors,
       embeddedVectors,
+      skippedDocuments: [...skipped]
+        .map(([source, reason]) => ({ source, reason }))
+        .sort((a, b) => compareUtf8(a.source, b.source)),
+      cost: {
+        estimatedUsd,
+        capUsd,
+        spentUsd: spent.spentUsd,
+        requests: spent.calls.embedding.requests,
+        unknownCostRequests: spent.unknownCostRequests,
+      },
     };
   });
 }

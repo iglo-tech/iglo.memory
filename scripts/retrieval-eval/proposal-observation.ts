@@ -1,10 +1,60 @@
 import { readConfig } from '@/src/config';
 import { AppError } from '@/src/errors';
 import { search } from '@/src/search';
-import { embed } from '@/src/embedding';
+import { requireCredential } from '@/src/credentials';
+import { cacheDirectory, costSince, PaidCache } from '@/src/paid-cache';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
-import { requireCredential } from '@/src/credentials';
+
+/**
+ * An evaluation variant of the proposal: another expansion or rerank model,
+ * or either stage off (`null`). Unset fields keep the product's own stage.
+ */
+export type ProposalVariant = { expansionModel?: string | null; rerankModel?: string | null };
+export const VARIANT_ENV = {
+  expansionModel: 'IGLO_EVAL_EXPANSION_MODEL',
+  rerankModel: 'IGLO_EVAL_RERANK_MODEL',
+} as const;
+
+/** The variant as environment for the observer process; `off` turns a stage off. */
+export const variantEnvironment = (variant: ProposalVariant = {}) =>
+  Object.fromEntries(
+    (Object.keys(VARIANT_ENV) as (keyof ProposalVariant)[])
+      .filter((field) => variant[field] !== undefined)
+      .map((field) => [VARIANT_ENV[field], variant[field] ?? 'off']),
+  );
+
+export function variantFromEnvironment(env: Record<string, string | undefined>): ProposalVariant {
+  const read = (name: string) => {
+    const value = env[name];
+    return value === undefined || value === '' ? undefined : value === 'off' ? null : value;
+  };
+  return {
+    expansionModel: read(VARIANT_ENV.expansionModel),
+    rerankModel: read(VARIANT_ENV.rerankModel),
+  };
+}
+
+/** Search options that apply a variant through search's own stage seams. */
+export function variantOptions(variant: ProposalVariant) {
+  const options: Parameters<typeof search>[5] = {};
+  const { expansionModel, rerankModel } = variant;
+  if (expansionModel === null)
+    options.expansion = async () => ({ lex: [], vec: [], hyde: [], dropped: 0 });
+  else if (expansionModel !== undefined)
+    options.expansion = (query, key, transport, request) =>
+      expand(query, key, transport, request, expansionModel);
+  if (rerankModel === null) {
+    // Fused order stands: equal scores keep it, and nothing is cut by score.
+    options.reranking = async (_query, documents) =>
+      documents.map((_, index) => ({ index, score: 1 }));
+    options.minimumScore = 0;
+    options.abstention = null;
+  } else if (rerankModel !== undefined)
+    options.reranking = (query, documents, _model, key, transport, request) =>
+      rerank(query, documents, rerankModel, key, { ...transport, variant: true }, request);
+  return options;
+}
 
 type Attempt = {
   endpoint: string;
@@ -119,35 +169,36 @@ export function proposalObserver(originalFetch: typeof fetch, retainBytes = 2 * 
   };
 }
 
-/** One real production search, with evaluation-only transport/usage observation. */
+/**
+ * One real production search, with evaluation-only transport/usage observation.
+ * The paid-call cache (from the environment, as in the CLI) sits above the
+ * observer, so `requests` holds upstream attempts only and `usage` counts the
+ * cached and paid calls per call type.
+ */
 export async function observeProposal(
   root: string,
   question: string,
   originalFetch: typeof fetch = fetch,
   credential = requireCredential,
+  cache = new PaidCache(cacheDirectory()),
+  variant: ProposalVariant = variantFromEnvironment(process.env),
 ) {
   const { requests, fetch: observedFetch, costs } = proposalObserver(originalFetch);
+  const mark = cache.mark();
   const started = performance.now();
   try {
-    const result = await search(
-      root,
-      readConfig(root),
-      question,
-      (inputs, model, key, dimensions, _request, _sleep, options) =>
-        embed(inputs, model, key, dimensions, observedFetch, undefined, options),
-      credential,
-      {
-        expansion: (query, key, options) => expand(query, key, options, observedFetch),
-        reranking: (query, documents, model, key, options) =>
-          rerank(query, documents, model, key, options, observedFetch),
-      },
-    );
+    const result = await search(root, readConfig(root), question, undefined, credential, {
+      ...variantOptions(variant),
+      cache,
+      fetch: observedFetch,
+    });
     return {
       status: 'PASS',
       failure: undefined,
       result,
       requests,
       ...costs(),
+      usage: costSince(cache, mark),
       elapsedMs: performance.now() - started,
     };
   } catch (error) {
@@ -157,6 +208,7 @@ export async function observeProposal(
       failure: { code: error instanceof AppError ? error.code : 'EVALUATION_FAILED' },
       requests,
       ...costs(),
+      usage: costSince(cache, mark),
       elapsedMs: performance.now() - started,
     };
   }

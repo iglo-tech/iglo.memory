@@ -43,15 +43,42 @@ heading. It shares a passage with the text after it unless together they exceed
 the soft target. Embedding inputs carry the project name, source path and
 heading ancestry as context. There is no local file length rejection or
 truncation. An oversized block is split at source boundaries without dropping
-text. Provider input limits still apply: if a provider rejects an input,
-preparation fails and the prior snapshot remains available.
+text, so every passage fits the embedding model's input limit. If the provider
+still rejects an input, `prepare` isolates it and skips its document (see
+[Prepare](#prepare)).
 
 ## Prepare
 
 `prepare` scans the sources, builds the keyword (BM25) statistics and embeds
 missing or changed passages through OpenRouter. With the default Qwen model a
 request holds at most 32 inputs and 32,768 input tokens. Unchanged valid vectors
-are reused, so an unchanged rerun embeds nothing.
+are reused, so an unchanged rerun embeds nothing. Vectors the index lacks come
+from the [paid-call cache](#paid-call-cache) when it has them, so a new worktree
+or a rebuilt index pays only for passages no earlier run embedded.
+
+Before it sends anything, `prepare` runs a preflight. It counts the tokens of
+every passage that is neither in the index nor in the cache, checks each against
+the model's input limit and estimates the cost from the highest price OpenRouter
+lists for the model (`src/pricing.ts`; an unlisted model is priced at
+$1 per million tokens). When the estimate exceeds the cap, it fails with
+`COST_CAP_EXCEEDED` before resolving the key or making any request. The cap is
+$1.00 per run; set `IGLO_MEMORY_PREPARE_MAX_USD` to change it (`0` allows only
+fully cached runs). The error's `estimatedUsd`, `capUsd`, `inputs` and `tokens`
+say what the run would have sent.
+
+One bad document never stops a run partway. A document with a passage over the
+model's input limit is skipped before anything is sent. When the provider
+rejects a request as invalid input (HTTP 400, 413 or 422), `prepare` splits the
+batch until the rejected passage is isolated, skips that passage's document and
+embeds the rest. Skipped documents are left out of the published snapshot and
+listed in `skippedDocuments`; the next `prepare` tries them again. Skipping
+needs the provider to accept other inputs in the same run. If it has accepted
+none, a rejection looks like a model or request problem rather than a bad
+document. Then, after at most three isolated rejections or once every input
+was rejected, `prepare` fails with `EMBEDDING_FAILED` and the previous snapshot
+stays published. The error's `sources` lists the documents whose passages were
+rejected. A response is cached only when the product's own parser accepts it,
+so a malformed expansion or rerank reply is fetched again on the next search.
 
 The published snapshot lives at `.agent/memory-index/snapshot.json`, with one
 binary float32 vector file per embedding in `.agent/memory-index/vectors/`.
@@ -67,8 +94,14 @@ request. Permanent errors do not retry.
 When stderr is a terminal, `prepare` prints scan and per-batch progress there.
 Without a terminal (agents, cron) it prints no progress.
 
-Output: `project`, `preparedAt`, `documents`, `chunks`, `reusedVectors` and
-`embeddedVectors`.
+Output: `project`, `preparedAt`, `documents`, `chunks`, `reusedVectors` (taken
+from the index), `cachedVectors` (taken from the paid-call cache),
+`embeddedVectors` (sent to the provider), `skippedDocuments` (each with
+`source` and `reason`: `input_too_large` or `provider_rejected`) and `cost`:
+`{ "estimatedUsd", "capUsd", "spentUsd", "requests", "unknownCostRequests" }`.
+`spentUsd` sums the `usage.cost` the provider reported for this run's requests;
+`unknownCostRequests` counts requests whose bill could not be read (a failed
+or interrupted request), which `spentUsd` therefore leaves out.
 
 ## Search
 
@@ -127,7 +160,45 @@ so read the passages before relying on them. `unrated` means the embedding model
 has no calibrated check. Otherwise `found` is `false`, and `reason` is
 `no_relevant_passages` (search ran and abstained, or no passage passed the
 cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
-provider).
+provider). `cost` reports this search's provider use: `spentUsd` (billed cost
+from provider responses), `unknownCostRequests`, and per call type
+(`embedding`, `expansion`, `rerank`) the calls served from the cache
+(`cached`), the calls sent (`paid`; embeddings count inputs), the HTTP
+`requests` made, backup and retry requests included, and their `spentUsd`.
+
+## Paid-call cache
+
+Every paid provider call goes through a persistent, content-addressed cache
+shared by all worktrees of the user. Keys hold no source text, only hashes:
+
+| Call      | Key                                                                                  |
+| --------- | ------------------------------------------------------------------------------------ |
+| Embedding | model, requested dimensions (none today), SHA-256 of the exact input text            |
+| Expansion | model, prompt version (hash of the request minus the question), hash of the question |
+| Rerank    | model, hash of the question, hashes of the documents in order, hash of the options   |
+
+Embeddings are cached per input, so a request with some cached inputs sends
+only the others. A changed passage, question, model, prompt or option is a new
+key; nothing is ever invalidated in place. Only successful, well-formed
+responses are stored: errors, truncated expansions and rate limits are not.
+An embedding entry stores the float32 vector the parser would keep; an
+expansion or rerank entry stores the provider's response body. Either way the
+search code parses the same values it would have received, so a cached search
+ranks exactly as an uncached one given the same provider responses.
+
+Each entry is written to a temporary file, synced, renamed into place and its
+directory synced, as soon as its call completes. An interrupted `prepare` or
+search therefore keeps everything it already paid for. An entry that fails its
+checksum or key check is ignored and fetched again. If the cache cannot be
+written, commands still work; they just do not cache.
+
+The cache is at `$XDG_CACHE_HOME/iglo.memory`, else `~/.cache/iglo.memory`
+(`~/Library/Caches/iglo.memory` on macOS), with 0700 directories and 0600
+files. `IGLO_MEMORY_CACHE_DIR` (an absolute path) moves it.
+`IGLO_MEMORY_CACHE=off` turns it off; calls are then still metered for `cost`.
+Deleting the folder is always safe. It holds vectors, expansion responses
+(which restate questions) and rerank responses (which quote passages), so treat
+it like the index. Nothing removes old entries yet.
 
 ## Status and gc
 
@@ -201,7 +272,8 @@ running as your OS user; it is not a secret vault. Keep your home and
 credentials directory outside Git repositories.
 
 `prepare` and `search` never prompt. They need a key only when making a provider
-request, so an empty prepared snapshot can be searched without a key or network.
+request, so an empty prepared snapshot can be searched without a key or network,
+and a `prepare` whose passages are all cached needs no key.
 
 ### Moving a key saved by iglo.mem
 

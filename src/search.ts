@@ -11,6 +11,7 @@ import type { StoredChunk } from '@/src/store';
 import { requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { collect, loadVectors, readSnapshot, type Snapshot } from '@/src/store';
+import { costSince, PaidCache } from '@/src/paid-cache';
 
 function norm(values: ArrayLike<number>): number {
   let sum = 0;
@@ -169,9 +170,17 @@ export async function search(
     minimumScore?: number;
     /** `null` turns abstention off; the default depends on the embedding model. */
     abstention?: Abstention | null;
+    /** Paid-call cache and meter. Without one, calls are metered but not cached. */
+    cache?: PaidCache;
+    /** Provider transport under the cache; tests replace it. */
+    fetch?: typeof fetch;
   } = {},
 ) {
   const deadline = options.deadline ?? performance.now() + 30_000;
+  const meter = options.cache ?? new PaidCache(null);
+  const request = meter.fetch(options.fetch ?? fetch);
+  const mark = meter.mark();
+  const cost = () => costSince(meter, mark);
   try {
     checkSearchDeadline(deadline);
     const loaded = await withIndexLock(
@@ -197,6 +206,7 @@ export async function search(
         retrievalRevision: 'qwen-luna-voyage-v2',
         found: false,
         reason: 'empty_index',
+        cost: cost(),
         results: [],
       };
     const budget = budgetFor(config.embedding.model);
@@ -223,13 +233,13 @@ export async function search(
         config.embedding.model,
         key,
         snapshot.profile.dimensions!,
-        undefined,
+        request,
         undefined,
         transport,
       ),
     );
     const generated = observe(async () => {
-      const expansion = await (options.expansion ?? expand)(query, key, transport);
+      const expansion = await (options.expansion ?? expand)(query, key, transport, request);
       checkSearchDeadline(deadline);
       const inputs = [
         ...expansion.vec.map((variant) => budget.formatQuery(variant)),
@@ -249,7 +259,7 @@ export async function search(
             config.embedding.model,
             key,
             snapshot.profile.dimensions!,
-            undefined,
+            request,
             undefined,
             transport,
           )),
@@ -284,6 +294,7 @@ export async function search(
       config.retrieval?.model ?? DEFAULT_RERANK_MODEL,
       key,
       { deadline },
+      request,
     );
     // Development-selected cutoff; scores are not calibrated probabilities.
     // See docs/retrieval-v2-design.md for sensitivity and rollout limits.
@@ -322,6 +333,7 @@ export async function search(
         retrievalRevision: 'qwen-luna-voyage-v2',
         preparedAt: snapshot.preparedAt,
         expansion: summarizeExpansion(expansion),
+        cost: cost(),
         found: false,
         reason: 'no_relevant_passages',
         results,
@@ -333,6 +345,7 @@ export async function search(
       retrievalRevision: 'qwen-luna-voyage-v2',
       preparedAt: snapshot.preparedAt,
       expansion: summarizeExpansion(expansion),
+      cost: cost(),
       found: true,
       confidence: confidence(topRerank, topCosine, abstention),
       results,

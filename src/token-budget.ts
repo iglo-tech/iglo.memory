@@ -102,6 +102,8 @@ export function budgetFor(model: string = QWEN_MODEL) {
   };
   return {
     count,
+    /** Most tokens one embedding input may hold. */
+    limit,
     context,
     tokenizerVersion: isQwen
       ? `qwen3-${revision}-eos-v1`

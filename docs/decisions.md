@@ -73,7 +73,8 @@ passages. Excluding it would need a new span kind and schema change. Parsing
 frontmatter into metadata is a separate roadmap item.
 
 Headings accompany embedding inputs and results. Provider limits can still
-reject an input; preparation then fails without replacing the prior snapshot.
+reject an input. Since the paid-call cache (below), `prepare` then isolates the
+rejected passage and skips its document instead of failing the run.
 Changing chunking changes embedding inputs and requires preparation again.
 
 ## Explicit snapshots and worktree-local coordination
@@ -607,3 +608,70 @@ notes layout (see roadmap U18), not a lower threshold.
 The g set has now been observed twice and informs this choice, so it is
 development data from here on. Only a new frozen held-out evaluation can
 confirm the rule (U1).
+
+## Cache every paid call, and estimate before spending (2026-12-03)
+
+The third held-out evaluation recorded $0.93 against its caps, $0.59 of it for
+an aborted attempt. Those were cap charges, not bills: the stock baseline
+reports no usage, so it was charged its full frozen reservations. The provider
+billed about $0.042 for the completed run and at most $0.01 for the aborted
+one. Rerank and expansion are nearly all of a search's bill; embeddings are a
+fraction of a cent per run. Search cached nothing, and `prepare` reused vectors
+only inside one index, so a new worktree, a rebuilt index or a rerun of the
+same questions paid again.
+
+**Cache.** Every paid call goes through a `fetch` wrapper
+(`src/paid-cache.ts`) in front of OpenRouter. It is persistent and
+content-addressed: embeddings by model, requested dimensions and input hash,
+per input; expansion by model, prompt version and question hash; rerank by
+model, question hash and the ordered document hashes. The prompt version is the
+hash of the whole request with the question removed, so any change to the
+prompt, schema or parameters is a miss without a hand-maintained version
+number. Only well-formed successful responses are stored. The wrapper sits
+under the product's parsers, so a hit feeds them the same values: the stored
+response body for expansion and rerank, and the float32 vector for embeddings,
+which the parser rounds to float32 anyway. Ranking cannot change, and
+`test/replay.test.ts` proves it against output recorded on v0.1.2. Entries are
+written atomically and synced as each call completes, so an interrupted run
+keeps what it paid for. Corrupt entries are ignored and refetched.
+
+**Location and opt-out.** The cache is per user, not per worktree, so all
+worktrees and index rebuilds share it: `$XDG_CACHE_HOME/iglo.memory`, else
+`~/.cache/iglo.memory` (`~/Library/Caches/iglo.memory` on macOS).
+`IGLO_MEMORY_CACHE_DIR` moves it and `IGLO_MEMORY_CACHE=off` disables it.
+These are environment variables, not flags, because the command and flag list
+is fixed (PRD §11) and the setting belongs to the user, not the repository. The
+index is unchanged: it stays a self-contained snapshot that can be committed.
+
+**Preflight and cap.** `prepare` counts and prices the uncached remainder
+before it resolves the key or sends anything, and fails with
+`COST_CAP_EXCEEDED` above `IGLO_MEMORY_PREPARE_MAX_USD` (default $1.00, about
+25 million Qwen tokens, far above a 10,000-passage project). Prices are the
+highest OpenRouter listed for each model on 2026-12-03, hard-coded so the
+estimate needs no network; an unlisted model is priced above every listed one.
+Search has no cap: one search costs under $0.001.
+
+**Bad documents.** A document whose passage exceeds the input limit, or that the
+provider rejects as invalid input, is skipped and reported in
+`skippedDocuments`; the rest of the run proceeds. Before, one such input failed
+the whole run after earlier batches had been paid for. A rejection counts as a
+bad document only when the provider accepts other inputs in the same run.
+Otherwise a deprecated model or a malformed request would skip every document
+and publish an empty index, so `prepare` fails and the previous snapshot
+stays. The chunker already
+splits blocks to fit, so this is a defence, not an expected path.
+
+**Cost in output.** `prepare` and `search` report `cost` from the provider's
+`usage.cost`, with cached and paid calls per call type. A request whose bill
+cannot be read (a failed or aborted hedge request) is counted, not guessed.
+
+Alternatives not chosen:
+
+- Caching inside the index: a fresh worktree, an evaluation's fresh storage or
+  `gc` would lose it.
+- Caching parsed results instead of responses: a parser change (such as U8)
+  would then need its own cache version, and replay would no longer exercise
+  the parser.
+- Keying expansions by a manual prompt version: easy to forget to bump.
+- Deduplicating in-flight requests: it would turn the search embedding hedge
+  into a wait on the same slow request.

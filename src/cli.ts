@@ -5,6 +5,8 @@ import { initialize } from '@/src/init';
 import { readConfig } from '@/src/config';
 import { prepare, terminalProgress } from '@/src/prepare';
 import { search, status, gc, checkSearchDeadline } from '@/src/search';
+import { cacheDirectory, PaidCache } from '@/src/paid-cache';
+import { prepareCap } from '@/src/pricing';
 import { version } from '@/package.json';
 
 const dispatchedAt = performance.now();
@@ -28,11 +30,13 @@ try {
           undefined,
           undefined,
           terminalProgress(process.stderr),
+          { cache: new PaidCache(cacheDirectory()), capUsd: prepareCap() },
         );
         break;
       case 'search':
         result = await search(root, config, command.query, undefined, undefined, {
           deadline: searchDeadline,
+          cache: new PaidCache(cacheDirectory()),
         });
         break;
       case 'status':
