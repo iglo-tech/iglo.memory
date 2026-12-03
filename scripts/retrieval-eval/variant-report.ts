@@ -1,0 +1,318 @@
+/**
+ * Scores evaluation variants offline from abstention-capture.ts output. No
+ * provider calls. A capture keeps every candidate's rerank score and the top
+ * eight passages before the cutoff, so any score cutoff and abstention rule can
+ * be applied here without searching again.
+ *
+ * Usage:
+ *   bun scripts/retrieval-eval/variant-report.ts [--rule RULE.json] [--g-reference CAPTURES.json] \
+ *     [--fresh CONFIG.json --baseline SUMMARY.json --review REVIEW.json] SET=CAPTURES.json...
+ *
+ * SET is `g` (held-out-3 questions g01-g50; needs --fresh, --baseline and
+ * --review), `notes` or `notes-flat` (docs/evaluation/dogfood-pl), or any other
+ * name as `NAME=CAPTURES.json@QUESTIONS.jsonl` for a labelled set whose lines
+ * are `{ id, answerable, expected? }`, `expected` being source path prefixes
+ * of which at least one should be displayed.
+ *
+ * - `--rule`: `{ "minimumScore": n, "abstention": { minimumLift, openLift,
+ *   strongLift, confidentScore } | null }`. Default: the product's rule. A
+ *   capture searched with rerank off always uses no cutoff and no abstention,
+ *   as search does for that variant.
+ * - g is scored with computeFresh against the stock baseline of SUMMARY (a
+ *   fresh-run observation summary), so `baseline.useful8` and `baseline.ndcg8`
+ *   are the release gates' paired deltas. With `--g-reference`, the variant is
+ *   also compared with that capture set (same rule), paired per question.
+ *   Displayed excerpts that REVIEW never graded count as grade 0 and are
+ *   listed, as in rescore.ts.
+ *
+ * Expansion, latency and cost come from the captures: `failed` by code,
+ * `dropped` of all generated strings, and times and billed cost over the
+ * captures that paid for at least one call (a cached capture is not timed).
+ */
+import { join } from 'node:path';
+import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
+import { check, hash, object, serialize } from '@/scripts/retrieval-eval/corpus';
+import { loadFresh, parseFreshConfig } from '@/scripts/retrieval-eval/fresh-run';
+import {
+  computeFresh,
+  nearestRank,
+  type FreshObservation,
+} from '@/scripts/retrieval-eval/fresh-score';
+import { withUngradedAsZero } from '@/scripts/retrieval-eval/rescore';
+import type { Excerpt } from '@/scripts/retrieval-eval/scoring';
+import { isOpenQuestion } from '@/src/question';
+import { ABSTENTION, abstains, MINIMUM_SCORE, type Abstention } from '@/src/search';
+
+export type Rule = { minimumScore: number; abstention: Abstention | null };
+export const PRODUCT_RULE: Rule = { minimumScore: MINIMUM_SCORE, abstention: ABSTENTION };
+
+const repository = join(import.meta.dir, '../..');
+const DOGFOOD = join(repository, 'docs/evaluation/dogfood-pl');
+
+/** The passages search would display for this capture under `rule`. */
+export function displayed(capture: Capture, rule: Rule) {
+  if (capture.failed) return [];
+  const effective =
+    capture.variant?.rerankModel === null ? { minimumScore: 0, abstention: null } : rule;
+  const score = new Map(capture.candidates.map((c) => [c.passageId, c.rerank]));
+  const top = capture.candidates[0]?.rerank ?? 0;
+  if (abstains(top, capture.topCosine, effective.abstention, isOpenQuestion(capture.query)))
+    return [];
+  return capture.results.filter((r) => score.get(r.passageId)! >= effective.minimumScore);
+}
+
+const rate = (count: number, total: number) => `${count}/${total}`;
+
+function operations(captures: Capture[]) {
+  const failed: Record<string, number> = {};
+  let dropped = 0,
+    kept = 0;
+  for (const c of captures) {
+    if (c.failed) failed[c.failed] = (failed[c.failed] ?? 0) + 1;
+    const e = c.expansion as { variants?: number; dropped?: number } | null;
+    dropped += e?.dropped ?? 0;
+    kept += e?.variants ?? 0;
+  }
+  const paid = captures.filter(
+    (c) => c.usage && c.usage.calls.rerank.paid + c.usage.calls.expansion.paid > 0,
+  );
+  const expansionPaid = captures.filter((c) => c.usage?.calls.expansion.paid);
+  const rerankPaid = captures.filter((c) => c.usage?.calls.rerank.paid);
+  const quantile = (values: (number | null | undefined)[], p: number) =>
+    nearestRank(
+      values.map((v) => v ?? 0),
+      p,
+    );
+  const billed = captures.reduce((n, c) => n + (c.usage?.spentUsd ?? c.knownCost), 0);
+  const models = [...new Set(captures.map((c) => c.expansionModel).filter(Boolean))];
+  return {
+    searches: captures.length,
+    failed,
+    expansionDropped: rate(dropped, dropped + kept),
+    answeredBy: models,
+    billedUsd: Math.round(billed * 1e6) / 1e6,
+    timedSearches: paid.length,
+    searchP50Ms: quantile(
+      paid.map((c) => c.elapsedMs),
+      0.5,
+    ),
+    searchP95Ms: quantile(
+      paid.map((c) => c.elapsedMs),
+      0.95,
+    ),
+    expansionP50Ms: quantile(
+      expansionPaid.map((c) => c.expansionMs),
+      0.5,
+    ),
+    expansionP95Ms: quantile(
+      expansionPaid.map((c) => c.expansionMs),
+      0.95,
+    ),
+    rerankP50Ms: quantile(
+      rerankPaid.map((c) => c.rerankMs),
+      0.5,
+    ),
+    rerankP95Ms: quantile(
+      rerankPaid.map((c) => c.rerankMs),
+      0.95,
+    ),
+  };
+}
+
+type Labelled = { id: string; answerable: boolean; expected?: string[]; evidence?: string[] };
+
+async function readCaptures(path: string): Promise<Capture[]> {
+  return (await Bun.file(path).json()).captures;
+}
+async function jsonl(path: string): Promise<Labelled[]> {
+  return (await Bun.file(path).text())
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line));
+}
+
+/** Answerable questions with nothing displayed, unsupported ones with something. */
+async function abstentionSet(
+  captures: Capture[],
+  labels: Labelled[],
+  rule: Rule,
+  passageText?: (source: string, start: number, end: number) => Promise<string>,
+) {
+  const byId = new Map(labels.map((q) => [q.id, q]));
+  check(
+    captures.length === labels.length && captures.every((c) => byId.has(c.id)),
+    'Captures and questions differ',
+  );
+  const answerable = captures.filter((c) => byId.get(c.id)!.answerable);
+  const unsupported = captures.filter((c) => !byId.get(c.id)!.answerable);
+  const empty = answerable.filter((c) => !displayed(c, rule).length).map((c) => c.id);
+  const nonempty = unsupported.filter((c) => displayed(c, rule).length).map((c) => c.id);
+  // Answerable and found, but no displayed passage is from an expected file or
+  // holds an evidence snippet.
+  const missed: string[] = [];
+  for (const c of answerable) {
+    const shown = displayed(c, rule);
+    const q = byId.get(c.id)!;
+    if (!shown.length) continue;
+    if (q.expected?.length) {
+      if (!shown.some((r) => q.expected!.some((prefix) => r.source.startsWith(prefix))))
+        missed.push(c.id);
+    } else if (q.evidence?.length && passageText) {
+      const spans = new Map(c.candidates.map((x) => [x.passageId, x]));
+      let hit = false;
+      for (const r of shown) {
+        const x = spans.get(r.passageId)!;
+        const body = await passageText(r.source, x.startLine, x.endLine);
+        if (q.evidence.some((snippet) => body.includes(snippet))) hit = true;
+      }
+      if (!hit) missed.push(c.id);
+    }
+  }
+  return {
+    answerableEmpty: rate(empty.length, answerable.length),
+    unsupportedNonempty: rate(nonempty.length, unsupported.length),
+    foundWithoutAnswer: rate(missed.length, answerable.length - empty.length),
+    ids: { answerableEmpty: empty, unsupportedNonempty: nonempty, foundWithoutAnswer: missed },
+  };
+}
+
+async function dogfoodSet(layout: 'notes' | 'notes-flat', captures: Capture[], rule: Rule) {
+  const lines = new Map<string, string[]>();
+  const text = async (source: string, start: number, end: number) => {
+    if (!lines.has(source))
+      lines.set(source, (await Bun.file(join(DOGFOOD, layout, source)).text()).split('\n'));
+    return lines
+      .get(source)!
+      .slice(start - 1, end)
+      .join('\n');
+  };
+  return abstentionSet(captures, await jsonl(join(DOGFOOD, 'questions.jsonl')), rule, text);
+}
+
+type GInputs = { fresh: string; baseline: string; review: string; reference?: string };
+async function gSet(captures: Capture[], rule: Rule, inputs: GInputs) {
+  const loaded = await loadFresh(parseFreshConfig(await Bun.file(inputs.fresh).json()));
+  const summary = await Bun.file(inputs.baseline).json();
+  const stock: FreshObservation[] = summary.observations.filter(
+    (o: FreshObservation) => o.system === 'baseline',
+  );
+  const observe = (set: Capture[], system: 'baseline' | 'proposal'): FreshObservation[] =>
+    loaded.questions.map((q) => {
+      const c = set.find((x) => x.id === q.id);
+      check(Boolean(c), `No capture for ${q.id}`);
+      const excerpts: Excerpt[] = displayed(c!, rule).map((r) => {
+        const body = loaded.sources.get(`${q.project}/${r.source}`);
+        check(body !== undefined, `Unknown source ${r.source}`);
+        const { start, end } = r.snippetSpan;
+        const text = Array.from(body!).slice(start, end).join('');
+        return { source: r.source, text, start, end, mapping: 'exact', misleading: null };
+      });
+      return {
+        question: q.id,
+        system,
+        kind: 'actual',
+        elapsedMs: c!.elapsedMs ?? 0,
+        failed: Boolean(c!.failed),
+        excerpts,
+        charge: null,
+      };
+    });
+  const earlier = object(await Bun.file(inputs.review).json());
+  const run = (observations: FreshObservation[]) => {
+    const { review, ungraded } = withUngradedAsZero(earlier, observations);
+    const bytes = serialize(observations);
+    review.hashes = { ...object(earlier.hashes), observations: hash(bytes) };
+    const result = computeFresh(
+      loaded.freeze,
+      loaded.hashes.freeze,
+      loaded.questions,
+      review,
+      {
+        releaseFreeze: loaded.hashes.freeze,
+        labels: loaded.hashes.labels,
+        observations: hash(bytes),
+      },
+      loaded.sources,
+      observations,
+      { capUsd: 1, chargedUsd: 0, stopped: false },
+      [],
+    );
+    return { result, ungraded };
+  };
+  const variant = observe(captures, 'proposal');
+  const { result, ungraded } = run([...stock, ...variant]);
+  const metric = (id: string) => {
+    const evidence = result.checks.find((c) => c.id === id)!.evidence as Record<string, unknown>;
+    return evidence;
+  };
+  const proposal = result.cohorts.proposal.summary.overall as Record<string, unknown>;
+  const means = (name: string) =>
+    (proposal.metrics as Record<string, { mean: number | null }>)[name]?.mean ?? null;
+  const out: Record<string, unknown> = {
+    useful8: means('useful8'),
+    ndcg8: means('ndcg8'),
+    versusStock: {
+      useful8:
+        (metric('baseline.useful8').paired as { meanDelta: number; interval95: number[] }) ?? null,
+      ndcg8:
+        (metric('baseline.ndcg8').paired as { meanDelta: number; interval95: number[] }) ?? null,
+    },
+    identifierUseful8: (metric('identifierUseful8').proposal as { mean: number }).mean,
+    unsupportedMisleading: Number(metric('unsupported.misleading').count),
+    ...(await abstentionSet(
+      captures,
+      loaded.questions.map((q) => ({ id: q.id, answerable: q.answerable })),
+      rule,
+    )),
+    ungraded: ungraded.filter((u) => u.system === 'proposal'),
+  };
+  if (inputs.reference) {
+    const reference = observe(await readCaptures(inputs.reference), 'baseline');
+    const paired = run([...reference, ...variant]).result.comparison;
+    out.versusReference = {
+      useful8: paired.useful8?.paired,
+      ndcg8: paired.ndcg8?.paired,
+    };
+  }
+  return out;
+}
+
+if (import.meta.main) {
+  const args = Bun.argv.slice(2);
+  const option = (name: string) => {
+    const at = args.indexOf(name);
+    return at >= 0 ? args.splice(at, 2)[1] : undefined;
+  };
+  const rulePath = option('--rule');
+  const g: Partial<GInputs> = {
+    fresh: option('--fresh'),
+    baseline: option('--baseline'),
+    review: option('--review'),
+    reference: option('--g-reference'),
+  };
+  const rule: Rule = rulePath ? await Bun.file(rulePath).json() : PRODUCT_RULE;
+  if (!args.length) {
+    process.stderr.write('Usage: see the header of variant-report.ts\n');
+    process.exit(1);
+  }
+  const report: Record<string, unknown> = { rule };
+  for (const pair of args) {
+    const [name, spec] = pair.split('=', 2) as [string, string];
+    const [capturesPath, questionsPath] = spec.split('@');
+    const captures = await readCaptures(capturesPath!);
+    const ops = operations(captures);
+    if (name === 'g') {
+      check(Boolean(g.fresh && g.baseline && g.review), 'g needs --fresh, --baseline and --review');
+      report[name] = { ...ops, ...(await gSet(captures, rule, g as GInputs)) };
+    } else if (name === 'notes' || name === 'notes-flat')
+      report[name] = { ...ops, ...(await dogfoodSet(name, captures, rule)) };
+    else {
+      check(Boolean(questionsPath), `${name} needs CAPTURES.json@QUESTIONS.jsonl`);
+      report[name] = {
+        ...ops,
+        ...(await abstentionSet(captures, await jsonl(questionsPath!), rule)),
+      };
+    }
+  }
+  console.log(JSON.stringify(report, null, 1));
+}

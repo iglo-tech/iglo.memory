@@ -8,7 +8,7 @@ import {
 } from '@/scripts/retrieval-eval/proposal-observation';
 import { searchDryRun } from '@/scripts/retrieval-eval/cost-preflight';
 import { parseFreshConfig } from '@/scripts/retrieval-eval/fresh-run';
-import { readConfig } from '@/src/config';
+import { EXPANSION_MODEL, readConfig } from '@/src/config';
 import { PaidCache } from '@/src/paid-cache';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
@@ -61,7 +61,7 @@ test('no variant is the product search itself', async () => {
 
 test('variant models reach the provider and get their own cache entries', async () => {
   const { run, sent } = await prepared();
-  await run({});
+  await run({ expansionModel: EXPANSION_MODEL });
   sent.length = 0;
   await run({ expansionModel: 'other/expander', rerankModel: 'other/reranker' });
   // Embeddings are shared (this stub expands identically for any model);
@@ -77,14 +77,22 @@ test('variant models reach the provider and get their own cache entries', async 
 
 test('expansion off sends no chat request; rerank off sends no rerank request', async () => {
   const { run, sent } = await prepared();
-  const noExpansion = await run({ expansionModel: null });
+  // The product default: expansion off (EXPANSION_ENABLED).
+  const product = await run({});
   expect(sent).toEqual([
     '/api/v1/embeddings qwen/qwen3-embedding-8b',
-    '/api/v1/rerank voyageai/rerank-2.5',
+    '/api/v1/rerank mongodb/rerank-2.5',
   ]);
-  expect(noExpansion.expansion).toEqual({ status: 'complete', variants: 0, dropped: 0 });
+  expect(product.expansion).toEqual({ status: 'off', variants: 0, dropped: 0 });
   sent.length = 0;
-  const noRerank = await run({ rerankModel: null }, REPLAY_QUERIES[1]);
+  const noExpansion = await run({ expansionModel: null }, REPLAY_QUERIES[2]);
+  expect(sent.map((line) => line.split(' ')[0])).toEqual(['/api/v1/embeddings', '/api/v1/rerank']);
+  expect(noExpansion.expansion).toEqual({ status: 'off', variants: 0, dropped: 0 });
+  sent.length = 0;
+  const noRerank = await run(
+    { expansionModel: EXPANSION_MODEL, rerankModel: null },
+    REPLAY_QUERIES[1],
+  );
   expect(sent.map((line) => line.split(' ')[0])).toEqual([
     '/api/v1/embeddings',
     '/api/v1/chat/completions',

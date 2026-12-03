@@ -5,11 +5,15 @@ import { observeProposal, proposalObserver } from '@/scripts/retrieval-eval/prop
 import { requestSearchJson } from '@/src/search-transport';
 import { prepare } from '@/src/prepare';
 import { PaidCache } from '@/src/paid-cache';
+import { EXPANSION_MODEL } from '@/src/config';
 import { cleanup, repository } from '@/test/helpers';
 const config = { project: 'fixture', embedding: { model: 'fixture' } };
 afterEach(cleanup);
 // Never the user's cache: observations here must reach the stub provider.
 const uncached = () => new PaidCache(null);
+// Expansion is off in the product (EXPANSION_ENABLED); these observations
+// cover all three paid stages, so they turn it on.
+const EXPANDED = { expansionModel: EXPANSION_MODEL };
 async function setup(populated = true) {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
@@ -68,6 +72,7 @@ test('observed production search retains unknown usage without recording credent
     request(),
     () => 'PRIVATE_KEY',
     uncached(),
+    EXPANDED,
   );
   expect(observation.status).toBe('PASS');
   expect(observation.result?.results).toHaveLength(1);
@@ -135,7 +140,14 @@ test('stalled HTTP 400 bodies are cancelled without reading or retrying', async 
     },
     { preconnect: () => {} },
   );
-  const observation = await observeProposal(root, 'prepare', injected, () => 'unused', uncached());
+  const observation = await observeProposal(
+    root,
+    'prepare',
+    injected,
+    () => 'unused',
+    uncached(),
+    EXPANDED,
+  );
   expect(observation.status).toBe('FAIL');
   expect(calls).toBe(2); // Concurrent original embedding and expansion, one attempt each.
   expect(pulls).toBe(0);

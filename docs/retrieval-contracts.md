@@ -45,7 +45,8 @@ bytes are not claimed to be exact tokens. Existing explicit configs are preserve
 
 ## Voyage reranking
 
-POST OpenRouter `/api/v1/rerank` with `model: voyageai/rerank-2.5`, the unchanged
+POST OpenRouter `/api/v1/rerank` with `model: mongodb/rerank-2.5` (until v0.1.5
+its legacy alias `voyageai/rerank-2.5`, which scores identically), the unchanged
 `query`, complete `documents` and `top_n` equal to document count (1–40).
 Require all unique input indices, finite scores, exact echoed document text and
 the requested model or observed alias `rerank-2.5`. Order by score descending,
@@ -76,9 +77,11 @@ Absent usage remains unknown. Catalog price zeros are not evidence of free
 reranking. A transport failure without billing information stays unknown even
 when its retry succeeds. Changing rerankers does not require re-embedding.
 
-## Luna expansion
+## Query expansion
 
-The fixed Luna-low prompt returns exactly `{lex:[],vec:[],hyde:[]}`: at most two
+Expansion is off (`EXPANSION_ENABLED` in `src/config.ts`; see
+[decisions](decisions.md#turn-query-expansion-off-2026-12-03)). When it is on,
+the fixed prompt returns exactly `{lex:[],vec:[],hyde:[]}`: at most two
 lexical and two vector strings, one HyDE topic, 512 code points per string and
 40 words per HyDE. Validate controls, Unicode, identifiers, quantities and exact
 protected literals before deduplication. Normalize outer whitespace; empty arrays
@@ -88,11 +91,12 @@ a hard contract: a violation fails with `EXPANSION_FAILED`. A string that fails
 content validation drops only that variant; the search reports the count in
 `expansion` and continues, with the original query alone if nothing survives.
 
-Use the versioned prompt/model in `src/expansion.ts`, strict JSON schema,
-`max_tokens: 1024`, low reasoning and `provider.require_parameters: true`.
+Use the prompt in `src/expansion.ts` with the pinned `EXPANSION_MODEL` and
+`EXPANSION_EFFORT` (`openai/gpt-6-luna`, reasoning `none`), strict JSON schema,
+`max_tokens: 1024` and `provider.require_parameters: true`.
 Require one stopped assistant choice, valid model identity and no tools/refusal.
 Request and streamed response are limited to 65536 bytes; nested content to
-16384 bytes. There is no exact local Luna token-count claim. Original-query
+16384 bytes. There is no exact local token-count claim for the expansion model. Original-query
 admission also enforces the embedding and Voyage limits.
 
 ## Asset provenance

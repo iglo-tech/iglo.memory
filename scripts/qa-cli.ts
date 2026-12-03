@@ -27,14 +27,8 @@ try {
       if(body.top_n!==body.documents.length)throw new Error('incomplete rerank');
       return Response.json({model:'rerank-2.5',results:body.documents.map((text,index)=>({index,relevance_score:body.query==='unknown answer'?0:text.includes('rotation')?1:0.1,document:{text}})).reverse()});
     }
-    if(String(url)==='https://openrouter.ai/api/v1/chat/completions') {
-      const body=JSON.parse(init.body);
-      if(body.model!=='openai/gpt-5.6-luna'||body.reasoning.effort!=='low')throw new Error('expansion contract');
-      const query=body.messages[1].content;
-      if(query.includes('FAIL_EXPANSION'))return new Response('DUMMY_PROVIDER_SECRET',{status:400});
-      const content=JSON.stringify(query==='token renewal'?{lex:['token rotation'],vec:['How to renew a token?'],hyde:[]}:{lex:[query],vec:[],hyde:[]});
-      return Response.json({model:body.model,choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content}}]});
-    }
+    // Query expansion is off (EXPANSION_ENABLED): any expansion request fails the search.
+    if(String(url)==='https://openrouter.ai/api/v1/chat/completions')return new Response('DUMMY_PROVIDER_SECRET',{status:400});
     if(String(url)!=='https://openrouter.ai/api/v1/embeddings')throw new Error('unexpected endpoint');
     const body=JSON.parse(init.body);await Bun.write(log,(await log.text())+JSON.stringify({model:body.model,inputs:body.input.length,kind:body.input[0].startsWith('Context: ')?'documents':'query'})+'\\n');
     if(body.input.some(text=>text.includes('FAIL_PROVIDER')))return new Response('DUMMY_PROVIDER_SECRET',{status:400});
@@ -92,6 +86,8 @@ try {
   if (repeat.embeddedVectors !== 0) throw new Error('unexpected document request');
   const query = await run(['search', 'token renewal']);
   if (query.results[0]?.heading !== 'Authentication') throw new Error('ranking');
+  // Expansion is off: no expansion request is sent (the stub would fail it).
+  if (query.expansion?.status !== 'off') throw new Error('expansion off');
   if (sha256(await Bun.file(file).bytes()) !== sourceHash) throw new Error('source mutation');
   await run(['search', 'token version 1.2.3 value -1 timeout:5']);
   if ((await run(['search', 'unknown answer'])).results.length !== 0) throw new Error('abstention');
@@ -104,10 +100,6 @@ try {
   if (failure.error?.code !== 'EMBEDDING_FAILED' || failure.results !== undefined)
     throw new Error('search failure contract');
   if (sha256(await Bun.file(snapshot).bytes()) !== prior) throw new Error('search mutation');
-  const expansionFailure = await run(['search', 'FAIL_EXPANSION token'], false);
-  if (expansionFailure.error?.code !== 'EXPANSION_FAILED' || expansionFailure.results !== undefined)
-    throw new Error('expansion failure contract');
-  if (sha256(await Bun.file(snapshot).bytes()) !== prior) throw new Error('expansion mutation');
   await Bun.write(file, '# Authentication\nFAIL_PROVIDER token');
   await run(['prepare'], false);
   if (sha256(await Bun.file(snapshot).bytes()) !== prior) throw new Error('failed publication');

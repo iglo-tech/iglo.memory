@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DEFAULT_RERANK_MODEL } from '@/src/config';
 import { AppError } from '@/src/errors';
 import { expansionRequest, parseExpansion } from '@/src/expansion';
 import { cacheDirectory, PaidCache } from '@/src/paid-cache';
@@ -159,7 +160,7 @@ test('rerank is keyed by model, query and the ordered documents', async () => {
   const upstream = provider();
   const cache = new PaidCache(join(fixture(), 'cache'));
   const cached = cache.fetch(upstream.fetch);
-  const body = { model: 'voyageai/rerank-2.5', query: 'q', documents: ['a', 'b'], top_n: 2 };
+  const body = { model: DEFAULT_RERANK_MODEL, query: 'q', documents: ['a', 'b'], top_n: 2 };
   const first = await post(cached, '/rerank', body);
   expect(await post(cached, '/rerank', body)).toEqual(first);
   await post(cached, '/rerank', { ...body, documents: ['b', 'a'] });
@@ -224,7 +225,7 @@ test('a response the product parser rejects is not cached, so the next call reco
   });
   const cache = new PaidCache(join(fixture(), 'cache'));
   const cached = cache.fetch(upstream.fetch);
-  const rerank = { model: 'voyageai/rerank-2.5', query: 'q', documents: ['a', 'b'], top_n: 2 };
+  const rerank = { model: DEFAULT_RERANK_MODEL, query: 'q', documents: ['a', 'b'], top_n: 2 };
   const expansion = expansionRequest('Where are keys?');
   await post(cached, '/chat/completions', expansion);
   await post(cached, '/rerank', rerank);

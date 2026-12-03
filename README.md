@@ -141,9 +141,8 @@ of returning near misses: `results` is empty, `found` is `false` and `reason`
 is `no_relevant_passages`. Search prefers returning a weak match to missing an
 answer: when the match is weak, `confidence` is `"low"`, so check those passages
 before relying on them. An index with no notes gives `reason: "empty_index"`
-instead. `expansion` says whether every rephrasing of the question was used
-(`complete`), some were dropped (`partial`), or all were dropped and only your
-question was searched (`skipped`). Every field is described in
+instead. `expansion` is `off`: search uses your question as written (query
+rephrasing measured no better and was turned off). Every field is described in
 [how it works](docs/how-it-works.md#search).
 
 ## Commands
@@ -219,7 +218,9 @@ Your key stays outside the repository, in
 `~/.config/iglo.memory/credentials.json`, readable only by your user.
 `OPENROUTER_API_KEY` overrides it.
 
-**Never put secrets in indexed Markdown.** Anything there can be sent.
+**Search does not filter anything.** A password, an IP or any other value in
+the indexed notes is returned like any other text, and it is sent to the
+providers above. Keep in the indexed folders only what you accept sending.
 
 ## Configuration
 
@@ -269,7 +270,7 @@ index fresh, run `prepare` from your own cron job or Git hook
 | `SETUP_REQUIRES_TTY`      | `--reset-credentials` was run without a terminal.                       | Run it in an interactive terminal.                                                                                                                                                   |
 | `SETUP_CANCELLED`         | You cancelled the key prompt.                                           | Nothing changed. Run `init` again when ready.                                                                                                                                        |
 | `EMBEDDING_FAILED`        | The embedding request to OpenRouter failed.                             | Check your key, credit and network. If you changed `embedding.model`, check that name.                                                                                               |
-| `EXPANSION_FAILED`        | The rephrasing request failed or returned an invalid reply.             | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
+| `EXPANSION_FAILED`        | Rephrasing (off by default) failed or returned an invalid reply.        | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
 | `RERANK_FAILED`           | The request that orders the results failed.                             | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
 | `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                     | Retry.                                                                                                                                                                               |
 | `QUERY_TOO_LARGE`         | The question is too long.                                               | Ask a shorter question.                                                                                                                                                              |
@@ -341,8 +342,8 @@ on purpose:
   committed, rather than in a user-level index as QMD does by default.
 - One explicit `prepare` command scans and embeds; `search` never refreshes the
   index.
-- Embeddings, query expansion and reranking run remotely through OpenRouter,
-  not on local models.
+- Embeddings and reranking run remotely through OpenRouter, not on local
+  models.
 - There is no daemon or MCP server, and it ships as a single self-contained
   executable.
 

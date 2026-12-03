@@ -38,6 +38,11 @@ test('rerank preserves full query/documents, complete permutation and stable tie
     { index: 0, score: -2 },
   ]);
   expect(parseRerank({ model: 'rerank-2.5', results: body.results }, documents)).toHaveLength(2);
+  // A variant may answer under the provider's own name; the product may not.
+  const renamed = { model: 'rerank-v5.0-fast', results: body.results };
+  expect(parseRerank(renamed, documents, 'cohere/rerank-5-fast', true)).toHaveLength(2);
+  expect(() => parseRerank(renamed, documents)).toThrow();
+  expect(() => parseRerank({ ...renamed, model: '' }, documents, 'a/b', true)).toThrow();
 });
 
 test('rerank rejects malformed indices, changed evidence, models, scores and usage', () => {

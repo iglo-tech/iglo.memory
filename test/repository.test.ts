@@ -91,18 +91,16 @@ test('configuration read preserves bytes and ignores unsupported fields', () => 
   expect(readFileSync(path, 'utf8')).toBe(bytes);
 });
 
-test('the supported reranker model is accepted', () => {
-  expect(
-    validateConfig({
+test('the supported reranker is accepted under its current and its earlier ID', () => {
+  // voyageai/rerank-2.5 is the legacy alias of mongodb/rerank-2.5 (until v0.1.5).
+  for (const model of ['mongodb/rerank-2.5', 'voyageai/rerank-2.5'])
+    expect(
+      validateConfig({ project: 'p', embedding: { model: 'm' }, retrieval: { model } }),
+    ).toEqual({
       project: 'p',
       embedding: { model: 'm' },
-      retrieval: { model: 'voyageai/rerank-2.5' },
-    }),
-  ).toEqual({
-    project: 'p',
-    embedding: { model: 'm' },
-    retrieval: { model: 'voyageai/rerank-2.5' },
-  });
+      retrieval: { model: 'mongodb/rerank-2.5' },
+    });
 });
 
 test('invalid configuration values fail', () => {
@@ -119,6 +117,7 @@ test('invalid configuration values fail', () => {
     { project: 'p', embedding: { model: 'm' }, retrieval: {} },
     { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'cohere/rerank-v3.5' } },
     { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'voyageai/rerank-2.5 ' } },
+    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'mongodb/rerank-2.5-lite' } },
   ]) {
     expect(() => validateConfig(value)).toThrow('configuration');
   }

@@ -2,6 +2,7 @@ import { afterEach, expect, setSystemTime, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readConfig } from '@/src/config';
+import { expand } from '@/src/expansion';
 import { PaidCache } from '@/src/paid-cache';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
@@ -28,7 +29,9 @@ const V012_PREPARE_FIELDS = [
 ];
 /**
  * The search output without the fields added after v0.1.2: `cost` (this
- * change) and `confidence` (v0.1.3). Ranking and rendering must match.
+ * change) and `confidence` (v0.1.3), and with v0.1.2's revision name, which
+ * changed when expansion was turned off (these replays turn it on). Ranking
+ * and rendering must match.
  */
 const ranking = (output: string) => {
   const {
@@ -36,7 +39,7 @@ const ranking = (output: string) => {
     confidence: _confidence,
     ...rest
   } = JSON.parse(output) as Record<string, unknown>;
-  return JSON.stringify(rest);
+  return JSON.stringify({ ...rest, retrievalRevision: 'qwen-luna-voyage-v2' });
 };
 const legacyPrepare = (output: string) => {
   const value = JSON.parse(output) as Record<string, unknown>;
@@ -47,7 +50,11 @@ const snapshotHash = (root: string) =>
     .update(readFileSync(join(indexPath(root), 'snapshot.json')))
     .digest('hex');
 
-/** The current call shape: default provider functions, transport under the paid-call cache. */
+/**
+ * The current call shape: default provider functions, transport under the
+ * paid-call cache. v0.1.2 expanded every question; the product now does not
+ * (EXPANSION_ENABLED), so the stage is turned on to compare like with like.
+ */
 async function cachedReplay(root: string, cache: PaidCache, provider: ReplayProvider) {
   setSystemTime(REPLAY_TIME);
   try {
@@ -61,6 +68,7 @@ async function cachedReplay(root: string, cache: PaidCache, provider: ReplayProv
       const result = await search(root, config, query, undefined, () => 'replay-key', {
         cache,
         fetch: provider.fetch,
+        expansion: expand,
       });
       searches.push({ query, output: JSON.stringify(result) });
     }
@@ -140,6 +148,7 @@ test('a new question pays only for its own calls', async () => {
     await search(root, config, query, undefined, () => 'replay-key', {
       cache,
       fetch: provider.fetch,
+      expansion: expand,
     });
   // Original embedding, expansion, variant embeddings and rerank: one each.
   expect(provider.calls.slice(before)).toEqual([

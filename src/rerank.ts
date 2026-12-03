@@ -52,6 +52,16 @@ export function rerankRequest(
   return payload;
 }
 
+/**
+ * The product's reranker must answer as itself, with or without its vendor
+ * prefix. A variant may answer under the provider's own name (Cohere answers
+ * `rerank-v5.0-fast` for `cohere/rerank-5-fast`).
+ */
+function respondedBy(answered: unknown, model: string, variant: boolean) {
+  if (variant) return typeof answered === 'string' && answered.length > 0;
+  return answered === model || answered === model.slice(model.indexOf('/') + 1);
+}
+
 export function parseRerank(
   body: unknown,
   documents: string[],
@@ -64,7 +74,7 @@ export function parseRerank(
     documents.length > 40 ||
     !record(body) ||
     Object.hasOwn(body, 'error') ||
-    (body.model !== model && body.model !== model.slice(model.indexOf('/') + 1)) ||
+    !respondedBy(body.model, model, variant) ||
     !Array.isArray(body.results) ||
     body.results.length !== documents.length
   )

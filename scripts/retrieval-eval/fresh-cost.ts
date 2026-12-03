@@ -174,13 +174,24 @@ export async function currentPrices(
 }
 
 /** Bounds stay valid only while no listed price exceeds its frozen value. */
-export function priceIncreases(frozen: Prices, current: Prices) {
+/**
+ * Frozen models whose current price is above the frozen one. With `inUse`,
+ * only the models this run calls are compared: a variant run never looks up
+ * the frozen expansion or rerank model it replaces.
+ */
+export function priceIncreases(
+  frozen: Prices,
+  current: Prices,
+  inUse?: { embedding: string[]; chat: string[]; rerank: string[] },
+) {
+  const used = (kind: keyof Prices, model: string) => !inUse || inUse[kind].includes(model);
   const increases: string[] = [];
   for (const [model, rate] of Object.entries(frozen.embedding))
-    if (!(current.embedding[model]! <= rate)) increases.push(model);
+    if (used('embedding', model) && !(current.embedding[model]! <= rate)) increases.push(model);
   for (const [model, rate] of Object.entries(frozen.rerank))
-    if (!(current.rerank[model]! <= rate)) increases.push(model);
+    if (used('rerank', model) && !(current.rerank[model]! <= rate)) increases.push(model);
   for (const [model, rate] of Object.entries(frozen.chat)) {
+    if (!used('chat', model)) continue;
     const now = current.chat[model];
     if (!now || !(now.prompt <= rate.prompt) || !(now.completion <= rate.completion))
       increases.push(model);

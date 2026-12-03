@@ -21,6 +21,9 @@ abstention for recall
 every paid call is cached, how to run a cost measurement or a model variant, and
 how to rescore a new run against an earlier review. Earlier results quoted cap
 charges as costs; they now give the billed cost.
+[Model replacement results](model-replacement-results.md) compare expansion
+models, expansion off, rerank off and five other rerankers (roadmap U20), with
+the [procedure](../model-replacement.md) to repeat it.
 
 ## Corpus and reproduction
 

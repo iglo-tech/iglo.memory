@@ -28,8 +28,9 @@ U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
 now done, and the third held-out evaluation passed ([#22]). U1 stays open for
 its remaining release checks. U16 is new: it holds what U14 left open. U17 (done), U18 and U21 (done) come from dog-fooding on
 Polish notes: search abstained on answerable questions. U19 (paid-call cache, cost
-preflight and billed-cost reporting) is done in [#26] and [#27]; U20,
-choosing a replacement expansion model, is next.
+preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
+query expansion off: no measured set gained from it, and the pinned rerank
+model stays.
 The other items are unchanged proposals. Their **What**, **Why** and
 **Source** text records the repository at `16cbe17`; where it no longer holds,
 the item says so.
@@ -46,7 +47,7 @@ the item says so.
 |    6 | U15 | Decide what search returns for questions the notes cannot answer      | P1       | M      | Done ([#21])                                           |
 |    7 | U17 | Recalibrate abstention for recall on short Polish note queries        | P1       | S–M    | Done ([#28])                                           |
 |    8 | U19 | Cache every paid call; preflight cost; report billed cost             | P1       | M      | Done ([#26], [#27])                                    |
-|    9 | U20 | Replace the deprecated expansion model                                | P1       | M      | Proposal                                               |
+|    9 | U20 | Replace the deprecated expansion model                                | P1       | M      | Done: expansion off                                    |
 |   10 | U21 | Stop abstaining on open questions whose topic is the answer           | P1       | S      | Done (v0.1.5)                                          |
 |   11 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
 |   12 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
@@ -698,6 +699,16 @@ each project's README or docs. None of these tools was run.
   when the model goes away.
 - **Effort:** M. Embeddings and the baseline come from the cache, so a variant
   costs about $0.01–0.04 per 50 questions.
+- **Status:** Done 2026-12-03. Expansion is off: on g, both synthetic note
+  layouts and the private set it changed no abstention outcome and no g
+  useful@8 grade, and turning it off cuts search p95 to 0.7 s and the bill per
+  search by about 30%. `openai/gpt-6-luna` at reasoning `none` is pinned as
+  the vetted setting to turn it back on. Rerank stays: turning it off or
+  using any of five other rerankers fails a gate. It is now pinned under its
+  listed ID, `mongodb/rerank-2.5`. See the
+  [decision](decisions.md#turn-query-expansion-off-2026-12-03), the
+  [results](evaluation/model-replacement-results.md) and the
+  [procedure](model-replacement.md).
 - **Source:** owner direction, 2026-12-03.
 
 ### U21. Stop abstaining on open questions whose topic is the answer — P1

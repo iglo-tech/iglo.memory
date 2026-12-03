@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { proposalExcerpts } from '@/scripts/retrieval-eval/proposal';
 import {
   proposalObserver,
+  EXPANSION_EFFORTS,
   variantEnvironment,
   type ProposalVariant,
 } from '@/scripts/retrieval-eval/proposal-observation';
@@ -62,10 +63,15 @@ import {
   type Observation,
 } from '@/scripts/retrieval-eval/records';
 import { mapExcerpt, type Excerpt } from '@/scripts/retrieval-eval/scoring';
-import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, readConfig } from '@/src/config';
+import {
+  DEFAULT_MODEL,
+  DEFAULT_RERANK_MODEL,
+  EXPANSION_ENABLED,
+  EXPANSION_MODEL,
+  readConfig,
+} from '@/src/config';
 import { requireCredential } from '@/src/credentials';
 import { AppError } from '@/src/errors';
-import { EXPANSION_MODEL } from '@/src/expansion';
 import { prepare } from '@/src/prepare';
 import { readSnapshot } from '@/src/store';
 import { costSince, PaidCache, type Attempt } from '@/src/paid-cache';
@@ -149,8 +155,10 @@ export function parseFreshConfig(value: unknown): FreshConfig {
     const variant = object(c.proposal);
     for (const [field, value] of Object.entries(variant))
       check(
-        (field === 'expansionModel' || field === 'rerankModel') &&
-          (value === null || (typeof value === 'string' && /^[\w.-]+\/[\w.:-]+$/.test(value))),
+        field === 'expansionEffort'
+          ? EXPANSION_EFFORTS.includes(value as string)
+          : (field === 'expansionModel' || field === 'rerankModel') &&
+              (value === null || (typeof value === 'string' && /^[\w.-]+\/[\w.:-]+$/.test(value))),
         `Invalid proposal variant ${field}`,
       );
   }
@@ -732,28 +740,43 @@ async function describeProduct(loaded: Loaded) {
 const stoppedPath = (loaded: Loaded) => join(loaded.config.storage, 'product-changed.json');
 
 /**
- * The frozen prices cover only the frozen models: the build must use exactly
- * those, except for a stage a measurement variant replaces or turns off.
+ * The frozen prices cover only the frozen models. A frozen evaluation runs the
+ * pinned build (checkProduct), which runs the frozen models unless a variant
+ * replaces or turns off a stage; a measurement prices the models it runs
+ * (listed prices for any the freeze lacks). Both keep the frozen embedding.
  */
 export function checkModels(loaded: Loaded) {
-  const proposal = loaded.freeze.systems.proposal;
-  const variant = loaded.config.proposal ?? {};
   check(
-    proposal.embeddingModel === DEFAULT_MODEL &&
-      (variant.expansionModel !== undefined || proposal.expansionModel === EXPANSION_MODEL) &&
-      (variant.rerankModel !== undefined || proposal.rerankModel === DEFAULT_RERANK_MODEL),
+    loaded.freeze.systems.proposal.embeddingModel === DEFAULT_MODEL,
     'The product uses models the freeze does not price',
   );
 }
 
-/** The proposal's expansion and rerank models in this run; `null` is off. */
+/**
+ * The proposal's expansion and rerank models in this run; `null` is off. An
+ * unset stage runs as the product does: in a frozen evaluation the pinned
+ * build's frozen model; in a measurement the current product's (expansion only
+ * when EXPANSION_ENABLED, or when the variant sets an effort).
+ */
 export function proposalModels(loaded: Loaded) {
-  const frozen = loaded.freeze.systems.proposal;
   const variant = loaded.config.proposal ?? {};
+  const frozen = loaded.freeze.systems.proposal;
+  const measurement = loaded.config.mode === 'measurement';
+  const productExpansion =
+    variant.expansionEffort !== undefined || EXPANSION_ENABLED ? EXPANSION_MODEL : null;
   return {
     expansion:
-      variant.expansionModel === undefined ? frozen.expansionModel : variant.expansionModel,
-    rerank: variant.rerankModel === undefined ? frozen.rerankModel : variant.rerankModel,
+      variant.expansionModel !== undefined
+        ? variant.expansionModel
+        : measurement
+          ? productExpansion
+          : frozen.expansionModel,
+    rerank:
+      variant.rerankModel !== undefined
+        ? variant.rerankModel
+        : measurement
+          ? DEFAULT_RERANK_MODEL
+          : frozen.rerankModel,
   };
 }
 
@@ -812,9 +835,10 @@ export async function runFresh(
   const cap = new SpendingCap(loaded.config.capUsd ?? loaded.freeze.spending.capUsd);
   const variant = loaded.config.proposal;
   const models = proposalModels(loaded);
-  if (variant) {
-    // A variant model the freeze does not price gets today's listed price
-    // (a free public lookup) as its bound; nothing paid has happened yet.
+  if (measurement) {
+    // A model the freeze does not price (a variant, or the product's own after
+    // a model change) gets today's listed price (a free public lookup) as its
+    // bound; nothing paid has happened yet.
     const prices = structuredClone(loaded.freeze.spending.prices);
     const missing = {
       embedding: [],
@@ -827,7 +851,9 @@ export async function runFresh(
       Object.assign(prices.rerank, listed.rerank);
     }
     loaded.freeze = { ...loaded.freeze, spending: { ...loaded.freeze.spending, prices } };
-    log(`variant: expansion ${models.expansion ?? 'off'}, rerank ${models.rerank ?? 'off'}`);
+    log(
+      `models: expansion ${models.expansion ?? 'off'}${variant?.expansionEffort ? ` (effort ${variant.expansionEffort})` : ''}, rerank ${models.rerank ?? 'off'}`,
+    );
   }
   const frozen = loaded.freeze.spending.prices;
   const cache = new PaidCache(loaded.config.cache ?? null);
@@ -863,7 +889,8 @@ export async function runFresh(
     plan.report.estimatedUsd <= cap.capUsd,
     `Preflight estimate $${plan.report.estimatedUsd.toFixed(6)} exceeds the $${cap.capUsd} cap; nothing was spent`,
   );
-  const increases = priceIncreases(frozen, await currentPrices(pricedModels(loaded), deps.request));
+  const inUse = pricedModels(loaded);
+  const increases = priceIncreases(frozen, await currentPrices(inUse, deps.request), inUse);
   check(!increases.length, `Prices rose above frozen values: ${increases.join(', ')}`);
   let proxy: PaidProxy | undefined;
   let proxyDirectory: string | undefined;
