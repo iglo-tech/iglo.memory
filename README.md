@@ -310,3 +310,8 @@ See [provenance and prior art](docs/decisions.md#provenance-and-prior-art).
   [releasing](docs/releasing.md).
 - [Reproducing verification](docs/verification.md) and the
   [third-party license record](docs/third-party.md).
+
+## License
+
+iglo.memory is released under the [MIT License](LICENSE). [NOTICE](NOTICE)
+keeps the copyright notice of QMD, the project it is modeled on.

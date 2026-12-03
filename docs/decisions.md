@@ -192,6 +192,26 @@ Deliberate differences from QMD, as implemented here:
 - It ships as one self-contained executable with one search mode and one JSON
   response format; QMD is installed as an npm package that runs on Node or Bun.
 
+## License
+
+iglo.memory is licensed under the MIT License (owner decision, 2026-12-03),
+the same license QMD uses. `LICENSE` holds the MIT text with the line
+"Copyright (c) 2026 Bartek Igielski".
+
+QMD's copyright notice lives in a separate root `NOTICE` file, not in
+`LICENSE`. No QMD source code is copied or adapted here: `src/` does not
+reference QMD, and the evaluation scripts only run QMD as an external
+comparator and read its SQLite index. What iglo.memory takes from QMD are
+ideas and documented parameters (see
+[provenance and prior art](#provenance-and-prior-art)), which the MIT
+conditions do not cover. A second copyright line in `LICENSE` would mark parts
+of the software as QMD's work, and none are. `NOTICE` keeps QMD's notice as attribution,
+copied verbatim from QMD commit `8be0c42395c02ff73bce6d6c2e67d7905b0a771c`.
+If QMD code is ever copied in, its notice must also travel with that code.
+
+The `private` flag in `package.json` stays set. It only stops accidental npm
+publication; the `license` field is `MIT`.
+
 ## Ship retrieval v2 as the 0.x default despite the failed frozen gates
 
 The frozen held-out evaluation recorded `NO_ROLLOUT`

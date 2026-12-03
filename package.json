@@ -2,6 +2,7 @@
   "name": "iglo.memory",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "tokenizers": "bun scripts/tokenizer-assets.ts",
