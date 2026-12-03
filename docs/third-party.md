@@ -56,5 +56,10 @@ the pinned upstream checkouts into the evaluation directory. Duplicate copies
 are unnecessary here. Toolchain dependencies that are not embedded in the
 executable remain governed by their own notices.
 
+QMD is not a component: iglo.memory contains none of its code, and the
+executable does not embed or run it. Its MIT copyright notice is kept as
+attribution in the root [`NOTICE`](../NOTICE) file, next to the project's own
+[`LICENSE`](../LICENSE) ([license decision](decisions.md#license)).
+
 Terms: [MIT](https://opensource.org/license/mit) and
 [Apache-2.0 redistribution conditions](https://www.apache.org/licenses/LICENSE-2.0#redistribution).
