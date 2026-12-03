@@ -1,5 +1,5 @@
 import { AppError } from '@/src/errors';
-import { DEFAULT_RERANK_MODEL, type Config } from '@/src/config';
+import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, type Config } from '@/src/config';
 import { formattedInput } from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
@@ -116,6 +116,23 @@ export function fuseCandidates(
   }
   return ordered.filter((item) => selected.has(key(item.chunk)));
 }
+// Development-selected; see docs/decisions.md ("Abstain when the notes do not
+// answer"). Calibrated only for the default Qwen embedding profile and Voyage
+// rerank-2.5: neither score is a probability.
+export const MINIMUM_SCORE = 0.435546875;
+export type Abstention = { minimumLift: number; confidentScore: number };
+export const ABSTENTION: Abstention = { minimumLift: 0.07, confidentScore: 0.85 };
+/**
+ * Near-miss questions find passages on the right topic (high cosine) that the
+ * reranker does not judge to answer them (little lift above that cosine).
+ * Abstain unless the best rerank score is confident on its own, or rises at
+ * least `minimumLift` above the best cosine of the original question.
+ */
+export function abstains(topRerank: number, topCosine: number, rule: Abstention | null) {
+  return (
+    rule !== null && topRerank < rule.confidentScore && topRerank - topCosine < rule.minimumLift
+  );
+}
 export function checkSearchDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
 }
@@ -131,6 +148,8 @@ export async function search(
     expansion?: (...args: Parameters<typeof expand>) => Promise<Expansion & { dropped?: number }>;
     reranking?: typeof rerank;
     minimumScore?: number;
+    /** `null` turns abstention off; the default depends on the embedding model. */
+    abstention?: Abstention | null;
   } = {},
 ) {
   const deadline = options.deadline ?? performance.now() + 30_000;
@@ -157,6 +176,8 @@ export async function search(
         responseVersion: 2,
         scoreKind: 'ordinal',
         retrievalRevision: 'qwen-luna-voyage-v2',
+        found: false,
+        reason: 'empty_index',
         results: [],
       };
     const budget = budgetFor(config.embedding.model);
@@ -247,8 +268,15 @@ export async function search(
     );
     // Development-selected cutoff; scores are not calibrated probabilities.
     // See docs/retrieval-v2-design.md for sensitivity and rollout limits.
-    const minimumScore = options.minimumScore ?? 0.435546875;
-    const results = scores
+    const minimumScore = options.minimumScore ?? MINIMUM_SCORE;
+    const abstention =
+      options.abstention !== undefined
+        ? options.abstention
+        : config.embedding.model === DEFAULT_MODEL
+          ? ABSTENTION
+          : null;
+    const abstained = abstains(scores[0]?.score ?? 0, lists.vector[0]?.score ?? 0, abstention);
+    const results = (abstained ? [] : scores)
       .filter(({ score }) => score >= minimumScore)
       .slice(0, 8)
       .map(({ index }, rank) => {
@@ -264,6 +292,19 @@ export async function search(
         };
       });
     checkSearchDeadline(deadline);
+    // Plain literals keep one normalized union type for callers (no spreads).
+    if (!results.length)
+      return {
+        query,
+        responseVersion: 2,
+        scoreKind: 'ordinal',
+        retrievalRevision: 'qwen-luna-voyage-v2',
+        preparedAt: snapshot.preparedAt,
+        expansion: summarizeExpansion(expansion),
+        found: false,
+        reason: 'no_relevant_passages',
+        results,
+      };
     return {
       query,
       responseVersion: 2,
@@ -271,6 +312,7 @@ export async function search(
       retrievalRevision: 'qwen-luna-voyage-v2',
       preparedAt: snapshot.preparedAt,
       expansion: summarizeExpansion(expansion),
+      found: true,
       results,
     };
   } catch (error) {

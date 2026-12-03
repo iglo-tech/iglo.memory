@@ -368,3 +368,114 @@ held-out set must confirm it. Dropping changes which candidates reach the
 reranker for searches that used to fail; their ranking quality was not
 measured here. `retrievalRevision` is unchanged because searches that
 succeeded before run exactly as before.
+
+## Abstain when the notes do not answer (2026-12-03)
+
+Roadmap U15. In the fresh frozen evaluation, search returned results for all 10
+completed unsupported questions; the gate allows one. Those questions are
+deliberate near-misses: the notes cover the topic but not the asked fact (for
+example a documented default, asked as "our production value"). The single
+rerank cutoff (`0.435546875`) cannot reject them: their best rerank scores
+reach 0.81, while several answerable questions score below 0.70.
+
+**Rule.** Search returns no passages unless the best rerank score is at least
+`0.85`, or is at least `0.07` above the best cosine similarity between the
+original question's embedding and any prepared passage. The per-passage cutoff
+and the limit of eight still apply to everything that is returned. In code:
+`ABSTENTION` and `abstains()` in `src/search.ts`.
+
+The idea is "lift": a near-miss question is close to passages on its topic, so
+its best cosine is high, but the reranker, which reads the question and the
+complete passage, does not judge any passage to answer it. Its rerank score
+stays near that cosine. An answerable question gets a rerank score well above
+its cosine. A rerank score of 0.85 or more stands on its own: no unsupported
+development question reached it (highest 0.807).
+
+The rule applies only to the default embedding model
+(`qwen/qwen3-embedding-8b`, 4096 dimensions) with Voyage rerank-2.5. Cosine
+scales differ between embedding models. Other configured models keep only the
+per-passage cutoff.
+
+**Output.** Additive, `responseVersion` stays 2. Every search response carries
+`found`. When `results` is empty, `found` is `false` and `reason` says why:
+`no_relevant_passages` (search ran; the rule abstained or no passage passed the
+cutoff) or `empty_index` (the prepared snapshot has no passages and no provider
+was called). PRD amendment A9 records the contract.
+
+**Data.** Calibration used only development questions: every evaluation
+question observed so far, d01–d30, h01–h50 and f01–f50 (130 questions, 26
+unsupported), with their frozen labels. For 47 f questions, the recorded fresh
+run responses were replayed offline through the current search code, which
+reproduced every recorded rerank score. f16, f31 and f47 failed in that run, and
+all 80 d and h questions had no recorded rerank scores, so those 83 searches
+were run again on the same prepared corpus, before U8. Expansion failures fell
+back to searching without expansion (f31 needed it); U8 now drops only the
+invalid variants instead. Billed cost: $0.058, plus 50 aborted hedged query
+embeddings with unknown bills. The per-question values are in
+[abstention-calibration.json](evaluation/abstention-calibration.json).
+`bun scripts/retrieval-eval/abstention-fit.ts` reads them offline and prints
+every count, threshold and interval quoted below.
+
+**Features compared.** Each was fitted by minimizing the unsupported-nonempty
+rate plus the answerable-lost rate over a fixed grid (lift by 0.0025, scores by
+0.005), taking the lower median of tied thresholds; the script header states
+the exact grid and tie rule.
+"Lost" means an answerable question whose results become empty (103 answerable
+questions had results before; f23 already returned none). Counts are
+unsupported nonempty of 26, answerable lost of 103.
+
+| Feature                           |      Fitted | In-sample | Leave one project out | Leave one question set out |
+| --------------------------------- | ----------: | --------- | --------------------- | -------------------------- |
+| Best rerank score                 |       0.635 | 3, 1      | 3, 7                  | 5, 8                       |
+| Gap between the best two scores   |       0.105 | 2, 36     | 6, 29                 | 11, 27                     |
+| Best score minus median candidate |       0.285 | 3, 2      | 4, 4                  | 5, 8                       |
+| Lift over best cosine             |      0.0675 | 0, 6      | 2, 5                  | 3, 5                       |
+| Lift, or confident score (two)    | 0.07, 0.815 | 0, 2      | 1, 3                  | 3, 4                       |
+
+Agreement between the lexical and vector lists did not help. The best
+reranked passage was in both original top-eight lists for 12 of the 13
+unsupported questions that returned results, and for 85 of 103 answerable ones.
+Near-misses share the words and topic of the passage they nearly match.
+
+For the two-threshold rule, the cross-validated rows refit both thresholds on
+each training fold (lower median of tied lifts, then of the confident scores
+tied at that lift). On all data the fit gave a lift of 0.07 and a confident
+score of 0.815. That score sits 0.008 above the highest unsupported score (f50,
+0.807), so the rule uses 0.85 instead. It costs two more answerable questions
+in-sample (d11, h29) and leaves a margin.
+
+The chosen rule (0.07, 0.85) keeps 0 of 26 unsupported and loses 4 of 103
+answerable questions. By set: d loses 1 of 26 answerable (d11, an identifier
+question) and keeps 0 of 4 unsupported; h loses 2 of 39 (h29, h30) and keeps 0
+of 11; f loses 1 of 38 (f02) and keeps 0 of 11. Before the rule, 13 of the 26
+unsupported questions returned results, including h40 and h42 in the older
+sets.
+
+Leaving out the f set is the hardest case: trained on d and h only, which have
+no near-misses, the rule kept 3 of the 11 f near-misses. The rule now includes
+the f near-misses, but a new held-out set whose near-misses are harder than f's
+could still exceed the gate.
+
+**Quality.** Re-scoring the fresh evaluation with the rule (abstained answerable
+questions score zero, recorded failures stay failures; the evaluator's paired
+bootstrap, seed 20260905, 2,000 samples):
+
+| Check                | Recorded                | With the rule           |
+| -------------------- | ----------------------- | ----------------------- |
+| useful@8 vs baseline | +0.231 (0.077 to 0.385) | +0.205 (0.026 to 0.385) |
+| nDCG@8 vs baseline   | +0.283 (0.163 to 0.399) | +0.276 (0.152 to 0.396) |
+| Identifier useful@8  | 0.556 (baseline 0.444)  | 0.556 (baseline 0.444)  |
+| Unsupported nonempty | 10 of 10 completed      | 0 of 11 (f47 rerun)     |
+
+This is in-sample: the f questions helped choose the rule. Only a new frozen
+held-out evaluation can confirm it (U1).
+
+Alternatives not chosen:
+
+- A higher single rerank cutoff: emptying every unsupported question needs
+  0.81 on the grid, which loses 39 answerable questions, 4 of them identifier
+  questions.
+- A higher lift alone (0.08): no unsupported results, but 8 answerable
+  questions lost, two of them identifier questions.
+- Keeping all results and leaving the judgement to the agent: the agent cannot
+  tell a near-miss from an answer, and the release gate counts it as a failure.
