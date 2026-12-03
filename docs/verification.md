@@ -94,22 +94,60 @@ rerank. That covers local
 discovery/config/lock/load/validate/fusion/excerpt/serialization and excludes
 process startup and HTTP transport.
 
-On 2026-12-03, on an AMD Ryzen 5 5600 (6 cores, 12 threads, 32 GB RAM, NVMe
-SSD), Linux 7.0.0, Bun 1.4.2, at 4096 dimensions, with other work running (load
-average 5.6–7.4):
+Measured on 2026-12-03 on an AMD Ryzen 5 5600 (6 cores, 12 threads, 32 GB RAM,
+NVMe SSD) with Linux 7.0.0, Bun 1.4.2 and 4096 dimensions. "Before" is `8c23bd7`
+and "after" is the U14 change. Each pair ran back to back, with other work on the
+machine. The 1-minute load average for each pair is in the last column.
 
-| Path               | Samples |  Median |     p95 |     Max |
-| ------------------ | ------: | ------: | ------: | ------: |
-| In-process, warm   |     100 |  708 ms |  855 ms |  998 ms |
-| Compiled CLI, warm |     100 | 1420 ms | 1853 ms | 2170 ms |
-| Compiled CLI, cold |      20 | 1846 ms | 2270 ms | 2329 ms |
+| Path               | Samples | Before: median / p95 / max | After: median / p95 / max | Load     |
+| ------------------ | ------: | -------------------------- | ------------------------- | -------- |
+| In-process, warm   |     100 | 619 / 660 / 691 ms         | 440 / 461 / 482 ms        | 3.2–3.8  |
+| Compiled CLI, warm |     100 | 1183 / 1235 / 1334 ms      | 519 / 540 / 552 ms        | 3.1–3.7  |
+| In-process, warm   |     100 | 721 / 858 / 1023 ms        | 558 / 703 / 983 ms        | 8.9–12.9 |
+| Compiled CLI, warm |     100 | 1544 / 1866 / 2378 ms      | 645 / 885 / 1092 ms       | 8.9–13.1 |
+| Compiled CLI, cold |      20 | 1786 / 1883 / 1922 ms      | 1445 / 1678 / 1726 ms     | 3.2–12.8 |
+
+The cold pair ran while the load fell, after-run first, so the "after" run had
+the higher load.
+
+`dist/benchmark-cli --version` took a median of 350 ms before and 17 ms after
+(20 interleaved runs, load 3.6–3.9). Before U14, the first U7 measurement had a
+compiled CLI median of 1420 ms at load 5.6–7.4.
 
 PRD §16 requires: "vector search must complete in under one second excluding
-query embedding latency". The in-process maximum was 998 ms. The compiled CLI
-number is a stricter end-to-end measure, because it adds process startup and
-the rest of the command; it was over one second on that run.
-`dist/benchmark-cli --version` alone took about 360 ms. A 20-sample CLI control
-at 1,536 dimensions had a median of 1073 ms on the same machine.
+query embedding latency". The compiled CLI number is a stricter end-to-end
+measure, because it adds process startup and the rest of the command. At low
+load, every warm CLI sample is now under one second. Under load 9–13 the
+maximum was 1092 ms. Cold runs are still over one second, because they read
+10,000 vector files back from disk.
+
+Where a warm compiled-CLI search spent its time, from stage timers on the same
+fixture at load 3.8 (single runs, so ±10%):
+
+| Stage                                                    | Before |  After |
+| -------------------------------------------------------- | -----: | -----: |
+| Process startup (evaluating the 5 MB tokenizer JSON)     | 350 ms |  17 ms |
+| Snapshot read, `JSON.parse` and validation               | 180 ms | 172 ms |
+| Vector load: 10,000 files, SHA-256 and finite checks     | 285 ms | 250 ms |
+| Tokenizer construction for the query budget              | 140 ms |   0 ms |
+| Vector and lexical candidates, with tie-break sorting    | 160 ms |  55 ms |
+| Lock, rerank request, excerpts, serialization, transport | ~60 ms | ~30 ms |
+
+U14 made five changes. None of them changes scores, ranking or the index format:
+
+- The tokenizer vocabulary is imported as text and parsed only when needed.
+- Token limits are first checked against an upper bound, the UTF-8 byte length
+  of the NFC form plus one. Byte-level BPE cannot produce more tokens than
+  bytes. The tokenizer loads only when the bound is over the limit.
+- Tie-breaks compare strings in UTF-8 byte order without allocating `Buffer`s.
+- Vectors are read into shared `Float32Array` blocks with one directory check.
+  The finiteness and nonzero checks are part of the norm sum. Every vector is
+  still verified with SHA-256.
+- Cosine uses a typed copy of the query. It keeps one accumulator in index
+  order.
+
+What remains is mostly I/O and integrity checks on the current format: opening
+and hashing 10,000 vector files, and parsing and validating a 21 MB snapshot.
 
 The earlier published maxima, 524 ms at 1,536 dimensions and 629 ms at 3,072,
 were measured on 2026-09-05, before query expansion and reranking were added.
