@@ -63,3 +63,42 @@
 {"id": "u18", "query": "jaki jest NIP firmy", "answerable": false, "slice": "near-miss"}
 {"id": "u19", "query": "ile zarobiłem w Q2", "answerable": false, "slice": "near-miss"}
 {"id": "u20", "query": "jak się nazywa pies Oli", "answerable": false, "slice": "unrelated"}
+{"id": "y01", "query": "czy wolno logować się na serwer jako root", "answerable": true, "slice": "yes-no", "evidence": ["root login wyłączony"]}
+{"id": "y02", "query": "czy mogę dać Paragonowi darmowy plan", "answerable": true, "slice": "yes-no", "evidence": ["nie chce darmowego planu w Paragonie"]}
+{"id": "y03", "query": "czy można wydać lumo.notes na BSL", "answerable": true, "slice": "yes-no", "evidence": ["żadnego BSL ani"]}
+{"id": "y04", "query": "czy mogę dzwonić do pani Ewy po 16", "answerable": true, "slice": "yes-no", "evidence": ["tylko telefonicznie przed 15:00"]}
+{"id": "y05", "query": "czy mogę umówić spotkanie w poniedziałek", "answerable": true, "slice": "yes-no", "evidence": ["spotkania tylko wt/czw po 13:00"]}
+{"id": "y06", "query": "czy powinienem pisać do klientów na WhatsAppie", "answerable": true, "slice": "yes-no", "evidence": ["komunikacja z klientami mailowo, nie na WhatsAppie"]}
+{"id": "y07", "query": "czy wolno używać any w TypeScripcie", "answerable": true, "slice": "yes-no", "evidence": ["TypeScript strict, bez `any`"]}
+{"id": "y08", "query": "czy mam dodawać emoji do dokumentacji", "answerable": true, "slice": "yes-no", "evidence": ["zero emoji w dokumentacji"]}
+{"id": "y09", "query": "czy robimy aplikację mobilną Paragonu", "answerable": true, "slice": "yes-no", "evidence": ["nie robimy aplikacji mobilnej dla Paragonu"]}
+{"id": "y10", "query": "czy kontrybutorzy muszą podpisywać CLA", "answerable": true, "slice": "yes-no", "evidence": ["brak CLA dla kontrybutorów"]}
+{"id": "y11", "query": "czy lumo.notes zbiera telemetrię", "answerable": true, "slice": "yes-no", "evidence": ["telemetria: brak, świadomie"]}
+{"id": "y12", "query": "czy panel Coolify jest dostępny z internetu", "answerable": true, "slice": "yes-no", "evidence": ["dostęp tylko przez Tailscale"]}
+{"id": "y13", "query": "can I log in to kompas over SSH with a password", "answerable": true, "slice": "yes-no", "evidence": ["tylko klucze ed25519"]}
+{"id": "y14", "query": "should I write commit messages in Polish", "answerable": true, "slice": "yes-no", "evidence": ["commity po angielsku"]}
+{"id": "y15", "query": "is it ok to call instead of writing an update", "answerable": true, "slice": "yes-no", "evidence": ["prefer async updates over calls"]}
+{"id": "y16", "query": "am I allowed to run Drizzle migrations automatically on deploy", "answerable": true, "slice": "yes-no", "evidence": ["migracje Drizzle odpalane ręcznie"]}
+{"id": "v01", "query": "czy wolno mi deployować Szafę w piątek", "answerable": false, "slice": "near-miss"}
+{"id": "v02", "query": "czy mogę dać Zosi rabat na abonament", "answerable": false, "slice": "near-miss"}
+{"id": "v03", "query": "czy Ola może pracować w weekendy", "answerable": false, "slice": "near-miss"}
+{"id": "v04", "query": "can I upgrade Postgres on latarnia", "answerable": false, "slice": "near-miss"}
+{"id": "v05", "query": "czy mogę zjeść pizzę na kolację", "answerable": false, "slice": "unrelated"}
+{"id": "v06", "query": "am I allowed to park in front of the office", "answerable": false, "slice": "unrelated"}
+{"id": "h01", "query": "jak deployować lumo.dev", "answerable": true, "slice": "how-to", "evidence": ["deploy lumo.dev: Coolify"]}
+{"id": "h02", "query": "jak zrobić backup Ghosta", "answerable": true, "slice": "how-to", "evidence": ["backup Ghosta: cron 3:00"]}
+{"id": "h03", "query": "jak wydać nową wersję lumo.notes", "answerable": true, "slice": "how-to", "evidence": ["release: tag `v*`"]}
+{"id": "h04", "query": "jak zalogować się na kompas", "answerable": true, "slice": "how-to", "evidence": ["tylko klucze ed25519"]}
+{"id": "h05", "query": "jak wejść do panelu Coolify", "answerable": true, "slice": "how-to", "evidence": ["dostęp tylko przez Tailscale"]}
+{"id": "h06", "query": "jak puścić migracje w Paragonie", "answerable": true, "slice": "how-to", "evidence": ["migracje Drizzle odpalane ręcznie"]}
+{"id": "h07", "query": "how do I deploy Paragon", "answerable": true, "slice": "how-to", "evidence": ["deploy Paragonu"]}
+{"id": "h08", "query": "how do I release lumo.notes", "answerable": true, "slice": "how-to", "evidence": ["release: tag `v*`"]}
+{"id": "h09", "query": "how do I roll back lumo.dev", "answerable": true, "slice": "how-to", "evidence": ["rollback przez poprzedni obraz w Coolify"]}
+{"id": "h10", "query": "jak naprawić pełny dysk na kompasie", "answerable": true, "slice": "how-to", "evidence": ["max-size=10m"]}
+{"id": "h11", "query": "jak parzyć kawę", "answerable": true, "slice": "how-to", "evidence": ["15 g na 250 ml"]}
+{"id": "h12", "query": "how to monitor certificate expiry", "answerable": true, "slice": "how-to", "evidence": ["Uptime Kuma sprawdza wygasanie TLS"]}
+{"id": "w01", "query": "jak deployować Szafę", "answerable": false, "slice": "near-miss"}
+{"id": "w02", "query": "jak skonfigurować Kubernetesa", "answerable": false, "slice": "near-miss"}
+{"id": "w03", "query": "how do I set up Sentry for Paragon", "answerable": false, "slice": "near-miss"}
+{"id": "w04", "query": "how do I renew the OVH domain", "answerable": false, "slice": "near-miss"}
+{"id": "w05", "query": "jak upiec chleb", "answerable": false, "slice": "unrelated"}

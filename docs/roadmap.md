@@ -26,7 +26,7 @@ last four resolve A1, U2, U3, U4, U6, U7 and U9–U13; each resolved item has a
 dated **Status** line that cites its PR. After the fresh evaluation ([#15]), U8 was raised to P1 and U15 was added;
 U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
 now done, and the third held-out evaluation passed ([#22]). U1 stays open for
-its remaining release checks. U16 is new: it holds what U14 left open. U17 (done), U18 and U21 (done) come from dog-fooding on
+its remaining release checks. U16 is new: it holds what U14 left open. U17 (done), U18, U21 (done) and U22 (done) come from dog-fooding on
 Polish notes: search abstained on answerable questions. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
@@ -49,26 +49,27 @@ the item says so.
 |    8 | U19 | Cache every paid call; preflight cost; report billed cost             | P1       | M      | Done ([#26], [#27])                                    |
 |    9 | U20 | Replace the deprecated expansion model                                | P1       | M      | Done: expansion off                                    |
 |   10 | U21 | Stop abstaining on open questions whose topic is the answer           | P1       | S      | Done (v0.1.5)                                          |
-|   11 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
-|   12 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
-|   13 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
-|   14 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
-|   15 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
-|   16 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                           |
-|   17 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                           |
-|   18 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                           |
-|   19 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                           |
-|   20 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                               |
-|   21 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                           |
-|   22 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
-|   23 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
-|   24 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
-|   25 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
-|   26 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
-|   27 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
-|   28 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
-|   29 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
-|   30 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
+|   11 | U22 | Stop abstaining on permission and how-to questions                    | P1       | S      | Done                                                   |
+|   12 | U14 | Investigate search latency at 4096 dimensions                         | P2       | S      | Done ([#23]); remainder is U16                         |
+|   13 | U18 | Keep unrelated bullets out of one passage in flat note lists          | P2       | M      | Proposal                                               |
+|   14 | M1  | Ship an agent usage guide and skill file, including folder roles      | P2       | S      | Proposal                                               |
+|   15 | M2  | `get <passageId>` returns the full prepared passage                   | P2       | M      | Proposal                                               |
+|   16 | U5  | Name the offending file in `SOURCE_INVALID`                           | P2       | S      | Proposal                                               |
+|   17 | A1  | Fail `prepare` when a source root is missing                          | P2       | S      | Done ([#13])                                           |
+|   18 | U12 | Remove or validate the half-implemented `retrieval.model` setting     | P2       | S      | Done ([#14])                                           |
+|   19 | U6  | Add `--help`, and accept queries that start with `-`                  | P2       | S      | Done ([#13])                                           |
+|   20 | U7  | Re-measure search performance at 4096 dimensions on the product path  | P2       | S–M    | Done ([#14])                                           |
+|   21 | M3  | Return read-only frontmatter metadata with results                    | P2       | M      | Proposal                                               |
+|   22 | U9  | Remove dead ranking code, unused exports and duplicate helpers        | P3       | S      | Done ([#14])                                           |
+|   23 | U10 | Remove or populate the stray tracked `.agent/memory.json`             | P3       | S      | Done ([#14])                                           |
+|   24 | U11 | Report preparation progress on stderr                                 | P3       | S      | Done ([#13])                                           |
+|   25 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`              | P3       | S      | Done ([#14])                                           |
+|   26 | U16 | Make cold search faster (packed vector file, overlapped loading)      | P3       | M–L    | Needs decision                                         |
+|   27 | A2  | Skip expansion when the lexical signal is already strong              | P3       | M–L    | Proposal                                               |
+|   28 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)     | P3       | M      | Proposal                                               |
+|   29 | M4  | Scope search to a path prefix, with an optional result count          | P3       | S–M    | Proposal                                               |
+|   30 | M5  | Find near-duplicates of a file, to support promotion out of the inbox | P3       | M      | Proposal                                               |
+|   31 | M6  | Return folder context from index files                                | P3       | M      | Proposal                                               |
 
 ## Adopt from upstream
 
@@ -732,6 +733,29 @@ each project's README or docs. None of these tools was run.
   [decision](decisions.md#open-questions-relax-the-lift-rule-2026-12-03).
 - **Source:** `src/question.ts`, `src/search.ts` (`ABSTENTION.openLift`),
   `scripts/retrieval-eval/abstention-open-fit.ts`.
+
+### U22. Stop abstaining on permission and how-to questions — P1
+
+- **What:** Keep the results of open questions ("jak deployować X", "how do I
+  X") and yes/no permission questions ("czy wolno mi X", "can I X") when the
+  reranker rates their best passage well, whatever its cosine.
+- **Why:** Dog-fooding v0.1.5 and v0.1.6 each left one real query empty
+  although a note answers it: a permission question and a how-to question
+  about the same note. In both, the answer ranked first after rerank (0.72
+  and 0.69), but the question's cosine to it was higher (0.78 and 0.79). The
+  lift was negative, and below the threshold for the question's class.
+- **Effort:** S.
+- **Status:** Done 2026-12-03. `src/question.ts` adds a permission kind. An
+  open or permission question whose best rerank score is at least
+  `topicScore` (0.61) needs no lift. On a private real-world Polish notes
+  corpus of 119 queries (the earlier 66, both owner misses, and new yes/no
+  and how-to classes), answerable questions with no results fall from 6 of 93
+  to 1, and unsupported questions with results stay at 0 of 26. g, both
+  synthetic layouts (now with yes/no and how-to questions), and g useful@8 and
+  nDCG@8 are unchanged. See the
+  [decision](decisions.md#permission-and-how-to-questions-2026-12-03).
+- **Source:** `src/question.ts`, `src/search.ts` (`ABSTENTION.topicScore`),
+  `test/no-gatekeeping.test.ts`.
 
 ## Considered and rejected
 

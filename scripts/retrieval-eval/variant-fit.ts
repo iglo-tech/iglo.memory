@@ -20,20 +20,26 @@
  * score. Ties take the lower median in (lift, open lift, cutoff) order. `strongLift` (the confidence flag) keeps its
  * distance above the lift from the shipped rule.
  *
+ * `topicScore` is not fitted either. The rule copies the shipped value, which
+ * was chosen for mongodb/rerank-2.5 on few open and permission questions, and
+ * the fit applies it as is. The output lists it under `unfitted`, and the fit
+ * prints a warning: for another reranker, check its open and permission
+ * questions by hand or remove the field (they then need the lifts alone).
+ *
  * It prints the fit, the in-sample counts per set and a leave-one-set-out
  * check: the rule refitted without a set, applied to that set.
  */
 import { join } from 'node:path';
 import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
 import type { Rule } from '@/scripts/retrieval-eval/variant-report';
-import { isOpenQuestion } from '@/src/question';
+import { questionKind, type QuestionKind } from '@/src/question';
 import { ABSTENTION } from '@/src/search';
 
 type Row = {
   set: string;
   id: string;
   answerable: boolean;
-  open: boolean;
+  kind: QuestionKind;
   top: number;
   cos: number;
 };
@@ -62,8 +68,12 @@ async function labels(name: string, questionsPath?: string): Promise<Map<string,
   );
 }
 
+// The topic score is the shipped one, not fitted (see the header).
 const keeps = (r: Row, p: Params) =>
-  r.top >= p.cutoff && (r.top >= p.confident || r.top - r.cos >= (r.open ? p.open : p.lift));
+  r.top >= p.cutoff &&
+  (r.top >= p.confident ||
+    (r.kind !== 'specific' && r.top >= ABSTENTION.topicScore!) ||
+    r.top - r.cos >= (r.kind === 'open' ? p.open : p.lift));
 
 export function counts(rows: Row[], p: Params) {
   const answerable = rows.filter((r) => r.answerable);
@@ -127,9 +137,11 @@ export const toRule = (p: Params): Rule => ({
   abstention: {
     minimumLift: p.lift,
     openLift: p.open,
+    topicScore: ABSTENTION.topicScore,
     strongLift: p.lift + (ABSTENTION.strongLift - ABSTENTION.minimumLift),
     confidentScore: p.confident === Infinity ? 2 : p.confident,
   },
+  unfitted: ['abstention.topicScore'],
 });
 
 if (import.meta.main) {
@@ -150,7 +162,7 @@ if (import.meta.main) {
         set: name,
         id: c.id,
         answerable: answerable.get(c.id)!,
-        open: isOpenQuestion(c.query),
+        kind: questionKind(c.query),
         top: c.candidates[0]?.rerank ?? 0,
         cos: c.topCosine,
       });
@@ -163,6 +175,10 @@ if (import.meta.main) {
     return `answerable empty ${c.answerableEmpty.length}/${c.answerable}, unsupported nonempty ${c.unsupportedNonempty.length}/${c.unsupported}`;
   };
   console.log(`Fit on ${sets.join(', ')} (w ${W}): ${JSON.stringify(params)}`);
+  console.log(
+    `Not fitted: topicScore ${ABSTENTION.topicScore} is the shipped value for ` +
+      'mongodb/rerank-2.5; check it for another reranker (docs/model-replacement.md).',
+  );
   for (const set of sets)
     console.log(
       `- ${set} in sample: ${show(

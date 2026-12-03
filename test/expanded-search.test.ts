@@ -349,7 +349,7 @@ test('the default Qwen profile abstains by rerank lift over the best cosine', as
 
 test('an open question is answered by an on-topic passage the reranker scores below its cosine', async () => {
   const root = await prepared();
-  const ask = (query: string, queryVector: number[]) =>
+  const ask = (query: string, queryVector: number[], score = 0.75) =>
     search(
       root,
       config,
@@ -358,8 +358,7 @@ test('an open question is answered by an on-topic passage the reranker scores be
       () => 'fixture',
       {
         expansion: noOp,
-        reranking: async (_query, documents) =>
-          documents.map((_, index) => ({ index, score: 0.75 })),
+        reranking: async (_query, documents) => documents.map((_, index) => ({ index, score })),
       },
     );
   // Best cosine 0.81, rerank 0.75: lift -0.06. A value question abstains; an
@@ -372,8 +371,13 @@ test('an open question is answered by an on-topic passage the reranker scores be
   const open = await ask('jak wygląda configuration', topical);
   expect(open).toMatchObject({ found: true, confidence: 'low' });
   expect(open.results.length).toBeGreaterThan(0);
-  // Below the open lift (-0.0875) an open question still abstains.
-  expect(
-    await ask('how does the configuration work', [0.85, 0.5268, ...Array<number>(4094).fill(0)]),
-  ).toMatchObject({ found: false, results: [] });
+  // Rerank 0.75 is above the topic score (0.61): even a lift of -0.10 keeps
+  // an open question's results.
+  const higher = [0.85, 0.5268, ...Array<number>(4094).fill(0)];
+  expect(await ask('how does the configuration work', higher)).toMatchObject({ found: true });
+  // Below the topic score and the open lift (-0.0875) it abstains.
+  expect(await ask('how does the configuration work', higher, 0.6)).toMatchObject({
+    found: false,
+    results: [],
+  });
 });
