@@ -611,11 +611,14 @@ confirm the rule (U1).
 
 ## Cache every paid call, and estimate before spending (2026-12-03)
 
-The third held-out evaluation cost $0.93, and $0.59 of it was an aborted
-attempt. Real provider spending in the completed run was about $0.04; the rest
-was reservations charged for a stock baseline that reports no usage. Search
-cached nothing, and `prepare` reused vectors only inside one index, so a new
-worktree, a rebuilt index or a rerun of the same questions paid again.
+The third held-out evaluation recorded $0.93 against its caps, $0.59 of it for
+an aborted attempt. Those were cap charges, not bills: the stock baseline
+reports no usage, so it was charged its full frozen reservations. The provider
+billed about $0.042 for the completed run and at most $0.01 for the aborted
+one. Rerank and expansion are nearly all of a search's bill; embeddings are a
+fraction of a cent per run. Search cached nothing, and `prepare` reused vectors
+only inside one index, so a new worktree, a rebuilt index or a rerun of the
+same questions paid again.
 
 **Cache.** Every paid call goes through a `fetch` wrapper
 (`src/paid-cache.ts`) in front of OpenRouter. It is persistent and
