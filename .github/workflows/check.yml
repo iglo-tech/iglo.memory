@@ -17,6 +17,13 @@ jobs:
         run: npx --yes bun@1.4.2 install --frozen-lockfile
       - name: Lint, format, test and typecheck
         run: sh scripts/check.sh
+      # Verified notice inputs. Every cached file is re-hashed before use, so a stale or
+      # partial restore cannot change the notices; it only saves downloads.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/third-party-notices
+          key: third-party-notices-${{ hashFiles('scripts/bun-runtime-licenses.json', 'scripts/third-party-notices.ts') }}
+          restore-keys: third-party-notices-
       - name: Build standalone executable
         run: sh scripts/build.sh
       - name: Verify CLI, terminal and clean-machine behavior

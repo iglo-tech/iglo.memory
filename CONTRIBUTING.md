@@ -65,7 +65,7 @@ Keep both caches for offline builds.
 The **Check and build Linux executable** workflow runs on every push and pull
 request. It checks, builds, runs the QA harnesses, packages the executable and
 installs it with `scripts/qa-install.sh`. The run attaches
-`iglo.memory-linux-x64.tar.gz` (executable and notices) as an artifact for 14
+`iglo.memory-linux-x64.tar.gz` (executable, license and notices) as an artifact for 14
 days; rerunning the build creates a fresh download.
 
 The **Release executables** workflow builds and verifies linux-x64,

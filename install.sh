@@ -177,6 +177,16 @@ main() {
   if [ -n "${XDG_DATA_HOME:-}${HOME:-}" ] && mkdir -p "$data_dir" 2>/dev/null &&
     cp "$temp/extract/THIRD_PARTY_NOTICES.txt" "$data_dir/THIRD_PARTY_NOTICES.txt" 2>/dev/null; then
     notices="$data_dir/THIRD_PARTY_NOTICES.txt"
+    # Install LICENSE and NOTICE too. The v0.1.0 tarballs do not contain them; then remove
+    # copies left by a newer release, so the files always match the installed executable.
+    for file in LICENSE NOTICE; do
+      if tar -xzf "$temp/$asset" -C "$temp/extract" "$file" 2>/dev/null &&
+        [ -f "$temp/extract/$file" ] && [ ! -L "$temp/extract/$file" ]; then
+        cp "$temp/extract/$file" "$data_dir/$file" 2>/dev/null || true
+      else
+        rm -f "$data_dir/$file"
+      fi
+    done
   else
     notices="the release tarball $asset"
   fi
