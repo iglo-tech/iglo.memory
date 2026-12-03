@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Chunk } from '@/src/chunks';
 import {
   buildLexical,
+  fold,
   queryTerms,
   scoreLexical,
   stem,
@@ -180,6 +181,33 @@ describe('Polish-aware query terms', () => {
     ).toEqual(['rule']);
   });
 
+  test('names, backticked words and flags stay in the query', () => {
+    // Fillers match as written: mają is filler, Maja the name is not; są is, SA is not.
+    expect(queryTerms('Kiedy mają urlop Maja i Lumo SA?')).toEqual(['urlop', 'maja', 'lumo', 'sa']);
+    expect(queryTerms('czy moge deployowac')).toEqual(['deployowac']);
+    expect(queryTerms('czy są testy')).toEqual(['testy']);
+    expect(queryTerms('does it work')).toEqual(['it', 'work']);
+    expect(queryTerms('what will the may release do')).toEqual(['will', 'may', 'release']);
+    expect(queryTerms('what does the `jak` flag do')).toEqual(['jak', 'flag']);
+    expect(queryTerms('git push -u origin')).toEqual(['git', 'push', 'u', 'origin']);
+    expect(queryTerms('git push --force-with-lease')).toEqual([
+      'git',
+      'push',
+      'force-with-lease',
+      'force',
+      'with',
+      'lease',
+    ]);
+    // A hyphen inside a word is not a flag.
+    expect(queryTerms('it re-signs the traffic')).toEqual([
+      'it',
+      're-signs',
+      're',
+      'signs',
+      'traffic',
+    ]);
+  });
+
   test('six-letter stems join inflected forms at half weight', () => {
     expect(stem('deployować')).toBe('deploy');
     expect(stem('deploymentu')).toBe('deploy');
@@ -213,6 +241,58 @@ describe('Polish-aware query terms', () => {
     // A term found as a word gets no fuzzy matches on top.
     const both = buildLexical([chunk('word', 'deploy'), chunk('compound', 'autodeploy')]);
     expect(scoreLexical(both, 'deploy').map((x) => x.passageId)).toEqual(['word']);
+  });
+
+  test('trigram fallback skips identifiers and keeps the best three by Dice', () => {
+    const near = buildLexical([chunk('v6', 'v0.1.6 E_AUTH_403'), chunk('other', 'backup')]);
+    // Only the parts found as written score; `v0.1.6` is no near match for `v0.1.9`.
+    expect(scoreLexical(near, 'v0.1.9')).toEqual(scoreLexical(near, 'v0 1'));
+    expect(scoreLexical(near, 'E_AUTH_404')).toEqual(scoreLexical(near, 'e auth'));
+    // Against a sort of every vocabulary term by Dice of string trigram sets.
+    const grams = (term: string) => {
+      const padded = ` ${fold(term)} `;
+      return new Set(Array.from({ length: padded.length - 2 }, (_, i) => padded.slice(i, i + 3)));
+    };
+    const dice = (a: Set<string>, b: Set<string>) =>
+      (2 * [...a].filter((gram) => b.has(gram)).length) / (a.size + b.size);
+    let seed = 7;
+    const random = () => {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return (seed >>> 0) / 4294967296;
+    };
+    const letters = 'abcdełą';
+    const word = () =>
+      Array.from(
+        { length: 3 + Math.floor(random() * 6) },
+        () => letters[Math.floor(random() * letters.length)],
+      ).join('');
+    const vocabulary = [...new Set(Array.from({ length: 2000 }, word))];
+    const index = buildLexical(vocabulary.map((term) => chunk(term, term)));
+    for (let i = 0; i < 40; i++) {
+      // No vocabulary word starts with z: no stem match, so every query takes the fallback.
+      const query = 'z' + word() + word();
+      const wanted = grams(query);
+      const expected = vocabulary
+        .map((term) => ({ term, value: dice(wanted, grams(term)) }))
+        .filter((item) => item.value >= 0.5)
+        .sort((a, b) => b.value - a.value || (a.term < b.term ? -1 : a.term > b.term ? 1 : 0))
+        .slice(0, 3);
+      const got = scoreLexical(index, query);
+      if (wanted.size < 4) expect(got).toEqual([]);
+      else
+        expect(new Set(got.map((x) => x.passageId))).toEqual(new Set(expected.map((x) => x.term)));
+    }
+    // Only the first four words that nothing else finds get the fallback.
+    const many = buildLexical(
+      ['alphax', 'bravox', 'charlx', 'deltax', 'echoxx'].map((term) => chunk(term, term)),
+    );
+    expect(
+      scoreLexical(many, 'alphay bravoy charly deltay echoxy')
+        .map((x) => x.passageId)
+        .sort(),
+    ).toEqual(['alphax', 'bravox', 'charlx', 'deltax']);
   });
 
   test('an index prepared before the change scores with stems, no rebuild', () => {
