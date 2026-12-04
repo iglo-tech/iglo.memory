@@ -46,6 +46,12 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
 <passageId>` (several IDs at once work) for the full `text` as indexed,
   rather than opening the file, which may have changed since.
   `score` is the rank (1, 0.5, 0.33…), not a probability.
+- `metadata` (present only when the note has YAML frontmatter): its flat keys,
+  such as `status`, `date` or `tags`; `get` returns it too. Check it before
+  citing a passage. If `status` (or a similar field) says `superseded`,
+  `deprecated`, `rejected`, `draft` or the like, do not present the passage as
+  current: say what it is, and search for what replaced it. Search never hides
+  or reorders a passage because of its metadata.
 - `confidence`: `high` means the best passage clearly answers. `low` means it
   only just passed, or a model judged it to answer: read the passages before
   relying on them. `unrated` means no calibrated check ran (another embedding

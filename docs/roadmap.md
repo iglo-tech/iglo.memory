@@ -35,7 +35,8 @@ which answers 10 of the 12 remaining empties without new leaks. U16 (done)
 packs the vectors into one file and overlaps the question's embedding with
 loading; ranking is unchanged. U25 (done) gives every failure a stable code,
 an action and a retry verdict, and degrades search instead of failing it when
-the rerank fails; M1 (done) ships the agent skill file it documents. U19 (paid-call cache, cost
+the rerank fails; M1 (done) ships the agent skill file it documents. M2
+(done) adds `get`, and M3 (done) returns frontmatter metadata with results. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
 model stays.
@@ -70,7 +71,7 @@ the item says so.
 |   21 | U12 | Remove or validate the half-implemented `retrieval.model` setting       | P2       | S      | Done ([#14])                                           |
 |   22 | U6  | Add `--help`, and accept queries that start with `-`                    | P2       | S      | Done ([#13])                                           |
 |   23 | U7  | Re-measure search performance at 4096 dimensions on the product path    | P2       | S–M    | Done ([#14])                                           |
-|   24 | M3  | Return read-only frontmatter metadata with results                      | P2       | M      | Proposal                                               |
+|   24 | M3  | Return read-only frontmatter metadata with results                      | P2       | M      | Done: `metadata` on results and `get`; no filter       |
 |   25 | U9  | Remove dead ranking code, unused exports and duplicate helpers          | P3       | S      | Done ([#14])                                           |
 |   26 | U10 | Remove or populate the stray tracked `.agent/memory.json`               | P3       | S      | Done ([#14])                                           |
 |   27 | U11 | Report preparation progress on stderr                                   | P3       | S      | Done ([#13])                                           |
@@ -276,6 +277,12 @@ each project's README or docs. None of these tools was run.
     [metadata-search.md](https://github.com/basicmachines-co/basic-memory/blob/main/docs/metadata-search.md).
   - agentic-kb [REFERENCE.md](https://github.com/wlfghdr/agentic-kb/blob/main/docs/REFERENCE.md)
     (`Status`, `Maturity`).
+- **Status:** Done 2026-12-04. `prepare` reads a flat, bounded subset of the
+  frontmatter (scalars and lists of scalars) into `metadata`, stored per
+  document; search results and `get` passages carry it when a note has any.
+  Nothing filters or reranks on it, and `responseVersion` stays 2. The first
+  `prepare` after the upgrade reads every note once and re-embeds nothing. See
+  [decisions](decisions.md#frontmatter-metadata-2026-12-04).
 
 ### M4. Scope search to a path prefix, with an optional result count — P3, _needs decision_
 

@@ -48,7 +48,8 @@ Line endings are normalized for indexing. Complete blocks are grouped toward a
 soft target of 500 Qwen body tokens, so results stay focused. Leading YAML
 frontmatter is indexed as body text in the first section; it never becomes a
 heading. It shares a passage with the text after it unless together they exceed
-the soft target. Embedding inputs carry the project name, source path and
+the soft target. `prepare` also reads its flat keys into the note's
+[`metadata`](#frontmatter-metadata). Embedding inputs carry the project name, source path and
 heading ancestry as context. There is no local file length rejection or
 truncation. An oversized block is split at source boundaries without dropping
 text, so every passage fits the embedding model's input limit. If the provider
@@ -267,7 +268,9 @@ text. `scripts/search-timings.ts` and `scripts/benchmark.ts` use it.
 
 Each result has `score` (the ordinal rank `1`, `0.5`, `0.333333`…, not a
 probability), `passageId`, `source`, `heading`, `startLine`, `endLine`, a
-`snippet` of at most 400 Unicode code points and a `snippetSpan`. The snippet is
+`snippet` of at most 400 Unicode code points and a `snippetSpan`, and
+`metadata` when the passage's note has [frontmatter metadata](#frontmatter-metadata).
+The snippet is
 the window of the passage that best matches the question's terms; `…` marks
 text cut before or after it. When an item of the passage scored better than the
 passage, the snippet is the best such window that holds the whole item (or lies
@@ -326,6 +329,7 @@ after a note was deleted. It returns the stored text as is, like search.
     {
       "passageId": "sha256:<passage hash>",
       "source": ".agent/knowledge/authentication.md",
+      "metadata": { "status": "accepted", "date": "2026-08-12" },
       "heading": "Refresh token rotation",
       "headings": ["Authentication", "Refresh token rotation"],
       "startLine": 42,
@@ -345,7 +349,8 @@ after a note was deleted. It returns the stored text as is, like search.
 ```
 
 `passages` follows the order of the IDs; a repeated ID appears once.
-`headings` is the passage's heading path. `span` counts code points into the
+`metadata`, as in search, is present only when the note has
+[frontmatter metadata](#frontmatter-metadata). `headings` is the passage's heading path. `span` counts code points into the
 note as prepared (line endings normalized), with an exclusive `end`, like
 `snippetSpan`; `text` is exactly those characters. Only the passage IDs search
 returns are accepted, not those of list items or table rows: a passage holds
@@ -354,6 +359,48 @@ all its items. An ID is a hash of the path, span and text, so it changes when
 `PASSAGE_NOT_FOUND` (`reason: "unknown_id"`, `passageIds` lists every unknown
 ID): search again. A malformed ID has `reason: "malformed_id"` and is not
 echoed. No snapshot is `INDEX_NOT_READY`.
+
+## Frontmatter metadata
+
+A note's leading YAML frontmatter becomes a small `metadata` object that search
+returns with each result and `get` with each passage, so an agent can see, for
+example, that a decision is `superseded` before citing it. It is informational:
+nothing is ranked, filtered or hidden on it, and the frontmatter text stays in
+the first passage, embedded and searchable as before.
+
+```markdown
+---
+status: superseded
+date: 2026-11-30
+tags: [auth, tokens]
+---
+
+# Session tokens
+```
+
+gives `"metadata": { "status": "superseded", "date": "2026-11-30", "tags": ["auth", "tokens"] }`.
+
+- **Flat keys only.** A value is kept when it is a scalar on one line (plain,
+  `'single'` or `"double"` quoted) or a list of such scalars (`- item` lines
+  or `[a, b]`). Plain `true`/`false` and plain decimal numbers keep their
+  type; everything else, dates included, is a string. A nested mapping or
+  list, a block or multi-line scalar, an empty value, an anchor, an alias or a
+  tag drops that key only. Tags are never resolved, so nothing in a note runs.
+- **Invalid frontmatter gives none.** A duplicate key, an unterminated quote
+  or `[` list, or a line outside any key means no `metadata` for that note.
+  `prepare` never fails on frontmatter.
+- **Bounded.** At most 16 keys (the first ones); a key of at most 64 code
+  points; a string of at most 200; a list of at most 16 items of at most 64;
+  at most 2,048 characters as JSON. A key whose value is over a limit is
+  dropped, never truncated.
+- **Omitted when empty.** A note without frontmatter, or with none of it
+  kept, has no `metadata` field.
+
+`prepare` stores the metadata with each document in the snapshot (no schema
+change). An index prepared by v0.1.14 or earlier still works and returns no
+metadata until the next `prepare`, which reads every note once and reuses
+every stored vector: no embedding request when the passages are unchanged
+([decision](decisions.md#frontmatter-metadata-2026-12-04)).
 
 ## Paid-call cache
 

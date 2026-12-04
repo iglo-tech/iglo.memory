@@ -139,7 +139,9 @@ Add this to your `AGENTS.md`, `CLAUDE.md` or similar:
 Each result names the file (`source`), the `heading` and the lines
 (`startLine`–`endLine`), with a short `snippet`. When the snippet is cut off,
 `iglo.memory get <passageId>` prints the whole passage as indexed, without a
-network call. `score` is the rank, not a
+network call. A note with YAML frontmatter adds its flat keys as `metadata`,
+such as `{"status": "superseded"}`: it is information for you or your agent,
+never a filter, so check it before citing a note. `score` is the rank, not a
 confidence. When your notes don't answer the question, search says so instead
 of returning near misses: `results` is empty, `found` is `false` and `reason`
 is `no_relevant_passages`. Search prefers returning a weak match to missing an
@@ -158,7 +160,7 @@ search still returns passages, unreranked, with `confidence: "unrated"` and a
 For agents that load skills, copy
 [`docs/agent-skill/iglo-memory/`](docs/agent-skill/iglo-memory/SKILL.md) into
 your agent's skills folder. It covers the commands, how to read `found`,
-`confidence`, `judge` and `degraded`, what to do for each error code, and what
+`confidence`, `judge`, `degraded` and `metadata`, what to do for each error code, and what
 each `.agent/` folder is for.
 
 ## Commands

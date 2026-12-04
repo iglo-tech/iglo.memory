@@ -1,7 +1,7 @@
 import { AppError } from '@/src/errors';
 import type { Config } from '@/src/config';
 import { withIndexLock } from '@/src/lock';
-import { readSnapshot, sourcePosition } from '@/src/store';
+import { metadataFields, readSnapshot, sourcePosition } from '@/src/store';
 
 const PASSAGE_ID = /^sha256:[a-f0-9]{64}$/;
 
@@ -23,6 +23,7 @@ export async function get(root: string, config: Config, ids: readonly string[]) 
   if (unknown.length)
     throw new AppError('PASSAGE_NOT_FOUND', { reason: 'unknown_id', passageIds: unknown });
   const sources = new Map(snapshot.sources.map((source) => [source.source, source]));
+  const metadata = metadataFields(snapshot);
   return {
     preparedAt: snapshot.preparedAt,
     passages: wanted.map((id) => {
@@ -34,6 +35,7 @@ export async function get(root: string, config: Config, ids: readonly string[]) 
       return {
         passageId: chunk.passageId,
         source: chunk.source,
+        ...metadata(chunk),
         heading: chunk.heading,
         headings: chunk.headings,
         startLine: chunk.startLine,
