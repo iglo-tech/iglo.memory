@@ -2035,3 +2035,23 @@ $0.023987 in all. The key-usage delta over the same window was $0.023800 (usage
 posts with a lag). `test/frontmatter.test.ts` covers
 metadata in search and `get`, none, invalid YAML, oversize values, dropped
 nested values and the re-read after an upgrade with no paid call.
+
+## Tokenizer download in CI: cache and retry (2026-12-04)
+
+A post-merge "Check and build" run went red because Hugging Face answered the
+pinned `tokenizer_config.json` download with HTTP 429. CI must not fail on an
+external download.
+
+- **Cache.** `check.yml` and `release.yml` restore
+  `assets/tokenizers/qwen3-embedding/*.json` with `actions/cache` before
+  `check.sh`, keyed on the hash of `scripts/tokenizer-assets.ts`, which pins
+  the revision, sizes and hashes. The script re-hashes cached files, so a bad
+  restore only costs a download. Tag runs restore what `main` saved.
+- **Retry.** `ensureTokenizerAsset` retries HTTP 429, 5xx, network errors and
+  the 60 s per-attempt timeout (including a connection dropped mid-body): up to
+  5 attempts, backoff 1, 2, 4, 8 s with 50-100 % jitter, `Retry-After`
+  (seconds or a date) honoured up to 60 s; no wait is taken that would end
+  more than 180 s after the first attempt.
+  404 and other 4xx, an oversized body and any size or hash mismatch fail at
+  once. The final error names the asset, the attempt count and the last cause.
+  Tests inject the sleep, clock and jitter, so they never wait.

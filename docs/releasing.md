@@ -44,6 +44,10 @@ lock binding natively against the pinned `node-api-headers` devDependency.
      packaged tarball, followed by `--version` (checked against `package.json`)
      and `init`, `prepare`, `search`, `status` and `gc` in a fixture repository.
 
+   Both workflows restore the generated tokenizer JSON with `actions/cache`
+   (keyed on `scripts/tokenizer-assets.ts`), so a hit makes no Hugging Face
+   request; a miss downloads it, retrying 429, 5xx and network errors.
+
    `package.sh` also checks that the executable's architecture matches the
    platform name. It refuses to package without `LICENSE`, `NOTICE` or a
    "Bun runtime" notices section, or when the executable embeds a different
