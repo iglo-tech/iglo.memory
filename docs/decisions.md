@@ -2400,3 +2400,76 @@ error: every note of the opened folder is read. It also checks that every
 descriptor is closed after successful, failing and refused walks, that one
 folder per depth is open, and that an unusable `/proc` falls back to the
 path walk with the same result.
+
+## M6 evaluated, not built: folder context from index files (2026-12-04)
+
+**Question.** Roadmap M6 proposed attaching the description in a folder's
+`README.md` or `index.md` to results from that folder, as QMD's context tree
+does: either (a) output only, as a short `folderContext` on search results
+and `get` passages, or (b) for ranking, with the context prepended to each
+passage the reranker and the judge read.
+
+**Do the corpora have such files?** Counted in the source roots of every
+evaluation corpus; "described" means a source file whose nearest ancestor
+`README.md` or `index.md` within its source root yields a description (the
+frontmatter `description`, else the first prose paragraph, capped at 300
+characters).
+
+| Corpus                                     | Notes | Index files | Notes described |
+| ------------------------------------------ | ----- | ----------- | --------------- |
+| Private corpus, migrated (143 queries)     | 59    | 1           | 3               |
+| Private corpus, earlier copy (119 queries) | 30    | 0           | 0               |
+| dogfood-pl notes and notes-flat            | 13    | 0           | 0               |
+| g (held-out-3: iglo, Fastify, uv)          | 68    | 6           | 64              |
+| f (fresh: iglo, Fastify, uv)               | 34    | 3           | 31              |
+
+The real notes corpora have almost none: one index file in the migrated
+private corpus, covering 3 of its 59 notes, and none in the others. The public sets have them only because they copy upstream
+documentation trees, and there the "description" is a table of contents
+preamble: "This table of contents is in alphabetical order.", "For the full
+table of contents (TOC), see below…", "Read the concept documents to learn
+more about uv's features:". Two uv index files and the iglo README do state
+what the folder is about.
+
+**(b) measured.** An evaluation-only prototype in the capture script
+prepended `Folder: <description>` to each rerank document and added a
+`folder` field to each judge passage. All sets were captured with and
+without it through the paid-call cache (the baseline replayed at $0 and
+matched the shipped numbers exactly).
+
+| Set                                    | Searches changed | Answerable empty | Unsupported answered | nDCG@8                        |
+| -------------------------------------- | ---------------- | ---------------- | -------------------- | ----------------------------- |
+| g                                      | 24/50            | 0/39 → 0/39      | 1/11 → 1/11          | 0.418 → 0.416 (paired −0.001) |
+| g, unit-credited                       |                  |                  |                      | 0.465 → 0.459                 |
+| f                                      | 25/50            | 1/39 → 1/39      | 3/11 → 3/11          | 0.498 → 0.496 (paired −0.002) |
+| f, unit-credited                       |                  |                  |                      | 0.592 → 0.591                 |
+| notes, notes-flat                      | 0/104, 0/104     | unchanged        | unchanged            | unchanged (no input changed)  |
+| Private corpus, earlier copy (119)     | 0/119            | 0/93 → 0/93      | 0/26 → 0/26          | —                             |
+| Private corpus, migrated (143)         | 13/143           | 0/117 → 0/117    | 2/26 → 2/26          | —                             |
+| Owner control questions (hit in top 3) |                  | 25/25 → 25/25    | —                    | —                             |
+
+On the migrated private corpus the expected file's rank did not move
+(hit@1 113/117, hit@3 115/117, MRR 0.973 before and after). Rerank input
+grew by 12.6% of its bytes on g, 15.4% on f and 3.0% on the migrated
+private corpus. (b) fails two of its gates: nDCG@8 drops on g and f (within
+noise, but the bar was no drop), and cost rises far past +5% on both public
+sets. It also gives the reranker the same sentence for every passage of a
+folder, which cannot separate them. The evaluation billed $0.095804 in
+response `usage.cost` (g $0.023149, f $0.025932, migrated private
+$0.046723; the other sets sent no new request); the key usage delta over the
+run was $0.103224, an upper bound.
+
+**(a) not built either.** Output-only context needs files that describe
+their folder. The notes this tool is for have none in practice, and where
+index files exist the extracted paragraph is mostly table-of-contents
+boilerplate that would add up to 300 bytes to nearly every result on the
+public sets. The source path, which every result already carries, names the
+folder; an agent that wants a folder's overview can `search --path` it or
+read its README.
+
+**Revisit** if a real notes corpus adopts per-folder README descriptions
+(for example a frontmatter `description` on each folder's index file). The
+prototype diff and capture scripts are kept outside the repository; the
+measurement is reproducible with `scripts/retrieval-eval/abstention-capture.ts`
+by prepending the description in its `reranking` wrapper and in
+`judgeCapture`.
