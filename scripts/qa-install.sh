@@ -33,7 +33,8 @@ install() {
     sh "$root/install.sh" >"$temp/out" 2>&1
 }
 
-# Fake release for every platform, so the test does not depend on detection.
+# Fake release for every supported platform, so the test does not depend on detection.
+platforms='linux-x64 darwin-arm64'
 fake="$temp/fake"
 mkdir -p "$fake/stage"
 printf '#!/bin/sh\necho "{\\"version\\":\\"%s\\"}"\n' 0.0.0-fake >"$fake/stage/$name"
@@ -41,7 +42,7 @@ chmod 755 "$fake/stage/$name"
 printf 'fake notices\n' >"$fake/stage/THIRD_PARTY_NOTICES.txt"
 printf 'fake license\n' >"$fake/stage/LICENSE"
 printf 'fake notice\n' >"$fake/stage/NOTICE"
-for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+for platform in $platforms; do
   tar -C "$fake/stage" -czf "$fake/$name-$platform.tar.gz" "$name" LICENSE NOTICE THIRD_PARTY_NOTICES.txt
 done
 # Like a release: the notices are also an asset of their own, listed in SHA256SUMS.
@@ -67,7 +68,7 @@ before=$(sha256 "$bin")
 # v0.1.0 tarballs hold only the executable and the notices; they still install.
 old="$temp/old"
 mkdir -p "$old"
-for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+for platform in $platforms; do
   tar -C "$fake/stage" -czf "$old/$name-$platform.tar.gz" "$name" THIRD_PARTY_NOTICES.txt
 done
 (cd "$old" && for f in ./*.tar.gz; do printf '%s  %s\n' "$(sha256 "$f")" "${f#./}"; done >SHA256SUMS)
@@ -150,7 +151,7 @@ refuse() {
 tampered="$temp/tampered"
 cp -R "$fake" "$tampered"
 printf '#!/bin/sh\necho tampered\n' >"$tampered/stage/$name"
-for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+for platform in $platforms; do
   tar -C "$tampered/stage" -czf "$tampered/$name-$platform.tar.gz" "$name" LICENSE NOTICE THIRD_PARTY_NOTICES.txt
 done
 refuse 'tampered tarball' 'checksum mismatch' "$tampered"
@@ -166,7 +167,28 @@ rm "$fake/SHA256SUMS"
 refuse 'release without SHA256SUMS' 'download failed|cannot read' "$fake"
 refuse 'invalid version' 'invalid IGLO_MEMORY_VERSION' "$fake" IGLO_MEMORY_VERSION='v1;rm'
 refuse 'insecure URL' 'https:// or file://' "$fake" IGLO_MEMORY_DOWNLOAD_URL=http://example.invalid
-printf '{"installer":"PASS","verifiedInstall":"PASS","latestTag":"PASS","tamperedRefused":"PASS","missingChecksumRefused":"PASS"}\n'
+# Only linux-x64 and darwin-arm64 are released; other platforms get a clear refusal
+# before any download. A fake uname reports the platform.
+mkdir -p "$temp/uname"
+cat >"$temp/uname/uname" <<'SHIM'
+#!/bin/sh
+case "$1" in
+  -s) printf '%s\n' "$FAKE_OS" ;;
+  -m) printf '%s\n' "$FAKE_MACHINE" ;;
+  *) exit 1 ;;
+esac
+SHIM
+chmod 755 "$temp/uname/uname"
+unsupported() {
+  refuse "$1 $2" "no release build for $3.*linux-x64 \\(glibc\\) and darwin-arm64 \\(Apple silicon\\)" "$fake" \
+    PATH="$temp/uname:/usr/bin:/bin:/usr/sbin:/sbin" FAKE_OS="$1" FAKE_MACHINE="$2"
+}
+unsupported Darwin x86_64 'darwin-x64 \(Intel Mac\)'
+unsupported Linux aarch64 linux-arm64
+unsupported Linux arm64 linux-arm64
+unsupported Linux armv7l 'Linux armv7l'
+unsupported FreeBSD amd64 'FreeBSD amd64'
+printf '{"installer":"PASS","verifiedInstall":"PASS","latestTag":"PASS","tamperedRefused":"PASS","missingChecksumRefused":"PASS","unsupportedPlatformRefused":"PASS"}\n'
 
 [ $# -gt 0 ] || exit 0
 

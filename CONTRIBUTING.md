@@ -68,9 +68,8 @@ installs it with `scripts/qa-install.sh`. The run attaches
 `iglo.memory-linux-x64.tar.gz` (executable, license and notices) as an artifact for 14
 days; rerunning the build creates a fresh download.
 
-The **Release executables** workflow builds and verifies linux-x64,
-linux-arm64, darwin-x64 and darwin-arm64, each on a native runner, then writes
-one `SHA256SUMS`. A `v<version>` tag on `main` publishes a GitHub Release with
+The **Release executables** workflow builds and verifies linux-x64 and
+darwin-arm64, each on a native runner, then writes one `SHA256SUMS`. A `v<version>` tag on `main` publishes a GitHub Release with
 build provenance attestations. If any platform fails, nothing is published.
 [Releasing](docs/releasing.md) describes each job, how to cut a release and how
 to verify one.

@@ -126,8 +126,9 @@ all vectors into boxed numbers: measured full-CLI runs at 10,000 chunks and
 3,072 dimensions exceeded one second before this change. See the
 [verification guide](verification.md) for the measurement method and limits.
 
-Release builds are produced for linux-x64, linux-arm64, darwin-x64 and
-darwin-arm64, each on a native GitHub-hosted runner for that OS and CPU. The
+Release builds are produced for linux-x64 and darwin-arm64, each on a native
+GitHub-hosted runner for that OS and CPU (see
+[Release platforms](#release-platforms-2026-12-04)). The
 executable embeds Bun and the lock binding and requires the target OS C runtime
 (glibc on Linux), but no separately installed Bun, Node, npm or Git. Every
 platform's CI runs the full test suite, including the native-lock tests, the
@@ -1871,3 +1872,24 @@ a few times. The new stages are `scan`, `vectors`, `receipts`, `lexical`,
 **Not done.** The remaining no-change cost is rebuilding the lexical indexes
 and rewriting the pack. Skipping either needs its own proof that the result
 cannot go stale, so it is left for a later item.
+
+## Release platforms (2026-12-04)
+
+Owner decision: iglo.memory is released only for the owner's own machines,
+`linux-x64` (glibc) and `darwin-arm64` (Apple silicon). The `darwin-x64`
+(`macos-15-intel`) and `linux-arm64` (`ubuntu-24.04-arm`) builds are dropped,
+so a release runs two build jobs instead of four and publishes two tarballs.
+
+- `install.sh` checks the platform before downloading anything. On an Intel
+  Mac, arm64 Linux or any other OS/CPU it stops with a message that names the
+  two supported platforms and points to building from source, instead of
+  failing on a missing asset. A Rosetta shell on Apple silicon still gets the
+  arm64 build.
+- `scripts/package.sh` packages only the two platforms; `scripts/qa-install.sh`
+  checks the refusal with a fake `uname`.
+- `scripts/bun-runtime-licenses.ts` still lists all four Bun targets. The
+  notices are a superset, and regenerating the pinned license data is a
+  separate maintainer step.
+
+Other platforms can return later by restoring their matrix rows, the
+`package.sh` cases and the `install.sh` allow list.

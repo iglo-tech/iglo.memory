@@ -18,8 +18,9 @@ curl -fsSL https://raw.githubusercontent.com/iglo-tech/iglo.memory/main/install.
 That's it. `iglo.memory` lands in `~/.local/bin`. If that folder isn't on your
 `PATH`, the installer prints the line to add, then your next step:
 `iglo.memory init`. Check the install with `iglo.memory --version`, which prints
-`{"version":"0.1.13"}`. Runs on Linux (x64 and arm64, glibc) and macOS (Intel
-and Apple silicon). See [other install options](#other-install-options).
+`{"version":"0.1.13"}`. Runs on Linux x64 (glibc) and macOS on Apple silicon;
+other platforms can [build from source](CONTRIBUTING.md#build). See
+[other install options](#other-install-options).
 
 You also need an [OpenRouter API key](https://openrouter.ai/settings/keys) with
 credit on the account. Indexing and search use paid models through OpenRouter.
@@ -322,9 +323,8 @@ Set these before `sh`:
 
 Or download by hand: each
 [release](https://github.com/iglo-tech/iglo.memory/releases) has
-`iglo.memory-<os>-<arch>.tar.gz` files (`linux-x64`, `linux-arm64`,
-`darwin-x64`, `darwin-arm64`), `THIRD_PARTY_NOTICES.txt` and a `SHA256SUMS`
-file. Check the sum, unpack, and put `iglo.memory` on your `PATH`. Each tarball
+`iglo.memory-<os>-<arch>.tar.gz` files (`linux-x64` and `darwin-arm64`),
+`THIRD_PARTY_NOTICES.txt` and a `SHA256SUMS` file. Check the sum, unpack, and put `iglo.memory` on your `PATH`. Each tarball
 holds the executable, `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.txt`; the
 installer copies the last three to `~/.local/share/iglo.memory/`. Each file in
 `SHA256SUMS` also carries build provenance you can check with
@@ -332,8 +332,10 @@ installer copies the last three to `~/.local/share/iglo.memory/`. Each file in
 [verifying a release](docs/releasing.md#verifying-a-release).
 
 The installer installs nothing unless the download's SHA-256 matches. It needs
-`curl` (not `wget`), `tar`, and `sha256sum` or `shasum`. x64 builds need a CPU
-with AVX2. Alpine and other musl-based Linux systems are not supported. To
+`curl` (not `wget`), `tar`, and `sha256sum` or `shasum`. The Linux build needs a
+CPU with AVX2. Alpine and other musl-based Linux systems are not supported, and
+on Intel Macs or arm64 Linux the installer stops with a message naming the
+supported platforms. To
 build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Migrating from iglo.mem

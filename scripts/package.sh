@@ -15,10 +15,8 @@ fail() {
 }
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) platform=linux-x64 machine='x86-64' ;;
-  Linux-aarch64) platform=linux-arm64 machine='aarch64' ;;
-  Darwin-x86_64) platform=darwin-x64 machine='x86_64' ;;
   Darwin-arm64) platform=darwin-arm64 machine='arm64' ;;
-  *) fail "no release platform for $(uname -s) $(uname -m)" ;;
+  *) fail "no release platform for $(uname -s) $(uname -m); releases are linux-x64 and darwin-arm64 only" ;;
 esac
 if [ ! -x "$built" ] || [ ! -s dist/THIRD_PARTY_NOTICES.txt ]; then fail 'run sh scripts/build.sh first'; fi
 noticed=$(sed -n 's/^Bun runtime \([0-9][0-9.]*\)$/\1/p' dist/THIRD_PARTY_NOTICES.txt | head -n 1)
