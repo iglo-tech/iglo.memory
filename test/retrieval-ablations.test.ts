@@ -17,7 +17,7 @@ import { budgetFor } from '@/src/token-budget';
 function fixture() {
   const profile = profileFor('fixture', 2);
   const snapshot: Snapshot = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     project: 'p',
     profile,
     preparedAt: new Date(0).toISOString(),
@@ -25,6 +25,8 @@ function fixture() {
     chunks: [],
     sources: [],
     lexical: buildLexical([]),
+    items: [],
+    itemLexical: buildLexical([]),
   };
   const vectors = new Map<string, number[]>();
   for (const [source, text, vector] of [

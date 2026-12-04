@@ -24,7 +24,7 @@ import { rerank } from '@/src/rerank';
 import { formattedInput, type Chunk } from '@/src/chunks';
 import { queryTerms, stem, tokenize } from '@/src/lexical';
 import { cacheDirectory, costSince, PaidCache } from '@/src/paid-cache';
-import { originalCandidates, search } from '@/src/search';
+import { itemCandidates, originalCandidates, search } from '@/src/search';
 import { loadVectors, readSnapshot } from '@/src/store';
 import { budgetFor } from '@/src/token-budget';
 import {
@@ -48,6 +48,12 @@ export type CapturedCandidate = {
   lexicalScore: number | null;
   /** Content terms of the question (`queryTerms`) in the passage, as a word or a stem. */
   matchedTerms?: number;
+  /**
+   * Set for a list item or table row (src/chunks.ts, `chunkItems`): its
+   * passage. Its ranks are in the item lists, and its rerank score counts for
+   * that passage.
+   */
+  parent?: string;
 };
 export type Capture = {
   id: string;
@@ -71,6 +77,8 @@ export type Capture = {
   cosineMean: number;
   cosineSd: number;
   topLexical: number | null;
+  /** Best cosine of the original question over items; null without items. */
+  topItemCosine?: number | null;
   /** Content terms of the question after filler words are dropped (src/lexical.ts). */
   contentTerms?: number;
   /** Fused candidates in rerank order (highest first), as search scored them. */
@@ -79,12 +87,27 @@ export type Capture = {
   results: {
     passageId: string;
     source: string;
+    startLine?: number;
+    endLine?: number;
     snippet: string;
     snippetSpan: { start: number; end: number; startLine: number; endLine: number };
   }[];
 };
 
 type Question = { id: string; project: string; query: string };
+
+/** Reranked passages without items, in rerank order: what abstention reads. */
+export const passageCandidates = (capture: Capture) =>
+  capture.candidates.filter((c) => c.parent === undefined);
+/** Best rerank score per passage, an item counting for its passage (as displayed). */
+export function familyScores(capture: Capture) {
+  const scores = new Map<string, number>();
+  for (const c of capture.candidates) {
+    const id = c.parent ?? c.passageId;
+    scores.set(id, Math.max(scores.get(id) ?? Number.NEGATIVE_INFINITY, c.rerank));
+  }
+  return scores;
+}
 
 /** How many of `terms` occur in the passage's body, headings or path as a word or a stem. */
 export function matchedTerms(chunk: Chunk, terms: string[]) {
@@ -96,7 +119,7 @@ export function matchedTerms(chunk: Chunk, terms: string[]) {
   const stems = new Set([...words].map(stem));
   return terms.filter((term) => words.has(term) || (stem(term) && stems.has(stem(term)))).length;
 }
-async function readQuestions(path: string, projects: string[]): Promise<Question[]> {
+export async function readQuestions(path: string, projects: string[]): Promise<Question[]> {
   const text = await Bun.file(path).text();
   if (path.endsWith('.jsonl')) {
     if (projects.length !== 1) throw new Error('A .jsonl question file needs exactly one project');
@@ -120,15 +143,15 @@ export async function captureOne(
   question: Question,
   variant: ProposalVariant = variantFromEnvironment(process.env),
   cache = new PaidCache(cacheDirectory()),
+  /** Replaces the variant's reranker, for example to replay recorded scores. */
+  reranker?: typeof rerank,
 ): Promise<Capture> {
   const config = readConfig(root);
   const snapshot = readSnapshot(root, config);
   const { vectors, norms } = loadVectors(root, snapshot);
+  const units: (Chunk & { parent?: string })[] = [...snapshot.chunks, ...snapshot.items];
   const byInput = new Map(
-    snapshot.chunks.map((chunk) => [
-      formattedInput(config.project, chunk, config.embedding.model),
-      chunk,
-    ]),
+    units.map((unit) => [formattedInput(config.project, unit, config.embedding.model), unit]),
   );
   const queryInput = budgetFor(config.embedding.model).formatQuery(question.query);
   const observer = proposalObserver(fetch);
@@ -183,7 +206,7 @@ export async function captureOne(
           : null,
         reranking: async (query, documents, model, key, options, request) => {
           const began = performance.now();
-          const scores = await (stages.reranking ?? rerank)(
+          const scores = await (reranker ?? stages.reranking ?? rerank)(
             query,
             documents,
             model,
@@ -203,16 +226,23 @@ export async function captureOne(
     );
     if (!queryVector || !scored) throw new Error('Search finished without scores');
     const original = originalCandidates(snapshot, vectors, question.query, queryVector, norms);
-    const vectorRank = new Map(original.vector.map((c, i) => [c.chunk.passageId, i + 1]));
+    const itemLists = itemCandidates(snapshot, vectors, question.query, queryVector, norms);
+    const vectorRank = new Map(
+      [original.vector, itemLists.vector].flatMap((list) =>
+        list.map((c, i) => [c.chunk.passageId, i + 1] as const),
+      ),
+    );
     const lexical = new Map(
-      original.lexical.map((c, i) => [c.chunk.passageId, { rank: i + 1, score: c.score }]),
+      [original.lexical, itemLists.lexical].flatMap((list) =>
+        list.map((c, i) => [c.chunk.passageId, { rank: i + 1, score: c.score }] as const),
+      ),
     );
     const query = Float64Array.from(queryVector);
     let queryNorm = 0;
     for (const value of query) queryNorm += value * value;
     queryNorm = Math.sqrt(queryNorm);
     const cosine = new Map<string, number>();
-    for (const chunk of snapshot.chunks) {
+    for (const chunk of [...snapshot.chunks, ...snapshot.items]) {
       const values = vectors.get(chunk.vector)!;
       let dot = 0,
         size = 0;
@@ -222,7 +252,7 @@ export async function captureOne(
       }
       cosine.set(chunk.passageId, dot / (Math.sqrt(size) * queryNorm));
     }
-    const all = [...cosine.values()];
+    const all = snapshot.chunks.map((chunk) => cosine.get(chunk.passageId)!);
     const mean = all.reduce((sum, v) => sum + v, 0) / all.length;
     const sd = Math.sqrt(all.reduce((sum, v) => sum + (v - mean) ** 2, 0) / all.length);
     const terms = queryTerms(question.query);
@@ -239,6 +269,7 @@ export async function captureOne(
         lexicalRank: lexical.get(chunk.passageId)?.rank ?? null,
         lexicalScore: lexical.get(chunk.passageId)?.score ?? null,
         matchedTerms: matchedTerms(chunk, terms),
+        ...(chunk.parent ? { parent: chunk.parent } : {}),
       };
     });
     return {
@@ -251,11 +282,14 @@ export async function captureOne(
       cosineMean: mean,
       cosineSd: sd,
       topLexical: original.lexical[0]?.score ?? null,
+      topItemCosine: itemLists.vector[0]?.score ?? null,
       contentTerms: terms.length,
       candidates,
       results: response.results.map((r) => ({
         passageId: r.passageId,
         source: r.source,
+        startLine: r.startLine,
+        endLine: r.endLine,
         snippet: r.snippet,
         snippetSpan: r.snippetSpan,
       })),

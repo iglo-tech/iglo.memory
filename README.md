@@ -71,6 +71,7 @@ iglo.memory search "How do refresh tokens work?"
   "preparedAt": "2026-11-30T18:23:57.894Z",
   "documents": 1,
   "chunks": 3,
+  "items": 0,
   "reusedVectors": 0,
   "cachedVectors": 0,
   "embeddedVectors": 3,

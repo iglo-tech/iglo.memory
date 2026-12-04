@@ -96,7 +96,7 @@ test('prepare/reuse/edit/failure/delete/GC with snapshot-only search and orphan 
   expect(collected.retainedVectors).toBe(2);
   const preparedStatus = await status(root, config);
   expect(preparedStatus.documents).toBe(1);
-  expect(preparedStatus.schemaVersion).toBe(2);
+  expect(preparedStatus.schemaVersion).toBe(3);
   expect(preparedStatus.lexicalProfile).toBe('identifier-bm25-v1');
   expect(old.equals(current)).toBe(false);
   // Rebuild from compatible receipts after snapshot loss without another request.
@@ -142,9 +142,9 @@ test('prepare reports progress only to a terminal', async () => {
     (message) => messages.push(message),
   );
   expect(messages[0]).toBe(
-    'Scanned 3 documents: 3 chunks, 0 reused from the index, 0 from the cache, 3 to embed (48 tokens, estimated $0.000001, cap $1).',
+    'Scanned 3 documents: 3 chunks and 0 list items, 0 reused from the index, 0 from the cache, 3 to embed (48 tokens, estimated $0.000001, cap $1).',
   );
-  expect(messages.at(-1)).toBe('Embedded 3 of 3 chunks.');
+  expect(messages.at(-1)).toBe('Embedded 3 of 3 passages.');
   const written: string[] = [];
   const stream = (isTTY: boolean) => ({ isTTY, write: (text: string) => written.push(text) });
   terminalProgress(stream(false))('hidden');

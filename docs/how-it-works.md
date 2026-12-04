@@ -47,6 +47,16 @@ text, so every passage fits the embedding model's input limit. If the provider
 still rejects an input, `prepare` isolates it and skips its document (see
 [Prepare](#prepare)).
 
+Each list item and each table row of a passage is also indexed as an item of
+its own, next to the passage, when the passage holds at least two of them.
+An item is the item's lines (with its continuation lines and nested lists) or
+the row, and it carries the passage's heading path and a lead: the table's
+header row, or the first line of each list item it is nested in. Items in code
+blocks and frontmatter are not indexed. Items are embedded and get their own
+keyword statistics, but they are never returned on their own: a matching item
+ranks its passage and moves the passage's snippet to it
+([decision](decisions.md#index-list-items-and-table-rows-2026-12-04)).
+
 ## Prepare
 
 `prepare` scans the sources, builds the keyword (BM25) statistics and embeds
@@ -94,7 +104,8 @@ request. Permanent errors do not retry.
 When stderr is a terminal, `prepare` prints scan and per-batch progress there.
 Without a terminal (agents, cron) it prints no progress.
 
-Output: `project`, `preparedAt`, `documents`, `chunks`, `reusedVectors` (taken
+Output: `project`, `preparedAt`, `documents`, `chunks`, `items` (list items
+and table rows indexed next to their passages), `reusedVectors` (taken
 from the index), `cachedVectors` (taken from the paid-call cache),
 `embeddedVectors` (sent to the provider), `skippedDocuments` (each with
 `source` and `reason`: `input_too_large` or `provider_rejected`) and `cost`:
@@ -113,7 +124,7 @@ unreadable.
 For a non-empty snapshot, search:
 
 1. embeds the original question and scores it against the prepared vectors and
-   BM25 statistics. The BM25 query drops words that frame a question rather
+   BM25 statistics, of passages and of items separately. The BM25 query drops words that frame a question rather
    than name its topic (czy, mogę, jak, się, how, can, the…), but keeps words
    in backticks and command-line flags. Each remaining word matches as
    written, and also by its first six letters at half weight, so `deployować`
@@ -123,12 +134,18 @@ For a non-empty snapshot, search:
    `_` or `.`). The stems and trigrams come from the stored statistics, so an
    index prepared by an earlier version needs no rebuild
    ([decision](decisions.md#polish-aware-lexical-search-2026-12-03));
-2. fuses both lists with reciprocal-rank fusion (constant 60) into at most 40
-   candidates;
-3. sends the original question and those complete candidate passages to the
-   `mongodb/rerank-2.5` reranker (Voyage rerank-2.5), and keeps up to eight
-   passages above a fixed score cutoff;
-4. abstains, returning no passages, unless the best rerank score is at least
+2. fuses both passage lists with reciprocal-rank fusion (constant 60) into at
+   most 40 candidates, and both item lists the same way;
+3. sends the original question to the `mongodb/rerank-2.5` reranker (Voyage
+   rerank-2.5) with 32 complete candidate passages and the best items, 40
+   documents in all (more passages when there are fewer items). The 32 always
+   include the top eight of each list, so a passage only one list found is
+   not cut. An
+   item and its passage are one result, scored by the better of the two; the
+   passage is returned once. Search keeps up to eight passages above a fixed
+   score cutoff;
+4. abstains, returning no passages, unless the best rerank score of a passage
+   (item scores do not count here) is at least
    0.85, or at least 0.025 above the best embedding cosine of the original
    question. A question that fails both found passages on the right topic
    that the reranker does not judge to answer it. Open questions (how does X
@@ -169,10 +186,12 @@ Each result has `score` (the ordinal rank `1`, `0.5`, `0.333333`…, not a
 probability), `passageId`, `source`, `heading`, `startLine`, `endLine`, a
 `snippet` of at most 400 Unicode code points and a `snippetSpan`. The snippet is
 the window of the passage that best matches the question's terms; `…` marks
-text cut before or after it. `snippetSpan` gives the snippet's code-point
+text cut before or after it. When an item of the passage scored better than the
+passage, the snippet is the best such window that holds the whole item (or lies
+inside an item longer than 400 code points). `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
 carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
-`retrievalRevision` (`qwen-voyage-v4`) and `found`, and, for a non-empty
+`retrievalRevision` (`qwen-voyage-v5`) and `found`, and, for a non-empty
 snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
 off, `status` is `off` and both counts are 0. When it is on, `status` is
 `complete` when no generated variant was dropped, `partial` when some were
@@ -233,7 +252,7 @@ it like the index. Nothing removes old entries yet.
 
 ## Status and gc
 
-`status` reports the project, `preparedAt`, document, chunk and vector counts,
+`status` reports the project, `preparedAt`, document, chunk, item and vector counts,
 `missingVectors`, the snapshot `schemaVersion`, the keyword (`lexicalProfile`)
 and embedding (`profile`) identities. It does not read sources or call
 OpenRouter. Corrupt data that is present is an error.
@@ -247,7 +266,9 @@ anything. It decides from the published snapshot, not from current Markdown.
 Run `prepare` after edits, or when a new worktree needs a fresh snapshot. A
 valid committed snapshot can also be searched as-is. Each worktree has its own
 index; sibling worktrees are not combined. If you commit the index, budget for
-its size: with the default model, each passage's vector takes about 16 KiB.
+its size: with the default model, each passage's and each item's vector takes
+about 16 KiB. Items made two to three times as many vectors in the corpora
+measured, most of them notes kept as lists.
 
 Preparation, snapshot loading, `status` and `gc` take an exclusive OS lock on
 the worktree directory and wait up to five seconds for it before failing with
@@ -274,7 +295,12 @@ their known token-counting profile; other models use one-input requests and a
 conservative size policy (see [provider contracts](retrieval-contracts.md)).
 
 Changing the model, the project name or the chunking rules makes the existing
-snapshot incompatible (`INDEX_INCOMPATIBLE`) until `prepare` runs again.
+snapshot incompatible (`INDEX_INCOMPATIBLE`) until `prepare` runs again. So
+does an index written in an older format: an index from before list items
+existed (snapshot schema 2) makes `search` and `status` fail with
+`INDEX_INCOMPATIBLE`. The next `prepare` says it is rebuilding the index and
+reuses every stored vector whose passage is unchanged, so only the new items
+are embedded.
 Rotating the key does not require re-embedding.
 
 `retrieval.model` is optional and must be `mongodb/rerank-2.5`, or

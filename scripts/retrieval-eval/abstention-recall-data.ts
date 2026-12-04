@@ -13,7 +13,11 @@
 // none takes the grade reviewers gave the same rendering in the third held-out
 // run (review.json), or null when nobody reviewed it.
 import { join } from 'node:path';
-import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
+import {
+  familyScores,
+  passageCandidates,
+  type Capture,
+} from '@/scripts/retrieval-eval/abstention-capture';
 import type { Question } from '@/scripts/retrieval-eval/labels';
 
 export type RecallCandidate = {
@@ -55,7 +59,7 @@ export async function dogfoodQuestions(): Promise<DogfoodQuestion[]> {
 }
 
 function features(capture: Capture) {
-  const scores = capture.candidates.map((c) => c.rerank);
+  const scores = passageCandidates(capture).map((c) => c.rerank);
   const sorted = [...scores].sort((a, b) => a - b);
   return {
     topRerank: scores[0] ?? 0,
@@ -82,7 +86,7 @@ async function dogfoodRows(set: 'notes' | 'notes-flat', captures: Capture[]) {
     const evidence = question.evidence ?? [];
     const units = Object.fromEntries(evidence.map((_, i) => [`e${i + 1}`, 2]));
     const top8: RecallCandidate[] = [];
-    for (const c of capture.candidates.slice(0, 8)) {
+    for (const c of passageCandidates(capture).slice(0, 8)) {
       const body = await text(c.source, c.startLine, c.endLine);
       top8.push({
         rerank: c.rerank,
@@ -124,7 +128,7 @@ async function gRows(captures: Capture[]) {
   );
   return captures.map((capture): RecallRow => {
     const question = byId.get(capture.id)!;
-    const rerank = new Map(capture.candidates.map((c) => [c.passageId, c.rerank]));
+    const rerank = familyScores(capture);
     return {
       set: 'g',
       id: capture.id,

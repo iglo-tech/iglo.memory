@@ -19,7 +19,7 @@
  * this was run against: no new leak on the g set or on a private set, and
  * answerable questions left empty down to about zero.
  */
-import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
+import { passageCandidates, type Capture } from '@/scripts/retrieval-eval/abstention-capture';
 import { questionKind, type QuestionKind } from '@/src/question';
 import { ABSTENTION, abstains, MINIMUM_SCORE } from '@/src/search';
 
@@ -51,7 +51,7 @@ async function labels(path: string): Promise<Map<string, boolean>> {
 export function rowsOf(set: string, captures: Capture[], answerable: Map<string, boolean>): Row[] {
   const rows: Row[] = [];
   for (const c of captures) {
-    const [top] = c.candidates;
+    const [top] = passageCandidates(c);
     if (c.failed || !top || !answerable.has(c.id)) continue;
     const kind = questionKind(c.query);
     if (top.rerank < MINIMUM_SCORE || !abstains(top.rerank, c.topCosine, ABSTENTION, kind))

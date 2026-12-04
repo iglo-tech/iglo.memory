@@ -45,7 +45,7 @@ test('proposal evidence preserves Unicode source coordinates and rejects invente
   const parsed = chunkSource('fixture', 'doc.md', body);
   const chunks = parsed.chunks.map((chunk) => ({ ...chunk, vector: '', vectorHash: '' }));
   const snapshot: Snapshot = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     project: 'fixture',
     preparedAt: '',
     profile: profileFor('fixture', 2),
@@ -53,6 +53,8 @@ test('proposal evidence preserves Unicode source coordinates and rejects invente
     chunks,
     sources: [parsed.document],
     lexical: buildLexical(chunks),
+    items: [],
+    itemLexical: buildLexical([]),
   };
   const chunk = chunks[0]!;
   const displayed = excerpt(snapshot, chunk, 'refreshToken');

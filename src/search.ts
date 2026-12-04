@@ -7,7 +7,7 @@ import { embed } from '@/src/embedding';
 import { expand, summarizeExpansion, type Expansion } from '@/src/expansion';
 import { budgetFor } from '@/src/token-budget';
 import { scoreLexical } from '@/src/lexical';
-import type { StoredChunk } from '@/src/store';
+import type { StoredChunk, StoredItem } from '@/src/store';
 import { requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
@@ -19,7 +19,8 @@ function norm(values: ArrayLike<number>): number {
   for (let i = 0; i < values.length; i++) sum += values[i]! * values[i]!;
   return Math.sqrt(sum);
 }
-function comparePassages(a: StoredChunk, b: StoredChunk) {
+type Unit = StoredChunk | StoredItem;
+function comparePassages(a: Unit, b: Unit) {
   return (
     compareUtf8(a.source, b.source) ||
     a.start - b.start ||
@@ -27,18 +28,18 @@ function comparePassages(a: StoredChunk, b: StoredChunk) {
     compareUtf8(a.passageId, b.passageId)
   );
 }
-type Candidate = { chunk: StoredChunk; score: number };
-function vectorCandidates(
-  snapshot: Snapshot,
+type Candidate<T extends Unit = StoredChunk> = { chunk: T; score: number };
+function vectorCandidates<T extends Unit>(
+  units: readonly T[],
   vectors: ReadonlyMap<string, ArrayLike<number>>,
   queryVector: number[],
   vectorNorms?: ReadonlyMap<string, number>,
-): Candidate[] {
+): Candidate<T>[] {
   // A typed copy holds the same doubles and gives the JIT a monomorphic loop. One
   // accumulator in index order keeps every score bit-identical.
   const query = Float64Array.from(queryVector);
   const queryNorm = norm(query);
-  return snapshot.chunks
+  return units
     .map((chunk) => {
       const values = vectors.get(chunk.vector)!;
       const length = values.length;
@@ -49,12 +50,12 @@ function vectorCandidates(
     .sort((a, b) => b.score - a.score || comparePassages(a.chunk, b.chunk))
     .slice(0, 40);
 }
-function lexicalCandidates(
-  snapshot: Snapshot,
-  byId: ReadonlyMap<string, StoredChunk>,
+function lexicalCandidates<T extends Unit>(
+  index: Snapshot['lexical'],
+  byId: ReadonlyMap<string, T>,
   query: string,
-): Candidate[] {
-  return scoreLexical(snapshot.lexical, query)
+): Candidate<T>[] {
+  return scoreLexical(index, query)
     .map((item) => ({ chunk: byId.get(item.passageId)!, score: item.score }))
     .sort((a, b) => b.score - a.score || comparePassages(a.chunk, b.chunk))
     .slice(0, 40);
@@ -68,17 +69,95 @@ export function originalCandidates(
 ) {
   const byId = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
   return {
-    vector: vectorCandidates(snapshot, vectors, queryVector, vectorNorms),
-    lexical: lexicalCandidates(snapshot, byId, query),
+    vector: vectorCandidates(snapshot.chunks, vectors, queryVector, vectorNorms),
+    lexical: lexicalCandidates(snapshot.lexical, byId, query),
   };
 }
+/** The item lists of the original question: vector and BM25, top 40 each. */
+export function itemCandidates(
+  snapshot: Snapshot,
+  vectors: ReadonlyMap<string, ArrayLike<number>>,
+  query: string,
+  queryVector: number[],
+  vectorNorms?: ReadonlyMap<string, number>,
+) {
+  const byId = new Map(snapshot.items.map((item) => [item.passageId, item]));
+  return {
+    vector: vectorCandidates(snapshot.items, vectors, queryVector, vectorNorms),
+    lexical: lexicalCandidates(snapshot.itemLexical, byId, query),
+  };
+}
+/** Items ranked by reciprocal-rank fusion of their two lists, as passages are. */
+export function fuseItems(lists: {
+  vector: Candidate<StoredItem>[];
+  lexical: Candidate<StoredItem>[];
+}): Candidate<StoredItem>[] {
+  const scores = new Map<string, Candidate<StoredItem>>();
+  for (const list of [lists.vector, lists.lexical])
+    list.slice(0, 40).forEach(({ chunk }, index) => {
+      const current = scores.get(chunk.passageId) ?? { chunk, score: 0 };
+      current.score += 2 / (61 + index);
+      scores.set(chunk.passageId, current);
+    });
+  return [...scores.values()].sort(
+    (a, b) => b.score - a.score || comparePassages(a.chunk, b.chunk),
+  );
+}
+/**
+ * The reranked pool: `RERANK_POOL.passages` fused passages, then the best fused
+ * items up to `RERANK_POOL.total` documents (the reranker takes at most 40),
+ * then more passages if slots are left. The passages fusion guarantees (the top
+ * 8 of each original list, see `guaranteedPassages`) are kept first: a passage
+ * found by one list only, such as an exact identifier BM25 ranks first, fuses
+ * below every passage both lists found. Passages keep their fused order. A
+ * search reranks about as many tokens as before items existed (items are
+ * short), and exactly the same passages when a corpus has no items.
+ */
+export const RERANK_POOL = { passages: 32, total: 40 };
+export function rerankPool(
+  passages: Candidate[],
+  items: Candidate<StoredItem>[],
+  guaranteed: ReadonlySet<string> = new Set(),
+  pool = RERANK_POOL,
+): Candidate<Unit>[] {
+  const taken = Math.min(
+    items.length,
+    Math.max(0, pool.total - Math.min(passages.length, pool.passages)),
+  );
+  const room = Math.max(0, pool.total - taken);
+  const kept = new Set(
+    passages.filter(({ chunk }) => guaranteed.has(chunk.passageId)).slice(0, room),
+  );
+  for (const candidate of passages) {
+    if (kept.size >= room) break;
+    kept.add(candidate);
+  }
+  return [...passages.filter((candidate) => kept.has(candidate)), ...items.slice(0, taken)];
+}
+/** The first `count` distinct passages of each original list, which fusion keeps. */
+export function guaranteedPassages(
+  lists: { vector: Candidate[]; lexical: Candidate[] },
+  count = 8,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const list of [lists.vector, lists.lexical]) {
+    const seen = new Set<string>();
+    for (const { chunk } of list) {
+      if (seen.size >= count) break;
+      seen.add(fusionKey(chunk));
+      ids.add(chunk.passageId);
+    }
+  }
+  return ids;
+}
+const fusionKey = (chunk: StoredChunk) => JSON.stringify([chunk.source, chunk.start, chunk.end]);
 export function fuseCandidates(
   lists: { vector: Candidate[]; lexical: Candidate[] },
   expanded: Candidate[][] = [],
 ): Candidate[] {
   const scores = new Map<string, Candidate>();
   const protectedIds = new Set<string>();
-  const key = (chunk: StoredChunk) => JSON.stringify([chunk.source, chunk.start, chunk.end]);
+  const key = fusionKey;
   const channels = [
     { candidates: lists.vector, original: true },
     { candidates: lists.lexical, original: true },
@@ -121,6 +200,28 @@ export function fuseCandidates(
     add(item);
   }
   return ordered.filter((item) => selected.has(key(item.chunk)));
+}
+/**
+ * One entry per passage, in rerank order: an item and its passage are one
+ * family, scored by its best-scored member. The passage is what is returned;
+ * when an item scored best, it is the `focus` the excerpt must show.
+ */
+export function families(
+  scores: { index: number; score: number }[],
+  candidates: Candidate<Unit>[],
+  byId: ReadonlyMap<string, StoredChunk>,
+) {
+  const seen = new Set<string>();
+  const result: { chunk: StoredChunk; focus?: StoredItem; score: number }[] = [];
+  for (const { index, score } of scores) {
+    const unit = candidates[index]!.chunk;
+    const parent = 'parent' in unit ? unit.parent : unit.passageId;
+    if (seen.has(parent)) continue;
+    seen.add(parent);
+    const chunk = byId.get(parent)!;
+    result.push('parent' in unit ? { chunk, focus: unit, score } : { chunk, score });
+  }
+  return result;
 }
 // Development-selected; see docs/decisions.md ("Abstain when the notes do not
 // answer", its recall-first recalibration and "Open questions: relax the lift
@@ -182,11 +283,13 @@ export function confidence(topRerank: number, topCosine: number, rule: Abstentio
     : ('low' as const);
 }
 /**
- * Names the retrieval pipeline in every response. v4: the Polish-aware lexical
+ * Names the retrieval pipeline in every response. v5: list items and table
+ * rows are reranked next to their passages (docs/decisions.md, "Index list
+ * items and table rows"); v4: the Polish-aware lexical
  * leg (docs/decisions.md, "Polish-aware lexical search"); v3: query expansion
  * off; v2 expanded every question.
  */
-export const RETRIEVAL_REVISION = 'qwen-voyage-v4';
+export const RETRIEVAL_REVISION = 'qwen-voyage-v5';
 /** The response's `expansion` when the stage is off: nothing was generated. */
 const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
@@ -318,19 +421,24 @@ export async function search(
     const { expansion, generatedVectors } = await generated;
     const byId = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
     const lists = {
-      vector: vectorCandidates(snapshot, vectors, queryVector!, norms),
-      lexical: lexicalCandidates(snapshot, byId, query),
+      vector: vectorCandidates(snapshot.chunks, vectors, queryVector!, norms),
+      lexical: lexicalCandidates(snapshot.lexical, byId, query),
     };
     const expanded: Candidate[][] = [];
     for (const variant of expansion?.lex ?? []) {
       checkSearchDeadline(deadline);
-      expanded.push(lexicalCandidates(snapshot, byId, variant));
+      expanded.push(lexicalCandidates(snapshot.lexical, byId, variant));
     }
     for (const vector of generatedVectors) {
       checkSearchDeadline(deadline);
-      expanded.push(vectorCandidates(snapshot, vectors, vector, norms));
+      expanded.push(vectorCandidates(snapshot.chunks, vectors, vector, norms));
     }
-    const candidates = fuseCandidates(lists, expanded);
+    const items = fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms));
+    const candidates = rerankPool(
+      fuseCandidates(lists, expanded),
+      items,
+      guaranteedPassages(lists),
+    );
     checkSearchDeadline(deadline);
     const scores = await (options.reranking ?? rerank)(
       query,
@@ -349,24 +457,26 @@ export async function search(
         : config.embedding.model === DEFAULT_MODEL
           ? ABSTENTION
           : null;
-    const topRerank = scores[0]?.score ?? 0,
+    // Abstention reads passage scores only. An item scored alone rises above its
+    // passage for near misses as often as for answers, so item scores rank and
+    // place excerpts but do not decide whether to answer (docs/decisions.md,
+    // "Index list items and table rows").
+    const topRerank =
+        scores.find(({ index }) => !('parent' in candidates[index]!.chunk))?.score ?? 0,
       topCosine = lists.vector[0]?.score ?? 0;
     const abstained = abstains(topRerank, topCosine, abstention, questionKind(query));
-    const results = (abstained ? [] : scores)
+    const results = families(abstained ? [] : scores, candidates, byId)
       .filter(({ score }) => score >= minimumScore)
       .slice(0, 8)
-      .map(({ index }, rank) => {
-        const chunk = candidates[index]!.chunk;
-        return {
-          score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
-          passageId: chunk.passageId,
-          source: chunk.source,
-          heading: chunk.heading,
-          startLine: chunk.startLine,
-          endLine: chunk.endLine,
-          ...excerpt(snapshot, chunk, query),
-        };
-      });
+      .map(({ chunk, focus }, rank) => ({
+        score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
+        passageId: chunk.passageId,
+        source: chunk.source,
+        heading: chunk.heading,
+        startLine: chunk.startLine,
+        endLine: chunk.endLine,
+        ...excerpt(snapshot, chunk, query, focus),
+      }));
     checkSearchDeadline(deadline);
     // Plain literals keep one normalized union type for callers (no spreads).
     if (!results.length)
@@ -408,6 +518,7 @@ export async function status(root: string, config: Config) {
       preparedAt: snapshot.preparedAt,
       documents: snapshot.documents,
       chunks: snapshot.chunks.length,
+      items: snapshot.items.length,
       vectors: loaded.vectors.size,
       missingVectors: loaded.missingVectors,
       schemaVersion: snapshot.schemaVersion,

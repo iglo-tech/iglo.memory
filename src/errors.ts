@@ -15,7 +15,8 @@ const messages = {
   SETUP_CANCELLED: 'Credential setup was cancelled. Previous saved credentials were preserved.',
   INDEX_NOT_READY: 'No prepared index found. Run iglo.memory prepare in this worktree.',
   INDEX_INVALID: 'The prepared index is invalid or incomplete. Run iglo.memory prepare.',
-  INDEX_INCOMPATIBLE: 'The prepared index uses incompatible settings. Run iglo.memory prepare.',
+  INDEX_INCOMPATIBLE:
+    'The prepared index is incompatible: it uses other settings or an older index format. Run iglo.memory prepare to rebuild it; unchanged passages are not embedded again.',
   INDEX_WRITE_FAILED:
     'Could not update the index. Check repository permissions and run iglo.memory prepare.',
   SOURCE_INVALID:

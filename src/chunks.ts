@@ -51,12 +51,35 @@ export type SourceDocument = {
     | { start: number; end: number; text: string }
   )[];
 };
+/**
+ * A list item or table row of a passage, indexed on its own next to the passage
+ * (`parent`) so that one fact in a long list is not diluted by its neighbours.
+ * `lead` is context that precedes it in the embedded and reranked input: the
+ * table's header row, or the first line of each enclosing list item. The span
+ * (`start`, `end`, `text`) is the item's own lines, inside the parent's span.
+ */
+export type Item = Chunk & { parent: string; lead: string };
 export function formattedInput(
   project: string,
-  chunk: Pick<Chunk, 'source' | 'headings' | 'text'>,
+  chunk: Pick<Chunk, 'source' | 'headings' | 'text'> & { lead?: string },
   model = QWEN_MODEL,
 ): string {
-  return budgetFor(model).context(project, chunk.source, chunk.headings) + chunk.text;
+  return (
+    budgetFor(model).context(project, chunk.source, chunk.headings) +
+    (chunk.lead ?? '') +
+    chunk.text
+  );
+}
+
+/** The line after a leading YAML frontmatter block's closing delimiter; 0 means none. */
+function frontmatterEnd(lines: string[]): number {
+  if (/^---[ \t]*$/.test(lines[0] ?? '') && lines[1]?.trim()) {
+    for (let i = 1; i < lines.length; i++) {
+      if (/^(?:---|\.\.\.)[ \t]*$/.test(lines[i]!)) return i + 1;
+      if (!/^(?:[ \t]|$|#|-(?:[ \t]|$)|[^\s#:][^:]*:(?:[ \t]|$))/.test(lines[i]!)) return 0;
+    }
+  }
+  return 0;
 }
 
 export function chunkSource(
@@ -101,16 +124,7 @@ export function chunkSource(
   // `key:` entry. Any other line means the `---` was not frontmatter, so a stray
   // opening `---` cannot swallow the document up to a later thematic break.
   // `frontmatter` is the line after the closing delimiter; 0 means none.
-  let frontmatter = 0;
-  if (/^---[ \t]*$/.test(lines[0] ?? '') && lines[1]?.trim()) {
-    for (let i = 1; i < lines.length; i++) {
-      if (/^(?:---|\.\.\.)[ \t]*$/.test(lines[i]!)) {
-        frontmatter = i + 1;
-        break;
-      }
-      if (!/^(?:[ \t]|$|#|-(?:[ \t]|$)|[^\s#:][^:]*:(?:[ \t]|$))/.test(lines[i]!)) break;
-    }
-  }
+  const frontmatter = frontmatterEnd(lines);
   const onlyBlank = (start: number, end: number) =>
     lines.slice(start, end).every((line) => !line.trim());
   for (let i = frontmatter; i < lines.length; i++) {
@@ -302,11 +316,142 @@ export function chunkMarkdown(
 ): Chunk[] {
   return chunkSource(project, source, markdown, model).chunks;
 }
+const BULLET = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]+\S/;
+const BULLET_MARKER = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/;
+const THEMATIC_BREAK = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const TABLE_DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const width = (indent: string) => indent.replace(/\t/g, '    ').length;
+/**
+ * The list items and table rows of one passage, each as its own unit (see
+ * `Item`). A unit with no letter or digit after its marker, or one too large to
+ * embed, is skipped. A passage left with fewer than two units gets none: the
+ * passage is then already as focused as its unit. Fenced code, indented code, headings and
+ * a leading frontmatter block never form units. A list item spans its first line
+ * and its continuation lines, up to its first nested item; a nested item's lead
+ * is the first line of each enclosing item. A table row's lead is the header
+ * row. Pure: the same passage always yields the same items, so a snapshot
+ * stores only their vectors and derives the rest (src/store.ts).
+ */
+export function chunkItems(project: string, chunk: Chunk, model = QWEN_MODEL): Item[] {
+  const lines = chunk.text.split('\n');
+  const starts: number[] = [];
+  let position = 0;
+  for (const line of lines) {
+    starts.push(position);
+    position += Array.from(line).length + 1;
+  }
+  const syntax = lines.slice();
+  if (chunk.start === 0 && syntax[0]?.startsWith('﻿')) syntax[0] = syntax[0].slice(1);
+  const units: { first: number; last: number; lead: string }[] = [];
+  let current: { first: number; last: number; lead: string } | undefined;
+  let open: { indent: number; line: string }[] = [];
+  let header: string | undefined;
+  let blank = false,
+    fence = '',
+    fenceSize = 0;
+  const close = () => {
+    if (current) units.push(current);
+    current = undefined;
+  };
+  const reset = () => {
+    close();
+    open = [];
+    header = undefined;
+  };
+  for (let i = chunk.start === 0 ? frontmatterEnd(syntax) : 0; i < syntax.length; i++) {
+    const line = syntax[i]!;
+    const marker = /^([ \t]*)(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[2]![0] === fence && marker[2]!.length >= fenceSize && !marker[3]!.trim())
+        fence = '';
+      if (current) current.last = i;
+      continue;
+    }
+    if (marker && !(marker[2]![0] === '`' && marker[3]!.includes('`'))) {
+      // A fence indented under an open item belongs to it; any other is code.
+      if (!(current && !header && width(marker[1]!) >= 2)) reset();
+      fence = marker[2]![0]!;
+      fenceSize = marker[2]!.length;
+      if (current) current.last = i;
+      continue;
+    }
+    if (!line.trim()) {
+      blank = true;
+      if (header) reset();
+      continue;
+    }
+    const wasBlank = blank;
+    blank = false;
+    const bullet = BULLET.exec(line);
+    if (/^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)) reset();
+    else if (bullet && !THEMATIC_BREAK.test(line) && (width(bullet[1]!) <= 3 || open.length)) {
+      close();
+      header = undefined;
+      const indent = width(bullet[1]!);
+      while (open.length && open.at(-1)!.indent >= indent) open.pop();
+      current = { first: i, last: i, lead: open.map((item) => item.line.trim() + '\n').join('') };
+      open.push({ indent, line });
+    } else if (header && line.includes('|')) {
+      close();
+      current = { first: i, last: i, lead: header };
+    } else if (
+      line.includes('|') &&
+      i + 1 < syntax.length &&
+      syntax[i + 1]!.includes('-') &&
+      TABLE_DELIMITER.test(syntax[i + 1]!)
+    ) {
+      reset();
+      header = line.trim() + '\n';
+      i++;
+    } else if (current && !header && (!wasBlank || /^[ \t]/.test(line))) current.last = i;
+    else reset();
+  }
+  close();
+  if (units.length < 2) return [];
+  const budget = budgetFor(model);
+  // The same prefix formattedInput builds; computed once for every item here.
+  const prefix = budget.context(project, chunk.source, chunk.headings);
+  const chars = Array.from(chunk.text);
+  const items: Item[] = [];
+  for (const unit of units) {
+    const offset = starts[unit.first]!;
+    const end = starts[unit.last]! + Array.from(lines[unit.last]!).length;
+    const text = chars.slice(offset, end).join('');
+    if (!/[\p{L}\p{N}]/u.test(text.replace(BULLET_MARKER, ''))) continue;
+    const start = chunk.start + offset;
+    const item: Item = {
+      source: chunk.source,
+      heading: chunk.heading,
+      headings: [...chunk.headings],
+      start,
+      end: chunk.start + end,
+      startLine: chunk.startLine + unit.first,
+      endLine: chunk.startLine + unit.last,
+      text,
+      lead: unit.lead,
+      parent: chunk.passageId,
+      passageId:
+        'sha256:' +
+        sha256(JSON.stringify(['item', chunk.source, start, chunk.start + end, sha256(text)])),
+      chunkHash: '',
+    };
+    if (!budget.fitsDocument(prefix, item.lead + text)) continue;
+    item.chunkHash = 'sha256:' + sha256(prefix + item.lead + text);
+    items.push(item);
+  }
+  return items.length < 2 ? [] : items;
+}
 export function scanSources(
   root: string,
   project: string,
   model = QWEN_MODEL,
-): { documents: number; sources: SourceDocument[]; chunks: Chunk[]; missing: string[] } {
+): {
+  documents: number;
+  sources: SourceDocument[];
+  chunks: Chunk[];
+  items: Item[];
+  missing: string[];
+} {
   const sources: SourceDocument[] = [];
   const chunks: Chunk[] = [];
   const excluded = new Set(['.git', 'node_modules', 'dist', 'build', '.env']);
@@ -344,7 +489,8 @@ export function scanSources(
       }
       scan(relative);
     }
-    return { documents: sources.length, sources, chunks, missing: missingRoots };
+    const items = chunks.flatMap((chunk) => chunkItems(project, chunk, model));
+    return { documents: sources.length, sources, chunks, items, missing: missingRoots };
   } catch {
     throw new AppError('SOURCE_INVALID');
   }

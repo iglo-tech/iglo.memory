@@ -10,7 +10,15 @@ import {
 import { join } from 'node:path';
 import { endianness } from 'node:os';
 import { DEFAULT_MODEL, type Config } from '@/src/config';
-import { CHUNKER, formattedInput, sha256, type Chunk, type SourceDocument } from '@/src/chunks';
+import {
+  CHUNKER,
+  chunkItems,
+  formattedInput,
+  sha256,
+  type Chunk,
+  type Item,
+  type SourceDocument,
+} from '@/src/chunks';
 import { budgetFor, DOCUMENT_FORMAT } from '@/src/token-budget';
 import { validateLexical, type LexicalIndex } from '@/src/lexical';
 import { BASE_URL } from '@/src/embedding';
@@ -30,15 +38,25 @@ export type Profile = {
   queryFormatting: string;
 };
 export type StoredChunk = Chunk & { vector: string; vectorHash: string };
+export type StoredItem = Item & { vector: string; vectorHash: string };
+/**
+ * Schema 3 adds `items`, the list items and table rows of each passage
+ * (src/chunks.ts, `chunkItems`), with their own BM25 index. On disk an item is
+ * only `{ passageId, vector, vectorHash }`: the rest is derived from its parent
+ * passage when the snapshot is read, and must match.
+ */
+export const SCHEMA_VERSION = 3;
 export type Snapshot = {
-  schemaVersion: 2;
+  schemaVersion: typeof SCHEMA_VERSION;
   project: string;
   preparedAt: string;
   profile: Profile;
   documents: number;
   chunks: StoredChunk[];
+  items: StoredItem[];
   sources: SourceDocument[];
   lexical: LexicalIndex;
+  itemLexical: LexicalIndex;
 };
 export type Receipt = {
   schemaVersion?: 2;
@@ -247,7 +265,8 @@ function parseSources(value: unknown, chunks: StoredChunk[], count: number): Sou
 }
 export function parseSnapshot(v: unknown, config: Config): Snapshot {
   if (!record(v)) throw new AppError('INDEX_INVALID');
-  if (v.schemaVersion !== 2) throw new AppError('INDEX_INCOMPATIBLE');
+  // Schemas 1 and 2 predate items: `prepare` rebuilds them, reusing every vector.
+  if (v.schemaVersion !== SCHEMA_VERSION) throw new AppError('INDEX_INCOMPATIBLE');
   if (v.project !== config.project) throw new AppError('INDEX_INCOMPATIBLE');
   if (
     !whole(v.documents) ||
@@ -314,16 +333,51 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
   if (chunks.length && profile.dimensions === null) throw new AppError('INDEX_INVALID');
   const sources = parseSources(v.sources, chunks, v.documents);
   const lexical = validateLexical(v.lexical, chunks);
+  const derived = chunks.flatMap((chunk) =>
+    chunkItems(config.project, chunk, config.embedding.model),
+  );
+  if (!Array.isArray(v.items) || v.items.length !== derived.length)
+    throw new AppError('INDEX_INVALID');
+  const items: StoredItem[] = [];
+  for (const [index, item] of (v.items as unknown[]).entries()) {
+    const expected = derived[index]!;
+    if (
+      !record(item) ||
+      item.passageId !== expected.passageId ||
+      identities.has(expected.passageId) ||
+      !digest(item.vectorHash) ||
+      item.vector !== vectorName(profile, expected.chunkHash) ||
+      (vectors.has(item.vector) && vectors.get(item.vector) !== item.vectorHash)
+    )
+      throw new AppError('INDEX_INVALID');
+    identities.add(expected.passageId);
+    vectors.set(item.vector, item.vectorHash);
+    items.push({ ...expected, vector: item.vector, vectorHash: item.vectorHash });
+  }
+  const itemLexical = validateLexical(v.itemLexical, items);
   return {
-    schemaVersion: 2,
+    schemaVersion: SCHEMA_VERSION,
     project: config.project,
     preparedAt: v.preparedAt,
     profile,
     documents: v.documents,
     chunks,
+    items,
     sources,
     lexical,
+    itemLexical,
   };
+}
+/** The stored form: items keep only what cannot be derived from their passage. */
+export function serializeSnapshot(snapshot: Snapshot): string {
+  return JSON.stringify({
+    ...snapshot,
+    items: snapshot.items.map(({ passageId, vector, vectorHash }) => ({
+      passageId,
+      vector,
+      vectorHash,
+    })),
+  });
 }
 export function readSnapshot(root: string, config: Config): Snapshot {
   try {
@@ -414,7 +468,8 @@ export function loadVectors(root: string, snapshot: Snapshot, allowMissing = fal
   const absent = new Set<string>();
   const norms = new Map<string, number>();
   const hashes = new Map<string, string>();
-  for (const chunk of snapshot.chunks) hashes.set(chunk.vector, chunk.vectorHash);
+  for (const unit of [...snapshot.chunks, ...snapshot.items])
+    hashes.set(unit.vector, unit.vectorHash);
   if (!hashes.size) return { vectors, norms, missingVectors: 0 };
   const dimensions = snapshot.profile.dimensions!;
   // Vectors are views into blocks of up to 1024 vectors, not one allocation each.
@@ -496,17 +551,18 @@ export function saveVector(
   }
 }
 export function publish(root: string, snapshot: Snapshot, config: Config) {
-  parseSnapshot(snapshot, config);
+  const stored = serializeSnapshot(snapshot);
+  parseSnapshot(JSON.parse(stored), config);
   loadVectors(root, snapshot);
   try {
-    atomicWrite(join(indexPath(root), 'snapshot.json'), JSON.stringify(snapshot) + '\n');
+    atomicWrite(join(indexPath(root), 'snapshot.json'), stored + '\n');
   } catch {
     throw new AppError('INDEX_WRITE_FAILED');
   }
 }
 export function collect(root: string, snapshot: Snapshot) {
   loadVectors(root, snapshot);
-  const retained = new Set(snapshot.chunks.map((c) => c.vector));
+  const retained = new Set([...snapshot.chunks, ...snapshot.items].map((unit) => unit.vector));
   let removed = 0;
   const path = join(indexPath(root), 'vectors');
   if (!exists(path)) return { project: snapshot.project, removedVectors: 0, retainedVectors: 0 };

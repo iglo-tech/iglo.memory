@@ -34,7 +34,11 @@
  * captures that paid for at least one call (a cached capture is not timed).
  */
 import { join } from 'node:path';
-import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
+import {
+  familyScores,
+  passageCandidates,
+  type Capture,
+} from '@/scripts/retrieval-eval/abstention-capture';
 import { check, hash, object, serialize } from '@/scripts/retrieval-eval/corpus';
 import { loadFresh, parseFreshConfig } from '@/scripts/retrieval-eval/fresh-run';
 import {
@@ -63,8 +67,10 @@ export function displayed(capture: Capture, rule: Rule) {
   if (capture.failed) return [];
   const effective =
     capture.variant?.rerankModel === null ? { minimumScore: 0, abstention: null } : rule;
-  const score = new Map(capture.candidates.map((c) => [c.passageId, c.rerank]));
-  const top = capture.candidates[0]?.rerank ?? 0;
+  // An item's score counts for its passage (search returns the passage once);
+  // abstention reads passage scores only, as search does.
+  const score = familyScores(capture);
+  const top = passageCandidates(capture)[0]?.rerank ?? 0;
   if (abstains(top, capture.topCosine, effective.abstention, questionKind(capture.query)))
     return [];
   return capture.results.filter((r) => score.get(r.passageId)! >= effective.minimumScore);
@@ -163,8 +169,13 @@ async function abstentionSet(
   for (const c of answerable) {
     const shown = displayed(c, rule);
     const q = byId.get(c.id)!;
+    const spans = new Map<string, { startLine: number; endLine: number }>(
+      c.candidates.map((x) => [x.passageId, x]),
+    );
+    for (const r of c.results)
+      if (r.startLine !== undefined && r.endLine !== undefined)
+        spans.set(r.passageId, { startLine: r.startLine, endLine: r.endLine });
     if (q.evidence?.length && passageText) {
-      const spans = new Map(c.candidates.map((x) => [x.passageId, x]));
       const credited = new Set<string>();
       const gains: number[] = [];
       for (const r of shown.slice(0, 8)) {
@@ -184,7 +195,6 @@ async function abstentionSet(
       if (!shown.some((r) => q.expected!.some((prefix) => r.source.startsWith(prefix))))
         missed.push(c.id);
     } else if (q.evidence?.length && passageText) {
-      const spans = new Map(c.candidates.map((x) => [x.passageId, x]));
       let hit = false;
       for (const r of shown) {
         const x = spans.get(r.passageId)!;
@@ -252,8 +262,36 @@ async function gSet(captures: Capture[], rule: Rule, inputs: GInputs) {
       };
     });
   const earlier = object(await Bun.file(inputs.review).json());
-  const run = (observations: FreshObservation[]) => {
+  // With `credit`, an excerpt nobody graded credits every label evidence unit
+  // it contains, at the unit's grade (as abstention-recall-data.ts does),
+  // instead of counting as grade 0.
+  type Unit = { id: string; question: string; source: string; start: number; end: number };
+  const units = (earlier.units as (Unit & { targetGrade: number; facets: string[] })[]) ?? [];
+  const run = (observations: FreshObservation[], credit = false) => {
     const { review, ungraded } = withUngradedAsZero(earlier, observations);
+    if (credit)
+      for (const row of (review.renderings as Record<string, unknown>[]).slice(
+        (earlier.renderings as unknown[]).length,
+      )) {
+        const held = units.filter(
+          (u) =>
+            u.question === row.question &&
+            u.source === row.source &&
+            (row.start as number) <= u.start &&
+            (row.end as number) >= u.end,
+        );
+        if (!held.length) continue;
+        const from = Math.min(...held.map((u) => u.start)),
+          to = Math.max(...held.map((u) => u.end));
+        const text = Array.from(row.text as string)
+          .slice(from - (row.start as number), to - (row.start as number))
+          .join('');
+        row.quote = { text, start: from, end: to };
+        row.credits = held.map((u) => ({ unitId: u.id, achievedGrade: u.targetGrade }));
+        row.displayGrade = Math.max(...held.map((u) => u.targetGrade));
+        row.facets = [...new Set(held.flatMap((u) => u.facets))];
+        row.reason = 'Not graded in the earlier review; credited with the label units it contains';
+      }
     const bytes = serialize(observations);
     review.hashes = { ...object(earlier.hashes), observations: hash(bytes) };
     const result = computeFresh(
@@ -300,6 +338,11 @@ async function gSet(captures: Capture[], rule: Rule, inputs: GInputs) {
     )),
     ungraded: ungraded.filter((u) => u.system === 'proposal'),
   };
+  const credited = run([...stock, ...variant], true).result.cohorts.proposal.summary
+    .overall as Record<string, unknown>;
+  const creditedMean = (name: string) =>
+    (credited.metrics as Record<string, { mean: number | null }>)[name]?.mean ?? null;
+  out.unitCredited = { useful8: creditedMean('useful8'), ndcg8: creditedMean('ndcg8') };
   if (inputs.reference) {
     const reference = observe(await readCaptures(inputs.reference), 'baseline');
     const compared = run([...reference, ...variant]).result;
@@ -315,10 +358,12 @@ async function gSet(captures: Capture[], rule: Rule, inputs: GInputs) {
       const delta = (metrics.ndcg8 ?? 0) - (before.get(id)?.ndcg8 ?? 0);
       if (Math.abs(delta) > 1e-9) changed[id] = Math.round(delta * 1e4) / 1e4;
     }
+    const creditedPair = run([...reference, ...variant], true).result.comparison;
     out.versusReference = {
       useful8: paired.useful8?.paired,
       ndcg8: paired.ndcg8?.paired,
       ndcg8Changed: changed,
+      unitCredited: { useful8: creditedPair.useful8?.paired, ndcg8: creditedPair.ndcg8?.paired },
     };
   }
   return out;
