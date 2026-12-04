@@ -392,7 +392,8 @@ function judgeCode(error: unknown): string {
   return describeError(judgeError(error)).code;
 }
 /**
- * Names the retrieval pipeline in every response. v7: the judge reads the five
+ * Names the retrieval pipeline in every response. v8: judge-quoted passages
+ * first (docs/decisions.md, "Judge-quoted passages first"); v7: the judge reads the five
  * best passages with prompt v3, and a quoted passage is returned below the
  * cutoff (docs/decisions.md, "Judge the five best passages"); v6: the answer judge in the
  * grey zone below abstention (docs/decisions.md, "Ask a model when search
