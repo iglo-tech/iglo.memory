@@ -11,9 +11,7 @@ import type { StoredChunk, StoredItem } from '@/src/store';
 import { requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
-import { collect, indexPath, loadVectors, readSnapshot, type Snapshot } from '@/src/store';
-import { exists } from '@/src/files';
-import { join } from 'node:path';
+import { collect, loadVectors, mayHoldVectors, readSnapshot, type Snapshot } from '@/src/store';
 import { costSince, PaidCache } from '@/src/paid-cache';
 import { begin, timed, timedAsync } from '@/src/timings';
 import { judge, JUDGE_PASSAGE_CHARACTERS, JUDGE_PASSAGES, type JudgePassage } from '@/src/judge';
@@ -376,14 +374,6 @@ const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
 }
-/** Whether a snapshot file is present: only then may the query embedding start early. */
-function published(root: string) {
-  try {
-    return exists(join(indexPath(root), 'snapshot.json'));
-  } catch {
-    return false;
-  }
-}
 export async function search(
   root: string,
   config: Config,
@@ -461,7 +451,8 @@ export async function search(
           ),
         ),
       );
-    const original = early || !published(root) ? undefined : embedQuery();
+    // Nothing is sent without a snapshot, nor for an empty index (no vectors).
+    const original = early || !mayHoldVectors(root) ? undefined : embedQuery();
     original?.catch(() => {});
     let loaded;
     try {
@@ -486,7 +477,10 @@ export async function search(
     }
     const { snapshot, vectors, norms } = loaded;
     if (!snapshot.chunks.length) {
+      // Only a stale pack beside an empty snapshot gets here with a request
+      // out. It is aborted and settled first, so that `cost` counts it.
       controller.abort();
+      await original?.catch(() => {});
       return {
         query,
         preparedAt: snapshot.preparedAt,

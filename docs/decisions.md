@@ -1548,7 +1548,8 @@ compiled CLI showed where a search spent its time.
    after 750 ms instead of 2 s. In a live A/B of 60 searches per arm, the
    median embedding wait fell from 1369 to 1208 ms (mean 1512 → 1342 ms, p75
    1959 → 1617 ms); p95 stayed about 3.2 s. Requests per search rose from 1.2
-   to 1.8, about $0.0000003 each.
+   to 1.8, about $0.0000003 each: the backup now goes out on about 4 of 5
+   searches, about $0.0003 more per 1,000 searches.
 3. **Packed vectors (schema 4).** The snapshot's vectors are one file,
    `vectors-<checksum>.pack`: each distinct vector once, little-endian
    float32, in the order the passages and then the items first use them. The
@@ -1566,12 +1567,14 @@ compiled CLI showed where a search spent its time.
    field lengths as arrays. Loading rebuilds the same in-memory index: same
    maps, same posting order, same scores. It validates positions, counts and
    that the frequencies add up to each length.
-5. **Cheaper validation.** A context prefix that would need the tokenizer is
-   first tried in its complete form: if the SHA-256 of the prefix and the
-   passage text equals the stored passage hash, that is the prefix the passage
-   was embedded with. Only otherwise is it derived. Prefixes are memoized per
-   model and fields. List items are derived with string offsets instead of
-   code-point arrays.
+5. **Cheaper validation.** On load, each passage's context prefix is first
+   tried in its complete form: if the SHA-256 of the prefix and the passage
+   text equals the stored passage hash, that is the prefix the passage was
+   embedded with, and the tokenizer is not needed. Only otherwise is it
+   derived. The verified prefix is passed to the passage's item derivation;
+   it is not memoized, so rerank and other inputs still derive their own.
+   Derived prefixes are memoized per model and fields. List items are derived
+   with string offsets instead of code-point arrays.
 
 Checks that were dropped or moved:
 
@@ -1582,7 +1585,11 @@ Checks that were dropped or moved:
   Each vector is still checked against its SHA-256 name when it is packed.
 - **Re-deriving every context prefix.** A prefix is still checked on every
   load, through the passage hash or by deriving it; an edited heading fails
-  as before.
+  as before. What is no longer checked on load is the 256-token limit of a
+  complete prefix that matches the hash. Prepare uses the complete form only
+  within that limit, so only a snapshot rewritten consistently, hashes
+  included, could carry a longer one; the integrity checks do not claim
+  protection against that.
 
 **Rejected.**
 
@@ -1590,9 +1597,8 @@ Checks that were dropped or moved:
   mapped stops the process with SIGBUS instead of an `INDEX_INVALID` error.
 - **A validation cache keyed by the snapshot digest.** Search would have to
   write to disk, and the cache could disagree with the snapshot.
-- **A shorter backup delay.** 750 ms is about the median embedding time, so a
-  shorter delay would send two requests on most searches. It was not
-  measured. The p95 comes from slow providers, not from when the backup goes
+- **A shorter backup delay.** At 750 ms 4 of 5 searches already send a
+  backup, so a shorter delay mostly adds requests. It was not measured. The p95 comes from slow providers, not from when the backup goes
   out.
 
 **Migration.** A schema-3 index fails `search` and `status` with

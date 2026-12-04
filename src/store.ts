@@ -2,6 +2,7 @@ import {
   closeSync,
   constants,
   fstatSync,
+  lstatSync,
   openSync,
   readdirSync,
   readSync,
@@ -14,7 +15,7 @@ import {
   CHUNKER,
   chunkItems,
   codePointLength,
-  formattedInput,
+  storedPrefix,
   sha256,
   type Chunk,
   type Item,
@@ -301,6 +302,8 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     throw new AppError('INDEX_INVALID');
   const profile = parseProfile(v.profile, config);
   const chunks: StoredChunk[] = [];
+  // Each passage's verified context prefix, which its items share.
+  const prefixes: string[] = [];
   const identities = new Set<string>(),
     vectors = new Map<string, string>();
   for (const item of v.chunks as unknown[]) {
@@ -338,10 +341,9 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
       chunkHash: item.chunkHash,
       passageId: item.passageId,
     };
+    const prefix = storedPrefix(config.project, chunk, config.embedding.model, chunk.chunkHash);
     if (
-      chunk.chunkHash !==
-        'sha256:' +
-          sha256(formattedInput(config.project, chunk, config.embedding.model, chunk.chunkHash)) ||
+      prefix === undefined ||
       chunk.passageId !==
         'sha256:' +
           sha256(JSON.stringify([chunk.source, chunk.start, chunk.end, sha256(chunk.text)])) ||
@@ -353,6 +355,7 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     identities.add(chunk.passageId);
     vectors.set(item.vector as string, item.vectorHash);
     chunks.push({ ...chunk, vector: item.vector as string, vectorHash: item.vectorHash });
+    prefixes.push(prefix);
   }
   if (chunks.length && profile.dimensions === null) throw new AppError('INDEX_INVALID');
   const sources = timed('snapshot sources', () =>
@@ -360,7 +363,9 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
   );
   const lexical = timed('snapshot lexical', () => decodeLexical(v.lexical, chunks));
   const derived = timed('snapshot item derivation', () =>
-    chunks.flatMap((chunk) => chunkItems(config.project, chunk, config.embedding.model)),
+    chunks.flatMap((chunk, index) =>
+      chunkItems(config.project, chunk, config.embedding.model, prefixes[index]),
+    ),
   );
   if (!Array.isArray(v.items) || v.items.length !== derived.length)
     throw new AppError('INDEX_INVALID');
@@ -675,6 +680,25 @@ export function settle(
     removePacks(root, snapshot);
   } catch {
     /* Left for gc. */
+  }
+}
+/**
+ * Whether the index may hold vectors to search: a published snapshot and a
+ * nonempty pack beside it. Read without the lock and without validation, only
+ * to decide whether search sends the question's embedding before loading. An
+ * empty index has a zero-byte pack; one from before schema 4 has none.
+ */
+export function mayHoldVectors(root: string): boolean {
+  try {
+    const path = indexPath(root);
+    if (!exists(join(path, 'snapshot.json'))) return false;
+    return readdirSync(path).some((name) => {
+      if (!PACK.test(name)) return false;
+      const stat = lstatSync(join(path, name));
+      return stat.isFile() && stat.size > 0;
+    });
+  } catch {
+    return false;
   }
 }
 function removePacks(root: string, snapshot: Snapshot) {

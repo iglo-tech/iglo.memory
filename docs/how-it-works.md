@@ -96,7 +96,10 @@ distinct vector once, as little-endian float32, in the order the snapshot's
 passages and then items first use them. The snapshot records the pack's XXH3-64
 checksum and vector count. Search reads the pack in one read, compares the
 checksum and checks that every vector is finite and nonzero. Each vector's
-SHA-256 is checked when the pack is written. The pack is written first;
+SHA-256 is checked when the pack is written. Each passage's context prefix is
+checked on load through the passage hash: when the complete prefix matches, its
+256-token limit is not counted again, so a snapshot edited consistently with an
+over-long prefix would load. Prepare never writes one. The pack is written first;
 replacing the snapshot is the single publication step. A failed preparation
 does not publish partial results and leaves the previous snapshot searchable.
 New vectors are staged as one file each in `.agent/memory-index/vectors/` while
@@ -205,8 +208,9 @@ deadline. When it fails or runs out of time, search abstains as it would
 without it and reports `judge.status: "failed"` with a `reason`. One 30-second deadline covers
 lock wait, loading, all provider calls and output. Each provider request is
 limited to ten seconds and the remaining time. Each stage sends at most two
-requests. When a query embedding has not answered after 750 ms, search
-sends one identical backup request and uses whichever answers first. Otherwise
+requests. When a query embedding has not answered after 750 ms (about 4 of 5
+searches), search sends one identical backup request and uses whichever
+answers first. Otherwise
 a transient failure gets one retry. An empty snapshot returns no results without
 a key or network.
 
@@ -244,7 +248,8 @@ so read the passages before relying on them. `unrated` means the embedding model
 has no calibrated check. Otherwise `found` is `false`, and `reason` is
 `no_relevant_passages` (search ran and abstained, or no passage passed the
 cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
-provider). `cost` reports this search's provider use: `spentUsd` (billed cost
+provider, unless a stale pack left beside it started the question's embedding,
+which is then aborted and counted in `cost`). `cost` reports this search's provider use: `spentUsd` (billed cost
 from provider responses), `unknownCostRequests`, and per call type
 (`embedding`, `expansion`, `rerank`, `judge`) the calls served from the cache
 (`cached`), the calls sent (`paid`; embeddings count inputs), the HTTP
@@ -253,7 +258,8 @@ On a cold search `unknownCostRequests` is often 1. Search sends the question's
 embedding request before it loads the index, so the two overlap; index errors
 are still reported first and abort the request. When the question's embedding
 takes over 750 ms, search sends one identical backup request and aborts
-whichever loses. The aborted request returns no response, so its bill
+whichever loses. In live measurements that happened on about 4 of 5 searches,
+about $0.0003 per 1,000 searches. The aborted request returns no response, so its bill
 cannot be read. The provider may still charge it (about $0.0000003 for one
 question). In 277 measured searches, every unknown cost was such a request.
 

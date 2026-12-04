@@ -81,27 +81,26 @@ export function budgetFor(model: string = QWEN_MODEL) {
   };
   const limit = known ? 8192 : 2048;
   /**
-   * `matches`, when given, tells whether a prefix is the one a stored input
-   * was built with (its hash). The full form, which prepare uses whenever it
-   * fits 256 tokens, is then accepted without counting its tokens. Any other
-   * prefix is derived as usual, and the caller still checks the hash.
+   * The context prefix prepare gives a passage: the complete form when it fits
+   * 256 tokens, else a digest form. Memoized per model and fields, since every
+   * passage and item under the same headings needs the same one.
    */
-  const context = (
-    project: string,
-    source: string,
-    headings: string[],
-    matches?: (prefix: string) => boolean,
-  ): string => {
+  const context = (project: string, source: string, headings: string[]): string => {
     const full = [project, source, ...headings];
     full.forEach(valid);
     const key = model + '\0' + JSON.stringify(full);
     const cached = contexts.get(key);
     if (cached !== undefined) return cached;
     if (contexts.size >= CONTEXT_CACHE_LIMIT) contexts.clear();
-    const complete = format(full);
-    const prefix = matches?.(complete) ? complete : derive(full);
+    const prefix = derive(full);
     contexts.set(key, prefix);
     return prefix;
+  };
+  /** The complete form of the prefix, whether or not it fits 256 tokens. */
+  const completeContext = (project: string, source: string, headings: string[]): string => {
+    const full = [project, source, ...headings];
+    full.forEach(valid);
+    return format(full);
   };
   const derive = (full: string[]): string => {
     const [project, source, ...headings] = full as [string, string, ...string[]];
@@ -134,6 +133,7 @@ export function budgetFor(model: string = QWEN_MODEL) {
     /** Most tokens one embedding input may hold. */
     limit,
     context,
+    completeContext,
     tokenizerVersion: isQwen
       ? `qwen3-${revision}-eos-v1`
       : isOpenAI

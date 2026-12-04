@@ -73,28 +73,38 @@ export function codePointLength(text: string): number {
   }
   return length;
 }
-/**
- * The embedded input of a passage or item. With `chunkHash` (a stored
- * snapshot's), a short context prefix that the hash shows prepare used is
- * accepted without counting its tokens (src/token-budget.ts, `context`).
- */
+/** The embedded input of a passage or item. */
 export function formattedInput(
   project: string,
   chunk: Pick<Chunk, 'source' | 'headings' | 'text'> & { lead?: string },
   model = QWEN_MODEL,
-  chunkHash?: string,
 ): string {
-  const rest = (chunk.lead ?? '') + chunk.text;
   return (
-    budgetFor(model).context(
-      project,
-      chunk.source,
-      chunk.headings,
-      chunkHash === undefined
-        ? undefined
-        : (prefix) => 'sha256:' + sha256(prefix + rest) === chunkHash,
-    ) + rest
+    budgetFor(model).context(project, chunk.source, chunk.headings) +
+    (chunk.lead ?? '') +
+    chunk.text
   );
+}
+/**
+ * The context prefix a stored passage was embedded with, when its embedded
+ * input hashes to `chunkHash`; otherwise undefined. The complete form is tried
+ * first: prepare uses it whenever it fits 256 tokens, and when it matches no
+ * tokens are counted. Its 256-token cap is then not checked again (see
+ * docs/decisions.md, "Faster search: overlap, earlier hedge, packed index").
+ * The answer is not memoized, so it never stands in for `context` elsewhere.
+ */
+export function storedPrefix(
+  project: string,
+  chunk: Pick<Chunk, 'source' | 'headings' | 'text'>,
+  model: string,
+  chunkHash: string,
+): string | undefined {
+  const budget = budgetFor(model);
+  const complete = budget.completeContext(project, chunk.source, chunk.headings);
+  if ('sha256:' + sha256(complete + chunk.text) === chunkHash) return complete;
+  const prefix = budget.context(project, chunk.source, chunk.headings);
+  if (prefix !== complete && 'sha256:' + sha256(prefix + chunk.text) === chunkHash) return prefix;
+  return undefined;
 }
 
 /** The line after a leading YAML frontmatter block's closing delimiter; 0 means none. */
@@ -358,7 +368,16 @@ const width = (indent: string) => indent.replace(/\t/g, '    ').length;
  * row. Pure: the same passage always yields the same items, so a snapshot
  * stores only their vectors and derives the rest (src/store.ts).
  */
-export function chunkItems(project: string, chunk: Chunk, model = QWEN_MODEL): Item[] {
+/**
+ * `prefix`, when given, is the passage's context prefix as already verified
+ * (`storedPrefix`); otherwise it is derived.
+ */
+export function chunkItems(
+  project: string,
+  chunk: Chunk,
+  model = QWEN_MODEL,
+  prefix?: string,
+): Item[] {
   const lines = chunk.text.split('\n');
   // Line starts in code points (item coordinates) and in UTF-16 units (slicing).
   const starts: number[] = [];
@@ -441,7 +460,7 @@ export function chunkItems(project: string, chunk: Chunk, model = QWEN_MODEL): I
   if (units.length < 2) return [];
   const budget = budgetFor(model);
   // The same prefix formattedInput builds; computed once for every item here.
-  const prefix = budget.context(project, chunk.source, chunk.headings);
+  prefix ??= budget.context(project, chunk.source, chunk.headings);
   const items: Item[] = [];
   for (const unit of units) {
     const offset = starts[unit.first]!;

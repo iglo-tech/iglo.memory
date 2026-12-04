@@ -7,7 +7,7 @@ import { withIndexLock } from '@/src/lock';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
 import { indexPath } from '@/src/store';
-import { cleanup, repository } from '@/test/helpers';
+import { cleanup, repository, schema3Index } from '@/test/helpers';
 afterEach(cleanup);
 
 const config: Config = {
@@ -106,17 +106,50 @@ test('index errors still come first, and stop the early request', async () => {
   expect(calls).toHaveLength(1);
 });
 
-test('an empty index aborts the early request and needs no credential', async () => {
+test('an empty index sends nothing and needs no credential', async () => {
   const root = await prepared({});
   const { calls, embedding } = recorder();
   const result = await search(root, config, 'merge', embedding, () => 'key', options);
   expect(result).toMatchObject({ found: false, reason: 'empty_index' });
-  expect(calls[0]!.signal?.aborted).toBe(true);
+  expect(calls).toHaveLength(0);
   const noKey = () => {
     throw new AppError('API_KEY_MISSING');
   };
   expect(await search(root, config, 'merge', embedding, noKey, options)).toMatchObject({
     reason: 'empty_index',
+  });
+  // The schema-3 layout has no pack: nothing is sent before INDEX_INCOMPATIBLE.
+  const older = await prepared();
+  schema3Index(older, config);
+  await expect(
+    search(older, config, 'merge', embedding, () => 'key', options),
+  ).rejects.toMatchObject({ code: 'INDEX_INCOMPATIBLE' });
+  expect(calls).toHaveLength(0);
+});
+
+test('a request aborted by an empty index is counted in cost', async () => {
+  const root = await prepared({});
+  // A stale nonempty pack left beside the empty snapshot starts the request.
+  writeFileSync(join(indexPath(root), 'vectors-0123456789abcdef.pack'), new Uint8Array(8));
+  let sent = 0;
+  const hanging = ((_url: unknown, init?: RequestInit) => {
+    sent++;
+    return new Promise<Response>((_, reject) =>
+      init?.signal?.addEventListener('abort', () =>
+        reject(new DOMException('aborted', 'AbortError')),
+      ),
+    );
+  }) as typeof fetch;
+  const result = await search(root, config, 'merge', undefined, () => 'key', {
+    ...options,
+    fetch: hanging,
+  });
+  expect(result).toMatchObject({ found: false, reason: 'empty_index' });
+  expect(sent).toBe(1);
+  expect(result.cost).toMatchObject({
+    spentUsd: 0,
+    unknownCostRequests: 1,
+    calls: { embedding: { paid: 1, requests: 1 } },
   });
 });
 
