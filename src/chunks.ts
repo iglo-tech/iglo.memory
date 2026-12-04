@@ -6,7 +6,9 @@ import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
 /**
  * Part of the embedding profile and of `SCANNER` (store.ts): within one version
- * and chunker, `prepare` reuses the stored passages of unchanged files.
+ * and chunker, `prepare` reuses the stored passages of unchanged files. Any
+ * change to chunking or list-item extraction must bump `CHUNKER`, otherwise
+ * unchanged files keep their old passages.
  */
 export const CHUNKER = 'markdown-lossless-v3';
 const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
@@ -518,7 +520,13 @@ function fileStat(stat: BigIntStats): FileStat {
     ino: String(stat.ino),
   };
 }
-/** Whether the file at `path` is a regular file whose status still matches `stored`. */
+/**
+ * Whether the file at `path` is a regular file whose status still matches `stored`.
+ * The change time catches an edit with the mtime set back: on POSIX file systems
+ * with a real change time, user space cannot set it. On FAT/exFAT or sshfs it may
+ * track the mtime, so there a same-size edit with the mtime restored can go
+ * unnoticed (the same limitation as Git).
+ */
 function unchanged(path: string, stored: FileStat | undefined): boolean {
   if (!stored) return false;
   const stat = lstatSync(path, { bigint: true });

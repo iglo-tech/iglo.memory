@@ -1818,7 +1818,10 @@ Anything else is read as before, so a mismatch only costs time:
 
 - **Change time and inode** catch what size and mtime miss: an edit of the
   same length with the mtime set back (`touch -d`, `rsync -t`, `cp -p`), and
-  a file replaced by a rename. User space cannot set a change time.
+  a file replaced by a rename. On POSIX file systems with a real change time,
+  user space cannot set it. On FAT/exFAT or sshfs the change time may track
+  the mtime, so there a same-size edit with the mtime restored can go
+  unnoticed (the same limitation as Git).
 - **Racy window.** A file whose mtime or ctime is within 2 s of the scan's
   start, or later, gets no `stat`: on a file system with coarse timestamps it
   could change again within the same tick and keep all four values (Git's
