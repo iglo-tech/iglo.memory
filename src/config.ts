@@ -18,6 +18,13 @@ export const EXPANSION_ENABLED = false;
 export const EXPANSION_MODEL = 'openai/gpt-6-luna';
 export const EXPANSION_EFFORT = 'none';
 /**
+ * The answer judge (src/judge.ts) asks this model, with this reasoning effort,
+ * whether the best passages answer a question that search would otherwise
+ * abstain on (docs/decisions.md, "Ask a model when search would abstain").
+ */
+export const JUDGE_MODEL = 'openai/gpt-6-luna';
+export const JUDGE_EFFORT = 'none';
+/**
  * Voyage rerank-2.5 under its listed ID. `voyageai/rerank-2.5`, the ID used
  * until v0.1.5, is an unlisted legacy alias of it: same model, same scores.
  */

@@ -17,15 +17,26 @@
 // JSON file ({questions: [{id, project, question}]}). Each ROOT must already be
 // prepared (`iglo.memory prepare`). Completed questions already in OUT are kept
 // and skipped, so an interrupted capture resumes without paying twice.
-import { EXPANSION_ENABLED, readConfig } from '@/src/config';
+import { EXPANSION_ENABLED, JUDGE_EFFORT, JUDGE_MODEL, readConfig } from '@/src/config';
+import { requireCredential } from '@/src/credentials';
+import { judge } from '@/src/judge';
+import { questionKind } from '@/src/question';
 import { embed } from '@/src/embedding';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
 import { formattedInput, type Chunk } from '@/src/chunks';
 import { queryTerms, stem, tokenize } from '@/src/lexical';
 import { cacheDirectory, costSince, PaidCache } from '@/src/paid-cache';
-import { itemCandidates, originalCandidates, search } from '@/src/search';
-import { loadVectors, readSnapshot } from '@/src/store';
+import {
+  abstains,
+  ABSTENTION,
+  itemCandidates,
+  judgePassages,
+  MINIMUM_SCORE,
+  originalCandidates,
+  search,
+} from '@/src/search';
+import { loadVectors, readSnapshot, type StoredChunk, type StoredItem } from '@/src/store';
 import { budgetFor } from '@/src/token-budget';
 import {
   proposalObserver,
@@ -83,6 +94,22 @@ export type Capture = {
   contentTerms?: number;
   /** Fused candidates in rerank order (highest first), as search scored them. */
   candidates: CapturedCandidate[];
+  /**
+   * The answer judge's verdict, asked whenever the shipped rule abstains and the
+   * best passage passes the score cutoff (the widest grey zone; a report can
+   * narrow it). `answering`: the passages it quoted. Absent when not asked.
+   */
+  judge?: {
+    model: string;
+    effort: string;
+    status: 'answered' | 'not_answered' | 'failed';
+    reason?: string;
+    answering: string[];
+    unquoted: number;
+    passages: number;
+    ms: number;
+    spentUsd: number;
+  };
   /** The top eight by rerank score, as displayed, before any cutoff or abstention. */
   results: {
     passageId: string;
@@ -118,6 +145,79 @@ export function matchedTerms(chunk: Chunk, terms: string[]) {
   ]);
   const stems = new Set([...words].map(stem));
   return terms.filter((term) => words.has(term) || (stem(term) && stems.has(stem(term)))).length;
+}
+/**
+ * Asks the judge as search would, through the same cache, when the shipped rule
+ * abstains and the best passage passes the score cutoff. The model and effort
+ * come from IGLO_EVAL_JUDGE_MODEL and IGLO_EVAL_JUDGE_EFFORT (default: the
+ * product's). Its time is reported apart from the search's.
+ */
+async function judgeCapture(
+  snapshot: ReturnType<typeof readSnapshot>,
+  query: string,
+  candidates: CapturedCandidate[],
+  cache: PaidCache,
+  original: { vector: { score: number }[] },
+): Promise<Capture['judge']> {
+  const top = candidates.find((c) => c.parent === undefined)?.rerank ?? 0;
+  const topCosine = original.vector[0]?.score ?? 0;
+  if (!abstains(top, topCosine, ABSTENTION, questionKind(query)) || top < MINIMUM_SCORE)
+    return undefined;
+  const chunks = new Map(snapshot.chunks.map((c) => [c.passageId, c]));
+  const items = new Map(snapshot.items.map((i) => [i.passageId, i]));
+  const ranked: { chunk: StoredChunk; focus?: StoredItem; score: number }[] = [];
+  const seen = new Set<string>();
+  for (const c of candidates) {
+    const id = c.parent ?? c.passageId;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ranked.push({
+      chunk: chunks.get(id)!,
+      ...(c.parent ? { focus: items.get(c.passageId)! } : {}),
+      score: c.rerank,
+    });
+  }
+  const passages = judgePassages(snapshot, ranked, query);
+  const model = process.env.IGLO_EVAL_JUDGE_MODEL || JUDGE_MODEL;
+  const effort = process.env.IGLO_EVAL_JUDGE_EFFORT || JUDGE_EFFORT;
+  const before = cache.mark().judge.usd;
+  const began = performance.now();
+  try {
+    const { answering, unquoted } = await judge(
+      query,
+      passages,
+      requireCredential(),
+      { deadline: performance.now() + 30_000 },
+      cache.fetch(fetch),
+      model,
+      effort,
+    );
+    return {
+      model,
+      effort,
+      status: answering.length ? 'answered' : 'not_answered',
+      answering: answering.map((i) => ranked[i]!.chunk.passageId),
+      unquoted,
+      passages: passages.length,
+      ms: performance.now() - began,
+      spentUsd: cache.stats.judge.usd - before,
+    };
+  } catch (error) {
+    return {
+      model,
+      effort,
+      status: 'failed',
+      reason:
+        error instanceof Error
+          ? ('code' in error && String(error.code)) || error.message
+          : 'FAILED',
+      answering: [],
+      unquoted: 0,
+      passages: passages.length,
+      ms: performance.now() - began,
+      spentUsd: cache.stats.judge.usd - before,
+    };
+  }
 }
 export async function readQuestions(path: string, projects: string[]): Promise<Question[]> {
   const text = await Bun.file(path).text();
@@ -272,11 +372,15 @@ export async function captureOne(
         ...(chunk.parent ? { parent: chunk.parent } : {}),
       };
     });
+    const timing = measured();
+    const verdict = await judgeCapture(snapshot, question.query, candidates, cache, original);
     return {
       ...base,
       failed: null,
       ...observer.costs(),
-      ...measured(),
+      ...timing,
+      usage: costSince(cache, mark),
+      ...(verdict ? { judge: verdict } : {}),
       expansion: 'expansion' in response ? response.expansion : null,
       topCosine: original.vector[0]?.score ?? 0,
       cosineMean: mean,

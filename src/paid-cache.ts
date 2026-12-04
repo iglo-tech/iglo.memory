@@ -15,6 +15,7 @@ import { sha256 } from '@/src/chunks';
 import { AppError } from '@/src/errors';
 import { DEFAULT_RERANK_MODEL } from '@/src/config';
 import { parseExpansion } from '@/src/expansion';
+import { JUDGE_SCHEMA, parseJudge, type JudgePassage } from '@/src/judge';
 import { missing, readBytes, record } from '@/src/files';
 import { parseRerank } from '@/src/rerank';
 
@@ -26,7 +27,7 @@ import { parseRerank } from '@/src/rerank';
  * which the parser rounds to float32 anyway). See docs/decisions.md.
  */
 export const CACHE_FORMAT = 'iglo.memory/paid-cache/v1';
-export type CallKind = 'embedding' | 'expansion' | 'rerank';
+export type CallKind = 'embedding' | 'expansion' | 'rerank' | 'judge';
 /**
  * Per call type. `cached`: calls served from the cache (embeddings count per
  * input). `paid`: calls sent upstream. `requests`: upstream HTTP attempts,
@@ -47,7 +48,7 @@ export type Attempt = {
   status: number | null;
   cost: number | null;
 };
-const KINDS: CallKind[] = ['embedding', 'expansion', 'rerank'];
+const KINDS: CallKind[] = ['embedding', 'expansion', 'rerank', 'judge'];
 const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
 /**
  * Most bytes buffered for caching, per call type. Each is at least the search
@@ -57,6 +58,7 @@ const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
  */
 const READ_LIMIT = {
   expansion: () => 64 * 1024,
+  judge: () => 64 * 1024,
   rerank: () => 2 * 1024 * 1024,
   embedding: (inputs: number) => Math.max(512 * 1024, inputs * 128 * 1024),
 };
@@ -137,6 +139,7 @@ export class PaidCache {
     embedding: emptyStats(),
     expansion: emptyStats(),
     rerank: emptyStats(),
+    judge: emptyStats(),
   };
   /** Entries that failed validation on read; each was treated as a miss. */
   corrupt = 0;
@@ -303,11 +306,11 @@ export class PaidCache {
       return '';
     }
     const kind = path.endsWith('/chat/completions')
-      ? 'expansion'
+      ? chatKind(body)
       : path.endsWith('/rerank')
         ? 'rerank'
         : undefined;
-    const key = kind === 'expansion' ? chatKey(body) : kind === 'rerank' ? rerankKey(body) : null;
+    const key = kind === 'rerank' ? rerankKey(body) : kind ? chatKey(body) : null;
     if (!kind || !key) return undefined;
     return this.read(kind, [target.origin, ...key])?.payload.toString('utf8');
   }
@@ -326,17 +329,19 @@ export class PaidCache {
       const path = target.pathname;
       if (path.endsWith('/embeddings'))
         return this.embeddings(upstream, target, init!, body, onAttempt);
-      if (path.endsWith('/chat/completions'))
+      if (path.endsWith('/chat/completions')) {
+        const kind = chatKind(body);
         return this.whole(
-          'expansion',
+          kind,
           upstream,
           target,
           init!,
           body,
           chatKey(body),
-          (value) => expansionValid(value, body),
+          (value) => (kind === 'judge' ? judgeValid(value, body) : expansionValid(value, body)),
           onAttempt,
         );
+      }
       if (path.endsWith('/rerank'))
         return this.whole(
           'rerank',
@@ -568,6 +573,28 @@ function expansionValid(value: unknown, body: Record<string, unknown>) {
   if (user.length !== 1 || typeof user[0]!.content !== 'string') return false;
   try {
     parseExpansion(value, user[0]!.content, body.model as string);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** A chat call is the answer judge when it asks for the judge's schema, else an expansion. */
+function chatKind(body: Record<string, unknown>): 'judge' | 'expansion' {
+  const format = body.response_format;
+  return record(format) && record(format.json_schema) && format.json_schema.name === JUDGE_SCHEMA
+    ? 'judge'
+    : 'expansion';
+}
+/** As for expansions: only a reply the judge's own parser accepts is stored. */
+function judgeValid(value: unknown, body: Record<string, unknown>) {
+  const user = (body.messages as { role: string; content: unknown }[]).filter(
+    (message) => message.role === 'user',
+  );
+  if (user.length !== 1 || typeof user[0]!.content !== 'string') return false;
+  try {
+    const input: unknown = JSON.parse(user[0]!.content);
+    if (!record(input) || !Array.isArray(input.passages)) return false;
+    parseJudge(value, input.passages as JudgePassage[], body.model as string);
     return true;
   } catch {
     return false;

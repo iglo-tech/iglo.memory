@@ -26,6 +26,8 @@ const messages = {
   QUERY_TOO_LARGE:
     'The complete question exceeds the supported request budget. Use a shorter question.',
   EXPANSION_FAILED: 'The query expansion request failed. Check OpenRouter connectivity and retry.',
+  JUDGE_FAILED:
+    'The answer judge request failed. Search returned its result without it; check OpenRouter connectivity.',
   RERANK_FAILED:
     'The reranking request failed. Check the model, input limits and OpenRouter connectivity.',
   SEARCH_TIMEOUT: 'The search exceeded its total deadline. Retry the operation.',
@@ -43,7 +45,7 @@ export type ErrorCode = keyof typeof messages;
 
 export type ErrorDetails =
   | {
-      stage: 'embedding' | 'rerank' | 'expansion';
+      stage: 'embedding' | 'rerank' | 'expansion' | 'judge';
       reason: 'transport' | 'rate_limit' | 'provider' | 'invalid_response' | 'budget';
     }
   | { estimatedUsd: number; capUsd: number; inputs: number; tokens: number }

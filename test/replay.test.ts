@@ -40,8 +40,11 @@ const ranking = (output: string) => {
   const {
     cost: _cost,
     confidence: _confidence,
+    judge,
     ...rest
   } = JSON.parse(output) as Record<string, unknown>;
+  // No recorded search reaches the answer judge's grey zone (added after v0.1.2).
+  expect(judge).toEqual({ status: 'not_run' });
   return JSON.stringify({ ...rest, retrievalRevision: 'qwen-luna-voyage-v2' });
 };
 const legacyPrepare = (output: string) => {

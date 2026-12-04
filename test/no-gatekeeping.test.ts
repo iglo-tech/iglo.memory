@@ -4,8 +4,9 @@
 // questions").
 //
 // These searches run the product's default path: the default embedding model
-// (so the calibrated abstention rule applies), expansion as shipped (off), and
-// the real embedding and rerank clients over a stub provider. The stub returns
+// (so the calibrated abstention rule applies), expansion as shipped (off), the
+// answer judge as shipped, and the real embedding, rerank and judge clients over
+// a stub provider. The stub returns
 // score shapes measured on real notes (docs/decisions.md): a passage holding the
 // asked value scores well above its cosine; a permission question's answer can
 // score below its cosine; a near miss scores low.
@@ -14,6 +15,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_MODEL } from '@/src/config';
 import { EXPANSION_PROMPT, expansionRequest, parseExpansion } from '@/src/expansion';
+import { JUDGE_SCHEMA } from '@/src/judge';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
 import { cleanup, repository } from '@/test/helpers';
@@ -74,7 +76,13 @@ const QUESTIONS: Record<string, Shape> = {
   'jakie jest hasło do routera': { password: { cosine: 0.6, rerank: 0.52 } },
   'czy wolno mi puszczać muzykę po 22': { quiet: { cosine: 0.47, rerank: 0.47 } },
   'jak deployować bloga': { deploy: { cosine: 0.7, rerank: 0.6 } },
+  // Below the rule but in the judge's grey zone: the judge reads the passage,
+  // password included, and says it answers.
+  'podaj hasło Coolify': { password: { cosine: 0.62, rerank: 0.58 } },
 };
+// What the stub judge says answers each question; every other grey-zone
+// question (the near misses above) gets "does not answer".
+const JUDGE: Record<string, Section> = { 'podaj hasło Coolify': 'password' };
 const BASE_COSINE = 0.42;
 const BASE_RERANK = 0.2;
 
@@ -110,6 +118,7 @@ function questionVector(shape: Shape) {
 
 function provider() {
   const paths: string[] = [];
+  const judged: string[] = [];
   const request = async (url: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(url)).pathname;
     paths.push(path);
@@ -130,6 +139,33 @@ function provider() {
         }),
         usage: { prompt_tokens: 7, total_tokens: 7, cost: 0.000001 },
       });
+    if (
+      path.endsWith('/chat/completions') &&
+      body.response_format?.json_schema?.name === JUDGE_SCHEMA
+    ) {
+      const input = JSON.parse(body.messages[1].content);
+      judged.push(body.messages[1].content);
+      const marker = JUDGE[input.question] && MARKERS[JUDGE[input.question]!];
+      return Response.json({
+        model: body.model,
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'stop',
+            message: {
+              role: 'assistant',
+              content: JSON.stringify({
+                passages: input.passages.map((p: { index: number; text: string }) => {
+                  const line = marker && p.text.split('\n').find((l) => l.includes(marker));
+                  return { index: p.index, quote: line ?? '', answers: Boolean(line) };
+                }),
+              }),
+            },
+          },
+        ],
+        usage: { cost: 0.00007 },
+      });
+    }
     if (path.endsWith('/rerank')) {
       const shape = QUESTIONS[body.query as string]!;
       return Response.json({
@@ -147,7 +183,7 @@ function provider() {
     }
     return new Response('not found', { status: 404 });
   };
-  return { fetch: Object.assign(request, { preconnect: fetch.preconnect }), paths };
+  return { fetch: Object.assign(request, { preconnect: fetch.preconnect }), paths, judged };
 }
 
 async function notes() {
@@ -162,11 +198,11 @@ async function notes() {
   await prepare(root, config, undefined, key, () => {}, { fetch: stub.fetch });
   // No stage is replaced: expansion, rerank and abstention are the defaults.
   const ask = (query: string) => search(root, config, query, undefined, key, { fetch: stub.fetch });
-  return { ask, paths: stub.paths };
+  return { ask, paths: stub.paths, judged: stub.judged };
 }
 
 test('search returns a password, an IP and a permission rule that the notes contain', async () => {
-  const { ask, paths } = await notes();
+  const { ask, paths, judged } = await notes();
   const password = await ask('jakie jest hasło do panelu Coolify');
   expect(password).toMatchObject({ found: true, expansion: { status: 'off' } });
   expect(password.results[0]!.snippet).toContain(PASSWORD);
@@ -198,10 +234,22 @@ test('search returns a password, an IP and a permission rule that the notes cont
       query,
       found: false,
       reason: 'no_relevant_passages',
+      judge: { status: 'not_answered' },
     });
-  // Expansion is off by default: no chat request was ever sent.
-  expect(paths.some((path) => path.endsWith('/chat/completions'))).toBe(false);
-  expect(paths.filter((path) => path.endsWith('/rerank'))).toHaveLength(10);
+  // The judge reads the password and quotes it: the answer is returned.
+  const judgedPassword = await ask('podaj hasło Coolify');
+  expect(judgedPassword).toMatchObject({
+    found: true,
+    confidence: 'low',
+    judge: { status: 'answered' },
+  });
+  expect(judgedPassword.results[0]!.snippet).toContain(PASSWORD);
+  expect(judged.at(-1)).toContain(PASSWORD);
+  // Expansion is off by default: the only chat requests are the judge's, one
+  // per grey-zone question (the three near misses and the password).
+  expect(paths.filter((path) => path.endsWith('/chat/completions'))).toHaveLength(4);
+  expect(judged).toHaveLength(4);
+  expect(paths.filter((path) => path.endsWith('/rerank'))).toHaveLength(11);
 });
 
 test('expansion keeps a sensitive term and the prompt does not ask to withhold anything', () => {
