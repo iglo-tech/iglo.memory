@@ -11,11 +11,25 @@ Contributions are accepted under the project's [MIT License](LICENSE).
 
 ```sh
 npx --yes bun@1.4.2 install --frozen-lockfile
-sh scripts/check.sh
+scripts/verify --changed   # while iterating
+scripts/verify             # before every push: the full CI gate
 ```
 
+`scripts/verify` is the one verification entrypoint, and CI runs the same
+command. `--full` (the default) runs every step of the **Check and build**
+workflow through `scripts/ci-local.sh`: install, `scripts/check.sh`, build,
+CLI/terminal/clean-machine QA, packaging and the install smoke test.
+`qa-clean.py` needs Docker; without it the local run says SKIPPED and CI
+still runs it. `--changed` runs lint, format check, only the test files
+affected by changes since the merge base with `origin/main` (committed or
+not), then typecheck. `--help` prints usage.
+
 `check.sh` builds the native lock binding, runs lint, formatting checks, tests
-and strict typechecking. For faster feedback while editing:
+and strict typechecking. Tests run in parallel, one worker per CPU core; files
+listed in its `serial` variable (wall-clock budgets, short timer races) run
+alone afterwards. On Linux, test temp files go to a private directory in
+`/dev/shm` when it is writable; builds and packages never do. For faster
+feedback while editing:
 
 ```sh
 bun run lint
@@ -62,8 +76,9 @@ Keep both caches for offline builds.
 
 ### CI and releases
 
-The **Check and build Linux executable** workflow runs on every push and pull
-request. It checks, builds, runs the QA harnesses, packages the executable and
+The **Check and build Linux executable** workflow runs on pull requests and
+pushes to `main`. It restores its download caches and runs `scripts/verify
+--full`: it checks, builds, runs the QA harnesses, packages the executable and
 installs it with `scripts/qa-install.sh`. The run attaches
 `iglo.memory-linux-x64.tar.gz` (executable, license and notices) as an artifact for 14
 days; rerunning the build creates a fresh download.

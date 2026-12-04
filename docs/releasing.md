@@ -32,7 +32,9 @@ lock binding natively against the pinned `node-api-headers` devDependency.
    tag is exactly `v<version>`. It fails if `LICENSE` or `NOTICE` is missing.
    It also runs shellcheck on the installer and release scripts.
 2. `build` runs on the native runner for each platform: `scripts/check.sh` (lint,
-   format, tests, typecheck), `scripts/build.sh`, `scripts/package.sh`, then QA.
+   format, tests, typecheck; the same script `scripts/verify` runs, with
+   parallel tests on both platforms and the RAM-disk test directory on Linux
+   only), `scripts/build.sh`, `scripts/package.sh`, then QA.
    - `qa-cli.ts`: source command flows.
    - `qa-terminal.py`: hidden key entry, cancellation, reset and saved-key reuse,
      run against the packaged executable in PTYs.
@@ -76,7 +78,8 @@ requests. Run checks and builds locally before tagging (see `AGENTS.md`, "CI").
 
 1. Open a PR that sets `"version"` in `package.json` (for example `0.2.0`) and
    adds `docs/release-notes/v0.2.0.md` (optional, but keep it short: what to
-   install, platforms, caveats). Merge it after CI passes.
+   install, platforms, caveats). Run `scripts/verify` locally before the one
+   push; merge it after CI passes.
    `iglo.memory --version` reports this value.
 2. Tag the merged commit on `main` and push the tag:
 

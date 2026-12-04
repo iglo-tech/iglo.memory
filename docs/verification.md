@@ -9,6 +9,13 @@ described in [releasing](releasing.md).
 ## Tests and command flows
 
 ```sh
+scripts/verify
+```
+
+This runs every step of the CI workflow in order (see
+[CONTRIBUTING](../CONTRIBUTING.md#set-up-and-check)); the individual steps are:
+
+```sh
 sh scripts/check.sh
 sh scripts/build.sh
 python3 scripts/qa-terminal.py
@@ -45,8 +52,9 @@ To test a downloaded build, extract its archive and pass the executable's path:
 python3 scripts/qa-clean.py /absolute/path/to/iglo.memory
 ```
 
-The [CI workflow](../.github/workflows/check.yml) runs tests, builds, terminal and
-clean-container checks, then packages the executable with its permissions.
+The [CI workflow](../.github/workflows/check.yml) runs `scripts/verify --full`:
+tests, builds, terminal and clean-container checks, then packages the executable
+with its permissions.
 Fixtures use disposable repositories/homes and dummy credentials.
 
 `qa-clean.py` is Linux-only because it needs Docker; the other harnesses also

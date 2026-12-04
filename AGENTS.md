@@ -14,6 +14,8 @@
   addons. Oxlint permits only that exact alias as a `require` import.
 - Run `bun run lint` and `bun run format:check`; use `bun run format` to format.
   `sh scripts/check.sh` runs lint, formatting, tests and strict typechecking.
+  Test files that assert on elapsed time or race short timers belong in the
+  `serial` list in `scripts/check.sh`; the rest run in parallel.
 - Keep durable decisions and reproduction instructions in `docs/`. Keep run
   logs and task state outside tracked project files; do not commit `.ai/work`.
 
@@ -23,9 +25,10 @@ GitHub CI is not a test loop. These rules bind every session, worker and
 reviewer:
 
 1. Run all checks locally: typecheck, lint, tests, builds and the QA steps.
-   `sh scripts/ci-local.sh` runs every step of `check.yml` in order
-   (`check.sh` and `build.sh` alone are not enough: the CLI, terminal,
-   clean-machine and install QA also run in CI). Cross-compile the
+   `scripts/verify` (`--full`, the default) runs every step of `check.yml`
+   in order; CI runs the same command (`check.sh` and `build.sh` alone are
+   not enough: the CLI, terminal, clean-machine and install QA also run in
+   CI). `scripts/verify --changed` is a faster gate for iteration only. Cross-compile the
    darwin/linux binaries locally if needed. Never push a branch or
    open/update a PR to find out whether something passes.
 2. Push only code that is already green locally, with one push per PR whenever

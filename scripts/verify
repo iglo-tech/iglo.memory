@@ -1,0 +1,48 @@
+#!/bin/sh
+# The one local verification entrypoint (AGENTS.md, "CI").
+set -eu
+usage() {
+  cat <<'EOF'
+Usage: scripts/verify [--full | --changed | --help]
+
+  --full     Default. Every step of .github/workflows/check.yml, in CI order
+             (scripts/ci-local.sh): install, lint, format, tests, typecheck,
+             build, CLI/terminal/clean-machine QA, package and install QA.
+             Run it before every push.
+  --changed  Fast gate while iterating: lint, format check, the test files
+             affected by changes since the merge base with origin/main
+             (committed or not), then typecheck. Not a substitute for --full.
+  --help     Print this help.
+EOF
+}
+mode=full
+case $# in
+  0) ;;
+  1)
+    case $1 in
+      --full) ;;
+      --changed) mode=changed ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      *)
+        usage >&2
+        exit 2
+        ;;
+    esac
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
+cd "$(dirname "$0")/.."
+if [ "$mode" = full ]; then
+  exec sh scripts/ci-local.sh
+fi
+if ! base=$(git merge-base origin/main HEAD 2>/dev/null); then
+  echo 'scripts/verify --changed: no merge base with origin/main; run "git fetch origin main" or use --full.' >&2
+  exit 2
+fi
+exec sh scripts/check.sh "--changed=$base"

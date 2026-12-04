@@ -2055,3 +2055,32 @@ external download.
   404 and other 4xx, an oversized body and any size or hash mismatch fail at
   once. The final error names the asset, the attempt count and the last cause.
   Tests inject the sleep, clock and jitter, so they never wait.
+
+## Local verification: `scripts/verify` (2026-12-04)
+
+One entrypoint for local and CI verification, and a faster test step.
+
+- **Entrypoint.** `scripts/verify` (`--full`, the default) runs
+  `scripts/ci-local.sh`, every step of "Check and build" in order. The
+  workflow restores its two download caches and then runs the same command,
+  so a green local run is the CI run. On CI a missing Docker fails the run
+  instead of skipping `qa-clean.py`. `scripts/verify --changed` runs lint,
+  format check, `bun test --changed=<merge base with origin/main>` (Bun 1.4.2
+  follows imports, so tests of changed `src/` modules are included, and
+  uncommitted changes count) and typecheck; it is for iteration, not a gate.
+- **Parallel tests.** `check.sh` runs `bun test --parallel` (one worker per
+  core, each file isolated). Nine files assert on elapsed time or race short
+  timers (deadlines of 25-100 ms, a 50 ms "linear time" budget, a sleep
+  before an assertion); under parallel load on a busy host they failed 3 of 6
+  runs, so they run alone after the parallel pass, under the same conditions
+  as before. The list lives in `check.sh`, which fails if a listed file is
+  missing. No test shares ports, fixed paths or the working directory across
+  files: all temp state is under `mkdtemp(tmpdir())`.
+- **RAM-disk test temp.** On Linux, when `/dev/shm` is writable with at least
+  512 MB free, the test step runs with `TMPDIR` set to a private
+  `/dev/shm/iglo-memory-verify-<pid>` directory, removed on exit or
+  interrupt. Peak use measured at 2.6 MB (Node's compile cache; the tests
+  remove their own directories). Builds, binaries, packages and downloads
+  never use it. macOS and other hosts keep `TMPDIR`. On a fast NVMe host it
+  measured within noise of the disk; it is kept because it is bounded, cheap
+  and removes disk I/O from slower runners.
