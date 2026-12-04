@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 import { scanSources, sourceHashes, type ScanReuse, type StoredSource } from '@/src/chunks';
 import { AppError, errorResponse } from '@/src/errors';
+import { freshness } from '@/src/search';
 import { cleanup, cli, fixture, repository } from '@/test/helpers';
 afterEach(cleanup);
 
@@ -143,6 +144,65 @@ test('a file swapped during the scan for a folder or a symlink is named', () => 
   expect(failure(() => scanSources(root, 'p', undefined, link))).toMatchObject({
     files: [{ path: '.agent/knowledge/a.md', reason: 'symlink' }],
   });
+});
+
+test('a folder swapped for a symlink before it is listed is named, not followed', () => {
+  const root = notes({ '.agent/knowledge/a.md': 'one', '.agent/knowledge/b/x.md': 'two' });
+  const outside = fixture();
+  writeFileSync(join(outside, 'secret.md'), '# Secret\noutside-secret-text');
+  const swap = racing(root, (path) => {
+    if (!path.endsWith('/a.md')) return;
+    rmSync(join(root, '.agent/knowledge/b'), { recursive: true });
+    symlinkSync(outside, join(root, '.agent/knowledge/b'));
+  });
+  let result: unknown;
+  const error = failure(() => (result = scanSources(root, 'p', undefined, swap)));
+  expect(result).toBeUndefined();
+  expect(error).toMatchObject({
+    reason: 'symlink',
+    files: [{ path: '.agent/knowledge/b', reason: 'symlink' }],
+    fileCount: 1,
+  });
+  expect(JSON.stringify(error)).not.toContain('outside-secret-text');
+});
+
+test('a missing .agent is both roots missing, not unreadable', () => {
+  const root = notes({ '.agent/knowledge/a.md': 'one' });
+  const indexed = scanSources(root, 'p').sources;
+  rmSync(join(root, '.agent'), { recursive: true });
+  expect(scanSources(root, 'p')).toMatchObject({
+    documents: 0,
+    missing: ['.agent/knowledge', '.agent/decisions'],
+  });
+  expect(sourceHashes(root).size).toBe(0);
+  // status sees the notes removed, as for a missing root.
+  expect(freshness(root, indexed)).toEqual({ status: 'stale', changed: 0, added: 0, removed: 1 });
+});
+
+test('a name that is not UTF-8 is named as invalid_filename', () => {
+  const root = notes({ '.agent/knowledge/ok\uFFFD.md': '# Ok\nfine' });
+  // A real U+FFFD in a name is valid UTF-8 and indexed.
+  expect(scanSources(root, 'p').sources.map((source) => source.source)).toEqual([
+    '.agent/knowledge/ok\uFFFD.md',
+  ]);
+  const knowledge = Buffer.from(join(root, '.agent/knowledge/'));
+  writeFileSync(Buffer.concat([knowledge, Buffer.from('bad\xff.md', 'latin1')]), 'one');
+  const folder = Buffer.concat([knowledge, Buffer.from('dir\xfe', 'latin1')]);
+  mkdirSync(folder);
+  writeFileSync(Buffer.concat([folder, Buffer.from('/x.md')]), 'two');
+  // Not indexed, so not reported.
+  writeFileSync(Buffer.concat([knowledge, Buffer.from('skip\xff.txt', 'latin1')]), 'three');
+  const error = failure(() => scanSources(root, 'p'));
+  expect(error).toMatchObject({
+    reason: 'invalid_filename',
+    files: [
+      { path: '.agent/knowledge/bad\uFFFD.md', reason: 'invalid_filename' },
+      { path: '.agent/knowledge/dir\uFFFD', reason: 'invalid_filename' },
+    ],
+    fileCount: 2,
+  });
+  expect(error.action).toStartWith('Rename each listed file or folder to a valid UTF-8 name');
+  expect(failure(() => sourceHashes(root))).toEqual(error);
 });
 
 test('a note that cannot be chunked is unprocessable', () => {

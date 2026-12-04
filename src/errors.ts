@@ -69,6 +69,8 @@ const SOURCE_FIXES: Record<string, string> = {
   not_regular_file: 'Replace each listed path with a regular Markdown file, or remove it.',
   unreadable:
     'Make each listed path readable by the current user (chmod u+r for a file, u+rx for a folder).',
+  invalid_filename:
+    'Rename each listed file or folder to a valid UTF-8 name (the listed path shows each invalid byte as U+FFFD).',
   invalid_utf8: 'Re-save each listed file as UTF-8.',
   unprocessable:
     'Move the listed file out of the indexed folders to index the rest, and report it at https://github.com/iglo-tech/iglo.memory/issues.',
