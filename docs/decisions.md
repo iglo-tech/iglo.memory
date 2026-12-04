@@ -2073,8 +2073,8 @@ One entrypoint for local and CI verification, and a faster test step.
   timers (deadlines of 25-100 ms, a 50 ms "linear time" budget, a sleep
   before an assertion); under parallel load on a busy host they failed 3 of 6
   runs, so they run alone after the parallel pass, under the same conditions
-  as before. The list lives in `check.sh`, which fails if a listed file is
-  missing. No test shares ports, fixed paths or the working directory across
+  as before. The list lived in `check.sh`; a first-line marker replaced it
+  (see the follow-up below). No test shares ports, fixed paths or the working directory across
   files: all temp state is under `mkdtemp(tmpdir())`.
 - **RAM-disk test temp.** On Linux, when `/dev/shm` is writable with at least
   512 MB free, the test step runs with `TMPDIR` set to a private
@@ -2084,3 +2084,31 @@ One entrypoint for local and CI verification, and a faster test step.
   never use it. macOS and other hosts keep `TMPDIR`. On a fast NVMe host it
   measured within noise of the disk; it is kept because it is bounded, cheap
   and removes disk I/O from slower runners.
+
+### Follow-up: serial marker and timing guard (2026-12-04)
+
+- **Marker, not a list.** A test file whose first line is
+  `// check.sh: serial` runs in the serial pass; `check.sh` finds them with
+  `sed`. `retrieval-eval.test.ts` joined them: its descendant-kill test bounds
+  elapsed time at 2 s, and the file takes about 0.2 s alone.
+- **Guard.** Every other test file is grepped (POSIX `grep -E`, BSD-safe) for
+  a `performance.now() + N` deadline (N up to four digits), `Bun.sleep(N)` or
+  `setTimeout(fn, N)` with N up to four digits, and `elapsed...)` or
+  `now() - start)` followed by `.toBeLessThan`. A match fails the check with
+  file and line unless the line ends with `// check.sh: parallel-ok <reason>`.
+  The heuristic flags every serial file and no current parallel file.
+  `performance.now() - 1` (an already expired deadline) and five-digit waits
+  (a lock holder sleeping 60 s, a child kept alive 10 s) are deterministic and
+  not matched. `failure-modes.test.ts`'s 50 ms `withIndexLock` wait stays
+  parallel: the lock is held for the whole wait, so starvation only delays the
+  same `INDEX_BUSY` result.
+- **Bun config temp file.** `check.sh`, `build.sh` and `run.sh` wrote an empty
+  bunfig with `mktemp /tmp/...-XXXXXX.toml`; BSD mktemp replaces only trailing
+  Xs, so on macOS that was a fixed path, and it ignored `TMPDIR`. Bun 1.4.2
+  parses a `--config` file without a `.toml` suffix as something else (a
+  non-empty TOML file fails with "failed to load bunfig"), so the scripts now
+  create `mktemp -d "${TMPDIR:-/tmp}/iglo-bun-config.XXXXXX"` and use
+  `bunfig.toml` inside it.
+- `ci-local.sh` requires Docker only when `GITHUB_ACTIONS=true` (a local shell
+  with `CI=true` still skips `qa-clean.py` with a warning) and closes an open
+  log group on failure.

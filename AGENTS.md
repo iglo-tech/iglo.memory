@@ -14,8 +14,12 @@
   addons. Oxlint permits only that exact alias as a `require` import.
 - Run `bun run lint` and `bun run format:check`; use `bun run format` to format.
   `sh scripts/check.sh` runs lint, formatting, tests and strict typechecking.
-  Test files that assert on elapsed time or race short timers belong in the
-  `serial` list in `scripts/check.sh`; the rest run in parallel.
+  Test files that assert on elapsed time or race short timers start with the
+  line `// check.sh: serial`; they run alone after the parallel pass. The
+  check fails when a parallel test file has a line matching its timing
+  heuristic (a `performance.now() + N` deadline, a short `Bun.sleep` or
+  `setTimeout`, an elapsed-time `toBeLessThan`); mark the file serial, or end
+  that line with `// check.sh: parallel-ok <reason>` if it cannot race.
 - Keep durable decisions and reproduction instructions in `docs/`. Keep run
   logs and task state outside tracked project files; do not commit `.ai/work`.
 

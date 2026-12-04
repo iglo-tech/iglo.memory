@@ -37,7 +37,7 @@ case $# in
     exit 2
     ;;
 esac
-cd "$(dirname "$0")/.."
+CDPATH='' cd -- "$(dirname -- "$0")/.."
 if [ "$mode" = full ]; then
   exec sh scripts/ci-local.sh
 fi

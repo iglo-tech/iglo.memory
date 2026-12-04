@@ -1,3 +1,4 @@
+// check.sh: serial
 // Frontmatter metadata (roadmap M3): `prepare` reads a note's leading YAML
 // frontmatter into a small, bounded `metadata` object, stored per document, and
 // search and get return it with each passage. It is informational: nothing

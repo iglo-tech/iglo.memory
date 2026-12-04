@@ -1,8 +1,12 @@
 #!/bin/sh
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-config=$(mktemp /tmp/iglo-bun-config-XXXXXX.toml)
-trap 'rm -f "$config"' EXIT HUP INT TERM
+# A private directory: BSD mktemp replaces only trailing Xs, and bun reads
+# --config as TOML only with a .toml suffix.
+config_dir=$(mktemp -d "${TMPDIR:-/tmp}/iglo-bun-config.XXXXXX")
+config=$config_dir/bunfig.toml
+: >"$config"
+trap 'rm -rf "$config_dir"' EXIT HUP INT TERM
 cd "$root"
 # `bun build --compile` embeds the Bun that runs it. IGLO_MEMORY_BUN selects another Bun
 # executable, for example one relinked against a modified JavaScriptCore.
