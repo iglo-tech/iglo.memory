@@ -69,8 +69,9 @@ lines follow it before the first heading, it joins that heading's section.
 Otherwise it joins the text that follows it. It shares a passage with that text
 unless together they exceed the soft target. It stays in a passage, rather than
 out of the index, because snapshot coverage allows only whitespace outside
-passages. Excluding it would need a new span kind and schema change. Parsing
-frontmatter into metadata is a separate roadmap item.
+passages. Excluding it would need a new span kind and schema change. Its flat
+keys are also returned as metadata
+([below](#frontmatter-metadata-2026-12-04)).
 
 Headings accompany embedding inputs and results. Provider limits can still
 reject an input. Since the paid-call cache (below), `prepare` then isolates the
@@ -1952,9 +1953,85 @@ owner's startup direction.
   `action`.
 - **Follow-ups.** Each folder is checked with `lstat` again right before
   `readdirSync`, which follows symlinks: a folder swapped for a symlink while
-  earlier siblings were read is `symlink`, not followed out of the repository.
-  A missing `.agent` is both source roots missing, as for one missing root,
-  not `unreadable`. A name that is not UTF-8 (`readdirSync` turns its bytes
-  into U+FFFD, so the joined path names no file) is `invalid_filename`; the
-  listed path shows U+FFFD, never the raw bytes. Since later files are not
+  earlier siblings were read is `symlink`. This checks only the last part of
+  the path, like `checkAncestors` in `src/files.ts` it is ordinary path
+  validation, not protection against a same-user race: a parent folder
+  swapped for a symlink between the check and the listing is still followed,
+  as it was before #55 (an fd-relative walk would close it; see roadmap U26).
+  Inside the scan, a missing `.agent` is both source roots missing, as for one
+  missing root, not `unreadable`; the CLI never gets there, since reading
+  `.agent/memory.json` fails first with `CONFIG_INVALID`. A name that is not
+  UTF-8 (`readdirSync` turns its bytes into U+FFFD, so the joined path names
+  no file) is `invalid_filename`; the listed path shows U+FFFD, never the raw
+  bytes. Two names that list alike (`a\xff.md` beside a real `a\uFFFD.md`, or
+  two bad names) cannot be told apart, so the repeated name is
+  `invalid_filename` once and neither is read: before, the real file was read
+  twice and the other skipped, and `status` and `prepare` disagreed on the
+  count. Listing raw names as buffers would tell them apart, but Bun 1.4.5
+  gives no names with `withFileTypes` and buffers. Since later files are not
   chunked, `fileCount` is a lower bound for `unprocessable`.
+
+## Frontmatter metadata (2026-12-04)
+
+Knowledge and decision notes record status in frontmatter (`status:
+superseded`, `date:`), and an agent should not cite a superseded decision as
+current (roadmap M3). `prepare` now reads a note's leading frontmatter into a
+`metadata` object, stored with the document in the snapshot, and search and
+`get` return it with each passage of that note.
+
+- **Informational only.** Nothing ranks, filters, abstains or hides on it.
+  Embedding, rerank and judge inputs are unchanged, and the frontmatter text
+  stays in the first passage as before. Search is no gatekeeper: a
+  `superseded` note comes back like any other, and the agent skill tells
+  agents to check `metadata` before citing.
+- **A parser of our own, for a flat subset.** `src/frontmatter.ts` reads
+  `key: scalar` and lists of scalars, and nothing else, on the lines U3
+  already recognises as frontmatter. No YAML dependency (and no third-party
+  notice) is added. Bun's built-in `Bun.YAML` is not used: it resolves
+  anchors, aliases and standard tags, and a Bun upgrade could change what a
+  stored snapshot holds without a `FRONTMATTER` bump. The subset never
+  resolves a tag, anchor or alias, so nothing in a note runs, and its output
+  changes only with this code.
+- **Unsupported values drop their key; invalid frontmatter drops all.**
+  Nested values, block and multi-line scalars, nulls, anchors, aliases and
+  tags drop the key. A duplicate key, an unterminated quote or flow list, or
+  a line outside any key gives no metadata. `prepare` never fails on it.
+  Dates stay strings; only plain `true`/`false` and decimal numbers are typed,
+  and a number only when it reads back as written: `1.10` and `-0` stay
+  strings, since `1.1` and `0` would lose what the note says. A key line is
+  scanned without a regular expression and every value pattern is linear, so a
+  pathological 100,000-character line costs milliseconds, and a U+2028 in a
+  value drops that key, not the whole frontmatter.
+- **Bounded.** 16 keys, 64-code-point keys, 200-code-point strings, lists of
+  16 items of 64, 2,048 characters as JSON. Over a limit, the key is dropped
+  rather than truncated, since a cut value could mislead.
+- **Omitted when empty**, so a note without frontmatter looks as before.
+- **No schema or response version bump.** `metadata` is an optional field of
+  each stored source and an additive field of results. Stored metadata that
+  fails validation is dropped with the document's `stat` when the snapshot is
+  read, so search still answers and the next `prepare` reads the note again;
+  metadata is informational and never worth an `INDEX_INVALID`.
+  `responseVersion` stays 2. A
+  snapshot from v0.1.14 or earlier has no metadata and still serves searches;
+  v0.1.14 reads a new snapshot, ignores the field and drops it when it
+  republishes.
+- **Read again once.** The snapshot's `scanner` now also names the parser
+  (`frontmatter-v1`), so the first `prepare` after the upgrade reads every
+  note again (A3 reuses stored per-file data only from the same scanner). The
+  passages are unchanged, so every vector is reused and no embedding request
+  is made. `CHUNKER` is unchanged: it is part of the embedding profile, and
+  bumping it would re-embed everything.
+
+**Checked.** The 104 dog-food questions (`docs/evaluation/dogfood-pl`,
+`notes` layout) ran through the v0.1.14 binary, then through this build over
+the same index with the same paid-call cache. The upgrade `prepare` read all
+13 notes, reused all 143 vectors and made 0 requests. All 104 search outputs
+were identical apart from `cost` and `preparedAt`, and the second pass made 0
+provider requests: every rerank input matched the cache key of the v0.1.14
+call. Billed (`usage.cost`): $0.023485 for the cold v0.1.14 pass, $0 for this
+build's pass; with the cold v0.1.14 `prepare` ($0.000090), a probe search
+($0.000211) and a live metadata check on one note given frontmatter ($0.000201),
+$0.023987 in all. The key-usage delta over the same window was $0.023800 (usage
+posts with a lag). `test/frontmatter.test.ts` covers
+metadata in search and `get`, none, invalid YAML, oversize values, dropped
+nested values and the re-read after an upgrade with no paid call.

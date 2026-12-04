@@ -24,6 +24,7 @@ import {
   type SourceDocument,
   type StoredSource,
 } from '@/src/chunks';
+import { FRONTMATTER, validMetadata, type Metadata } from '@/src/frontmatter';
 import { budgetFor, DOCUMENT_FORMAT } from '@/src/token-budget';
 import { decodeLexical, encodeLexical, type LexicalIndex } from '@/src/lexical';
 import { BASE_URL } from '@/src/embedding';
@@ -61,8 +62,9 @@ export const SCHEMA_VERSION = 4;
  * The build that recorded the snapshot's `FileStat`s. Stored passages of an
  * unchanged file are reused only by the same build, so a new version reads
  * every file again once, even where chunking changed without a CHUNKER bump.
+ * `FRONTMATTER` is part of it, because stored sources carry their metadata.
  */
-export const SCANNER = `${CHUNKER}/${version}`;
+export const SCANNER = `${CHUNKER}/${FRONTMATTER}/${version}`;
 /**
  * The packed vector file: each distinct vector once, as float32 little-endian
  * values, in the order its name first appears among the passages and then the
@@ -293,13 +295,19 @@ function parseSources(value: unknown, chunks: StoredChunk[], count: number): Sou
       item.lineStarts.some((position: unknown, i: number) => position !== lineStarts[i])
     )
       throw new AppError('INDEX_INVALID');
-    const stat = parseStat(item.stat);
+    // Absent in snapshots from before metadata (v0.1.14 and earlier): none until read again.
+    // Metadata is informational, so stored metadata that is not valid is dropped
+    // rather than failing the snapshot. The file's stat goes with it, so the
+    // next `prepare` reads the file again and records its metadata anew.
+    const metadata = validMetadata(item.metadata) ? item.metadata : undefined;
+    const stat = item.metadata === undefined || metadata ? parseStat(item.stat) : undefined;
     const source: SourceDocument = {
       source: item.source,
       sourceHash: item.sourceHash,
       length: item.length,
       lineStarts,
       spans,
+      ...(metadata !== undefined && { metadata }),
       ...(stat && { stat }),
     };
     for (const span of spans) {
@@ -437,6 +445,17 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     itemLexical,
     vectorPack: { checksum: pack.checksum, count: vectors.size },
     ...(v.scanner !== undefined && { scanner: v.scanner }),
+  };
+}
+/**
+ * The frontmatter metadata of each passage's note, as a field to spread into a
+ * search result or a `get` passage: none when the note has none.
+ */
+export function metadataFields(snapshot: Pick<Snapshot, 'sources'>) {
+  const bySource = new Map(snapshot.sources.map((source) => [source.source, source.metadata]));
+  return (chunk: Pick<Chunk, 'source'>): { metadata?: Metadata } => {
+    const metadata = bySource.get(chunk.source);
+    return metadata ? { metadata } : {};
   };
 }
 /**

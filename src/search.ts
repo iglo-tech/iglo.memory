@@ -11,7 +11,14 @@ import type { StoredChunk, StoredItem } from '@/src/store';
 import { credentialStatus, nameRejectedKey, requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
-import { collect, loadVectors, mayHoldVectors, readSnapshot, type Snapshot } from '@/src/store';
+import {
+  collect,
+  loadVectors,
+  mayHoldVectors,
+  metadataFields,
+  readSnapshot,
+  type Snapshot,
+} from '@/src/store';
 import { costSince, PaidCache } from '@/src/paid-cache';
 import { begin, timed, timedAsync } from '@/src/timings';
 import { judge, JUDGE_PASSAGE_CHARACTERS, JUDGE_PASSAGES, type JudgePassage } from '@/src/judge';
@@ -573,6 +580,8 @@ export async function search(
     const queryVector = await queryEmbedding;
     const { expansion, generatedVectors } = await generated;
     const byId = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
+    // Informational only: nothing below ranks, filters or hides on it.
+    const metadata = metadataFields(snapshot);
     const lists = {
       vector: timed('vector candidates', () =>
         vectorCandidates(snapshot.chunks, vectors, queryVector!, norms),
@@ -629,6 +638,7 @@ export async function search(
         score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
         passageId: chunk.passageId,
         source: chunk.source,
+        ...metadata(chunk),
         heading: chunk.heading,
         startLine: chunk.startLine,
         endLine: chunk.endLine,
@@ -710,6 +720,7 @@ export async function search(
         score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
         passageId: chunk.passageId,
         source: chunk.source,
+        ...metadata(chunk),
         heading: chunk.heading,
         startLine: chunk.startLine,
         endLine: chunk.endLine,
