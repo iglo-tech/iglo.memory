@@ -1925,3 +1925,28 @@ prints the passage as stored in the published snapshot.
   from before a `prepare` that changed the note or moved the passage is
   unknown; the action is to search again. No snapshot is `INDEX_NOT_READY`,
   as for search.
+
+## Name the offending file in `SOURCE_INVALID` (2026-12-04)
+
+One symlink or one non-UTF-8 note failed the whole `prepare` with no hint of
+which file, so an agent could not repair it (roadmap U5). The redaction rule
+said errors never carry paths; this relaxes it for one case, decided under the
+owner's startup direction.
+
+- **What is named.** `SOURCE_INVALID` lists the offending paths in `files`,
+  relative to the repository root, each with a `reason` from a fixed
+  vocabulary: `symlink`, `not_directory` (`.agent` or a source root is not a
+  folder), `not_regular_file` (replaced by a folder or device during the
+  scan), `unreadable` (the OS refused or the file vanished), `invalid_utf8`
+  and `unprocessable` (read and decoded, but chunking failed). The top-level
+  `reason` is the first file's, and `action` joins one fix per reason present.
+  Repository paths are not secrets; absolute paths, exception text and file
+  content still never appear (`src/errors.ts` states the exception).
+- **Every file, capped.** The walk goes on past the first offending path, so
+  one run lists them all: the first 20 in walk order, with `fileCount` the
+  total. After the first problem, later files are only read and decoded, not
+  chunked, so the extra cost is one read per file and `unprocessable` can only
+  appear for files before it.
+- **`status` agrees.** `freshness` uses the same walk; when it is `unknown`
+  for `SOURCE_INVALID` it carries the same `reason`, `files`, `fileCount` and
+  `action`.
