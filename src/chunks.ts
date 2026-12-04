@@ -491,19 +491,12 @@ export function chunkItems(
   }
   return items.length < 2 ? [] : items;
 }
-export function scanSources(
-  root: string,
-  project: string,
-  model = QWEN_MODEL,
-): {
-  documents: number;
-  sources: SourceDocument[];
-  chunks: Chunk[];
-  items: Item[];
-  missing: string[];
-} {
-  const sources: SourceDocument[] = [];
-  const chunks: Chunk[] = [];
+/**
+ * Visits every indexed Markdown file under the source roots in a fixed order,
+ * with its repository-relative path and text. Returns the roots that are
+ * missing; any other problem is SOURCE_INVALID.
+ */
+function walkSources(root: string, visit: (source: string, text: string) => void): string[] {
   const excluded = new Set(['.git', 'node_modules', 'dist', 'build', '.env']);
   function scan(relative: string) {
     const path = join(root, relative);
@@ -515,14 +508,13 @@ export function scanSources(
       const next = relative + '/' + entry.name;
       if (entry.isSymbolicLink()) throw new AppError('SOURCE_INVALID');
       if (entry.isDirectory()) scan(next);
-      else if (entry.isFile() && entry.name.endsWith('.md')) {
-        const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-          readBytes(join(root, next)),
+      else if (entry.isFile() && entry.name.endsWith('.md'))
+        visit(
+          next,
+          new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+            readBytes(join(root, next)),
+          ),
         );
-        const parsed = chunkSource(project, next, text, model);
-        sources.push(parsed.document);
-        chunks.push(...parsed.chunks);
-      }
     }
   }
   // A missing root is reported, not skipped: prepare decides whether that would lose documents.
@@ -539,9 +531,42 @@ export function scanSources(
       }
       scan(relative);
     }
+    return missingRoots;
+  } catch {
+    throw new AppError('SOURCE_INVALID');
+  }
+}
+export function scanSources(
+  root: string,
+  project: string,
+  model = QWEN_MODEL,
+): {
+  documents: number;
+  sources: SourceDocument[];
+  chunks: Chunk[];
+  items: Item[];
+  missing: string[];
+} {
+  const sources: SourceDocument[] = [];
+  const chunks: Chunk[] = [];
+  const missingRoots = walkSources(root, (source, text) => {
+    const parsed = chunkSource(project, source, text, model);
+    sources.push(parsed.document);
+    chunks.push(...parsed.chunks);
+  });
+  try {
     const items = chunks.flatMap((chunk) => chunkItems(project, chunk, model));
     return { documents: sources.length, sources, chunks, items, missing: missingRoots };
   } catch {
     throw new AppError('SOURCE_INVALID');
   }
+}
+/** The `sourceHash` each indexed Markdown file would get now, by path: no chunking. */
+export function sourceHashes(root: string): Map<string, string> {
+  const hashes = new Map<string, string>();
+  walkSources(root, (source, text) => {
+    if (!text.isWellFormed()) throw new AppError('SOURCE_INVALID');
+    hashes.set(source, 'sha256:' + sha256(text.replace(/\r\n?/g, '\n')));
+  });
+  return hashes;
 }

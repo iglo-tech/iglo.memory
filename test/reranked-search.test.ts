@@ -60,7 +60,35 @@ test('reranking uses original question and complete candidates, returning exact 
   });
   expect(empty.results).toEqual([]);
   expect(empty).toMatchObject({ found: false, reason: 'no_relevant_passages' });
-  const cause = new AppError('RERANK_FAILED');
+  // A failed rerank degrades the search: fused results, unreranked and marked.
+  const degraded = await search(root, config, 'needle', embedding, () => 'fixture', {
+    ...options,
+    reranking: async () => {
+      throw new AppError('RATE_LIMITED', {
+        stage: 'rerank',
+        reason: 'rate_limit',
+        retryAfterSeconds: 7,
+      });
+    },
+  });
+  expect(degraded).toMatchObject({
+    found: true,
+    confidence: 'unrated',
+    judge: { status: 'not_run' },
+    degraded: [
+      {
+        stage: 'rerank',
+        effect: 'unreranked',
+        code: 'RATE_LIMITED',
+        retryable: true,
+        retryAfterSeconds: 7,
+      },
+    ],
+  });
+  expect(degraded.results.length).toBeGreaterThan(0);
+  expect(degraded.results[0]!.score).toBe(1);
+  // A question the reranker cannot take still fails the search.
+  const cause = new AppError('QUERY_TOO_LARGE');
   await expect(
     search(root, config, 'needle', embedding, () => 'fixture', {
       ...options,

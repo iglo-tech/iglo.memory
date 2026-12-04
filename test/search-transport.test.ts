@@ -56,12 +56,24 @@ test('query transport retries only transient failures, twice, honoring Retry-Aft
       }),
       async () => {},
     ),
-  ).rejects.toMatchObject({ code: 'EMBEDDING_FAILED', details: { reason: 'provider' } });
+  ).rejects.toMatchObject({
+    code: 'PROVIDER_UNAVAILABLE',
+    details: { stage: 'embedding', reason: 'provider' },
+  });
   expect(calls).toBe(2);
 });
 
 test('permanent responses and malformed JSON are terminal and redact diagnostics', async () => {
-  for (const status of [200, 400, 401, 403, 404, 408, 422]) {
+  const codes: Record<number, string> = {
+    200: 'EMBEDDING_FAILED',
+    400: 'EMBEDDING_FAILED',
+    401: 'API_KEY_REJECTED',
+    402: 'CREDITS_EXHAUSTED',
+    403: 'API_KEY_REJECTED',
+    404: 'MODEL_UNAVAILABLE',
+    422: 'EMBEDDING_FAILED',
+  };
+  for (const [status, code] of Object.entries(codes).map(([s, c]) => [Number(s), c] as const)) {
     let calls = 0;
     try {
       await requestSearchJson(
@@ -76,7 +88,8 @@ test('permanent responses and malformed JSON are terminal and redact diagnostics
       throw new Error('Expected failure');
     } catch (error) {
       const result = errorResponse(error);
-      expect(result.error.code).toBe('EMBEDDING_FAILED');
+      expect(result.error.code as string).toBe(code);
+      expect(result.error.retryable).toBe(status === 200); // An invalid reply may be a glitch.
       expect(JSON.stringify(result)).not.toContain('PROVIDER_SECRET');
     }
     expect(calls).toBe(1);
@@ -168,7 +181,10 @@ test('retry delay that cannot fit prevents another request; stalled injected sle
         throw new Error('Must not sleep');
       },
     ),
-  ).rejects.toMatchObject({ code: 'EMBEDDING_FAILED', details: { reason: 'rate_limit' } });
+  ).rejects.toMatchObject({
+    code: 'RATE_LIMITED',
+    details: { stage: 'embedding', reason: 'rate_limit', retryAfterSeconds: 60 },
+  });
   expect(calls).toBe(1);
   calls = 0;
   await expect(
@@ -439,8 +455,8 @@ test('both requests slow: per-request limit fails the stage, the deadline wins o
       stall,
     ),
   ).rejects.toMatchObject({
-    code: 'EMBEDDING_FAILED',
-    details: { stage: 'embedding', reason: 'transport' },
+    code: 'PROVIDER_TIMEOUT',
+    details: { stage: 'embedding', reason: 'timeout' },
   });
   // The hedge starts at 20 ms and is cut off at 80 ms; no third request follows.
   expect(performance.now() - started).toBeGreaterThanOrEqual(75);
@@ -475,7 +491,7 @@ test('a stage never sends a third request, whether the hedge or the retry came s
       }),
       async () => {},
     ),
-  ).rejects.toMatchObject({ code: 'EMBEDDING_FAILED', details: { reason: 'transport' } });
+  ).rejects.toMatchObject({ code: 'PROVIDER_TIMEOUT', details: { reason: 'timeout' } });
   await Bun.sleep(30);
   expect(calls).toBe(2);
   // First fails before the hedge delay: the retry replaces the hedge.
@@ -494,7 +510,7 @@ test('a stage never sends a third request, whether the hedge or the retry came s
         waits.push(ms);
       },
     ),
-  ).rejects.toMatchObject({ code: 'EMBEDDING_FAILED', details: { reason: 'transport' } });
+  ).rejects.toMatchObject({ code: 'PROVIDER_TIMEOUT', details: { reason: 'timeout' } });
   await Bun.sleep(40);
   expect(calls).toBe(2);
   expect(waits).toEqual([250]);

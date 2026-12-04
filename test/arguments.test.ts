@@ -65,7 +65,13 @@ describe('command contract', () => {
   });
   test('unexpected failures never expose the exception message', () => {
     expect(errorResponse(new Error('DUMMY_SECRET'))).toEqual({
-      error: { code: 'INTERNAL_ERROR', message: 'The operation failed.' },
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'The operation failed unexpectedly.',
+        action:
+          'Retry once. If it repeats, report it at https://github.com/iglo-tech/iglo.memory/issues.',
+        retryable: false,
+      },
     });
   });
 });

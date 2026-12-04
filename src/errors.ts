@@ -1,56 +1,256 @@
-const messages = {
-  ARGUMENT_INVALID:
-    'Use iglo.memory init [--reset-credentials], prepare, search [--] "<query>", status, gc, --version, or --help.',
-  REPOSITORY_INVALID: 'Run iglo.memory inside a valid Git worktree.',
-  CONFIG_INVALID:
-    'Invalid or missing .agent/memory.json. Run iglo.memory init or repair the configuration.',
-  API_KEY_MISSING:
-    'No API key is available. Run iglo.memory init interactively or supply OPENROUTER_API_KEY.',
-  CREDENTIALS_INVALID:
-    'Saved credentials or their location are invalid. Repair ~/.config/iglo.memory/credentials.json and owner-only permissions, or use OPENROUTER_API_KEY. If the new file is absent, legacy ~/.config/iglo.mem is checked: repair or remove it, or run iglo.memory init --reset-credentials to save a key to the new location.',
-  CREDENTIALS_SAVE_FAILED:
-    'Could not save credentials. Check the user credentials directory and try init again.',
-  SETUP_REQUIRES_TTY:
-    'Credential reset requires an interactive terminal. Run iglo.memory init --reset-credentials interactively.',
-  SETUP_CANCELLED: 'Credential setup was cancelled. Previous saved credentials were preserved.',
-  INDEX_NOT_READY: 'No prepared index found. Run iglo.memory prepare in this worktree.',
-  INDEX_INVALID: 'The prepared index is invalid or incomplete. Run iglo.memory prepare.',
-  INDEX_INCOMPATIBLE:
-    'The prepared index is incompatible: it uses other settings or an older index format. Run iglo.memory prepare to rebuild it; unchanged passages are not embedded again.',
-  INDEX_WRITE_FAILED:
-    'Could not update the index. Check repository permissions and run iglo.memory prepare.',
-  SOURCE_INVALID:
-    'Could not read the configured Markdown sources. Check their permissions and symlinks.',
-  SOURCE_MISSING:
-    'A source folder (.agent/knowledge or .agent/decisions) that holds indexed notes is missing. Restore the folder, or run iglo.memory init to recreate it if its notes were removed on purpose. The previous index was kept.',
-  QUERY_TOO_LARGE:
-    'The complete question exceeds the supported request budget. Use a shorter question.',
-  EXPANSION_FAILED: 'The query expansion request failed. Check OpenRouter connectivity and retry.',
-  JUDGE_FAILED:
-    'The answer judge request failed. Search returned its result without it; check OpenRouter connectivity.',
-  RERANK_FAILED:
-    'The reranking request failed. Check the model, input limits and OpenRouter connectivity.',
-  SEARCH_TIMEOUT: 'The search exceeded its total deadline. Retry the operation.',
-  EMBEDDING_FAILED:
-    'The embedding request failed. Check OPENROUTER_API_KEY or run iglo.memory init --reset-credentials; also check model, provider input limits and connectivity.',
-  INDEX_BUSY: 'The index is busy. Retry after the other operation finishes.',
-  COST_CAP_EXCEEDED:
-    'The estimated cost of embedding the uncached passages exceeds the prepare spending cap. Nothing was sent. Raise IGLO_MEMORY_PREPARE_MAX_USD, or prepare fewer changes at a time.',
-  SETTING_INVALID:
-    'An iglo.memory environment setting is invalid. IGLO_MEMORY_CACHE must be on or off, IGLO_MEMORY_CACHE_DIR an absolute path, and IGLO_MEMORY_PREPARE_MAX_USD a non-negative number.',
-  INTERNAL_ERROR: 'The operation failed.',
-} as const;
+/** A provider call of `prepare` or `search`. */
+export type Stage = 'embedding' | 'rerank' | 'expansion' | 'judge';
 
-export type ErrorCode = keyof typeof messages;
+/**
+ * Structured details. Only fixed values, counts and settings: never exception
+ * text, provider bodies, note text or keys.
+ */
+export type ErrorDetails = {
+  stage?: Stage;
+  /** A finer cause within the code, from a fixed vocabulary (docs/how-it-works.md, "Errors"). */
+  reason?: string;
+  /** How long to wait before retrying: the provider's Retry-After when it sent one. */
+  retryAfterSeconds?: number;
+  /** The model a provider rejected or could not serve (a setting, not a secret). */
+  model?: string;
+  /** Where the rejected key came from. */
+  keySource?: 'environment' | 'saved' | 'legacy';
+  /** Which credentials file failed its checks. */
+  location?: 'current' | 'legacy';
+  /** COST_CAP_EXCEEDED: what the run would have sent. */
+  estimatedUsd?: number;
+  capUsd?: number;
+  inputs?: number;
+  tokens?: number;
+  /** EMBEDDING_FAILED with reason provider_rejected: documents whose passages were refused. */
+  sources?: string[];
+};
 
-export type ErrorDetails =
-  | {
-      stage: 'embedding' | 'rerank' | 'expansion' | 'judge';
-      reason: 'transport' | 'rate_limit' | 'provider' | 'invalid_response' | 'budget';
-    }
-  | { estimatedUsd: number; capUsd: number; inputs: number; tokens: number }
-  /** The provider refused these documents' passages and accepted nothing else. */
-  | { stage: 'embedding'; reason: 'provider_rejected'; sources: string[] };
+type Spec = {
+  /** One line: what happened. */
+  message: string;
+  /** The concrete next step. */
+  action: string | ((details: ErrorDetails) => string);
+  /** Whether running the same command again, with nothing else changed, may succeed. */
+  retryable: boolean | ((details: ErrorDetails) => boolean);
+  /** Suggested wait for a retryable error when the provider gave none. */
+  waitSeconds?: number;
+};
+
+const KEYS_URL = 'https://openrouter.ai/settings/keys';
+const keyAction = (details: ErrorDetails) =>
+  (details.reason === 'forbidden'
+    ? `Check at ${KEYS_URL} that the key is enabled and within its limit. `
+    : '') +
+  (details.keySource === 'environment'
+    ? `OPENROUTER_API_KEY is set and overrides the saved key: set it to a valid key or unset it. Create keys at ${KEYS_URL}.`
+    : `Run iglo.memory init --reset-credentials in a terminal to save a valid key, or set OPENROUTER_API_KEY. Create keys at ${KEYS_URL}.`);
+const modelAction = (details: ErrorDetails) =>
+  details.stage === 'embedding'
+    ? 'Check embedding.model in .agent/memory.json (default qwen/qwen3-embedding-8b). If the model was retired, choose another, then run iglo.memory prepare (it re-embeds every passage).'
+    : `The ${details.stage ?? 'provider'} model is pinned by iglo.memory. Update iglo.memory to the latest release; if that does not help, report it at https://github.com/iglo-tech/iglo.memory/issues.`;
+
+/** A provider glitch: a reply that failed validation. Other stage failures are permanent. */
+const invalidReply = (details: ErrorDetails) => details.reason === 'invalid_response';
+function stageFailure(name: string): Spec {
+  return {
+    message: `The ${name} request failed: the provider refused it or sent an invalid reply.`,
+    action: (details) =>
+      invalidReply(details)
+        ? 'Retry. If it repeats, check https://status.openrouter.ai.'
+        : 'Update iglo.memory to the latest release; if that does not help, report it at https://github.com/iglo-tech/iglo.memory/issues.',
+    retryable: invalidReply,
+    waitSeconds: 5,
+  };
+}
+
+const specs = {
+  ARGUMENT_INVALID: {
+    message: 'The command line is invalid.',
+    action:
+      'Use iglo.memory init [--reset-credentials], prepare, search [--] "<query>", status, gc, --version, or --help.',
+    retryable: false,
+  },
+  REPOSITORY_INVALID: {
+    message: 'The current directory is not inside a valid Git worktree.',
+    action: 'Run iglo.memory from inside the Git worktree whose notes you want.',
+    retryable: false,
+  },
+  CONFIG_INVALID: {
+    message: 'Invalid or missing .agent/memory.json configuration.',
+    action: 'Run iglo.memory init, or repair .agent/memory.json.',
+    retryable: false,
+  },
+  API_KEY_MISSING: {
+    message: 'No OpenRouter API key is available.',
+    action: `Run iglo.memory init in a terminal to save a key, or set OPENROUTER_API_KEY. Create keys at ${KEYS_URL}.`,
+    retryable: false,
+  },
+  CREDENTIALS_INVALID: {
+    message: 'Saved credentials or their folder are invalid or have unsafe permissions.',
+    action: (details) =>
+      details.location === 'legacy'
+        ? 'Run iglo.memory init --reset-credentials in a terminal to save the key to ~/.config/iglo.memory (it never reads the legacy file), or fix the legacy one: chmod 700 ~/.config/iglo.mem && chmod 600 ~/.config/iglo.mem/credentials.json. OPENROUTER_API_KEY also works.'
+        : 'Fix permissions: chmod 700 ~/.config/iglo.memory && chmod 600 ~/.config/iglo.memory/credentials.json. If the file is damaged or empty (an interrupted init), delete ~/.config/iglo.memory/credentials.json and run iglo.memory init again; a legacy key is copied again. OPENROUTER_API_KEY also works.',
+    retryable: false,
+  },
+  CREDENTIALS_SAVE_FAILED: {
+    message: 'Could not save credentials.',
+    action:
+      'Check free disk space and the permissions of ~/.config/iglo.memory, then run iglo.memory init again.',
+    retryable: false,
+  },
+  SETUP_REQUIRES_TTY: {
+    message: 'Credential reset needs an interactive terminal.',
+    action: 'Run iglo.memory init --reset-credentials in a terminal, or set OPENROUTER_API_KEY.',
+    retryable: false,
+  },
+  SETUP_CANCELLED: {
+    message: 'Credential setup was cancelled; the previous saved credentials were kept.',
+    action: 'Run iglo.memory init again when ready.',
+    retryable: false,
+  },
+  INDEX_NOT_READY: {
+    message: 'No prepared index found in this worktree.',
+    action: 'Run iglo.memory prepare in this worktree.',
+    retryable: false,
+  },
+  INDEX_INVALID: {
+    message: 'The prepared index is invalid or incomplete (damaged, truncated or edited).',
+    action:
+      'Run iglo.memory prepare: it rebuilds the index and reuses every stored vector it can still verify.',
+    retryable: false,
+  },
+  INDEX_INCOMPATIBLE: {
+    message: 'The prepared index is incompatible: it uses other settings or an older index format.',
+    action:
+      'Run iglo.memory prepare to rebuild it; unchanged passages are not embedded again unless the model changed.',
+    retryable: false,
+  },
+  INDEX_WRITE_FAILED: {
+    message: 'Could not update the index; the previous one was kept.',
+    action:
+      'Check permissions and free disk space of .agent/memory-index, then run iglo.memory prepare.',
+    retryable: false,
+  },
+  INDEX_BUSY: {
+    message: 'The index is busy: another iglo.memory process holds its lock.',
+    action:
+      'Retry when it finishes; a long prepare can hold the lock for minutes. A lock is released when its process exits, so a crashed process never leaves it held.',
+    retryable: true,
+    waitSeconds: 5,
+  },
+  SOURCE_INVALID: {
+    message: 'Could not read the configured Markdown sources.',
+    action:
+      'Look in .agent/knowledge and .agent/decisions for symlinks (not allowed), unreadable files or files that are not UTF-8, then run iglo.memory prepare.',
+    retryable: false,
+  },
+  SOURCE_MISSING: {
+    message: 'A source folder that holds indexed notes is missing; the previous index was kept.',
+    action:
+      'Restore .agent/knowledge or .agent/decisions. If its notes were removed on purpose, run iglo.memory init to recreate the folder, then prepare.',
+    retryable: false,
+  },
+  QUERY_TOO_LARGE: {
+    message: 'The question is empty or exceeds the supported request budget.',
+    action: 'Ask a shorter, non-empty question.',
+    retryable: false,
+  },
+  NETWORK_UNAVAILABLE: {
+    message: 'OpenRouter could not be reached (DNS, connection or no network).',
+    action:
+      'Check the internet connection, DNS and any proxy (HTTPS_PROXY) for openrouter.ai, then retry.',
+    retryable: true,
+    waitSeconds: 30,
+  },
+  TLS_FAILED: {
+    message: 'The secure connection to OpenRouter failed certificate checks.',
+    action:
+      'Check the system clock and CA certificates. Behind an HTTPS-inspecting proxy, set NODE_EXTRA_CA_CERTS to its CA file. Then retry.',
+    retryable: false,
+  },
+  API_KEY_REJECTED: {
+    message: 'OpenRouter rejected the API key (missing, invalid, disabled or not permitted).',
+    action: keyAction,
+    retryable: false,
+  },
+  CREDITS_EXHAUSTED: {
+    message: 'OpenRouter refused the request: the account or this key is out of credits.',
+    action:
+      'Add credits at https://openrouter.ai/settings/credits, or raise the key limit at https://openrouter.ai/settings/keys, then retry.',
+    retryable: false,
+  },
+  RATE_LIMITED: {
+    message: 'OpenRouter rate-limited the request.',
+    action: (details) =>
+      `Wait ${details.retryAfterSeconds ?? 10} s, then retry. If it repeats, run fewer commands at once.`,
+    retryable: true,
+    waitSeconds: 10,
+  },
+  PROVIDER_UNAVAILABLE: {
+    message: 'OpenRouter or the model provider failed (HTTP 5xx or no provider available).',
+    action: (details) =>
+      `Retry in ${details.retryAfterSeconds ?? 30} s. If it persists, check https://status.openrouter.ai.`,
+    retryable: true,
+    waitSeconds: 30,
+  },
+  PROVIDER_TIMEOUT: {
+    message: 'The provider did not answer in time.',
+    action: (details) =>
+      `Retry in ${details.retryAfterSeconds ?? 5} s. If it persists, check the network and https://status.openrouter.ai.`,
+    retryable: true,
+    waitSeconds: 5,
+  },
+  MODEL_UNAVAILABLE: {
+    message: 'The provider does not serve the requested model (unknown, retired or unavailable).',
+    action: modelAction,
+    retryable: false,
+  },
+  EMBEDDING_FAILED: {
+    message: 'The embedding request failed: the provider refused it or sent an invalid reply.',
+    action: (details) =>
+      details.reason === 'provider_rejected'
+        ? 'The provider refused these documents and accepted nothing else. Check embedding.model in .agent/memory.json and the listed sources, then run iglo.memory prepare.'
+        : details.reason === 'invalid_response'
+          ? 'Retry. If it repeats, check https://status.openrouter.ai.'
+          : 'Check embedding.model in .agent/memory.json and https://status.openrouter.ai.',
+    retryable: invalidReply,
+    waitSeconds: 5,
+  },
+  EXPANSION_FAILED: stageFailure('query expansion'),
+  RERANK_FAILED: stageFailure('reranking'),
+  JUDGE_FAILED: stageFailure('answer judge'),
+  SEARCH_TIMEOUT: {
+    message: 'Search exceeded its total deadline of 30 seconds.',
+    action: 'Retry. If it repeats, check the network and https://status.openrouter.ai.',
+    retryable: true,
+    waitSeconds: 1,
+  },
+  COST_CAP_EXCEEDED: {
+    message:
+      'The estimated cost of embedding the uncached passages exceeds the prepare spending cap; nothing was sent.',
+    action:
+      'Raise IGLO_MEMORY_PREPARE_MAX_USD (see estimatedUsd), or prepare fewer changes at a time.',
+    retryable: false,
+  },
+  SETTING_INVALID: {
+    message: 'An iglo.memory environment setting is invalid.',
+    action:
+      'IGLO_MEMORY_CACHE must be on or off, IGLO_MEMORY_CACHE_DIR an absolute path, and IGLO_MEMORY_PREPARE_MAX_USD a non-negative number.',
+    retryable: false,
+  },
+  INTERNAL_ERROR: {
+    message: 'The operation failed unexpectedly.',
+    action:
+      'Retry once. If it repeats, report it at https://github.com/iglo-tech/iglo.memory/issues.',
+    retryable: false,
+  },
+} satisfies Record<string, Spec>;
+
+export type ErrorCode = keyof typeof specs;
+export const ERROR_CODES = Object.keys(specs) as ErrorCode[];
+
 export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,
@@ -58,19 +258,39 @@ export class AppError extends Error {
     /** Provider HTTP status, kept internal: it decides whether an input was rejected. */
     readonly status?: number,
   ) {
-    super(messages[code]);
+    const { message, action } = describe(code, details ?? {});
+    super(`${message} ${action}`);
     this.name = 'AppError';
   }
 }
 
-// Never serialize an arbitrary exception: it may contain paths, input or secrets.
-export function errorResponse(error: unknown) {
-  const code = error instanceof AppError ? error.code : 'INTERNAL_ERROR';
+function describe(code: ErrorCode, details: ErrorDetails) {
+  const spec: Spec = specs[code];
+  const action = typeof spec.action === 'function' ? spec.action(details) : spec.action;
+  const retryable = typeof spec.retryable === 'function' ? spec.retryable(details) : spec.retryable;
+  const { retryAfterSeconds, ...rest } = details;
   return {
-    error: {
-      code,
-      message: messages[code],
-      ...(error instanceof AppError ? error.details : undefined),
-    },
+    code,
+    message: spec.message,
+    action,
+    retryable,
+    ...(retryable ? { retryAfterSeconds: retryAfterSeconds ?? spec.waitSeconds } : {}),
+    ...rest,
   };
+}
+
+/**
+ * The agent-facing description of an error: stable `code`, one-line
+ * `message`, the `action` to take, whether a plain retry may help and, when it
+ * may, after how many seconds. Never serialize an arbitrary exception: it may
+ * contain paths, input or secrets.
+ */
+export function describeError(error: unknown) {
+  return error instanceof AppError
+    ? describe(error.code, error.details ?? {})
+    : describe('INTERNAL_ERROR', {});
+}
+
+export function errorResponse(error: unknown) {
+  return { error: describeError(error) };
 }

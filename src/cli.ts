@@ -1,5 +1,6 @@
 import { parseArguments, usage } from '@/src/arguments';
 import { errorResponse } from '@/src/errors';
+import { nameRejectedKey } from '@/src/credentials';
 import { resolveWorktree } from '@/src/repository';
 import { initialize } from '@/src/init';
 import { readConfig } from '@/src/config';
@@ -63,6 +64,8 @@ try {
       failure = timeout;
     }
   }
+  // A rejected key: say which one, so the fix goes to the right place.
+  failure = nameRejectedKey(failure);
   process.stdout.write(JSON.stringify(errorResponse(failure)) + '\n');
   process.exitCode = 1;
   reportTimings();

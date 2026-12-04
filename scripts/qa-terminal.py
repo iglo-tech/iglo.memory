@@ -70,7 +70,11 @@ with tempfile.TemporaryDirectory(prefix='iglo-terminal-',dir=os.path.realpath('/
     legacy_bytes=legacy_file.read_bytes();env={**env,'HOME':str(legacy_home)}
     result=subprocess.run([str(binary),'init'],cwd=repo,env=env,stdin=subprocess.DEVNULL,capture_output=True,check=True)
     assert json.loads(result.stdout)['credentialSource']=='saved' and b'legacy location' in result.stderr and b'legacy-key' not in result.stdout+result.stderr
+    # init copies a safe legacy key to the new location, owner-only, and leaves the legacy file alone.
+    migrated_file=legacy_home/'.config/iglo.memory/credentials.json'
+    assert json.loads(result.stdout)['credentialsMigrated'] is True and (migrated_file.stat().st_mode&0o777)==0o600
+    assert json.loads(migrated_file.read_text())['openrouter']['apiKey']=='legacy-key' and legacy_file.read_bytes()==legacy_bytes
     assert tty(['init','--reset-credentials'],b'migrated-key\r',0,b'migrated-key')['credentialsSaved'] is True
     assert json.loads((legacy_home/'.config/iglo.memory/credentials.json').read_text())['openrouter']['apiKey']=='migrated-key'
     assert legacy_file.read_bytes()==legacy_bytes
-    print(json.dumps({'terminal':'PASS','legacy_reuse_and_reset':'PASS','hidden_entry':'PASS','cancel_eof_restore':'PASS','reset':'PASS','saved_reuse_linked_worktree':'PASS','startup_isolation':'PASS','five_commands_no_runtime_on_PATH':'PASS','cleanup':'temporary fixtures removed on exit'}))
+    print(json.dumps({'terminal':'PASS','legacy_migration_and_reset':'PASS','hidden_entry':'PASS','cancel_eof_restore':'PASS','reset':'PASS','saved_reuse_linked_worktree':'PASS','startup_isolation':'PASS','five_commands_no_runtime_on_PATH':'PASS','cleanup':'temporary fixtures removed on exit'}))

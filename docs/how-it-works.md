@@ -11,8 +11,11 @@ Run commands from anywhere inside the target Git worktree. A missing Git
 executable does not prevent worktree discovery. Every command writes one JSON
 object to stdout. `--help` (also `-h` or `help`) prints a usage object and exits 0. Prompts and progress use stderr. For `search` only, `--` ends options, so
 `search -- "<query>"` accepts a query that starts with `-`. Unknown options are
-rejected. Errors are JSON objects of the form `{"error":{"code","message"}}`,
-plus `stage` and `reason` for provider failures, and exit with status 1. Error messages never include arbitrary
+rejected. Errors are JSON objects of the form
+`{"error":{"code","message","action","retryable"}}`, with `retryAfterSeconds`
+when a retry may help and fixed-vocabulary details such as `stage` and
+`reason`, and exit with status 1. Success, including `found: false`, exits 0.
+[Errors](#errors) lists every code. Error messages never include arbitrary
 exception text, provider bodies, source text or keys.
 
 `init` creates `.agent/memory.json` (only if it is absent) and the
@@ -111,15 +114,22 @@ An index written before schema 4 (one file per vector) fails with
 `INDEX_INCOMPATIBLE`. The next `prepare` rebuilds it into a pack and reuses
 every vector it can read, with no provider calls for unchanged notes.
 
-Embedding requests retry temporary network failures, HTTP 429 and 5xx. They
-honor `Retry-After` and are bounded to four attempts and a two-minute budget per
-request. Permanent errors do not retry.
+Embedding requests retry temporary network failures, timeouts, HTTP 408, 429
+and 5xx. They honor `Retry-After` and are bounded to four attempts and a
+two-minute budget per request. A wait longer than the budget left is not
+slept: the error reports it in `retryAfterSeconds`. Permanent errors (a
+rejected key, no credits, an unknown model, a certificate failure) do not
+retry. An HTTP 400 whose reply says the model is unknown or retired fails at
+once with `MODEL_UNAVAILABLE` instead of isolating inputs.
 
 When stderr is a terminal, `prepare` prints scan and per-batch progress there.
 Without a terminal (agents, cron) it prints no progress.
 
 Output: `project`, `preparedAt`, `documents`, `chunks`, `items` (list items
-and table rows indexed next to their passages), `reusedVectors` (taken
+and table rows indexed next to their passages), `rebuilt` (`null`, or why the
+previous index could not be reused as it was: `invalid` when its snapshot or
+vector pack was damaged or missing, `incompatible` when it used other
+settings or an older format), `reusedVectors` (taken
 from the index), `cachedVectors` (taken from the paid-call cache),
 `embeddedVectors` (sent to the provider), `skippedDocuments` (each with
 `source` and `reason`: `input_too_large` or `provider_rejected`) and `cost`:
@@ -201,11 +211,34 @@ an exact name, flag, path or number, or is otherwise malformed, is dropped and
 the others are kept; if all are dropped, search uses the original question
 alone.
 
-Any provider failure, invalid provider output or timeout is an error, except
-in the answer judge. There is no partial result and no keyword-only fallback.
-The judge waits at most 3 seconds, and stops half a second before the search
-deadline. When it fails or runs out of time, search abstains as it would
-without it and reports `judge.status: "failed"` with a `reason`. One 30-second deadline covers
+A failure of the question's embedding (or of expansion, when on) is an error:
+there is no keyword-only fallback. A failure of the rerank or of the answer
+judge degrades the search instead, and the response lists it in `degraded`
+([decision](decisions.md#clear-actionable-failures-2026-12-04)):
+
+- **Rerank failed with a retryable error** (network, timeout, 429, 5xx, an
+  invalid reply, or its share of the deadline ran out: the rerank stops half
+  a second before the search deadline, reported as `SEARCH_TIMEOUT` with
+  `reason: "deadline"`): search returns the best eight fused candidates in
+  fusion order, unchecked by the reranker, with `confidence: "unrated"`.
+  Abstention needs rerank scores, so it does not run, and neither does the
+  judge. Read the passages before relying on them, or retry after
+  `retryAfterSeconds`. A rerank failure that a retry cannot fix (a rejected
+  key, no credits, a retired model, a refused request, a question too long)
+  fails the search with that error, so it is never hidden behind unreranked
+  results on every search.
+- **Judge failed** (any error): it waits at most 3 seconds, and stops half a
+  second before the search deadline. When it fails or runs out of time,
+  search abstains as it would without it and reports `judge.status:
+"failed"` with a `reason` and `code`. The judge runs only after the
+  embedding and rerank succeeded with the same key, so a key or credit
+  problem there shows on the next search's embedding.
+
+Each `degraded` entry is the error as a failed command would report it
+(`code`, `message`, `action`, `retryable`, `retryAfterSeconds`, `stage`,
+`reason`, and `keySource` for a rejected key) plus its `effect`: `unreranked` or `abstained`. The key is absent
+when nothing degraded. Evaluation scripts run search with `strict: true`, so
+a failed rerank fails them instead. One 30-second deadline covers
 lock wait, loading, all provider calls and output. Each provider request is
 limited to ten seconds and the remaining time. Each stage sends at most two
 requests. When a query embedding has not answered after 750 ms (about 4 of 5
@@ -239,13 +272,15 @@ original question was searched; `variants` counts the variants used and
 kept its results or the best passage was below the grey zone, `answered` when
 the judge quoted a passage that answers and the results are returned,
 `not_answered` when it found none and search abstained, and `failed` (with
-`reason`: `timeout`, `transport`, `rate_limit`, `provider`, `invalid_response`
-or `budget`) when the call failed and search abstained. `found` is
+`code`, the [error code](#errors), and `reason`, its finer cause such as
+`timeout`, `rate_limit`, `provider`, `invalid_response` or `budget`) when the
+call failed and search abstained. `found` is
 `true` when `results` is non-empty, and then `confidence` is `high`, `low` or
 `unrated`. `low` means the best passage only just cleared the abstention check:
 in calibration about a third of those questions were not answered by the notes,
 so read the passages before relying on them. `unrated` means the embedding model
-has no calibrated check. Otherwise `found` is `false`, and `reason` is
+has no calibrated check, or that the rerank failed and the results are
+unreranked (see `degraded`). Otherwise `found` is `false`, and `reason` is
 `no_relevant_passages` (search ran and abstained, or no passage passed the
 cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
 provider, unless a stale pack left beside it started the question's embedding,
@@ -302,8 +337,20 @@ it like the index. Nothing removes old entries yet.
 
 `status` reports the project, `preparedAt`, document, chunk, item and vector counts,
 `missingVectors`, the snapshot `schemaVersion`, the keyword (`lexicalProfile`)
-and embedding (`profile`) identities. It does not read sources or call
-OpenRouter. Corrupt data that is present is an error.
+and embedding (`profile`) identities, `freshness` and `credentials`. It does
+not call OpenRouter. Corrupt index data that is present is an error.
+
+`freshness` compares the notes with the snapshot by content hash (line endings
+normalized, as `prepare` does): `{ "status": "fresh" | "stale", "changed",
+"added", "removed" }`. `added` counts files the snapshot lacks, which includes
+documents `prepare` skipped. When the notes cannot be read it is
+`{ "status": "unknown", "code" }`. Run `prepare` when it is `stale`.
+
+`credentials` says where a key would come from, never the key:
+`{ "source" }` with `environment`, `saved`, `legacy` (the old
+`~/.config/iglo.mem` location; `init` moves it) or `missing`, or
+`{ "source": "invalid", "code", "location" }` when the saved file fails its
+checks.
 
 `gc` removes recognized index files that the current snapshot does not
 reference: staged vector files, including orphans, and packs other than the
@@ -390,17 +437,99 @@ and a `prepare` whose passages are all cached needs no key.
 The CLI was renamed from `iglo.mem`. When
 `~/.config/iglo.memory/credentials.json` is absent, the key saved at
 `~/.config/iglo.mem/credentials.json` is still read, with the same ownership,
-permission, link and repository checks. It is never written or copied. The new
-file wins when both exist, and `init` names the file in use. To move the key,
-run `iglo.memory init --reset-credentials`, then delete the old file. To move it
-by hand, keep the new directory 0700 (a plain `mkdir` is usually 0755 and
-fails):
+permission, link and repository checks; `prepare`, `search` and `status` only
+read it. `iglo.memory init` copies it to the new location: it creates the new
+0700 folder and the 0600 file only if the file is still absent (a key saved
+meanwhile is never replaced), and reports `credentialsMigrated: true`. The
+legacy file is left unchanged, so an older `iglo.mem` binary keeps working;
+delete it once none needs it. An unsafe legacy file is never copied: it fails
+with `CREDENTIALS_INVALID` (`location: "legacy"`). Then run
+`iglo.memory init --reset-credentials`, which never reads it, or fix its
+permissions. To move the key by hand, keep the new directory 0700 (a plain
+`mkdir` is usually 0755 and fails):
 
 ```sh
 install -d -m 700 ~/.config/iglo.memory
 mv ~/.config/iglo.mem/credentials.json ~/.config/iglo.memory/
 chmod 600 ~/.config/iglo.memory/credentials.json
 ```
+
+## Errors
+
+Every failure is one JSON object on stdout and exit status 1:
+
+```json
+{
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "OpenRouter rate-limited the request.",
+    "action": "Wait 20 s, then retry. If it repeats, run fewer commands at once.",
+    "retryable": true,
+    "retryAfterSeconds": 20,
+    "stage": "embedding",
+    "reason": "rate_limit"
+  }
+}
+```
+
+`code` is stable; branch on it. `message` says in one line what happened and
+`action` what to do next. `retryable` is `true` when running the same command
+again, with nothing else changed, may succeed; then `retryAfterSeconds` says
+how long to wait: the provider's `Retry-After` when it sent one, otherwise the
+default below. `Retry-After` counts only as whole seconds (digits) or an
+IMF-fixdate (`Thu, 01 Jan 2026 00:00:04 GMT`), and at most one hour; any
+other value is ignored. `false` means a retry fails the same way until the action is
+taken. Provider failures add `stage` (`embedding`, `rerank`, `expansion` or
+`judge`) and `reason`. Other details are fixed values: `model` (the model a
+provider would not serve), `keySource` (`environment`, `saved` or `legacy`:
+which key was rejected), `location` (`current` or `legacy` credentials file),
+`sources` (documents the provider refused), and the cost cap fields. No error
+carries the key, a provider's reply text, note text or exception text.
+
+| Code                                                | Meaning                                                                                                                                                                               | Next step                                                                                                   | Retry helps                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `NETWORK_UNAVAILABLE`                               | OpenRouter unreachable. `reason`: `dns`, `connection` (refused or reset), `offline`, `network`                                                                                        | Check the connection, DNS and `HTTPS_PROXY`                                                                 | Yes, 30 s                    |
+| `TLS_FAILED`                                        | The certificate check failed                                                                                                                                                          | Check the clock and CA certificates; behind an inspecting proxy set `NODE_EXTRA_CA_CERTS`                   | No                           |
+| `PROVIDER_TIMEOUT`                                  | A request got no answer in time (per-request limit, or HTTP 408)                                                                                                                      | Retry; check the network and status.openrouter.ai if it persists                                            | Yes, 5 s                     |
+| `PROVIDER_UNAVAILABLE`                              | HTTP 5xx: OpenRouter or the model's provider is down, or no provider is available                                                                                                     | Retry later; check status.openrouter.ai                                                                     | Yes, `Retry-After` or 30 s   |
+| `RATE_LIMITED`                                      | HTTP 429                                                                                                                                                                              | Wait `retryAfterSeconds`; run fewer commands at once                                                        | Yes, `Retry-After` or 10 s   |
+| `CREDITS_EXHAUSTED`                                 | HTTP 402: the account or key is out of credits                                                                                                                                        | Add credits at openrouter.ai/settings/credits or raise the key's limit                                      | No                           |
+| `API_KEY_REJECTED`                                  | HTTP 401 (`unauthorized`) or 403 (`forbidden`): the key is invalid, disabled or not permitted                                                                                         | `keySource: environment`: fix or unset `OPENROUTER_API_KEY`; otherwise `init --reset-credentials`           | No                           |
+| `MODEL_UNAVAILABLE`                                 | HTTP 404, or (in `prepare` only) a 400 saying the model is unknown or retired; `model` names it                                                                                       | `embedding`: change `embedding.model` and run `prepare`; other stages use pinned models: update iglo.memory | No                           |
+| `EMBEDDING_FAILED`                                  | The provider refused the request (`reason: provider`, `input_flagged`, `provider_rejected`) or sent an invalid reply (`invalid_response`); `budget`: input over a size limit          | `invalid_response`: retry; otherwise check `embedding.model` and the listed `sources`                       | Only `invalid_response`, 5 s |
+| `RERANK_FAILED`, `EXPANSION_FAILED`, `JUDGE_FAILED` | As above, for that stage. A rerank or judge failure degrades search instead of failing it                                                                                             | `invalid_response`: retry; otherwise update iglo.memory                                                     | Only `invalid_response`, 5 s |
+| `SEARCH_TIMEOUT`                                    | Search passed its 30-second deadline                                                                                                                                                  | Retry                                                                                                       | Yes, 1 s                     |
+| `API_KEY_MISSING`                                   | No key in `OPENROUTER_API_KEY` or the credentials file                                                                                                                                | `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`                                               | No                           |
+| `CREDENTIALS_INVALID`                               | The credentials file or folder is unsafe, unreadable, empty or malformed; `location` says which                                                                                       | `current`: fix permissions or delete and `init`; `legacy`: `init --reset-credentials`                       | No                           |
+| `CREDENTIALS_SAVE_FAILED`                           | The key could not be saved                                                                                                                                                            | Check disk space and `~/.config/iglo.memory` permissions                                                    | No                           |
+| `SETUP_REQUIRES_TTY`                                | `init --reset-credentials` without a terminal                                                                                                                                         | Run it in a terminal, or set `OPENROUTER_API_KEY`                                                           | No                           |
+| `SETUP_CANCELLED`                                   | The key prompt was cancelled; nothing changed                                                                                                                                         | Run `init` again                                                                                            | No                           |
+| `INDEX_NOT_READY`                                   | No snapshot in this worktree                                                                                                                                                          | `prepare`                                                                                                   | No                           |
+| `INDEX_INVALID`                                     | The index is damaged. `reason`: `pack_checksum`, `pack_size` (truncated), `pack_missing`, `pack_unreadable`, `snapshot_malformed`, `snapshot_unreadable`, or none (failed validation) | `prepare`: it rebuilds (`rebuilt: "invalid"`) and reuses what it can verify                                 | No                           |
+| `INDEX_INCOMPATIBLE`                                | Other settings or an older index format                                                                                                                                               | `prepare`                                                                                                   | No                           |
+| `INDEX_WRITE_FAILED`                                | `prepare` or `gc` could not write; the previous index is kept                                                                                                                         | Check permissions and disk space of `.agent/memory-index`                                                   | No                           |
+| `INDEX_BUSY`                                        | Another process holds the index lock for over five seconds                                                                                                                            | Retry; a long `prepare` can hold it for minutes                                                             | Yes, 5 s                     |
+| `SOURCE_INVALID`                                    | A note is a symlink, unreadable or not UTF-8                                                                                                                                          | Fix the file, then `prepare`                                                                                | No                           |
+| `SOURCE_MISSING`                                    | A source folder with indexed notes is missing                                                                                                                                         | Restore it, or `init` to recreate it                                                                        | No                           |
+| `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                     | Ask a shorter question                                                                                      | No                           |
+| `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                             | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                | No                           |
+| `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid                                                                                                                                                | Fix the variable                                                                                            | No                           |
+| `CONFIG_INVALID`                                    | `.agent/memory.json` is missing or invalid                                                                                                                                            | `init`, or repair the file                                                                                  | No                           |
+| `REPOSITORY_INVALID`                                | Not inside a Git worktree                                                                                                                                                             | Run from the worktree                                                                                       | No                           |
+| `ARGUMENT_INVALID`                                  | Bad command line                                                                                                                                                                      | See `--help`                                                                                                | No                           |
+| `INTERNAL_ERROR`                                    | An unexpected failure                                                                                                                                                                 | Retry once; report it if it repeats                                                                         | No                           |
+
+Search retries a transient failure once per stage (or sends one backup
+request); `prepare` retries each embedding request up to four times. An error
+you see has already been retried. A lock is an OS lock on the worktree
+directory: it is released when its process exits, so a crashed or killed
+process never leaves a stale lock, and `INDEX_BUSY` always means a live
+process holds it.
+
+What is not an error: `found: false` with `reason: "no_relevant_passages"` or
+`"empty_index"`; a search with `degraded` (see [Search](#search)); a `prepare`
+with `skippedDocuments` or `rebuilt`; `status` with `freshness.status` `stale`
+or `unknown`.
 
 ## What providers receive
 

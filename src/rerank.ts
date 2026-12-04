@@ -135,7 +135,7 @@ export async function rerank(
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       },
-      { ...transport, maxBytes: MAX_BYTES, code: 'RERANK_FAILED' },
+      { ...transport, maxBytes: MAX_BYTES, code: 'RERANK_FAILED', model },
       request,
     );
     const result = parseRerank(body, documents, model, variant);

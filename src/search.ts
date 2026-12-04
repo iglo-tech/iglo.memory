@@ -1,6 +1,6 @@
-import { AppError } from '@/src/errors';
+import { AppError, describeError, type Stage } from '@/src/errors';
 import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, EXPANSION_ENABLED, type Config } from '@/src/config';
-import { compareUtf8, formattedInput } from '@/src/chunks';
+import { compareUtf8, formattedInput, sourceHashes, type SourceDocument } from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
 import { embed } from '@/src/embedding';
@@ -8,7 +8,7 @@ import { expand, summarizeExpansion, type Expansion } from '@/src/expansion';
 import { budgetFor } from '@/src/token-budget';
 import { scoreLexical } from '@/src/lexical';
 import type { StoredChunk, StoredItem } from '@/src/store';
-import { requireCredential } from '@/src/credentials';
+import { credentialStatus, nameRejectedKey, requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
 import { collect, loadVectors, mayHoldVectors, readSnapshot, type Snapshot } from '@/src/store';
@@ -349,7 +349,24 @@ export function judgePassages(
  */
 export type JudgeOutcome =
   | { status: 'not_run' | 'answered' | 'not_answered' }
-  | { status: 'failed'; reason: string };
+  | { status: 'failed'; reason: string; code: string };
+/**
+ * A stage that failed without failing the search (docs/decisions.md, "Clear,
+ * actionable failures"): the error as a failed command reports it, plus its
+ * `effect`. `unreranked`: the rerank failed, so the results are the fused
+ * candidates in fusion order, unchecked by the reranker, with confidence
+ * `unrated`. `abstained`: the answer judge failed, so search abstained as it
+ * would without it.
+ */
+export type Degradation = ReturnType<typeof describeError> & {
+  stage: Stage;
+  effect: 'unreranked' | 'abstained';
+};
+function degradation(stage: Stage, effect: Degradation['effect'], error: unknown): Degradation {
+  return { ...describeError(error), stage, effect };
+}
+/** Time kept after a failed rerank to return the unreranked results. */
+export const RERANK_RESERVE_MS = 500;
 /** Longest wait for the judge, and the time kept for the rest of the search. */
 export const JUDGE_TIMEOUT_MS = 3000;
 const JUDGE_RESERVE_MS = 500;
@@ -357,7 +374,16 @@ const JUDGE_RESERVE_MS = 500;
 function judgeFailure(error: unknown): string {
   if (!(error instanceof AppError)) return 'internal';
   if (error.code === 'SEARCH_TIMEOUT') return 'timeout';
-  return error.details && 'reason' in error.details ? error.details.reason : error.code;
+  return error.details?.reason ?? error.code;
+}
+/** The judge's own time limit running out is a provider timeout, not the search's. */
+function judgeError(error: unknown): unknown {
+  return error instanceof AppError && error.code === 'SEARCH_TIMEOUT'
+    ? new AppError('PROVIDER_TIMEOUT', { stage: 'judge', reason: 'timeout' })
+    : error;
+}
+function judgeCode(error: unknown): string {
+  return describeError(judgeError(error)).code;
 }
 /**
  * Names the retrieval pipeline in every response. v6: the answer judge in the
@@ -399,6 +425,13 @@ export async function search(
     cache?: PaidCache;
     /** Provider transport under the cache; tests replace it. */
     fetch?: typeof fetch;
+    /**
+     * Fail the search when the rerank fails, instead of returning unreranked
+     * results. Evaluation runs set it: a degraded result is not a measurement.
+     */
+    strict?: boolean;
+    /** Where the key came from, named in a degraded API_KEY_REJECTED; tests replace it. */
+    keySource?: () => ReturnType<typeof credentialStatus>['source'];
   } = {},
 ) {
   const deadline = options.deadline ?? performance.now() + 30_000;
@@ -558,22 +591,66 @@ export async function search(
     const items = timed('item candidates', () =>
       fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms)),
     );
-    const candidates = timed('fusion', () =>
-      rerankPool(fuseCandidates(lists, expanded), items, guaranteedPassages(lists)),
-    );
+    const fused = timed('fusion', () => fuseCandidates(lists, expanded));
+    const candidates = rerankPool(fused, items, guaranteedPassages(lists));
     checkSearchDeadline(deadline);
-    const scores = await timedAsync('rerank', () =>
-      (options.reranking ?? rerank)(
-        query,
-        candidates.map(({ chunk }) =>
-          formattedInput(config.project, chunk, config.embedding.model),
+    const degraded: Degradation[] = [];
+    let scores: { index: number; score: number }[];
+    try {
+      scores = await timedAsync('rerank', () =>
+        (options.reranking ?? rerank)(
+          query,
+          candidates.map(({ chunk }) =>
+            formattedInput(config.project, chunk, config.embedding.model),
+          ),
+          config.retrieval?.model ?? DEFAULT_RERANK_MODEL,
+          key!,
+          { deadline: deadline - RERANK_RESERVE_MS },
+          request,
         ),
-        config.retrieval?.model ?? DEFAULT_RERANK_MODEL,
-        key!,
-        { deadline },
-        request,
-      ),
-    );
+      );
+    } catch (error) {
+      // A transient rerank failure degrades the search: the fused candidates
+      // are returned unreranked and marked. A failure that a retry cannot fix
+      // (a rejected key, no credits, a retired model, a refused request) still
+      // fails it: degrading would hide it behind unreranked results on every
+      // search (docs/decisions.md, "Clear, actionable failures").
+      if (options.strict || !(error instanceof AppError)) throw error;
+      // The rerank's share of the deadline ran out, before or during the call.
+      const failure =
+        error.code === 'SEARCH_TIMEOUT'
+          ? new AppError('SEARCH_TIMEOUT', { stage: 'rerank', reason: 'deadline' })
+          : error;
+      if (!describeError(failure).retryable) throw error;
+      checkSearchDeadline(deadline);
+      degraded.push(degradation('rerank', 'unreranked', failure));
+      const endExcerpts = begin('excerpts');
+      const results = fused.slice(0, 8).map(({ chunk }, rank) => ({
+        score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
+        passageId: chunk.passageId,
+        source: chunk.source,
+        heading: chunk.heading,
+        startLine: chunk.startLine,
+        endLine: chunk.endLine,
+        ...excerpt(snapshot, chunk, query),
+      }));
+      endExcerpts();
+      checkSearchDeadline(deadline);
+      return {
+        query,
+        responseVersion: 2,
+        scoreKind: 'ordinal',
+        retrievalRevision: RETRIEVAL_REVISION,
+        preparedAt: snapshot.preparedAt,
+        expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
+        judge: { status: 'not_run' } as JudgeOutcome,
+        cost: cost(),
+        found: results.length > 0,
+        confidence: 'unrated' as const,
+        degraded,
+        results,
+      };
+    }
     // Development-selected cutoff; scores are not calibrated probabilities.
     // See docs/retrieval-v2-design.md for sensitivity and rollout limits.
     const minimumScore = options.minimumScore ?? MINIMUM_SCORE;
@@ -618,7 +695,10 @@ export async function search(
           : { answering: [] };
         judgement = { status: answering.length ? 'answered' : 'not_answered' };
       } catch (error) {
-        judgement = { status: 'failed', reason: judgeFailure(error) };
+        judgement = { status: 'failed', reason: judgeFailure(error), code: judgeCode(error) };
+        degraded.push(
+          degradation('judge', 'abstained', nameRejectedKey(judgeError(error), options.keySource)),
+        );
       }
     }
     const kept = !abstained || judgement.status === 'answered';
@@ -650,6 +730,7 @@ export async function search(
         cost: cost(),
         found: false,
         reason: 'no_relevant_passages',
+        degraded: degraded.length ? degraded : undefined,
         results,
       };
     return {
@@ -664,6 +745,7 @@ export async function search(
       found: true,
       // A judged answer is below the rule: the reader should check it.
       confidence: abstained ? ('low' as const) : confidence(topRerank, topCosine, abstention),
+      degraded: degraded.length ? degraded : undefined,
       results,
     };
   } catch (error) {
@@ -671,11 +753,44 @@ export async function search(
     throw error;
   }
 }
-export async function status(root: string, config: Config) {
-  return withIndexLock(root, () => {
+/**
+ * Whether the published snapshot still matches the Markdown sources, by
+ * content hash. `added` counts files the snapshot lacks: new ones, and ones
+ * `prepare` skipped. `unknown`: the sources could not be read (`code`).
+ */
+export function freshness(root: string, indexed: readonly SourceDocument[]) {
+  try {
+    const current = sourceHashes(root);
+    const prepared = new Map(indexed.map((document) => [document.source, document.sourceHash]));
+    let changed = 0,
+      added = 0,
+      removed = 0;
+    for (const [source, hash] of current) {
+      const before = prepared.get(source);
+      if (before === undefined) added++;
+      else if (before !== hash) changed++;
+    }
+    for (const source of prepared.keys()) if (!current.has(source)) removed++;
+    return {
+      status: changed + added + removed ? ('stale' as const) : ('fresh' as const),
+      changed,
+      added,
+      removed,
+    };
+  } catch (error) {
+    return { status: 'unknown' as const, code: describeError(error).code };
+  }
+}
+export async function status(
+  root: string,
+  config: Config,
+  credentials: () => ReturnType<typeof credentialStatus> = credentialStatus,
+) {
+  const index = await withIndexLock(root, () => {
     const snapshot = readSnapshot(root, config);
     const loaded = loadVectors(root, snapshot, true);
     return {
+      sources: snapshot.sources,
       project: config.project,
       preparedAt: snapshot.preparedAt,
       documents: snapshot.documents,
@@ -688,6 +803,8 @@ export async function status(root: string, config: Config) {
       profile: snapshot.profile.profile,
     };
   });
+  const { sources, ...counts } = index;
+  return { ...counts, freshness: freshness(root, sources), credentials: credentials() };
 }
 export async function gc(root: string, config: Config) {
   return withIndexLock(root, () => collect(root, readSnapshot(root, config)));

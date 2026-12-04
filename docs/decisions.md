@@ -1668,3 +1668,132 @@ searches). The migrations reused every vector at $0.
 The measurements billed $0.044 (`usage.cost`): $0.043 for the 100 live timed
 searches and under $0.001 for the latency probes and the backup-delay A/B. The
 key's usage rose by $0.041 over the same period; it lags the responses.
+
+## Clear, actionable failures (2026-12-04)
+
+Roadmap U25. **Problem.** The consumer is an AI agent. For a failure it needs
+a stable code, what happened, the next step and whether a retry helps. An
+audit of every `AppError` and every `catch` found:
+
+- Provider failures were coded by stage, not by cause. DNS failure, refused
+  connection, TLS failure, timeout, HTTP 401, 402, 403, 404, 429 and 5xx all
+  became `EMBEDDING_FAILED` or `RERANK_FAILED` with the same message, which
+  suggested checking the key, credit and network at once. `reason` told only
+  `transport`, `rate_limit` or `provider`, and a 429's `Retry-After` was
+  dropped from the error.
+- After `prepare`'s four attempts, the embedding error carried no details at
+  all. A 401 or 402 was reported like a bad input.
+- An unknown embedding model (HTTP 400 from OpenRouter) made `prepare` split
+  batches to isolate a bad input until three single inputs failed.
+- `prepare` silently rebuilt an index whose snapshot or pack was damaged
+  (re-embedding what the cache lacked, at a cost) and said nothing outside a
+  terminal.
+- `search` could not say that its results were stale, and `status` did not
+  compare the notes with the index.
+- The legacy key location was only reported on stderr by `init`.
+- In the evaluation tools, a judge refused by the dry run counted as cached.
+
+Swallowed on purpose, and kept: a corrupt paid-call cache entry or a cache
+that cannot be written (the call is made again; documented), a damaged staged
+vector during `prepare` (re-embedded), unreadable files in the lenient
+`publishedSources` check, and credential errors on an empty index (nothing is
+sent, so no key is needed).
+
+**Decision.**
+
+1. **Error shape.** `{"error":{"code","message","action","retryable",
+"retryAfterSeconds"?, …details}}`. `message` is one line on what happened,
+   `action` the next step, `retryable` whether the same command may succeed
+   unchanged, and `retryAfterSeconds` the wait: the provider's `Retry-After`
+   when it sent one, else a per-code default (30 s network or provider, 10 s
+   rate limit, 5 s timeout or busy index). The exit status stays 1 for every
+   error and 0 for every success, including `found: false` and a degraded
+   search: `retryable` carries the distinction, so scripts that test for 1
+   keep working.
+2. **Codes by cause.** New codes: `NETWORK_UNAVAILABLE` (`reason` `dns`,
+   `connection`, `offline` or `network`), `TLS_FAILED` (not retried: a
+   certificate problem does not clear on retry), `PROVIDER_TIMEOUT`,
+   `PROVIDER_UNAVAILABLE` (5xx), `RATE_LIMITED` (429), `CREDITS_EXHAUSTED`
+   (402), `API_KEY_REJECTED` (401, or 403 without a moderation flag) and
+   `MODEL_UNAVAILABLE` (404, or a 400 that says the model is unknown or
+   retired). The stage codes remain for an invalid reply (retryable), a
+   refused request and size budgets, with `stage` on every provider error.
+   The classifier reads only Bun's error code, the HTTP status and, for 403
+   and (in `prepare`) 400, at most 16 KiB of the reply for one second. No
+   provider text is copied into an error. A 200 reply carrying OpenRouter's
+   `error` object is classified by its code. HTTP 408 is now retried like 429
+   and 5xx. Search still reads no 400 body, so a stalled one cannot hold it.
+3. **Which key.** The CLI adds `keySource` (`environment`, `saved` or
+   `legacy`) to `API_KEY_REJECTED`, so the action names the right fix. A
+   `CREDENTIALS_INVALID` error says which file (`location`).
+4. **Rerank failure degrades; the embedding failure does not.** Options for a
+   failed rerank were: fail (as before), abstain, or return the fused
+   candidates unreranked. Abstaining returns nothing an agent can use and
+   looks like "the notes do not answer". Failing leaves only a retry. The
+   fused list is what the reranker would have reordered, so search returns
+   its top eight, with `confidence: "unrated"` and a `degraded` entry
+   (`effect: "unreranked"`, the error and its retry verdict). Abstention needs
+   rerank scores, so neither it nor the judge runs. The rerank stops half a
+   second before the search deadline to leave time for this. A question too
+   long for the reranker still fails. A failed question embedding still
+   fails the search: without it there is no vector leg, and the earlier
+   decision against a keyword-only fallback stands. A failed judge was
+   already an abstention; it is now listed in `degraded` too (`effect:
+"abstained"`), and `judge` carries its `code`. `degraded` is absent when
+   nothing degraded, so normal responses are byte-identical to before.
+   Evaluation scripts pass `strict: true`: a degraded result is not a
+   measurement.
+5. **Index damage.** `INDEX_INVALID` names the damage where it is known:
+   `pack_checksum`, `pack_size` (truncated), `pack_missing`,
+   `pack_unreadable`, `snapshot_malformed`, `snapshot_unreadable`. `prepare`
+   reports `rebuilt: "invalid" | "incompatible" | null`. The index lock is an
+   OS lock released when its holder exits, so there is no stale-lock case to
+   recover; `INDEX_BUSY` is retryable after 5 s.
+6. **Freshness in `status`, not `search`.** `status` hashes the notes and
+   compares them with the snapshot: `freshness: { status, changed, added,
+removed }`. Search stays on prepared data only; walking and hashing every
+   note would add to each search what U16 just removed. An agent that edited
+   notes runs `status` or simply `prepare`.
+7. **Legacy key.** `init` copies a key from `~/.config/iglo.mem` to
+   `~/.config/iglo.memory` when the new file is absent and the old one passes
+   every check. The copy is linked into place, so a key saved meanwhile is
+   never replaced; the legacy file is left as it was, so an older binary keeps
+   working. This is safe: the same owner-only file, in the same home, under
+   the same checks. `prepare`, `search` and `status` never write credentials;
+   `status` reports `credentials.source: "legacy"` until `init` runs.
+8. **Agent guide (M1).** `docs/agent-skill/iglo-memory/SKILL.md` documents the
+   commands, the response fields and every code by what to do. A test keeps
+   it, and `docs/how-it-works.md#errors`, in step with `src/errors.ts`.
+
+**Tests.** Every case is simulated with a stubbed transport: DNS, refused
+connection, offline, TLS and timeout errors; HTTP 401, 402, 403 (key and
+moderation), 404, 429 with `Retry-After` (in time and too long), 500 and 503,
+and a 200 reply carrying an error; a 400 naming an unknown model; a failed
+rerank and judge; a flipped, truncated and missing pack and a malformed
+snapshot; a held and a killed lock holder; freshness and credential status;
+the migration with fake keys in a temporary home; and the CLI naming the
+rejected key without printing it. No request reached a provider; billed cost
+$0.
+
+**Review follow-up (2026-12-04).** Three changes before merge:
+
+- **Only retryable rerank failures degrade.** A rejected key, exhausted
+  credits, a retired model or a refused request at the rerank would degrade
+  every later search the same way, with exit 0 and `found: true`: easy to
+  miss. These now fail the search with their error, as before this change.
+  Network errors, timeouts, 429, 5xx, an invalid reply and the rerank's share
+  of the deadline running out (`SEARCH_TIMEOUT`, `reason: "deadline"`, not a
+  provider timeout: the rerank may never have been sent) still degrade. The
+  judge still degrades on any error; it runs only after the embedding and
+  rerank succeeded with the same key. A degraded `API_KEY_REJECTED` from the
+  judge carries `keySource`, as the command error does.
+- **The migrated key is created in place.** The first version linked a
+  temporary file into place and unlinked it; between the two the file had two
+  links, which the credential checks reject, and a kill there left it so. The
+  file is now created with `O_EXCL | O_NOFOLLOW`, 0600, written, synced, and
+  removed if the write fails. A kill mid-write leaves a short file that fails
+  as `CREDENTIALS_INVALID` (`location: "current"`); its action says to delete
+  it and run `init` again, which copies the legacy key again.
+- **Retry-After is strict.** Only digits or an IMF-fixdate count, capped at
+  one hour; `1.5`, `-5` and other date forms are ignored. Search, `prepare`
+  and the error's `retryAfterSeconds` share one parser.

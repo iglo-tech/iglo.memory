@@ -172,7 +172,8 @@ export function budgetFor(model: string = QWEN_MODEL) {
       if (inputs.length && inputs.length <= maxItems) {
         let total = 0;
         for (const input of inputs) {
-          if (!input.isWellFormed() || !input.length) throw new AppError('EMBEDDING_FAILED');
+          if (!input.isWellFormed() || !input.length)
+            throw new AppError('EMBEDDING_FAILED', { stage: 'embedding', reason: 'budget' });
           const bound = tokenBound(input);
           if (bound > limit) {
             total = Infinity;
@@ -186,9 +187,11 @@ export function budgetFor(model: string = QWEN_MODEL) {
       let batch: string[] = [],
         total = 0;
       for (const input of inputs) {
-        if (!input.isWellFormed() || !input.length) throw new AppError('EMBEDDING_FAILED');
+        if (!input.isWellFormed() || !input.length)
+          throw new AppError('EMBEDDING_FAILED', { stage: 'embedding', reason: 'budget' });
         const tokens = count(input);
-        if (tokens > limit) throw new AppError('EMBEDDING_FAILED');
+        if (tokens > limit)
+          throw new AppError('EMBEDDING_FAILED', { stage: 'embedding', reason: 'budget' });
         if (batch.length && (batch.length >= maxItems || total + tokens > maxTokens)) {
           batches.push(batch);
           batch = [];

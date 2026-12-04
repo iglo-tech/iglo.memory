@@ -202,7 +202,7 @@ test('a missing root that held indexed notes fails prepare and keeps the snapsho
   const result = await cli(root, home, ['prepare']);
   expect(result.exit).toBe(1);
   expect(result.value.error.code).toBe('SOURCE_MISSING');
-  expect(result.value.error.message).toContain('iglo.memory init');
+  expect(result.value.error.action).toContain('iglo.memory init');
   expect(result.stdout).not.toContain(root);
   await expect(prepare(root, config, embedding, noCredential)).rejects.toThrow('is missing');
   // A snapshot from another profile still protects its documents.
@@ -236,6 +236,7 @@ test('init adds .gitkeep to source folders without replacing existing files', as
   expect(result.exit).toBe(0);
   expect(Object.keys(result.value).sort()).toEqual([
     'credentialSource',
+    'credentialsMigrated',
     'credentialsSaved',
     'project',
   ]);

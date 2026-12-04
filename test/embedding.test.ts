@@ -90,21 +90,29 @@ test('bounded transient retries, Retry-After and permanent failure redaction', a
   );
   expect(vectors).toEqual([[1, 0]]);
   expect(waits).toEqual([2000, 2000]);
-  for (const status of [400, 401, 402, 403, 404, 408, 422]) {
+  const permanent: Record<number, string> = {
+    400: 'EMBEDDING_FAILED',
+    401: 'API_KEY_REJECTED',
+    402: 'CREDITS_EXHAUSTED',
+    403: 'API_KEY_REJECTED',
+    404: 'MODEL_UNAVAILABLE',
+    422: 'EMBEDDING_FAILED',
+  };
+  for (const [status, code] of Object.entries(permanent)) {
     calls = 0;
-    await expect(
-      embed(
-        ['a'],
-        'm',
-        'dummy',
-        undefined,
-        request(async () => {
-          calls++;
-          return new Response('PROVIDER_SECRET', { status });
-        }),
-        async () => {},
-      ),
-    ).rejects.toThrow('embedding request');
+    const failure = await embed(
+      ['a'],
+      'm',
+      'dummy',
+      undefined,
+      request(async () => {
+        calls++;
+        return new Response('PROVIDER_SECRET', { status: Number(status) });
+      }),
+      async () => {},
+    ).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ code, details: { stage: 'embedding' } });
+    expect(String(failure)).not.toContain('PROVIDER_SECRET');
     expect(calls).toBe(1);
   }
   calls = 0;
@@ -120,7 +128,7 @@ test('bounded transient retries, Retry-After and permanent failure redaction', a
       }),
       async () => {},
     ),
-  ).rejects.toThrow('embedding request');
+  ).rejects.toMatchObject({ code: 'NETWORK_UNAVAILABLE', details: { reason: 'network' } });
   expect(calls).toBe(4);
   const now = Date.parse('2026-01-01T00:00:00Z');
   expect(retryDelay('Thu, 01 Jan 2026 00:00:04 GMT', 0, now)).toBe(4000);

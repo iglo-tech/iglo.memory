@@ -293,6 +293,7 @@ export async function captureOne(
       },
       undefined,
       {
+        strict: true,
         // An unset variant runs the product's own stage, which may be off.
         expansion: expansionStage
           ? async (query, key, options, request) => {

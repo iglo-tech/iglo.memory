@@ -23,7 +23,8 @@ try {
   globalThis.fetch=Object.assign(async(url,init)=>{
     if(String(url)==='https://openrouter.ai/api/v1/rerank') {
       const body=JSON.parse(init.body);
-      if(body.query.includes('FAIL_RERANK'))return new Response('DUMMY_PROVIDER_SECRET',{status:400});
+      if(body.query.includes('FAIL_RERANK'))return new Response('DUMMY_PROVIDER_SECRET',{status:503});
+      if(body.query.includes('REJECT_RERANK'))return new Response('DUMMY_PROVIDER_SECRET',{status:400});
       if(body.top_n!==body.documents.length)throw new Error('incomplete rerank');
       return Response.json({model:'rerank-2.5',results:body.documents.map((text,index)=>({index,relevance_score:body.query==='unknown answer'?0:text.includes('rotation')?1:0.1,document:{text}})).reverse()});
     }
@@ -91,9 +92,19 @@ try {
   if (sha256(await Bun.file(file).bytes()) !== sourceHash) throw new Error('source mutation');
   await run(['search', 'token version 1.2.3 value -1 timeout:5']);
   if ((await run(['search', 'unknown answer'])).results.length !== 0) throw new Error('abstention');
-  const rerankFailure = await run(['search', 'FAIL_RERANK token'], false);
-  if (rerankFailure.error?.code !== 'RERANK_FAILED' || rerankFailure.results !== undefined)
+  // A transient rerank failure degrades the search: unreranked results, marked.
+  const rerankFailure = await run(['search', 'FAIL_RERANK token']);
+  if (
+    rerankFailure.degraded?.[0]?.code !== 'PROVIDER_UNAVAILABLE' ||
+    rerankFailure.degraded[0].effect !== 'unreranked' ||
+    rerankFailure.confidence !== 'unrated' ||
+    !rerankFailure.results?.length
+  )
     throw new Error('rerank failure');
+  // One a retry cannot fix still fails it.
+  const rerankRejected = await run(['search', 'REJECT_RERANK token'], false);
+  if (rerankRejected.error?.code !== 'RERANK_FAILED' || rerankRejected.results !== undefined)
+    throw new Error('rerank rejection');
   const snapshot = join(root, '.agent/memory-index/snapshot.json');
   const prior = sha256(await Bun.file(snapshot).bytes());
   const failure = await run(['search', 'FAIL_PROVIDER token'], false);
@@ -108,6 +119,8 @@ try {
   if (!stored.results[0]?.snippet.includes('rotation')) throw new Error('source-only search');
   const status = await run(['status']);
   if (status.documents !== 1) throw new Error('freshness changed');
+  if (status.freshness?.status !== 'stale' || status.freshness.removed !== 1)
+    throw new Error('stale hint');
   if (status.schemaVersion !== 4 || status.lexicalProfile !== 'identifier-bm25-v1')
     throw new Error('status provenance missing');
   const beforeGc = await run(['gc']);

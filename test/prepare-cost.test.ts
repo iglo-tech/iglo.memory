@@ -112,7 +112,7 @@ test('an aborted prepare resumes in fresh storage without paying twice', async (
   const failure = await run(project(FILES), new PaidCache(directory), failing.fetch).catch(
     (error: unknown) => error,
   );
-  expect((failure as AppError).code).toBe('EMBEDDING_FAILED');
+  expect((failure as AppError).code).toBe('API_KEY_REJECTED');
   expect(failing.sent.map((inputs) => inputs.length)).toEqual([32, 20]);
   const resumed = provider();
   const result = await run(project(FILES), new PaidCache(directory), resumed.fetch);

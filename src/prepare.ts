@@ -36,7 +36,10 @@ export type PrepareOptions = {
   /** Most the uncached remainder may be estimated to cost, in USD. */
   capUsd?: number;
 };
-/** Statuses that mean the provider refused the input itself, not the request. */
+/**
+ * Statuses that mean the provider refused the input itself, not the request.
+ * A 403 whose reply says a moderated model flagged the input counts too.
+ */
 const REJECTED = new Set([400, 413, 422]);
 
 // Progress is for people at a terminal; agents and cron get silence on stderr.
@@ -65,23 +68,34 @@ export async function prepare(
       throw new AppError('SOURCE_MISSING');
     let dimensions: number | null = null;
     let old: Snapshot | undefined;
+    // Why the previous index could not be reused as it was; reported in `rebuilt`.
+    let rebuilt: 'invalid' | 'incompatible' | null = null;
     try {
       old = readSnapshot(root, config);
       dimensions = old.profile.dimensions;
     } catch (error) {
       /* Explicit prepare repairs invalid/incompatible data. */
-      if (error instanceof AppError && error.code === 'INDEX_INCOMPATIBLE')
+      if (error instanceof AppError && error.code === 'INDEX_INCOMPATIBLE') {
+        rebuilt = 'incompatible';
         progress(
           'The index was prepared by an older version or with other settings: rebuilding it. Stored vectors of unchanged passages are reused.',
         );
+      } else if (!(error instanceof AppError && error.code === 'INDEX_NOT_READY')) {
+        rebuilt = 'invalid';
+        progress('The index is damaged: rebuilding it from the notes.');
+      }
     }
     // The previous snapshot's pack. A missing or damaged one only costs reuse.
     let packed = new Map<string, Float32Array>();
     if (old)
       try {
-        packed = loadVectors(root, old, true).vectors;
+        const loaded = loadVectors(root, old, true);
+        packed = loaded.vectors;
+        if (loaded.missingVectors) rebuilt = 'invalid';
       } catch {
         /* Re-embed what it held. */
+        rebuilt = 'invalid';
+        progress('The vector pack is damaged: re-embedding what is not cached.');
       }
     const candidates = [
       ...(old ? [...old.chunks, ...old.items] : []).map((unit) => ({
@@ -188,14 +202,18 @@ export async function prepare(
     const embedIsolated = async (batch: string[]): Promise<(number[] | null)[]> => {
       try {
         const values = await embedding(batch, model, key, dimensions ?? undefined, request);
-        if (values.length !== batch.length) throw new AppError('EMBEDDING_FAILED');
+        if (values.length !== batch.length)
+          throw new AppError('EMBEDDING_FAILED', {
+            stage: 'embedding',
+            reason: 'invalid_response',
+          });
         acceptedInputs += values.length;
         return values;
       } catch (error) {
         if (
           !(error instanceof AppError) ||
           error.code !== 'EMBEDDING_FAILED' ||
-          !REJECTED.has(error.status ?? 0)
+          !(REJECTED.has(error.status ?? 0) || error.details?.reason === 'input_flagged')
         )
           throw error;
         if (batch.length === 1) {
@@ -277,6 +295,7 @@ export async function prepare(
       documents: snapshot.documents,
       chunks: snapshot.chunks.length,
       items: snapshot.items.length,
+      rebuilt,
       reusedVectors: reused.size,
       cachedVectors,
       embeddedVectors,
