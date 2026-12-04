@@ -179,15 +179,27 @@ case "$1" in
 esac
 SHIM
 chmod 755 "$temp/uname/uname"
+# A logging curl proves the refusal comes before any download; a sysctl reporting no
+# Rosetta translation keeps the Intel Mac case independent of the real terminal.
+cat >"$temp/uname/curl" <<'SHIM'
+#!/bin/sh
+printf '%s\n' "$*" >>"$FAKE_LOG"
+exit 22
+SHIM
+printf '#!/bin/sh\necho 0\n' >"$temp/uname/sysctl"
+chmod 755 "$temp/uname/curl" "$temp/uname/sysctl"
+: >"$temp/unsupported-curl.log"
 unsupported() {
   refuse "$1 $2" "no release build for $3.*linux-x64 \\(glibc\\) and darwin-arm64 \\(Apple silicon\\)" "$fake" \
-    PATH="$temp/uname:/usr/bin:/bin:/usr/sbin:/sbin" FAKE_OS="$1" FAKE_MACHINE="$2"
+    PATH="$temp/uname:/usr/bin:/bin:/usr/sbin:/sbin" FAKE_OS="$1" FAKE_MACHINE="$2" \
+    FAKE_LOG="$temp/unsupported-curl.log"
 }
 unsupported Darwin x86_64 'darwin-x64 \(Intel Mac\)'
 unsupported Linux aarch64 linux-arm64
 unsupported Linux arm64 linux-arm64
 unsupported Linux armv7l 'Linux armv7l'
 unsupported FreeBSD amd64 'FreeBSD amd64'
+[ ! -s "$temp/unsupported-curl.log" ] || fail 'unsupported platform downloaded before refusing'
 printf '{"installer":"PASS","verifiedInstall":"PASS","latestTag":"PASS","tamperedRefused":"PASS","missingChecksumRefused":"PASS","unsupportedPlatformRefused":"PASS"}\n'
 
 [ $# -gt 0 ] || exit 0

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import {
   copyFileSync,
   mkdirSync,
@@ -12,6 +12,7 @@ import {
 import { join } from 'node:path';
 import { racyAfterNow, scanSources, type StoredSource } from '@/src/chunks';
 import type { Config } from '@/src/config';
+import * as files from '@/src/files';
 import { prepare } from '@/src/prepare';
 import { status } from '@/src/search';
 import {
@@ -157,6 +158,32 @@ test('recent or future times, and files read without a status, are not recorded'
   const second = scan(root, previousOf(racy));
   expect(second.unchanged).toBe(0);
   expect(second.chunks).toEqual(racy.chunks);
+});
+
+test('a file that changes while it is read gets no status record', () => {
+  const root = setup();
+  write(path(root, 'a.md'), note('a'));
+  write(path(root, 'b.md'), note('b'));
+  const real = files.readBytesWithStat;
+  // a.md reads as unstable, as when its size or times change during the read.
+  const spy = spyOn(files, 'readBytesWithStat').mockImplementation((file) => {
+    const read = real(file);
+    return file.endsWith('a.md') ? { ...read, stable: false } : read;
+  });
+  let result: ReturnType<typeof scanSources>;
+  try {
+    result = scan(root);
+    expect(spy).toHaveBeenCalledTimes(2);
+  } finally {
+    spy.mockRestore();
+  }
+  expect(result.sources[0]!.stat).toBeUndefined();
+  expect(result.sources[1]!.stat).toBeDefined();
+  // The content is still indexed, and the next scan reads a.md again.
+  const stable = scan(root);
+  expect(withoutStats(result)).toEqual(withoutStats(stable));
+  expect(result.chunks).toEqual(stable.chunks);
+  expect(scan(root, previousOf(result)).unchanged).toBe(1);
 });
 
 test('the scan clock is never later than the wall clock, less the racy window', () => {
