@@ -402,7 +402,7 @@ function judgeCode(error: unknown): string {
  * leg (docs/decisions.md, "Polish-aware lexical search"); v3: query expansion
  * off; v2 expanded every question.
  */
-export const RETRIEVAL_REVISION = 'qwen-voyage-v7';
+export const RETRIEVAL_REVISION = 'qwen-voyage-v8';
 /** The response's `expansion` when the stage is off: nothing was generated. */
 const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
@@ -717,8 +717,15 @@ export async function search(
     }
     const kept = !abstained || judgement.status === 'answered';
     const endExcerpts = begin('excerpts');
-    const results = (kept ? ranked : [])
-      .filter(({ chunk, score }) => score >= minimumScore || quotedPassages.has(chunk))
+    const returned = (kept ? ranked : []).filter(
+      ({ chunk, score }) => score >= minimumScore || quotedPassages.has(chunk),
+    );
+    // Passages the judge quoted come first, in rerank order, so a reader of the
+    // top result never meets one the judge said does not answer.
+    const results = [
+      ...returned.filter(({ chunk }) => quotedPassages.has(chunk)),
+      ...returned.filter(({ chunk }) => !quotedPassages.has(chunk)),
+    ]
       .slice(0, 8)
       .map(({ chunk, focus }, rank) => ({
         score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,

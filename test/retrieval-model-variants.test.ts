@@ -100,6 +100,31 @@ test('captures are displayed under any rule without searching again', () => {
   expect(displayed(capture('e', 'which port', 0.5, 0.6, true), PRODUCT_RULE)).toHaveLength(3);
 });
 
+test('a judged capture shows the quoted passages first', () => {
+  // Lift 0.01: abstains, in the judge's grey zone. Only the top passage
+  // (0.61) is above the cutoff; the second (0.41) is below it.
+  const judgedCapture = (status: 'answered' | 'not_answered', answering: string[]): Capture => ({
+    ...capture('j', 'which port', 0.61, 0.6),
+    judge: {
+      model: 'm',
+      effort: 'none',
+      status,
+      answering,
+      unquoted: 0,
+      passages: 3,
+      ms: 1,
+      spentUsd: 0,
+    },
+  });
+  const ids = (status: 'answered' | 'not_answered', answering: string[]) =>
+    displayed(judgedCapture(status, answering), PRODUCT_RULE).map((r) => r.passageId);
+  expect(ids('answered', ['j-1'])).toEqual(['j-1', 'j-0']);
+  // Quoted passages keep rerank order among themselves.
+  expect(ids('answered', ['j-1', 'j-0'])).toEqual(['j-0', 'j-1']);
+  expect(ids('answered', ['j-0'])).toEqual(['j-0']);
+  expect(ids('not_answered', [])).toEqual([]);
+});
+
 test('the fit separates answerable and unsupported questions on a new score scale', () => {
   const row = (id: string, answerable: boolean, top: number, cos: number) => ({
     set: 's',

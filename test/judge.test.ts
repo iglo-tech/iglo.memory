@@ -262,10 +262,15 @@ test('a judged answer is returned with low confidence; no answer abstains', asyn
   ]);
   // Only the passages above the cutoff are returned, unless the judge quoted one.
   expect(answered.results.map((r) => r.heading)).toEqual(['Coolify']);
-  // A quoted passage below the cutoff is returned too, in rerank order.
+  // A quoted passage below the cutoff is returned too, before the passages the
+  // judge did not quote, so the top result is one it quoted.
   const below = await ask(0.7, { judging: async () => ({ answering: [1], unquoted: 0 }) });
   expect(below).toMatchObject({ found: true, confidence: 'low', judge: { status: 'answered' } });
-  expect(below.results.map((r) => r.heading)).toEqual(['Coolify', 'Kawa']);
+  expect(below.results.map((r) => r.heading)).toEqual(['Kawa', 'Coolify']);
+  expect(below.results.map((r) => r.score)).toEqual([1, 0.5]);
+  // Quoted passages keep rerank order among themselves, whatever the judge's order.
+  const both = await ask(0.7, { judging: async () => ({ answering: [1, 0], unquoted: 0 }) });
+  expect(both.results.map((r) => r.heading)).toEqual(['Coolify', 'Kawa']);
   const snapshot = readSnapshot(root, config);
   expect(judgePassages(snapshot, [], QUESTION)).toEqual([]);
   const none = await ask(0.7, { judging: async () => ({ answering: [], unquoted: 1 }) });

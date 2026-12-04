@@ -212,13 +212,16 @@ For a non-empty snapshot, search:
    around its excerpt). It returns, for each passage, whether it answers and
    a verbatim quote of the answer. An answer counts only when its quote is in
    that passage. If one passage answers, search returns its results as in
-   step 3, plus any quoted passage below the cutoff, in rerank order, with
-   `confidence: "low"`; otherwise it abstains. The judge decides only
+   step 3, plus any quoted passage below the cutoff, with
+   `confidence: "low"`: the quoted passages first, then the others, each in
+   rerank order, so the top result is one the judge quoted; otherwise it
+   abstains. The judge decides only
    whether the notes answer: passwords and other values in the notes are
    answers like any other text. It runs on about 3% of answerable questions
    in the evaluation sets, and on 9% of all of them
    ([decision](decisions.md#ask-a-model-when-search-would-abstain-2026-12-04),
-   [follow-up](decisions.md#judge-the-five-best-passages-2026-12-04)).
+   [follow-up](decisions.md#judge-the-five-best-passages-2026-12-04),
+   [order](decisions.md#judge-quoted-passages-first-2026-12-04)).
 
 Query expansion is off. It asked a model for up to two keyword variants, two
 rephrasings and one short hypothetical passage, and searched with those too.
@@ -286,7 +289,7 @@ passage, the snippet is the best such window that holds the whole item (or lies
 inside an item longer than 400 code points). `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
 carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
-`retrievalRevision` (`qwen-voyage-v7`) and `found`, and, for a non-empty
+`retrievalRevision` (`qwen-voyage-v8`) and `found`, and, for a non-empty
 snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
 off, `status` is `off` and both counts are 0. When it is on, `status` is
 `complete` when no generated variant was dropped, `partial` when some were

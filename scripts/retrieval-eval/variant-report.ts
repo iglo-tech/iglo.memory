@@ -105,9 +105,14 @@ export function displayed(capture: Capture, rule: Rule) {
       return [];
     quoted = new Set(capture.judge.answering);
   }
-  return capture.results.filter(
+  const shown = capture.results.filter(
     (r) => score.get(r.passageId)! >= effective.minimumScore || quoted.has(r.passageId),
   );
+  // Quoted passages first, in rerank order, as search returns them.
+  return [
+    ...shown.filter((r) => quoted.has(r.passageId)),
+    ...shown.filter((r) => !quoted.has(r.passageId)),
+  ];
 }
 
 const rate = (count: number, total: number) => `${count}/${total}`;
