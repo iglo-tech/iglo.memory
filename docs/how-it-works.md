@@ -305,6 +305,51 @@ about $0.0003 per 1,000 searches. The aborted request returns no response, so it
 cannot be read. The provider may still charge it (about $0.0000003 for one
 question). In 277 measured searches, every unknown cost was such a request.
 
+## Get
+
+`get <passageId> [<passageId>...]` prints passages that search returned, in
+full, as they are stored in the published snapshot. Use it when a `snippet`
+is cut off (`…`) or the answer needs the rest of the passage. It takes the
+index lock and reads `snapshot.json` only: no note, no vector pack, no
+credential and no provider request, so it works offline, without a key and
+after a note was deleted. It returns the stored text as is, like search.
+
+```json
+{
+  "preparedAt": "2026-09-05T07:00:00.000Z",
+  "passages": [
+    {
+      "passageId": "sha256:<passage hash>",
+      "source": ".agent/knowledge/authentication.md",
+      "heading": "Refresh token rotation",
+      "headings": ["Authentication", "Refresh token rotation"],
+      "startLine": 42,
+      "endLine": 68,
+      "span": {
+        "start": 1834,
+        "end": 3120,
+        "startLine": 42,
+        "startColumn": 1,
+        "endLine": 69,
+        "endColumn": 1
+      },
+      "text": "## Refresh token rotation\n\nWhen the access token expires, …"
+    }
+  ]
+}
+```
+
+`passages` follows the order of the IDs; a repeated ID appears once.
+`headings` is the passage's heading path. `span` counts code points into the
+note as prepared (line endings normalized), with an exclusive `end`, like
+`snippetSpan`; `text` is exactly those characters. Only the passage IDs search
+returns are accepted, not those of list items or table rows: a passage holds
+all its items. An ID is a hash of the path, span and text, so it changes when
+`prepare` reads a changed note. One unknown ID fails the call with
+`PASSAGE_NOT_FOUND` (`reason: "unknown_id"`, `passageIds` lists every unknown
+ID): search again. A malformed ID has `reason: "malformed_id"` and is not
+echoed. No snapshot is `INDEX_NOT_READY`.
+
 ## Paid-call cache
 
 Every paid provider call goes through a persistent, content-addressed cache
@@ -376,7 +421,7 @@ measured, most of them notes kept as lists. The vectors are one pack file, and a
 `prepare` that changes any note writes a new pack, so each committed change
 adds a whole pack to the history.
 
-Preparation, snapshot loading, `status` and `gc` take an exclusive OS lock on
+Preparation, snapshot loading (`search` and `get`), `status` and `gc` take an exclusive OS lock on
 the worktree directory and wait up to five seconds for it before failing with
 `INDEX_BUSY`. `prepare` holds the lock while it embeds, so a long preparation
 can make a concurrent search fail with `INDEX_BUSY`. Search sends its
@@ -491,7 +536,8 @@ taken. Provider failures add `stage` (`embedding`, `rerank`, `expansion` or
 `judge`) and `reason`. Other details are fixed values: `model` (the model a
 provider would not serve), `keySource` (`environment`, `saved` or `legacy`:
 which key was rejected), `location` (`current` or `legacy` credentials file),
-`sources` (documents the provider refused), and the cost cap fields. No error
+`sources` (documents the provider refused), `passageIds` (IDs `get` did not
+find), and the cost cap fields. No error
 carries the key, a provider's reply text, note text or exception text.
 
 | Code                                                | Meaning                                                                                                                                                                               | Next step                                                                                                   | Retry helps                  |
@@ -520,6 +566,7 @@ carries the key, a provider's reply text, note text or exception text.
 | `SOURCE_INVALID`                                    | A note is a symlink, unreadable or not UTF-8                                                                                                                                          | Fix the file, then `prepare`                                                                                | No                           |
 | `SOURCE_MISSING`                                    | A source folder with indexed notes is missing                                                                                                                                         | Restore it, or `init` to recreate it                                                                        | No                           |
 | `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                     | Ask a shorter question                                                                                      | No                           |
+| `PASSAGE_NOT_FOUND`                                 | `get`: an ID is not in the snapshot (`unknown_id`, listed in `passageIds`) or is not a passage ID (`malformed_id`)                                                                    | Search again and use its `passageId`s; IDs change when `prepare` reads a changed note                       | No                           |
 | `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                             | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                | No                           |
 | `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid                                                                                                                                                | Fix the variable                                                                                            | No                           |
 | `CONFIG_INVALID`                                    | `.agent/memory.json` is missing or invalid                                                                                                                                            | `init`, or repair the file                                                                                  | No                           |
@@ -554,7 +601,8 @@ Search does not filter or withhold anything: a password, an IP or any other
 value in the indexed Markdown is searched, returned and sent to these
 providers like any other text. An empty result (`found: false`) means only
 that the notes do not contain the answer. Keep in the indexed folders only
-what you accept sending. `init`, `status` and `gc` make no network requests.
+what you accept sending. `init`, `get`, `status` and `gc` make no network
+requests.
 
 ## Keeping the index fresh
 

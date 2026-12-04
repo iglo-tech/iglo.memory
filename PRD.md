@@ -535,9 +535,17 @@ Only the following commands exist:
 iglo.memory init
 iglo.memory prepare
 iglo.memory search "<query>"
+iglo.memory get <passageId> [<passageId>...]
 iglo.memory status
 iglo.memory gc
 ```
+
+> **Amendment 2026-12-04 (M2).** `get` was added. It prints the full stored
+> text and coordinates of passages that search returned, from the published
+> snapshot only: no source read, no credential, no API call. An unknown or
+> malformed ID is `PASSAGE_NOT_FOUND`. See
+> [docs/decisions.md](docs/decisions.md#get-returns-the-stored-passage-2026-12-04)
+> and [docs/how-it-works.md](docs/how-it-works.md#get).
 
 Amendment: `iglo.memory --help` prints a JSON usage object to stdout and exits 0; `-h` and the command alias `help` do the same. The only other options are `init --reset-credentials` and `--version`. For `search` only, `--` ends options, so `iglo.memory search -- "<query>"` accepts a query that starts with `-`. Without `--`, such a query is rejected with `ARGUMENT_INVALID`, as is any unknown option.
 

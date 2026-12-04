@@ -24,6 +24,8 @@ export type ErrorDetails = {
   tokens?: number;
   /** EMBEDDING_FAILED with reason provider_rejected: documents whose passages were refused. */
   sources?: string[];
+  /** PASSAGE_NOT_FOUND with reason unknown_id: the well-formed IDs the snapshot lacks. */
+  passageIds?: string[];
 };
 
 type Spec = {
@@ -68,7 +70,7 @@ const specs = {
   ARGUMENT_INVALID: {
     message: 'The command line is invalid.',
     action:
-      'Use iglo.memory init [--reset-credentials], prepare, search [--] "<query>", status, gc, --version, or --help.',
+      'Use iglo.memory init [--reset-credentials], prepare, search [--] "<query>", get <passageId>..., status, gc, --version, or --help.',
     retryable: false,
   },
   REPOSITORY_INVALID: {
@@ -150,6 +152,14 @@ const specs = {
     message: 'A source folder that holds indexed notes is missing; the previous index was kept.',
     action:
       'Restore .agent/knowledge or .agent/decisions. If its notes were removed on purpose, run iglo.memory init to recreate the folder, then prepare.',
+    retryable: false,
+  },
+  PASSAGE_NOT_FOUND: {
+    message: 'No passage with that ID is in the prepared index.',
+    action: (details) =>
+      details.reason === 'malformed_id'
+        ? 'Pass each passageId exactly as search returned it (sha256: and 64 hex digits).'
+        : 'Run iglo.memory search again and use a passageId from its results: IDs change when prepare re-reads a changed note.',
     retryable: false,
   },
   QUERY_TOO_LARGE: {

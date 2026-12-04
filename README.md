@@ -137,7 +137,9 @@ Add this to your `AGENTS.md`, `CLAUDE.md` or similar:
 ```
 
 Each result names the file (`source`), the `heading` and the lines
-(`startLine`–`endLine`), with a short `snippet`. `score` is the rank, not a
+(`startLine`–`endLine`), with a short `snippet`. When the snippet is cut off,
+`iglo.memory get <passageId>` prints the whole passage as indexed, without a
+network call. `score` is the rank, not a
 confidence. When your notes don't answer the question, search says so instead
 of returning near misses: `results` is empty, `found` is `false` and `reason`
 is `no_relevant_passages`. Search prefers returning a weak match to missing an
@@ -168,6 +170,7 @@ Run them from anywhere inside your repository.
 | `iglo.memory init`                     | Creates `.agent/` and its config. Asks for your key if none is set. |
 | `iglo.memory prepare`                  | Indexes your notes. Run it again after you change them.             |
 | `iglo.memory search "<question>"`      | Finds up to 8 passages that answer the question.                    |
+| `iglo.memory get <passageId>...`       | Prints whole passages from search results. No network calls.        |
 | `iglo.memory status`                   | Shows what is in the index. Makes no network calls.                 |
 | `iglo.memory gc`                       | Deletes leftover index files that are no longer used.               |
 | `iglo.memory init --reset-credentials` | Replaces your saved OpenRouter key.                                 |
@@ -228,8 +231,8 @@ it to the company that runs each model. Their data policies apply.
   checks whether one answers it.
 
 Never sent: files outside the two indexed folders, including `.agent/inbox/`.
-`prepare` does not send unchanged passages again. `init`, `status` and `gc`
-make no network calls, and neither does searching an empty index. Nothing goes
+`prepare` does not send unchanged passages again. `init`, `get`, `status` and
+`gc` make no network calls, and neither does searching an empty index. Nothing goes
 anywhere except OpenRouter. See
 [which model receives what](docs/how-it-works.md#what-providers-receive).
 
@@ -275,7 +278,7 @@ index fresh, run `prepare` from your own cron job or Git hook
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `REPOSITORY_INVALID`      | You are not inside a Git repository.                                                                                                                    | `cd` into your repository and retry.                                                                                                                                                 |
 | `CONFIG_INVALID`          | `.agent/memory.json` is missing or broken.                                                                                                              | Run `iglo.memory init`, or fix the JSON (see [Configuration](#configuration)).                                                                                                       |
-| `ARGUMENT_INVALID`        | Unknown command, or a bad or missing search question.                                                                                                   | Check the [commands](#commands). Quote the question. If it starts with `-`, put `--` before it.                                                                                      |
+| `ARGUMENT_INVALID`        | Unknown command, a bad or missing search question, or `get` without an ID.                                                                              | Check the [commands](#commands). Quote the question. If it starts with `-`, put `--` before it.                                                                                      |
 | `INDEX_NOT_READY`         | This worktree has no index yet.                                                                                                                         | Run `iglo.memory prepare`.                                                                                                                                                           |
 | `INDEX_INVALID`           | The index is damaged or incomplete.                                                                                                                     | Run `iglo.memory prepare`.                                                                                                                                                           |
 | `INDEX_INCOMPATIBLE`      | The index was built with other settings or by an older version.                                                                                         | Run `iglo.memory prepare`.                                                                                                                                                           |
@@ -302,6 +305,7 @@ index fresh, run `prepare` from your own cron job or Git hook
 | `JUDGE_FAILED`            | The answer judge failed.                                                                                                                                | Search abstains and lists it in `degraded`. If `retryable`, retry.                                                                                                                   |
 | `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                                                                                                     | Retry.                                                                                                                                                                               |
 | `QUERY_TOO_LARGE`         | The question is too long.                                                                                                                               | Ask a shorter question.                                                                                                                                                              |
+| `PASSAGE_NOT_FOUND`       | `get` was given an ID that is not in the index, or not a passage ID. IDs change when `prepare` reads a changed note.                                    | Search again and use the `passageId` it returns.                                                                                                                                     |
 | `COST_CAP_EXCEEDED`       | `prepare` estimated more than its spending cap. Nothing was sent.                                                                                       | Check `estimatedUsd` in the error. Raise `IGLO_MEMORY_PREPARE_MAX_USD`, or prepare fewer new notes at a time.                                                                        |
 | `SETTING_INVALID`         | An `IGLO_MEMORY_*` environment setting has a bad value.                                                                                                 | `IGLO_MEMORY_CACHE` is `on` or `off`, `IGLO_MEMORY_CACHE_DIR` an absolute path, `IGLO_MEMORY_PREPARE_MAX_USD` a number like `0.5`.                                                   |
 | `INTERNAL_ERROR`          | Something unexpected failed.                                                                                                                            | Retry. If it keeps happening, [open an issue](https://github.com/iglo-tech/iglo.memory/issues).                                                                                      |
