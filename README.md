@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/iglo-tech/iglo.memory/main/install.
 That's it. `iglo.memory` lands in `~/.local/bin`. If that folder isn't on your
 `PATH`, the installer prints the line to add, then your next step:
 `iglo.memory init`. Check the install with `iglo.memory --version`, which prints
-`{"version":"0.1.11"}`. Runs on Linux (x64 and arm64, glibc) and macOS (Intel
+`{"version":"0.1.12"}`. Runs on Linux (x64 and arm64, glibc) and macOS (Intel
 and Apple silicon). See [other install options](#other-install-options).
 
 You also need an [OpenRouter API key](https://openrouter.ai/settings/keys) with
@@ -314,7 +314,7 @@ are retried automatically before you see an error. Every code, with its
 
 Set these before `sh`:
 
-- **Pin a version:** `IGLO_MEMORY_VERSION=v0.1.11`.
+- **Pin a version:** `IGLO_MEMORY_VERSION=v0.1.12`.
 - **Choose a folder:** `IGLO_MEMORY_INSTALL_DIR=/some/bin`.
 - **Install from your own copy:** `IGLO_MEMORY_DOWNLOAD_URL` points at a folder
   (`https://` or `file://`) holding the tarballs and `SHA256SUMS`. It overrides
