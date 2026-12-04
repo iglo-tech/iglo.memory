@@ -19,6 +19,13 @@ jobs:
           fetch-depth: 0
       - name: Install pinned dependencies and Node-API headers
         run: npx --yes bun@1.4.2 install --frozen-lockfile
+      # Generated tokenizer JSON (scripts/tokenizer-assets.ts pins the revision, sizes and
+      # hashes). Cached files are re-hashed before use, so a hit only skips the Hugging Face
+      # download that check.sh would otherwise make; a miss still retries 429/5xx.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: assets/tokenizers/qwen3-embedding/*.json
+          key: tokenizers-${{ hashFiles('scripts/tokenizer-assets.ts') }}
       - name: Lint, format, test and typecheck
         run: sh scripts/check.sh
       # Verified notice inputs. Every cached file is re-hashed before use, so a stale or

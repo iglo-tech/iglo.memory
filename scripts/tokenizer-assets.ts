@@ -28,11 +28,124 @@ type Asset = {
 const hash = (bytes: string | Uint8Array) =>
   new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
 
+// Hugging Face answers bursts with 429 and has the odd 5xx or dropped connection. Those
+// are retried with bounded backoff; anything else (404, size or hash mismatch) fails at once.
+export type DownloadRetry = {
+  attempts?: number;
+  budgetMs?: number;
+  sleep?: (ms: number) => Promise<unknown>;
+  now?: () => number;
+  random?: () => number;
+  log?: (message: string) => void;
+};
+const maxRetryAfterMs = 60_000,
+  maxBackoffMs = 30_000;
+class TransientDownloadError extends Error {
+  retryAfterMs?: number;
+  constructor(cause: unknown, retryAfterMs?: number) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+// Retry-After is either delta-seconds or an HTTP date.
+export function retryAfterMs(value: string | null, now: number): number | undefined {
+  if (value === null) return undefined;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Math.min(Number(trimmed) * 1000, maxRetryAfterMs);
+  const date = Date.parse(trimmed);
+  if (Number.isNaN(date)) return undefined;
+  return Math.min(Math.max(date - now, 0), maxRetryAfterMs);
+}
+
+async function downloadOnce(
+  url: string,
+  asset: Asset,
+  fetchAsset: (url: string, init: RequestInit) => Promise<Response>,
+  now: () => number,
+) {
+  let response: Response;
+  try {
+    response = await fetchAsset(url, { signal: AbortSignal.timeout(60_000) });
+  } catch (error) {
+    throw new TransientDownloadError(error);
+  }
+  if (response.status === 429 || response.status >= 500) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new TransientDownloadError(
+      `HTTP ${response.status}`,
+      retryAfterMs(response.headers.get('retry-after'), now()),
+    );
+  }
+  if (!response.ok || !response.body)
+    throw new Error(`Tokenizer download failed: ${asset.name} (${response.status})`);
+  const reader = response.body.getReader(),
+    chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      // A dropped connection or the per-attempt timeout mid-body.
+      const { value, done } = await reader.read().catch((error: unknown) => {
+        throw new TransientDownloadError(error);
+      });
+      if (done) break;
+      size += value.byteLength;
+      if (size > asset.upstreamBytes)
+        throw new Error(`Tokenizer download exceeds pinned size: ${asset.name}`);
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+async function download(
+  url: string,
+  asset: Asset,
+  fetchAsset: (url: string, init: RequestInit) => Promise<Response>,
+  {
+    attempts = 5,
+    budgetMs = 180_000,
+    sleep = Bun.sleep,
+    now = Date.now,
+    random = Math.random,
+    log = (message) => console.error(message),
+  }: DownloadRetry,
+) {
+  const started = now();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadOnce(url, asset, fetchAsset, now);
+    } catch (error) {
+      if (!(error instanceof TransientDownloadError)) throw error;
+      // Exponential backoff 1, 2, 4, 8 s, scaled by 50-100 % jitter; Retry-After wins.
+      const delay =
+        error.retryAfterMs ??
+        Math.round(Math.min(1000 * 2 ** (attempt - 1), maxBackoffMs) * (0.5 + random() / 2));
+      if (attempt >= attempts || now() - started + delay > budgetMs)
+        throw new Error(
+          `Tokenizer download failed after ${attempt} attempt${attempt === 1 ? '' : 's'}: ${asset.name} (${error.message})`,
+        );
+      log(
+        `Tokenizer download of ${asset.name}: ${error.message}; retrying in ${(delay / 1000).toFixed(1)} s (attempt ${attempt + 1}/${attempts})`,
+      );
+      await sleep(delay);
+    }
+  }
+}
+
 // Build-time only. The executable continues to import these generated files statically.
 export async function ensureTokenizerAsset(
   directory: string,
   asset: Asset,
   fetchAsset: (url: string, init: RequestInit) => Promise<Response> = fetch,
+  retry: DownloadRetry = {},
 ) {
   const destination = join(directory, asset.name),
     cached = Bun.file(destination);
@@ -42,33 +155,13 @@ export async function ensureTokenizerAsset(
     hash(await cached.bytes()) === asset.compactHash
   )
     return 'cached';
-  const response = await fetchAsset(
+  const bytes = await download(
     `https://huggingface.co/Qwen/Qwen3-Embedding-8B/resolve/${revision}/${asset.name}`,
-    { signal: AbortSignal.timeout(60_000) },
+    asset,
+    fetchAsset,
+    retry,
   );
-  if (!response.ok || !response.body)
-    throw new Error(`Tokenizer download failed: ${asset.name} (${response.status})`);
-  const reader = response.body.getReader(),
-    chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > asset.upstreamBytes)
-        throw new Error(`Tokenizer download exceeds pinned size: ${asset.name}`);
-      chunks.push(value);
-    }
-  } finally {
-    await reader.cancel();
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  const size = bytes.byteLength;
   if (size !== asset.upstreamBytes || hash(bytes) !== asset.upstreamHash)
     throw new Error(`Tokenizer upstream hash/size mismatch: ${asset.name}`);
   const compact =

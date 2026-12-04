@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ensureTokenizerAsset } from '@/scripts/tokenizer-assets';
+import { ensureTokenizerAsset, retryAfterMs } from '@/scripts/tokenizer-assets';
 
 const upstream = '{\n  "vocabulary": ["word", "😀"]\n}\n';
 const compact = JSON.stringify(JSON.parse(upstream)) + '\n';
@@ -14,6 +14,25 @@ const asset = {
   upstreamBytes: Buffer.byteLength(upstream),
   compactBytes: Buffer.byteLength(compact),
 };
+// Records the backoff instead of sleeping; the clock advances by each slept delay.
+function fakeRetry() {
+  let clock = 1_000_000;
+  const sleeps: number[] = [],
+    logs: string[] = [];
+  return {
+    sleeps,
+    logs,
+    retry: {
+      sleep: async (ms: number) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+      now: () => clock,
+      random: () => 0.5,
+      log: (message: string) => logs.push(message),
+    },
+  };
+}
 async function temporary(run: (directory: string) => Promise<void>) {
   const directory = await mkdtemp(join(tmpdir(), 'iglo-tokenizer-'));
   try {
@@ -88,9 +107,148 @@ test('oversized, truncated, and interrupted downloads leave existing cache bytes
         ),
       async () => new Response('unavailable', { status: 503 }),
     ]) {
-      await expect(ensureTokenizerAsset(directory, asset, fetcher)).rejects.toThrow();
+      await expect(
+        ensureTokenizerAsset(directory, asset, fetcher, fakeRetry().retry),
+      ).rejects.toThrow();
       expect(await Bun.file(path).text()).toBe('old corrupt cache');
       expect(await readdir(directory)).toEqual([asset.name]);
     }
+  });
+});
+
+test('429 and 5xx are retried with exponential backoff and jitter', async () => {
+  await temporary(async (directory) => {
+    const { sleeps, logs, retry } = fakeRetry(),
+      statuses = [429, 502, 503];
+    let calls = 0;
+    expect(
+      await ensureTokenizerAsset(
+        directory,
+        asset,
+        async (_url, init) => {
+          // Every attempt gets its own timeout signal.
+          expect(init.signal).toBeInstanceOf(AbortSignal);
+          const status = statuses[calls++];
+          return status ? new Response('busy', { status }) : new Response(upstream);
+        },
+        retry,
+      ),
+    ).toBe('downloaded');
+    expect(calls).toBe(4);
+    // 1, 2, 4 s scaled by the 75 % jitter that random() = 0.5 gives.
+    expect(sleeps).toEqual([750, 1500, 3000]);
+    expect(logs[0]).toBe(
+      'Tokenizer download of tokenizer.json: HTTP 429; retrying in 0.8 s (attempt 2/5)',
+    );
+    expect(await Bun.file(join(directory, asset.name)).text()).toBe(compact);
+  });
+});
+
+test('Retry-After is honoured and capped at 60 s', async () => {
+  await temporary(async (directory) => {
+    const { sleeps, retry } = fakeRetry(),
+      replies = [
+        new Response('slow down', { status: 429, headers: { 'Retry-After': '7' } }),
+        new Response('slow down', { status: 429, headers: { 'Retry-After': '3600' } }),
+        new Response(upstream),
+      ];
+    expect(await ensureTokenizerAsset(directory, asset, async () => replies.shift()!, retry)).toBe(
+      'downloaded',
+    );
+    expect(sleeps).toEqual([7000, 60_000]);
+  });
+  const now = Date.parse('2026-12-04T12:00:00Z');
+  expect(retryAfterMs('Fri, 04 Dec 2026 12:00:20 GMT', now)).toBe(20_000);
+  expect(retryAfterMs('Fri, 04 Dec 2026 11:00:00 GMT', now)).toBe(0);
+  expect(retryAfterMs('soon', now)).toBeUndefined();
+  expect(retryAfterMs(null, now)).toBeUndefined();
+});
+
+test('network errors and timeouts are retried', async () => {
+  await temporary(async (directory) => {
+    const { sleeps, retry } = fakeRetry();
+    let calls = 0;
+    expect(
+      await ensureTokenizerAsset(
+        directory,
+        asset,
+        async () => {
+          calls++;
+          if (calls === 1) throw new TypeError('fetch failed');
+          if (calls === 2) throw new DOMException('The operation timed out.', 'TimeoutError');
+          return new Response(upstream);
+        },
+        retry,
+      ),
+    ).toBe('downloaded');
+    expect(sleeps).toHaveLength(2);
+  });
+});
+
+test('404 and hash or size mismatches fail without a retry', async () => {
+  await temporary(async (directory) => {
+    for (const [reply, message] of [
+      [
+        () => new Response('missing', { status: 404 }),
+        'Tokenizer download failed: tokenizer.json (404)',
+      ],
+      [() => new Response(upstream.replace('word', 'fake')), 'upstream hash/size mismatch'],
+      [() => new Response(upstream + 'extra'), 'exceeds pinned size'],
+      [() => new Response(upstream.slice(0, -3)), 'upstream hash/size mismatch'],
+    ] as const) {
+      const { sleeps, retry } = fakeRetry();
+      let calls = 0;
+      await expect(
+        ensureTokenizerAsset(
+          directory,
+          asset,
+          async () => {
+            calls++;
+            return reply();
+          },
+          retry,
+        ),
+      ).rejects.toThrow(message);
+      expect(calls).toBe(1);
+      expect(sleeps).toEqual([]);
+    }
+    expect(await readdir(directory)).toEqual([]);
+  });
+});
+
+test('gives up after the attempt limit or the time budget with a clear error', async () => {
+  await temporary(async (directory) => {
+    const { sleeps, retry } = fakeRetry();
+    let calls = 0;
+    await expect(
+      ensureTokenizerAsset(
+        directory,
+        asset,
+        async () => {
+          calls++;
+          return new Response('busy', { status: 429 });
+        },
+        retry,
+      ),
+    ).rejects.toThrow('Tokenizer download failed after 5 attempts: tokenizer.json (HTTP 429)');
+    expect(calls).toBe(5);
+    expect(sleeps).toEqual([750, 1500, 3000, 6000]);
+    // A fourth 60 s Retry-After wait would pass the 180 s budget, so it is not taken.
+    const budget = fakeRetry();
+    calls = 0;
+    await expect(
+      ensureTokenizerAsset(
+        directory,
+        asset,
+        async () => {
+          calls++;
+          return new Response('busy', { status: 503, headers: { 'Retry-After': '60' } });
+        },
+        budget.retry,
+      ),
+    ).rejects.toThrow('Tokenizer download failed after 4 attempts: tokenizer.json (HTTP 503)');
+    expect(calls).toBe(4);
+    expect(budget.sleeps).toEqual([60_000, 60_000, 60_000]);
+    expect(await readdir(directory)).toEqual([]);
   });
 });
