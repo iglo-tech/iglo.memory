@@ -22,9 +22,11 @@
 GitHub CI is not a test loop. These rules bind every session, worker and
 reviewer:
 
-1. Run all checks locally: typecheck, lint, tests and builds
-   (`sh scripts/check.sh`, `sh scripts/build.sh`), including cross-compiling
-   the darwin/linux binaries locally if needed. Never push a branch or
+1. Run all checks locally: typecheck, lint, tests, builds and the QA steps.
+   `sh scripts/ci-local.sh` runs every step of `check.yml` in order
+   (`check.sh` and `build.sh` alone are not enough: the CLI, terminal,
+   clean-machine and install QA also run in CI). Cross-compile the
+   darwin/linux binaries locally if needed. Never push a branch or
    open/update a PR to find out whether something passes.
 2. Push only code that is already green locally, with one push per PR whenever
    possible. No WIP pushes, no fixup pushes, no "let's see what CI says".
