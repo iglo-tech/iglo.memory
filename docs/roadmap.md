@@ -36,7 +36,8 @@ packs the vectors into one file and overlaps the question's embedding with
 loading; ranking is unchanged. U25 (done) gives every failure a stable code,
 an action and a retry verdict, and degrades search instead of failing it when
 the rerank fails; M1 (done) ships the agent skill file it documents. M2
-(done) adds `get`, and M3 (done) returns frontmatter metadata with results. U19 (paid-call cache, cost
+(done) adds `get`, M3 (done) returns frontmatter metadata with results, and
+M4 (done) scopes search to a path prefix with an optional result count. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
 model stays.
@@ -79,7 +80,7 @@ the item says so.
 |   29 | U16 | Make cold search faster (packed vector file, overlapped loading)        | P3       | M–L    | Done: cold 10k p50 6.4 → 1.5 s; ranking unchanged      |
 |   30 | A2  | Skip expansion when the lexical signal is already strong                | P3       | M–L    | Proposal                                               |
 |   31 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Done: no-change 10k prepare 5.8 → 3.8 s                |
-|   32 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Proposal                                               |
+|   32 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Done: `--path`, `-n`; unscoped output unchanged        |
 |   33 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
 |   34 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
 |   35 | U26 | Walk source folders by file descriptor, so a swapped parent is refused  | P3       | S–M    | Proposal                                               |
@@ -285,7 +286,7 @@ each project's README or docs. None of these tools was run.
   `prepare` after the upgrade reads every note once and re-embeds nothing. See
   [decisions](decisions.md#frontmatter-metadata-2026-12-04).
 
-### M4. Scope search to a path prefix, with an optional result count — P3, _needs decision_
+### M4. Scope search to a path prefix, with an optional result count — P3
 
 - **What:** Add an optional `--path <prefix>` filter, for example
   `.agent/decisions/`, and possibly `-n <k>` with a maximum of 8. Both would be
@@ -299,6 +300,13 @@ each project's README or docs. None of these tools was run.
 - **Source:** QMD [Options](https://github.com/tobi/qmd#options) (`-c`, `-n`).
   memsearch [cli.md](https://github.com/zilliztech/memsearch/blob/main/docs/cli.md)
   (`--top-k`).
+- **Status:** Done 2026-12-04. `search --path <prefix>` (repeatable,
+  repository-relative) filters every candidate list before its top-40 cut, so
+  the reranker, abstention and the judge see only passages in scope. A prefix
+  with no indexed passage is `PATH_NOT_FOUND`. `-n <k>` (`--limit`, 1 to 8)
+  only cuts the returned list. Unscoped searches send the same requests and
+  print the same output. See
+  [decisions](decisions.md#scope-search-to-a-path-prefix-2026-12-04).
 
 ### M5. Find near-duplicates of a file — P3, _needs decision_
 

@@ -22,6 +22,7 @@ import {
 import { costSince, PaidCache } from '@/src/paid-cache';
 import { begin, timed, timedAsync } from '@/src/timings';
 import { judge, JUDGE_PASSAGE_CHARACTERS, JUDGE_PASSAGES, type JudgePassage } from '@/src/judge';
+import { MAX_RESULTS, type SearchOptions } from '@/src/arguments';
 
 function norm(values: ArrayLike<number>): number {
   let sum = 0;
@@ -38,17 +39,30 @@ function comparePassages(a: Unit, b: Unit) {
   );
 }
 type Candidate<T extends Unit = StoredChunk> = { chunk: T; score: number };
+/**
+ * Whether a source is in a search's scope (`search --path`): it is one of the
+ * normalized prefixes (src/arguments.ts, `normalizePathPrefix`) or lies under
+ * one. `undefined`, the default, is every source. A scope filters each
+ * candidate list before it is cut to its top 40, so a scoped search fills its
+ * lists from the files in scope, not from what is left of the unscoped lists.
+ */
+export type Scope = ((source: string) => boolean) | undefined;
+export function scopeOf(paths: readonly string[] | undefined): Scope {
+  if (!paths?.length) return undefined;
+  return (source) => paths.some((path) => source === path || source.startsWith(path + '/'));
+}
 function vectorCandidates<T extends Unit>(
   units: readonly T[],
   vectors: ReadonlyMap<string, ArrayLike<number>>,
   queryVector: number[],
   vectorNorms?: ReadonlyMap<string, number>,
+  scope?: Scope,
 ): Candidate<T>[] {
   // A typed copy holds the same doubles and gives the JIT a monomorphic loop. One
   // accumulator in index order keeps every score bit-identical.
   const query = Float64Array.from(queryVector);
   const queryNorm = norm(query);
-  return units
+  return (scope ? units.filter((unit) => scope(unit.source)) : units)
     .map((chunk) => {
       const values = vectors.get(chunk.vector)!;
       const length = values.length;
@@ -63,9 +77,14 @@ function lexicalCandidates<T extends Unit>(
   index: Snapshot['lexical'],
   byId: ReadonlyMap<string, T>,
   query: string,
+  scope?: Scope,
 ): Candidate<T>[] {
-  return scoreLexical(index, query)
-    .map((item) => ({ chunk: byId.get(item.passageId)!, score: item.score }))
+  // BM25 statistics stay those of the whole index: a scope only drops passages.
+  const scored = scoreLexical(index, query).map((item) => ({
+    chunk: byId.get(item.passageId)!,
+    score: item.score,
+  }));
+  return (scope ? scored.filter(({ chunk }) => scope(chunk.source)) : scored)
     .sort((a, b) => b.score - a.score || comparePassages(a.chunk, b.chunk))
     .slice(0, 40);
 }
@@ -89,11 +108,12 @@ export function itemCandidates(
   query: string,
   queryVector: number[],
   vectorNorms?: ReadonlyMap<string, number>,
+  scope?: Scope,
 ) {
   const byId = new Map(snapshot.items.map((item) => [item.passageId, item]));
   return {
-    vector: vectorCandidates(snapshot.items, vectors, queryVector, vectorNorms),
-    lexical: lexicalCandidates(snapshot.itemLexical, byId, query),
+    vector: vectorCandidates(snapshot.items, vectors, queryVector, vectorNorms, scope),
+    lexical: lexicalCandidates(snapshot.itemLexical, byId, query, scope),
   };
 }
 /** Items ranked by reciprocal-rank fusion of their two lists, as passages are. */
@@ -441,7 +461,7 @@ export async function search(
     strict?: boolean;
     /** Where the key came from, named in a degraded API_KEY_REJECTED; tests replace it. */
     keySource?: () => ReturnType<typeof credentialStatus>['source'];
-  } = {},
+  } & SearchOptions = {},
 ) {
   const deadline = options.deadline ?? performance.now() + 30_000;
   const meter = options.cache ?? new PaidCache(null);
@@ -535,8 +555,18 @@ export async function search(
         results: [],
       };
     }
+    // A scope that holds no indexed file is an error, not an empty answer: a
+    // mistyped prefix must not read as "the notes do not say".
+    const scope = scopeOf(options.paths);
+    const paths = scope ? options.paths : undefined;
+    if (scope && !snapshot.chunks.some(({ source }) => scope(source))) {
+      controller.abort();
+      await original?.catch(() => {});
+      throw new AppError('PATH_NOT_FOUND');
+    }
     if (early) throw early.error;
     checkSearchDeadline(deadline);
+    const limit = options.limit ?? MAX_RESULTS;
     const dimensions = snapshot.profile.dimensions!;
     const queryEmbedding = observe(async () => {
       const [vector] = await (original ?? embedQuery());
@@ -586,21 +616,23 @@ export async function search(
     const metadata = metadataFields(snapshot);
     const lists = {
       vector: timed('vector candidates', () =>
-        vectorCandidates(snapshot.chunks, vectors, queryVector!, norms),
+        vectorCandidates(snapshot.chunks, vectors, queryVector!, norms, scope),
       ),
-      lexical: timed('lexical candidates', () => lexicalCandidates(snapshot.lexical, byId, query)),
+      lexical: timed('lexical candidates', () =>
+        lexicalCandidates(snapshot.lexical, byId, query, scope),
+      ),
     };
     const expanded: Candidate[][] = [];
     for (const variant of expansion?.lex ?? []) {
       checkSearchDeadline(deadline);
-      expanded.push(lexicalCandidates(snapshot.lexical, byId, variant));
+      expanded.push(lexicalCandidates(snapshot.lexical, byId, variant, scope));
     }
     for (const vector of generatedVectors) {
       checkSearchDeadline(deadline);
-      expanded.push(vectorCandidates(snapshot.chunks, vectors, vector, norms));
+      expanded.push(vectorCandidates(snapshot.chunks, vectors, vector, norms, scope));
     }
     const items = timed('item candidates', () =>
-      fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms)),
+      fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms, scope)),
     );
     const fused = timed('fusion', () => fuseCandidates(lists, expanded));
     const candidates = rerankPool(fused, items, guaranteedPassages(lists));
@@ -636,7 +668,7 @@ export async function search(
       checkSearchDeadline(deadline);
       degraded.push(degradation('rerank', 'unreranked', failure));
       const endExcerpts = begin('excerpts');
-      const results = fused.slice(0, 8).map(({ chunk }, rank) => ({
+      const results = fused.slice(0, limit).map(({ chunk }, rank) => ({
         score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
         passageId: chunk.passageId,
         source: chunk.source,
@@ -650,6 +682,7 @@ export async function search(
       checkSearchDeadline(deadline);
       return {
         query,
+        paths,
         responseVersion: 2,
         scoreKind: 'ordinal',
         retrievalRevision: RETRIEVAL_REVISION,
@@ -727,7 +760,7 @@ export async function search(
       ...returned.filter(({ chunk }) => quotedPassages.has(chunk)),
       ...returned.filter(({ chunk }) => !quotedPassages.has(chunk)),
     ]
-      .slice(0, 8)
+      .slice(0, limit)
       .map(({ chunk, focus }, rank) => ({
         score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
         passageId: chunk.passageId,
@@ -744,6 +777,7 @@ export async function search(
     if (!results.length)
       return {
         query,
+        paths,
         responseVersion: 2,
         scoreKind: 'ordinal',
         retrievalRevision: RETRIEVAL_REVISION,
@@ -758,6 +792,7 @@ export async function search(
       };
     return {
       query,
+      paths,
       responseVersion: 2,
       scoreKind: 'ordinal',
       retrievalRevision: RETRIEVAL_REVISION,

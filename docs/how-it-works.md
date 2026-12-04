@@ -10,8 +10,9 @@ and provider limits are in the [retrieval design](retrieval-v2-design.md) and
 Run commands from anywhere inside the target Git worktree. A missing Git
 executable does not prevent worktree discovery. Every command writes one JSON
 object to stdout. `--help` (also `-h` or `help`) prints a usage object and exits 0. Prompts and progress use stderr. For `search` only, `--` ends options, so
-`search -- "<query>"` accepts a query that starts with `-`. Unknown options are
-rejected. Errors are JSON objects of the form
+`search -- "<query>"` accepts a query that starts with `-`; `search` also takes
+`--path <prefix>` and `-n <k>` ([scope and count](#scope-and-result-count)).
+Unknown options are rejected. Errors are JSON objects of the form
 `{"error":{"code","message","action","retryable"}}`, with `retryAfterSeconds`
 when a retry may help and fixed-vocabulary details such as `stage` and
 `reason`, and exit with status 1. Success, including `found: false`, exits 0.
@@ -271,6 +272,39 @@ answers first. Otherwise
 a transient failure gets one retry. An empty snapshot returns no results without
 a key or network.
 
+### Scope and result count
+
+`search [--path <prefix>]... [-n <k>] "<query>"` narrows the same pipeline; it
+is not a second mode ([decision](decisions.md#scope-search-to-a-path-prefix-2026-12-04)).
+
+- **`--path <prefix>`** searches only indexed files at or under a
+  repository-relative prefix: a folder such as `.agent/decisions` or a file
+  such as `.agent/knowledge/auth.md`. Repeat it to search several; a file in
+  any of them counts. `--path=<prefix>` also works. A prefix matches whole
+  path segments and is case-sensitive: `.agent/decision` does not match
+  `.agent/decisions/x.md`. Leading `./`, repeated `/` and a trailing `/` are
+  ignored. An absolute path, a `..` segment, a value starting with `-` or one
+  that names the whole repository (`.`) is `ARGUMENT_INVALID`. A prefix under
+  which no indexed passage lies is `PATH_NOT_FOUND`, not an empty answer, so
+  a typo never reads as "the notes do not say"; the question's embedding,
+  already sent, is aborted.
+- **The scope applies before candidates are chosen.** Each vector and BM25
+  list, of passages and of items, keeps only passages in scope before it is
+  cut to its top 40, so a folder with few files is not crowded out by the
+  rest. BM25 statistics stay those of the whole index. Fusion, the rerank
+  pool, abstention (its best cosine is the best in scope) and the answer
+  judge all see only passages in scope: a scope that lacks the answer
+  abstains, one that holds it answers. The rerank and judge requests differ
+  from the unscoped ones, so they are paid once and cached under their own
+  keys.
+- **`-n <k>`** (`--limit <k>`, 1 to 8, default 8) returns at most `k`
+  results. It only cuts the returned list: ranking, abstention, `found`,
+  `confidence` and the passages the judge reads are those of the full search,
+  and the requests are the same, so a cached search stays cached.
+- A scoped response also carries `paths`, the normalized prefixes. A search
+  without `--path` and `-n` sends the same requests and prints the same output
+  as before.
+
 With `IGLO_MEMORY_TIMINGS=1`, any command also prints one JSON line to stderr:
 each stage's start and duration in milliseconds (startup, config, lock,
 snapshot, vectors, each provider request's headers and body, the candidate
@@ -288,7 +322,7 @@ text cut before or after it. When an item of the passage scored better than the
 passage, the snippet is the best such window that holds the whole item (or lies
 inside an item longer than 400 code points). `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
-carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
+carries `query`, `paths` (scoped searches only), `preparedAt`, `responseVersion`, `scoreKind`,
 `retrievalRevision` (`qwen-voyage-v8`) and `found`, and, for a non-empty
 snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
 off, `status` is `off` and both counts are 0. When it is on, `status` is
@@ -641,6 +675,7 @@ exception text. The only paths an error names are the repository-relative note p
 | `SOURCE_INVALID`                                    | A note or folder cannot be read. `files` lists the offending paths (repository-relative, first 20; `fileCount` is the total), each with a `reason`: `symlink`, `not_directory`, `not_regular_file`, `unreadable`, `invalid_filename`, `invalid_utf8`, `unprocessable` | Fix each listed path as `action` says, then `prepare`                                                       | No                           |
 | `SOURCE_MISSING`                                    | A source folder with indexed notes is missing                                                                                                                                                                                                                         | Restore it, or `init` to recreate it                                                                        | No                           |
 | `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                                                                                                     | Ask a shorter question                                                                                      | No                           |
+| `PATH_NOT_FOUND`                                    | `search --path`: no indexed passage is at or under any of the prefixes                                                                                                                                                                                                | Check the prefix (repository-relative, case-sensitive), `prepare` new notes, or search without `--path`     | No                           |
 | `PASSAGE_NOT_FOUND`                                 | `get`: an ID is not in the snapshot (`unknown_id`, listed in `passageIds`) or is not a passage ID (`malformed_id`)                                                                                                                                                    | Search again and use its `passageId`s; IDs change when `prepare` reads a changed note                       | No                           |
 | `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                                                                                                             | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                | No                           |
 | `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid                                                                                                                                                                                                                                | Fix the variable                                                                                            | No                           |

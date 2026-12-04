@@ -29,7 +29,18 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
   or `decisions/`. Embeds only what changed. Check `skippedDocuments` (notes
   it could not index) and `rebuilt` (it repaired a damaged or outdated index).
 - `iglo.memory search "<question>"`: before answering a question about the
-  project. Put `--` before a question that starts with `-`.
+  project. Put `--` before a question that starts with `-`. Search everything
+  by default. Two options narrow it:
+  - `--path <prefix>` searches only files under a repository-relative path.
+    Use `--path .agent/decisions` when you need what was decided and why
+    (which option was chosen, whether something was ruled out, a list of
+    decisions on a topic) and other notes crowd the results. Repeat `--path`
+    for several folders or files. A scoped `found: false` only means that
+    scope does not answer: search again without `--path` before you say the
+    notes do not answer. `PATH_NOT_FOUND`: nothing indexed is under that
+    prefix (check the spelling; it is case-sensitive).
+  - `-n <k>` (1 to 8) returns only the first `k` results, when you need the
+    best one or few. It changes nothing else.
 - `iglo.memory get <passageId> [<passageId>...]`: the whole passage behind
   search results, as indexed. Use it when a `snippet` is cut off (`…`) or you
   need the rest of the passage. No key, no network; it does not read the note.
@@ -72,6 +83,7 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
   `effect: "abstained"`: the judge failed, so an answer may have been missed;
   follow `action`, or retry when `retryable` is true. Rerank failures a retry
   cannot fix are errors, not `degraded`.
+- `paths` (present only with `--path`): the scope searched.
 - `preparedAt` is when the index was built; results reflect the notes then.
 
 ## Errors
@@ -99,7 +111,10 @@ tell the person. Never print or ask for the key in chat.
   `SOURCE_INVALID` (a symlink, unreadable or non-UTF-8 note or file name: `files` lists
   each path with its `reason`; fix those, then `prepare`), `SOURCE_MISSING`
   (a notes folder is gone), `CONFIG_INVALID` (run `init`),
-  `REPOSITORY_INVALID` (run inside the worktree), `ARGUMENT_INVALID`.
+  `REPOSITORY_INVALID` (run inside the worktree), `ARGUMENT_INVALID` (also a
+  `--path` that is absolute or has `..`, or `-n` outside 1 to 8),
+  `PATH_NOT_FOUND` (no indexed note under the `--path` prefix: fix it, or
+  search without `--path`).
 - `INTERNAL_ERROR`: retry once, then report it.
 
 The full table, with every `reason`, is in

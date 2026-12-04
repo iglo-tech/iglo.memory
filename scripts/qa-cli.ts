@@ -102,6 +102,19 @@ try {
   // Expansion is off: no expansion request is sent (the stub would fail it).
   if (query.expansion?.status !== 'off') throw new Error('expansion off');
   if (sha256(await Bun.file(file).bytes()) !== sourceHash) throw new Error('source mutation');
+  // --path scopes the search to a repository-relative prefix; -n cuts the list.
+  const scoped = await run(['search', '--path', '.agent/knowledge/', '-n', '1', 'token renewal']);
+  if (
+    scoped.results?.length !== 1 ||
+    scoped.results[0].heading !== 'Authentication' ||
+    scoped.paths?.join() !== '.agent/knowledge'
+  )
+    throw new Error('scoped search');
+  if ('paths' in query) throw new Error('unscoped search names a scope');
+  const unmatched = await run(['search', '--path', '.agent/decisions', 'token renewal'], false);
+  if (unmatched.error?.code !== 'PATH_NOT_FOUND') throw new Error('unmatched scope');
+  const outside = await run(['search', '--path', '../outside', 'token renewal'], false);
+  if (outside.error?.code !== 'ARGUMENT_INVALID') throw new Error('scope outside the repository');
   await run(['search', 'token version 1.2.3 value -1 timeout:5']);
   if ((await run(['search', 'unknown answer'])).results.length !== 0) throw new Error('abstention');
   // A transient rerank failure degrades the search: unreranked results, marked.

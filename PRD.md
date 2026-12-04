@@ -398,6 +398,18 @@ The application internally performs:
 
 The user does not choose the ranking strategy.
 
+> **Amendment 2026-12-04 (M4).** Two optional parameters narrow the same
+> pipeline; neither is a new mode or ranking strategy. `--path <prefix>`
+> (repeatable) limits search to indexed files at or under repository-relative
+> prefixes: every candidate list is filtered before it is cut to its top 40,
+> so fusion, the reranker, abstention and the answer judge see only passages
+> in scope. A prefix with no indexed passage under it is `PATH_NOT_FOUND`.
+> `-n <k>` (`--limit`, 1 to 8) returns at most `k` of the results of step 7
+> and changes nothing else; 8 stays the default and the maximum. A search
+> without them is unchanged. Scoped responses carry `paths`. See
+> [docs/decisions.md](docs/decisions.md#scope-search-to-a-path-prefix-2026-12-04)
+> and [docs/how-it-works.md](docs/how-it-works.md#scope-and-result-count).
+
 Search performs no source discovery, freshness checks, document embedding, index writes, or automatic preparation. Its remote operations are the embedding, expansion and reranking requests above, all through OpenRouter. A valid empty snapshot returns an empty result list without an API call. A missing or unusable index is an error, never an empty successful result or a partial search. Any embedding, expansion or reranking failure is an error; there is no lexical-only fallback.
 
 > **Amendment 2026-12-03 (A8).** A generated expansion variant that fails
@@ -555,6 +567,12 @@ iglo.memory gc
 > and [docs/how-it-works.md](docs/how-it-works.md#get).
 
 Amendment: `iglo.memory --help` prints a JSON usage object to stdout and exits 0; `-h` and the command alias `help` do the same. The only other options are `init --reset-credentials` and `--version`. For `search` only, `--` ends options, so `iglo.memory search -- "<query>"` accepts a query that starts with `-`. Without `--`, such a query is rejected with `ARGUMENT_INVALID`, as is any unknown option.
+
+> **Amendment 2026-12-04 (M4).** `search` also takes `--path <prefix>`
+> (repeatable) and `-n <k>` / `--limit <k>`, before or after the query:
+> `iglo.memory search [--path <prefix>]... [-n <k>] [--] "<query>"`. An
+> absolute prefix, a `..` segment or a count outside 1 to 8 is
+> `ARGUMENT_INVALID` (§10).
 
 ### `iglo.memory init`
 
@@ -833,3 +851,4 @@ Each amendment has a dated note in its main section; other sections it changes c
 | A10 | 2026-12-03 | §11                    | Abstention favours recall; responses with results carry `confidence` (`high`, `low` or `unrated`).                     |
 | A11 | 2026-12-04 | §11                    | An answer judge decides searches just below the abstention rule; responses carry `judge` (`status`, and `reason` on failure). |
 | A12 | 2026-12-04 | §8                     | Published vectors are one immutable packed file per snapshot; per-vector files only stage new and orphaned vectors.    |
+| M4  | 2026-12-04 | §10, §12               | `search --path <prefix>` scopes every candidate list to a path; `-n <k>` returns at most k of the 8 results.            |

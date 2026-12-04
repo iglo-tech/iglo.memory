@@ -101,7 +101,7 @@ const specs = {
   ARGUMENT_INVALID: {
     message: 'The command line is invalid.',
     action:
-      'Use iglo.memory init [--reset-credentials], prepare, search [--] "<query>", get <passageId>..., status, gc, --version, or --help.',
+      'Use iglo.memory init [--reset-credentials], prepare, search [--path <prefix>]... [-n <1-8>] [--] "<query>", get <passageId>..., status, gc, --version, or --help. A --path prefix is relative to the repository root, with no .. segment.',
     retryable: false,
   },
   REPOSITORY_INVALID: {
@@ -190,6 +190,12 @@ const specs = {
       details.reason === 'malformed_id'
         ? 'Pass each passageId exactly as search returned it (sha256: and 64 hex digits).'
         : 'Run iglo.memory search again and use a passageId from its results: IDs change when prepare re-reads a changed note.',
+    retryable: false,
+  },
+  PATH_NOT_FOUND: {
+    message: 'No indexed passage is under the search --path prefix.',
+    action:
+      'Give a prefix relative to the repository root, such as .agent/decisions or .agent/knowledge/auth.md (case matters). Run iglo.memory prepare if the notes are new, or search without --path.',
     retryable: false,
   },
   QUERY_TOO_LARGE: {

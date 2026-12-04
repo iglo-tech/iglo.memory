@@ -167,20 +167,25 @@ each `.agent/` folder is for.
 
 Run them from anywhere inside your repository.
 
-| Command                                | What it does                                                        |
-| -------------------------------------- | ------------------------------------------------------------------- |
-| `iglo.memory init`                     | Creates `.agent/` and its config. Asks for your key if none is set. |
-| `iglo.memory prepare`                  | Indexes your notes. Run it again after you change them.             |
-| `iglo.memory search "<question>"`      | Finds up to 8 passages that answer the question.                    |
-| `iglo.memory get <passageId>...`       | Prints whole passages from search results. No network calls.        |
-| `iglo.memory status`                   | Shows what is in the index. Makes no network calls.                 |
-| `iglo.memory gc`                       | Deletes leftover index files that are no longer used.               |
-| `iglo.memory init --reset-credentials` | Replaces your saved OpenRouter key.                                 |
-| `iglo.memory --version`                | Prints the installed version.                                       |
-| `iglo.memory --help`                   | Lists the commands. `-h` and `help` work too.                       |
+| Command                                           | What it does                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| `iglo.memory init`                                | Creates `.agent/` and its config. Asks for your key if none is set. |
+| `iglo.memory prepare`                             | Indexes your notes. Run it again after you change them.             |
+| `iglo.memory search "<question>"`                 | Finds up to 8 passages that answer the question.                    |
+| `iglo.memory search --path <prefix> "<question>"` | Searches only files under a path, such as `.agent/decisions`.       |
+| `iglo.memory search -n <k> "<question>"`          | Returns at most `k` passages (1 to 8).                              |
+| `iglo.memory get <passageId>...`                  | Prints whole passages from search results. No network calls.        |
+| `iglo.memory status`                              | Shows what is in the index. Makes no network calls.                 |
+| `iglo.memory gc`                                  | Deletes leftover index files that are no longer used.               |
+| `iglo.memory init --reset-credentials`            | Replaces your saved OpenRouter key.                                 |
+| `iglo.memory --version`                           | Prints the installed version.                                       |
+| `iglo.memory --help`                              | Lists the commands. `-h` and `help` work too.                       |
 
 To search for a question that starts with `-`, put `--` before it:
-`iglo.memory search -- "-v flag meaning"`. In a terminal, `prepare` shows its
+`iglo.memory search -- "-v flag meaning"`. `--path` is relative to the
+repository root and can be repeated; a path with no indexed notes under it is
+an error (`PATH_NOT_FOUND`), not an empty answer. `-n` only shortens the list.
+[Scope and result count](docs/how-it-works.md#scope-and-result-count). In a terminal, `prepare` shows its
 progress on stderr.
 
 Every command prints one JSON object. Errors print
@@ -280,7 +285,7 @@ index fresh, run `prepare` from your own cron job or Git hook
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `REPOSITORY_INVALID`      | You are not inside a Git repository.                                                                                                                    | `cd` into your repository and retry.                                                                                                                                                 |
 | `CONFIG_INVALID`          | `.agent/memory.json` is missing or broken.                                                                                                              | Run `iglo.memory init`, or fix the JSON (see [Configuration](#configuration)).                                                                                                       |
-| `ARGUMENT_INVALID`        | Unknown command, a bad or missing search question, or `get` without an ID.                                                                              | Check the [commands](#commands). Quote the question. If it starts with `-`, put `--` before it.                                                                                      |
+| `ARGUMENT_INVALID`        | Unknown command, a bad or missing search question, a `--path` outside the repository, `-n` outside 1 to 8, or `get` without an ID.                      | Check the [commands](#commands). Quote the question. If it starts with `-`, put `--` before it.                                                                                      |
 | `INDEX_NOT_READY`         | This worktree has no index yet.                                                                                                                         | Run `iglo.memory prepare`.                                                                                                                                                           |
 | `INDEX_INVALID`           | The index is damaged or incomplete.                                                                                                                     | Run `iglo.memory prepare`.                                                                                                                                                           |
 | `INDEX_INCOMPATIBLE`      | The index was built with other settings or by an older version.                                                                                         | Run `iglo.memory prepare`.                                                                                                                                                           |
@@ -307,6 +312,7 @@ index fresh, run `prepare` from your own cron job or Git hook
 | `JUDGE_FAILED`            | The answer judge failed.                                                                                                                                | Search abstains and lists it in `degraded`. If `retryable`, retry.                                                                                                                   |
 | `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                                                                                                     | Retry.                                                                                                                                                                               |
 | `QUERY_TOO_LARGE`         | The question is too long.                                                                                                                               | Ask a shorter question.                                                                                                                                                              |
+| `PATH_NOT_FOUND`          | `search --path` was given a prefix with no indexed notes at or under it.                                                                                | Check the prefix: relative to the repository root, case-sensitive, such as `.agent/decisions`. Run `prepare` for new notes, or search without `--path`.                              |
 | `PASSAGE_NOT_FOUND`       | `get` was given an ID that is not in the index, or not a passage ID. IDs change when `prepare` reads a changed note.                                    | Search again and use the `passageId` it returns.                                                                                                                                     |
 | `COST_CAP_EXCEEDED`       | `prepare` estimated more than its spending cap. Nothing was sent.                                                                                       | Check `estimatedUsd` in the error. Raise `IGLO_MEMORY_PREPARE_MAX_USD`, or prepare fewer new notes at a time.                                                                        |
 | `SETTING_INVALID`         | An `IGLO_MEMORY_*` environment setting has a bad value.                                                                                                 | `IGLO_MEMORY_CACHE` is `on` or `off`, `IGLO_MEMORY_CACHE_DIR` an absolute path, `IGLO_MEMORY_PREPARE_MAX_USD` a number like `0.5`.                                                   |
