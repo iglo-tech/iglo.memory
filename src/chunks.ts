@@ -651,6 +651,9 @@ function walkSources(root: string, visit: (source: string, path: string) => void
     // `a\uFFFD.md` beside it. The entries cannot be told apart, so a repeated name
     // is `invalid_filename`, reported once and never visited: otherwise the
     // real file is visited twice and the other one silently skipped.
+    // Duplicates are counted over every entry, not only notes and folders, on
+    // purpose: a non-UTF-8 `.md` name must not resolve to a same-named FIFO or
+    // other entry, so any collision is reported, even with a skipped entry.
     const counts = new Map<string, number>();
     for (const entry of entries) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
     const reported = new Set<string>();
