@@ -1957,7 +1957,8 @@ owner's startup direction.
   the path, like `checkAncestors` in `src/files.ts` it is ordinary path
   validation, not protection against a same-user race: a parent folder
   swapped for a symlink between the check and the listing is still followed,
-  as it was before #55 (an fd-relative walk would close it; see roadmap U26).
+  as it was before #55. On Linux the fd-relative walk now closes it (see
+  "Walk source folders by file descriptor"); macOS keeps this limit.
   Inside the scan, a missing `.agent` is both source roots missing, as for one
   missing root, not `unreadable`; the CLI never gets there, since reading
   `.agent/memory.json` fails first with `CONFIG_INVALID`. A name that is not
@@ -2340,3 +2341,53 @@ key-usage delta over the whole check was the same $0.000404.
 `test/scoped-search.test.ts` covers under-fill, scoped hit and abstain, the
 judge's passages, `-n` (also on a degraded search), a scope over everything
 and `PATH_NOT_FOUND`; `scripts/qa-cli.ts` runs them through the CLI.
+
+## Walk source folders by file descriptor (2026-12-04)
+
+Roadmap U26. The walk checked only the last part of a path before it listed a
+folder or opened a note, so a parent folder swapped for a symlink between the
+check and the use was followed out of the repository.
+
+- **Linux.** After the existing checks, `.agent` is opened by path with
+  `O_RDONLY | O_DIRECTORY | O_NOFOLLOW`. Each source root and folder below
+  it is opened with the same flags through `/proc/self/fd/<parent>/<name>`,
+  listed through `/proc/self/fd/<fd>`, and each note is opened, `lstat`ed
+  for the unchanged-file check and read through
+  `/proc/self/fd/<parent>/<name>` with `O_NOFOLLOW`. `/proc/self/fd/<fd>`
+  resolves to the open folder whatever happens to its path, so no path is
+  resolved from the repository root after `.agent`. The note's status for
+  "Skip re-reading unchanged files" is still taken from its open descriptor
+  before and after the read.
+- **A swap is named.** When a folder's walk ends, its path is checked
+  again, relative to its parent's descriptor. A symlink or a file there now
+  is `SOURCE_INVALID` with `symlink` or `not_directory` for that folder, so
+  `prepare` publishes nothing from the swapped walk. What was read before
+  came from the folder that was opened, never from the swapped-in target. A
+  folder replaced by another real folder is not reported: its old contents
+  were read, like any file edited during the scan, and the next `prepare`
+  reads the new ones.
+- **Bounded descriptors.** The walk is depth-first and closes each folder
+  when its walk ends (`try`/`finally`): at most `.agent` plus one folder per
+  depth level, a note and the listing are open at once.
+- **Fallback.** On macOS, and on Linux when `/proc/self/fd/<fd>` does not
+  resolve to the open `.agent` (no `/proc` in a container), the walk goes by
+  path exactly as before: only the last part of a path is checked when it is
+  used. macOS would need `openat` in the native addon; ordinary path
+  validation is enough there, since it takes a same-user process racing the
+  scan. The repository root and its ancestors are trusted on both.
+- **`status` agrees.** `freshness` and `sourceHashes` use the same walk.
+
+**Cost.** Same fixture and method as "Skip re-reading unchanged files"
+(10,003 passages in 1,461 files, 4096 dimensions, AMD Ryzen 5 5600, Bun
+1.4.5, warm cache), seven no-change `prepare` runs each, interleaved: the
+scan stage takes 23.8 ms median on `main` and 25.1 ms with this change, the
+whole run 3.79 s and 3.77 s. Every run made zero provider requests.
+
+**Checked.** `test/fd-walk.test.ts` (Linux only) swaps a source root and a
+nested folder for a symlink right after the walk opens it, and a note's
+parent before the note is opened: the outside note is never read and the
+folder is named. The same swap under the path walk does read the outside
+note, which shows the hook reaches the race. It also checks that every
+descriptor is closed after successful, failing and refused walks, that one
+folder per depth is open, and that an unusable `/proc` falls back to the
+path walk with the same result.

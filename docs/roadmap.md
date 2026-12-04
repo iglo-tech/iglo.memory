@@ -37,7 +37,8 @@ loading; ranking is unchanged. U25 (done) gives every failure a stable code,
 an action and a retry verdict, and degrades search instead of failing it when
 the rerank fails; M1 (done) ships the agent skill file it documents. M2
 (done) adds `get`, M3 (done) returns frontmatter metadata with results, and
-M4 (done) scopes search to a path prefix with an optional result count. U19 (paid-call cache, cost
+M4 (done) scopes search to a path prefix with an optional result count. U26
+(done) walks the source folders by file descriptor on Linux. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
 model stays.
@@ -83,7 +84,7 @@ the item says so.
 |   32 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Done: `--path`, `-n`; unscoped output unchanged        |
 |   33 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
 |   34 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
-|   35 | U26 | Walk source folders by file descriptor, so a swapped parent is refused  | P3       | S–M    | Proposal                                               |
+|   35 | U26 | Walk source folders by file descriptor, so a swapped parent is refused  | P3       | S–M    | Done: Linux; macOS keeps last-part checks              |
 
 ## Adopt from upstream
 
@@ -936,6 +937,13 @@ O_NOFOLLOW` relative to its parent's descriptor, through
   would keep today's checks. Tests need a hook between the open and the list.
 - **Source:** `src/chunks.ts` `walkSources` (`checkDirectory` then
   `readdirSync`), `src/files.ts` `readBytes`.
+- **Status:** Done 2026-12-04, on Linux. `.agent` is opened by path; every
+  folder and note below it is opened through its parent's descriptor and
+  listed through its own, so a parent swapped for a symlink mid-scan is never
+  followed, and the swapped path is named in `SOURCE_INVALID` (`symlink` or
+  `not_directory`). Without `/proc`, and on macOS, the walk goes by path as
+  before. A no-change 10k `prepare` is unchanged (scan 23.8 → 25.1 ms). See
+  [decisions](decisions.md#walk-source-folders-by-file-descriptor-2026-12-04).
 
 ## Considered and rejected
 

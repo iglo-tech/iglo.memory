@@ -1,4 +1,13 @@
-import { lstatSync, readdirSync, type BigIntStats } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  lstatSync,
+  openSync,
+  readdirSync,
+  statSync,
+  fstatSync,
+  type BigIntStats,
+} from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
 import { parseFrontmatter, type Metadata } from '@/src/frontmatter';
@@ -588,16 +597,16 @@ function decode(bytes: Uint8Array): string {
     throw new SourceFailure('invalid_utf8');
   }
 }
-/** Whether `relative` is a real directory, or why not; a missing one throws ENOENT. */
-function checkDirectory(root: string, relative: string): void {
-  const stat = lstatSync(join(root, relative));
+/** Whether `path` is a real directory, or why not; a missing one throws ENOENT. */
+function checkDirectory(path: string): void {
+  const stat = lstatSync(path);
   if (stat.isSymbolicLink()) throw new SourceFailure('symlink');
   if (!stat.isDirectory()) throw new SourceFailure('not_directory');
 }
-/** Whether `relative` is a real directory (false: missing), or why not. */
-function presentDirectory(root: string, relative: string): boolean {
+/** Whether `path` is a real directory (false: missing), or why not. */
+function presentDirectory(path: string): boolean {
   try {
-    checkDirectory(root, relative);
+    checkDirectory(path);
     return true;
   } catch (error) {
     if (missing(error)) return false;
@@ -610,38 +619,121 @@ function presentDirectory(root: string, relative: string): boolean {
  * a name that also lost bytes and decodes the same is caught as a repeat in the
  * listing (see `walkSources`).
  */
-function invalidName(root: string, relative: string, name: string): boolean {
+function invalidName(path: string, name: string): boolean {
   if (!name.includes('\uFFFD')) return false;
   try {
-    lstatSync(join(root, relative));
+    lstatSync(path);
     return false;
   } catch (error) {
     return missing(error);
   }
 }
+const FOLDER = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
+/**
+ * Opens the folder at `path` without following a symlink in its last part.
+ * Linux refuses a symlink there with ENOTDIR under `O_DIRECTORY`, like a file,
+ * so a refusal is told apart with `lstat`.
+ */
+function openFolder(path: string): number {
+  try {
+    return openSync(path, FOLDER);
+  } catch (error) {
+    if (osProblem(error) !== 'unreadable') checkDirectory(path);
+    throw error;
+  }
+}
+/**
+ * A folder being walked. `path` lists it and, with `/` and a name, reaches its
+ * entries. With `fd`, `path` is `/proc/self/fd/<fd>`, which resolves to the open
+ * folder whatever later happens to the path it was opened at (`at`).
+ */
+type Folder = { path: string; fd?: number; at: string };
+/** Options of `walkSources`, for tests. */
+export type WalkOptions = {
+  /**
+   * The folder of this process's open descriptors: `/proc/self/fd` on Linux,
+   * none elsewhere. When it does not resolve an open folder, the walk goes by path.
+   */
+  proc?: string;
+  /** Called with a folder's repository-relative path right before it is listed. */
+  listing?: (relative: string) => void;
+};
 /**
  * Visits every indexed Markdown file under the source roots in a fixed order,
- * with its repository-relative path and absolute path. Returns the roots that
- * are missing. Any other problem, in the walk or in `visit`, is SOURCE_INVALID
- * naming the offending repository-relative paths with a fixed `reason`
- * (docs/decisions.md, "Name the offending file in SOURCE_INVALID"). The walk
- * goes on past an offending path so one error lists them all; after the first,
- * files are only read and decoded, not visited.
+ * with its repository-relative path and a path that opens it, valid during the
+ * call only. Returns the roots that are missing. Any other problem, in the walk
+ * or in `visit`, is SOURCE_INVALID naming the offending repository-relative
+ * paths with a fixed `reason` (docs/decisions.md, "Name the offending file in
+ * SOURCE_INVALID"). The walk goes on past an offending path so one error lists
+ * them all; after the first, files are only read and decoded, not visited.
+ *
+ * On Linux the walk goes by file descriptor (docs/decisions.md, "Walk source
+ * folders by file descriptor"): `.agent` is opened by path, and each folder and
+ * note below it relative to its parent's descriptor, through
+ * `/proc/self/fd/<parent>/<name>`, never following a symlink in the last part.
+ * A parent folder swapped for a symlink mid-scan is then never followed, and is
+ * named when its walk ends. At most one folder descriptor per depth is open.
+ * Elsewhere, or without `/proc`, each path is resolved from the repository root
+ * and only its last part is checked.
  */
-function walkSources(root: string, visit: (source: string, path: string) => void): string[] {
+export function walkSources(
+  root: string,
+  visit: (source: string, path: string) => void,
+  options: WalkOptions = {},
+): string[] {
   const excluded = new Set(['.git', 'node_modules', 'dist', 'build', '.env']);
   const files: { path: string; reason: SourceProblem }[] = [];
   let fileCount = 0;
   const fail = (path: string, error: unknown) => {
     if (fileCount++ < SOURCE_INVALID_LIMIT) files.push({ path, reason: problemOf(error) });
   };
-  function scan(relative: string) {
-    let entries;
-    try {
+  const proc =
+    'proc' in options ? options.proc : process.platform === 'linux' ? '/proc/self/fd' : undefined;
+  let byDescriptor = false;
+  function enter(at: string): Folder {
+    if (!byDescriptor) {
       // Checked again right before listing: readdirSync follows a symlink, and an
       // earlier sibling's turn is time enough to swap this folder for one.
-      checkDirectory(root, relative);
-      entries = readdirSync(join(root, relative), { withFileTypes: true });
+      checkDirectory(at);
+      return { path: at, at };
+    }
+    const fd = openFolder(at);
+    return { path: `${proc}/${fd}`, fd, at };
+  }
+  /**
+   * Closes a folder opened by descriptor. Its path must still name a folder:
+   * one swapped for a symlink or a file during its walk is named, though only
+   * the folder that was opened was read.
+   */
+  function leave(folder: Folder, relative: string) {
+    if (folder.fd === undefined) return;
+    try {
+      checkDirectory(folder.at);
+    } catch (error) {
+      fail(relative, error);
+    } finally {
+      closeSync(folder.fd);
+    }
+  }
+  function scan(relative: string, at: string) {
+    let folder: Folder;
+    try {
+      folder = enter(at);
+    } catch (error) {
+      fail(relative, error);
+      return;
+    }
+    try {
+      list(relative, folder);
+    } finally {
+      leave(folder, relative);
+    }
+  }
+  function list(relative: string, folder: Folder) {
+    let entries;
+    try {
+      options.listing?.(relative);
+      entries = readdirSync(folder.path, { withFileTypes: true });
     } catch (error) {
       fail(relative, error);
       return;
@@ -662,17 +754,16 @@ function walkSources(root: string, visit: (source: string, path: string) => void
     )) {
       if (excluded.has(entry.name) || entry.name.startsWith('.env.')) continue;
       const next = relative + '/' + entry.name;
+      const path = folder.path + '/' + entry.name;
       const note = entry.isFile() && entry.name.endsWith('.md');
       if (!(note || entry.isDirectory() || entry.isSymbolicLink())) continue;
       if (counts.get(entry.name)! > 1) {
         if (!reported.has(entry.name)) fail(next, new SourceFailure('invalid_filename'));
         reported.add(entry.name);
-      } else if (invalidName(root, next, entry.name))
-        fail(next, new SourceFailure('invalid_filename'));
+      } else if (invalidName(path, entry.name)) fail(next, new SourceFailure('invalid_filename'));
       else if (entry.isSymbolicLink()) fail(next, new SourceFailure('symlink'));
-      else if (entry.isDirectory()) scan(next);
+      else if (entry.isDirectory()) scan(next, path);
       else {
-        const path = join(root, next);
         try {
           if (fileCount) decode(readSource(path, readBytes));
           else visit(next, path);
@@ -686,19 +777,46 @@ function walkSources(root: string, visit: (source: string, path: string) => void
   // documents. A missing .agent is both roots missing.
   const missingRoots: string[] = [];
   let at = '.agent';
+  let agent: Folder | undefined;
   try {
-    const agent = presentDirectory(root, at);
+    const path = join(root, at);
+    if (presentDirectory(path)) {
+      if (proc !== undefined) {
+        const fd = openFolder(path);
+        agent = { path: `${proc}/${fd}`, fd, at: path };
+        byDescriptor = procResolves(proc, fd);
+        if (!byDescriptor) {
+          closeSync(fd);
+          agent = undefined;
+        }
+      }
+      // By path, as checked just now.
+      agent ??= { path, at: path };
+    }
     for (const relative of SOURCE_ROOTS) {
       at = relative;
-      if (agent && presentDirectory(root, relative)) scan(relative);
+      const path = agent && agent.path + relative.slice('.agent'.length);
+      if (path && presentDirectory(path)) scan(relative, path);
       else missingRoots.push(relative);
     }
   } catch (error) {
     fail(at, error);
+  } finally {
+    if (agent) leave(agent, '.agent');
   }
   if (fileCount)
     throw new AppError('SOURCE_INVALID', { reason: files[0]!.reason, files, fileCount });
   return missingRoots;
+}
+/** Whether `<proc>/<fd>` resolves to the folder open as `fd` (no `/proc` in a container). */
+function procResolves(proc: string, fd: number): boolean {
+  try {
+    const open = fstatSync(fd, { bigint: true });
+    const named = statSync(`${proc}/${fd}`, { bigint: true });
+    return named.dev === open.dev && named.ino === open.ino;
+  } catch {
+    return false;
+  }
 }
 /** A source as a snapshot stored it, with its passages and items in order. */
 export type StoredSource = { document: SourceDocument; chunks: Chunk[]; items: Item[] };

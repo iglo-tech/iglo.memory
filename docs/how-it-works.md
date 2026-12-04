@@ -31,12 +31,18 @@ OpenRouter or build an index.
 Only `.agent/knowledge/**/*.md` and `.agent/decisions/**/*.md` are indexed.
 `.agent/inbox` (unverified notes), the index itself and entries named `.git`,
 `node_modules`, `dist`, `build`, `.env` or `.env.*` are excluded. Source symlinks
-are rejected. Notes are opened without following a symlink, and each folder is
-checked again right before it is listed, so a folder swapped for a symlink
-while earlier siblings are read is rejected too. This is ordinary path
-validation, not protection against a same-user race: only the last part of a
-path is checked when it is used, so a parent folder swapped for a symlink
-mid-scan is still followed. Unreadable files, invalid UTF-8 and file or
+are rejected, and no symlink is followed in the last part of a path: notes are
+opened with `O_NOFOLLOW`, folders are checked right before they are listed.
+On Linux the walk goes by file descriptor: `.agent` is opened by path, and
+every folder and note below it through its parent's open descriptor
+(`/proc/self/fd/<parent>/<name>`). A parent folder swapped for a symlink
+mid-scan is then never followed, so nothing outside the repository is read
+through it, and the swapped path fails the scan with `SOURCE_INVALID`
+(`symlink` or `not_directory`). On macOS, and on Linux without `/proc`, each
+path is resolved from the repository root and only its last part is checked:
+a parent folder swapped for a symlink by a same-user process racing the scan
+is still followed. The repository root and the folders above it are trusted
+in both. Unreadable files, invalid UTF-8 and file or
 folder names that are not UTF-8 fail preparation with `SOURCE_INVALID`, which
 names every offending path (see [Errors](#errors)). A name that is not UTF-8
 lists with U+FFFD in place of its bytes, so it also fails when it lists the
