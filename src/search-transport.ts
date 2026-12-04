@@ -4,6 +4,7 @@ import {
   networkFailure,
   providerError,
   readErrorBody,
+  retryAfterMs,
   statusFailure,
   transientStatus,
 } from '@/src/provider-errors';
@@ -37,14 +38,9 @@ export const MAX_REQUESTS = 2;
 function checkDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
 }
+/** The wait before a retry: the server's Retry-After (see retryAfterMs), at least 250 ms. */
 function retryAfter(header: string | null): number {
-  if (header === null) return 250;
-  const seconds = Number(header);
-  const duration =
-    header.trim() !== '' && Number.isFinite(seconds) && seconds >= 0
-      ? seconds * 1000
-      : Date.parse(header) - Date.now();
-  return Number.isFinite(duration) ? Math.max(250, duration) : 250;
+  return Math.max(250, retryAfterMs(header) ?? 0);
 }
 function cancel(body: ReadableStream<Uint8Array> | null) {
   if (body && !body.locked) void body.cancel().catch(() => {});

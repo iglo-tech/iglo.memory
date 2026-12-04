@@ -2,7 +2,6 @@ import {
   closeSync,
   constants,
   fsyncSync,
-  linkSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -106,33 +105,53 @@ export function saveCredential(key: string, home = homedir()): void {
 }
 /**
  * Copies a key read from the legacy location to the new one, only if the new
- * file still does not exist: the complete file is linked into place, so a key
- * saved meanwhile is never replaced. The legacy file is left as it is.
- * Returns whether this call created the new file.
+ * file still does not exist. The file is created in place, exclusively and
+ * owner-only, so a key saved meanwhile is never replaced and the file never
+ * has a second link. If writing fails the partial file is removed; a process
+ * killed mid-write can leave a short file behind, which fails as
+ * CREDENTIALS_INVALID (location `current`) until deleted. The legacy file is
+ * left as it is. Returns whether this call created the new file.
  */
 function migrateCredential(key: string, home: string): boolean {
   const path = location(home, true);
-  const temp = join(dirname(path), `.iglo-${crypto.randomUUID()}.tmp`);
+  let fd: number;
   try {
-    const fd = openSync(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
+    fd = openSync(
+      path,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+      0o600,
+    );
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'EEXIST') return false;
+    throw new AppError('CREDENTIALS_SAVE_FAILED');
+  }
+  try {
     try {
       writeFileSync(fd, credentialBytes(key));
       fsyncSync(fd);
     } finally {
       closeSync(fd);
     }
-    linkSync(temp, path);
-    return true;
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'EEXIST') return false;
-    throw new AppError('CREDENTIALS_SAVE_FAILED');
-  } finally {
+  } catch {
     try {
-      unlinkSync(temp);
+      unlinkSync(path);
     } catch {
-      /* Never created, or already gone. */
+      /* Already gone. */
     }
+    throw new AppError('CREDENTIALS_SAVE_FAILED');
   }
+  return true;
+}
+/**
+ * A rejected key, with where it came from (`keySource`), so the action names
+ * the right fix: OPENROUTER_API_KEY or the saved file. Other errors pass.
+ */
+export function nameRejectedKey(error: unknown, source = () => credentialStatus().source): unknown {
+  if (!(error instanceof AppError) || error.code !== 'API_KEY_REJECTED') return error;
+  const keySource = source();
+  return keySource === 'environment' || keySource === 'saved' || keySource === 'legacy'
+    ? new AppError(error.code, { ...error.details, keySource })
+    : error;
 }
 /**
  * Where a key would come from, for `status`; never the key itself. `invalid`

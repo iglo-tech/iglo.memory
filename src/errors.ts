@@ -91,7 +91,7 @@ const specs = {
     action: (details) =>
       details.location === 'legacy'
         ? 'Run iglo.memory init --reset-credentials in a terminal to save the key to ~/.config/iglo.memory (it never reads the legacy file), or fix the legacy one: chmod 700 ~/.config/iglo.mem && chmod 600 ~/.config/iglo.mem/credentials.json. OPENROUTER_API_KEY also works.'
-        : 'Fix permissions: chmod 700 ~/.config/iglo.memory && chmod 600 ~/.config/iglo.memory/credentials.json. If the file is damaged, delete it and run iglo.memory init in a terminal. OPENROUTER_API_KEY also works.',
+        : 'Fix permissions: chmod 700 ~/.config/iglo.memory && chmod 600 ~/.config/iglo.memory/credentials.json. If the file is damaged or empty (an interrupted init), delete ~/.config/iglo.memory/credentials.json and run iglo.memory init again; a legacy key is copied again. OPENROUTER_API_KEY also works.',
     retryable: false,
   },
   CREDENTIALS_SAVE_FAILED: {

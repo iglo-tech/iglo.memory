@@ -1,6 +1,6 @@
 import { parseArguments, usage } from '@/src/arguments';
-import { AppError, errorResponse } from '@/src/errors';
-import { credentialStatus } from '@/src/credentials';
+import { errorResponse } from '@/src/errors';
+import { nameRejectedKey } from '@/src/credentials';
 import { resolveWorktree } from '@/src/repository';
 import { initialize } from '@/src/init';
 import { readConfig } from '@/src/config';
@@ -65,11 +65,7 @@ try {
     }
   }
   // A rejected key: say which one, so the fix goes to the right place.
-  if (failure instanceof AppError && failure.code === 'API_KEY_REJECTED') {
-    const { source } = credentialStatus();
-    if (source === 'environment' || source === 'saved' || source === 'legacy')
-      failure = new AppError(failure.code, { ...failure.details, keySource: source });
-  }
+  failure = nameRejectedKey(failure);
   process.stdout.write(JSON.stringify(errorResponse(failure)) + '\n');
   process.exitCode = 1;
   reportTimings();

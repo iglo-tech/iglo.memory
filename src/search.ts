@@ -8,7 +8,7 @@ import { expand, summarizeExpansion, type Expansion } from '@/src/expansion';
 import { budgetFor } from '@/src/token-budget';
 import { scoreLexical } from '@/src/lexical';
 import type { StoredChunk, StoredItem } from '@/src/store';
-import { credentialStatus, requireCredential } from '@/src/credentials';
+import { credentialStatus, nameRejectedKey, requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
 import { collect, loadVectors, mayHoldVectors, readSnapshot, type Snapshot } from '@/src/store';
@@ -430,6 +430,8 @@ export async function search(
      * results. Evaluation runs set it: a degraded result is not a measurement.
      */
     strict?: boolean;
+    /** Where the key came from, named in a degraded API_KEY_REJECTED; tests replace it. */
+    keySource?: () => ReturnType<typeof credentialStatus>['source'];
   } = {},
 ) {
   const deadline = options.deadline ?? performance.now() + 30_000;
@@ -608,21 +610,20 @@ export async function search(
         ),
       );
     } catch (error) {
-      // A provider failure of the rerank degrades the search: the fused
-      // candidates are returned unreranked and marked. A question too long
-      // for the reranker and an unexpected error still fail it.
-      if (options.strict || !(error instanceof AppError) || error.code === 'QUERY_TOO_LARGE')
-        throw error;
+      // A transient rerank failure degrades the search: the fused candidates
+      // are returned unreranked and marked. A failure that a retry cannot fix
+      // (a rejected key, no credits, a retired model, a refused request) still
+      // fails it: degrading would hide it behind unreranked results on every
+      // search (docs/decisions.md, "Clear, actionable failures").
+      if (options.strict || !(error instanceof AppError)) throw error;
+      // The rerank's share of the deadline ran out, before or during the call.
+      const failure =
+        error.code === 'SEARCH_TIMEOUT'
+          ? new AppError('SEARCH_TIMEOUT', { stage: 'rerank', reason: 'deadline' })
+          : error;
+      if (!describeError(failure).retryable) throw error;
       checkSearchDeadline(deadline);
-      degraded.push(
-        degradation(
-          'rerank',
-          'unreranked',
-          error.code === 'SEARCH_TIMEOUT'
-            ? new AppError('PROVIDER_TIMEOUT', { stage: 'rerank', reason: 'timeout' })
-            : error,
-        ),
-      );
+      degraded.push(degradation('rerank', 'unreranked', failure));
       const endExcerpts = begin('excerpts');
       const results = fused.slice(0, 8).map(({ chunk }, rank) => ({
         score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,
@@ -695,7 +696,9 @@ export async function search(
         judgement = { status: answering.length ? 'answered' : 'not_answered' };
       } catch (error) {
         judgement = { status: 'failed', reason: judgeFailure(error), code: judgeCode(error) };
-        degraded.push(degradation('judge', 'abstained', judgeError(error)));
+        degraded.push(
+          degradation('judge', 'abstained', nameRejectedKey(judgeError(error), options.keySource)),
+        );
       }
     }
     const kept = !abstained || judgement.status === 'answered';

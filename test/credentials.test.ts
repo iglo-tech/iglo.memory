@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { saveCredential, resolveCredential } from '@/src/credentials';
+import { errorResponse } from '@/src/errors';
 import { cleanup, cli, fixture, repository } from '@/test/helpers';
 afterEach(cleanup);
 const LEGACY = '.config/iglo.mem/credentials.json';
@@ -288,6 +289,8 @@ test('init reports the saved key location and reuses legacy credentials without 
     path: realpathSync(copied),
   });
   expect(readdirSync(join(home, '.config/iglo.memory'))).toEqual(['credentials.json']);
+  // Created in place: one link, so a concurrent reader never sees nlink 2.
+  expect(statSync(copied).nlink).toBe(1);
   // A second init uses the new file and copies nothing.
   const again = await cli(root, home, ['init']);
   expect(again.value).toMatchObject({ credentialsSaved: false, credentialsMigrated: false });
@@ -303,4 +306,30 @@ test('init reports the saved key location and reuses legacy credentials without 
   expect(current.stdout + current.stderr).not.toContain('secret-dummy');
   const env = await cli(root, home, ['init'], 'environment-dummy');
   expect(env.value.credentialSource).toBe('environment');
+});
+
+test('an init killed while copying a legacy key fails clearly and recovers on the next init', async () => {
+  const home = fixture();
+  legacy(home, 'legacy-secret-dummy');
+  // The state a kill between creating and writing the new file leaves behind.
+  const dir = join(home, '.config/iglo.memory');
+  mkdirSync(dir, { mode: 0o700 });
+  writeFileSync(join(home, CURRENT), '', { mode: 0o600 });
+  let failure: unknown;
+  try {
+    resolveCredential(home, '');
+  } catch (error) {
+    failure = error;
+  }
+  const described = errorResponse(failure).error;
+  expect(described).toMatchObject({ code: 'CREDENTIALS_INVALID', location: 'current' });
+  expect(described.action).toContain('delete ~/.config/iglo.memory/credentials.json');
+  const root = repository();
+  const stuck = await cli(root, home, ['init']);
+  expect(stuck.value.error).toMatchObject({ code: 'CREDENTIALS_INVALID', location: 'current' });
+  rmSync(join(home, CURRENT));
+  const recovered = await cli(root, home, ['init']);
+  expect(recovered.value).toMatchObject({ credentialsMigrated: true });
+  expect(resolveCredential(home, '')?.key).toBe('legacy-secret-dummy');
+  expect(recovered.stdout + recovered.stderr).not.toContain('legacy-secret-dummy');
 });

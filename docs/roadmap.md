@@ -859,8 +859,9 @@ each project's README or docs. None of these tools was run.
   `retryAfterSeconds`; provider failures are classified into
   `NETWORK_UNAVAILABLE`, `TLS_FAILED`, `API_KEY_REJECTED`,
   `CREDITS_EXHAUSTED`, `RATE_LIMITED`, `PROVIDER_UNAVAILABLE`,
-  `PROVIDER_TIMEOUT` and `MODEL_UNAVAILABLE`. A failed rerank returns
-  unreranked results marked `degraded`; a failed judge is listed there too.
+  `PROVIDER_TIMEOUT` and `MODEL_UNAVAILABLE`. A transient rerank failure
+  returns unreranked results marked `degraded` (others still fail the
+  search); a failed judge is listed there too.
   `status` reports `freshness` and `credentials`; `prepare` reports
   `rebuilt`; `init` copies a legacy key to the new location. See the
   [decision](decisions.md#clear-actionable-failures-2026-12-04) and

@@ -50,11 +50,14 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
 - `judge.status`: `answered` means a model confirmed a passage answers (and
   `confidence` is `low`); `not_answered` means it found none; `failed` means
   it could not run, so search abstained (see `degraded`).
-- `degraded` (present only when a stage failed): each entry has `stage`,
-  `effect` and the error fields below. `effect: "unreranked"`: the results
-  are not checked by the reranker. `effect: "abstained"`: the judge failed, so
-  an answer may have been missed. When `retryable` is true, retrying after
-  `retryAfterSeconds` may give a full result.
+- `degraded` (present only when a stage failed): always check it. Each entry
+  has `stage`, `effect` and the error fields below, including `action` (and
+  `keySource` for a rejected key). `effect: "unreranked"`: the reranker had a
+  temporary failure, so the results are unchecked candidates with
+  `confidence: "unrated"`; retry after `retryAfterSeconds` for a full result.
+  `effect: "abstained"`: the judge failed, so an answer may have been missed;
+  follow `action`, or retry when `retryable` is true. Rerank failures a retry
+  cannot fix are errors, not `degraded`.
 - `preparedAt` is when the index was built; results reflect the notes then.
 
 ## Errors

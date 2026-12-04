@@ -5,6 +5,7 @@ import {
   networkFailure,
   providerError,
   readErrorBody,
+  retryAfterMs,
   statusFailure,
   transientStatus,
 } from '@/src/provider-errors';
@@ -34,15 +35,7 @@ export function validVector(value: unknown, dimensions?: number): number[] {
   return vector;
 }
 export function retryDelay(header: string | null, attempt: number, now = Date.now()): number {
-  let server = 0;
-  if (header !== null) {
-    if (/^\d+$/.test(header.trim())) server = Number(header) * 1000;
-    else {
-      const date = Date.parse(header);
-      if (Number.isFinite(date)) server = Math.max(0, date - now);
-    }
-  }
-  return Math.max(1000 * 2 ** attempt, server);
+  return Math.max(1000 * 2 ** attempt, retryAfterMs(header, now) ?? 0);
 }
 export async function embed(
   inputs: string[],

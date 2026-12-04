@@ -216,20 +216,27 @@ there is no keyword-only fallback. A failure of the rerank or of the answer
 judge degrades the search instead, and the response lists it in `degraded`
 ([decision](decisions.md#clear-actionable-failures-2026-12-04)):
 
-- **Rerank failed** (provider error, invalid reply or its time ran out; the
-  rerank stops half a second before the search deadline): search returns the
-  best eight fused candidates in fusion order, unchecked by the reranker,
-  with `confidence: "unrated"`. Abstention needs rerank scores, so it does not
-  run, and neither does the judge. Read the passages before relying on them,
-  or retry. A question too long for the reranker is still an error.
-- **Judge failed**: it waits at most 3 seconds, and stops half a second before
-  the search deadline. When it fails or runs out of time, search abstains as
-  it would without it and reports `judge.status: "failed"` with a `reason`
-  and `code`.
+- **Rerank failed with a retryable error** (network, timeout, 429, 5xx, an
+  invalid reply, or its share of the deadline ran out: the rerank stops half
+  a second before the search deadline, reported as `SEARCH_TIMEOUT` with
+  `reason: "deadline"`): search returns the best eight fused candidates in
+  fusion order, unchecked by the reranker, with `confidence: "unrated"`.
+  Abstention needs rerank scores, so it does not run, and neither does the
+  judge. Read the passages before relying on them, or retry after
+  `retryAfterSeconds`. A rerank failure that a retry cannot fix (a rejected
+  key, no credits, a retired model, a refused request, a question too long)
+  fails the search with that error, so it is never hidden behind unreranked
+  results on every search.
+- **Judge failed** (any error): it waits at most 3 seconds, and stops half a
+  second before the search deadline. When it fails or runs out of time,
+  search abstains as it would without it and reports `judge.status:
+"failed"` with a `reason` and `code`. The judge runs only after the
+  embedding and rerank succeeded with the same key, so a key or credit
+  problem there shows on the next search's embedding.
 
 Each `degraded` entry is the error as a failed command would report it
 (`code`, `message`, `action`, `retryable`, `retryAfterSeconds`, `stage`,
-`reason`) plus its `effect`: `unreranked` or `abstained`. The key is absent
+`reason`, and `keySource` for a rejected key) plus its `effect`: `unreranked` or `abstained`. The key is absent
 when nothing degraded. Evaluation scripts run search with `strict: true`, so
 a failed rerank fails them instead. One 30-second deadline covers
 lock wait, loading, all provider calls and output. Each provider request is
@@ -469,7 +476,9 @@ Every failure is one JSON object on stdout and exit status 1:
 `action` what to do next. `retryable` is `true` when running the same command
 again, with nothing else changed, may succeed; then `retryAfterSeconds` says
 how long to wait: the provider's `Retry-After` when it sent one, otherwise the
-default below. `false` means a retry fails the same way until the action is
+default below. `Retry-After` counts only as whole seconds (digits) or an
+IMF-fixdate (`Thu, 01 Jan 2026 00:00:04 GMT`), and at most one hour; any
+other value is ignored. `false` means a retry fails the same way until the action is
 taken. Provider failures add `stage` (`embedding`, `rerank`, `expansion` or
 `judge`) and `reason`. Other details are fixed values: `model` (the model a
 provider would not serve), `keySource` (`environment`, `saved` or `legacy`:
@@ -486,7 +495,7 @@ carries the key, a provider's reply text, note text or exception text.
 | `RATE_LIMITED`                                      | HTTP 429                                                                                                                                                                              | Wait `retryAfterSeconds`; run fewer commands at once                                                        | Yes, `Retry-After` or 10 s   |
 | `CREDITS_EXHAUSTED`                                 | HTTP 402: the account or key is out of credits                                                                                                                                        | Add credits at openrouter.ai/settings/credits or raise the key's limit                                      | No                           |
 | `API_KEY_REJECTED`                                  | HTTP 401 (`unauthorized`) or 403 (`forbidden`): the key is invalid, disabled or not permitted                                                                                         | `keySource: environment`: fix or unset `OPENROUTER_API_KEY`; otherwise `init --reset-credentials`           | No                           |
-| `MODEL_UNAVAILABLE`                                 | HTTP 404, or a 400 saying the model is unknown or retired; `model` names it                                                                                                           | `embedding`: change `embedding.model` and run `prepare`; other stages use pinned models: update iglo.memory | No                           |
+| `MODEL_UNAVAILABLE`                                 | HTTP 404, or (in `prepare` only) a 400 saying the model is unknown or retired; `model` names it                                                                                       | `embedding`: change `embedding.model` and run `prepare`; other stages use pinned models: update iglo.memory | No                           |
 | `EMBEDDING_FAILED`                                  | The provider refused the request (`reason: provider`, `input_flagged`, `provider_rejected`) or sent an invalid reply (`invalid_response`); `budget`: input over a size limit          | `invalid_response`: retry; otherwise check `embedding.model` and the listed `sources`                       | Only `invalid_response`, 5 s |
 | `RERANK_FAILED`, `EXPANSION_FAILED`, `JUDGE_FAILED` | As above, for that stage. A rerank or judge failure degrades search instead of failing it                                                                                             | `invalid_response`: retry; otherwise update iglo.memory                                                     | Only `invalid_response`, 5 s |
 | `SEARCH_TIMEOUT`                                    | Search passed its 30-second deadline                                                                                                                                                  | Retry                                                                                                       | Yes, 1 s                     |

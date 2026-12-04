@@ -1774,3 +1774,26 @@ snapshot; a held and a killed lock holder; freshness and credential status;
 the migration with fake keys in a temporary home; and the CLI naming the
 rejected key without printing it. No request reached a provider; billed cost
 $0.
+
+**Review follow-up (2026-12-04).** Three changes before merge:
+
+- **Only retryable rerank failures degrade.** A rejected key, exhausted
+  credits, a retired model or a refused request at the rerank would degrade
+  every later search the same way, with exit 0 and `found: true`: easy to
+  miss. These now fail the search with their error, as before this change.
+  Network errors, timeouts, 429, 5xx, an invalid reply and the rerank's share
+  of the deadline running out (`SEARCH_TIMEOUT`, `reason: "deadline"`, not a
+  provider timeout: the rerank may never have been sent) still degrade. The
+  judge still degrades on any error; it runs only after the embedding and
+  rerank succeeded with the same key. A degraded `API_KEY_REJECTED` from the
+  judge carries `keySource`, as the command error does.
+- **The migrated key is created in place.** The first version linked a
+  temporary file into place and unlinked it; between the two the file had two
+  links, which the credential checks reject, and a kill there left it so. The
+  file is now created with `O_EXCL | O_NOFOLLOW`, 0600, written, synced, and
+  removed if the write fails. A kill mid-write leaves a short file that fails
+  as `CREDENTIALS_INVALID` (`location: "current"`); its action says to delete
+  it and run `init` again, which copies the legacy key again.
+- **Retry-After is strict.** Only digits or an IMF-fixdate count, capped at
+  one hour; `1.5`, `-5` and other date forms are ignored. Search, `prepare`
+  and the error's `retryAfterSeconds` share one parser.

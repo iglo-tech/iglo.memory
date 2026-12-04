@@ -18,11 +18,29 @@ export function transientStatus(status: number): boolean {
   return status === 408 || status === 429 || (status >= 500 && status <= 599);
 }
 
-/** Whole seconds from a Retry-After header (delta-seconds or HTTP date). */
+/** The longest wait a Retry-After header is believed for: one hour. */
+export const MAX_RETRY_AFTER_MS = 3_600_000;
+// RFC 9110 IMF-fixdate, the only HTTP-date form senders may generate.
+const IMF_FIXDATE =
+  /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+/**
+ * The wait a Retry-After header asks for, in ms, capped at MAX_RETRY_AFTER_MS:
+ * delta-seconds (digits only) or an IMF-fixdate. Anything else ("1.5", "-5",
+ * other date forms) is undefined, as if the header were absent.
+ */
+export function retryAfterMs(header: string | null | undefined, now = Date.now()) {
+  const value = header?.trim();
+  if (!value) return undefined;
+  let ms: number;
+  if (/^\d+$/.test(value)) ms = Number(value) * 1000;
+  else if (IMF_FIXDATE.test(value)) ms = Math.max(0, Date.parse(value) - now);
+  else return undefined;
+  return Number.isFinite(ms) ? Math.min(ms, MAX_RETRY_AFTER_MS) : undefined;
+}
+/** Whole seconds from a Retry-After header; see retryAfterMs. */
 export function retryAfterSeconds(header: string | null | undefined, now = Date.now()) {
-  if (header === null || header === undefined || header.trim() === '') return undefined;
-  const seconds = /^\d+$/.test(header.trim()) ? Number(header) : (Date.parse(header) - now) / 1000;
-  return Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : undefined;
+  const ms = retryAfterMs(header, now);
+  return ms === undefined ? undefined : Math.ceil(ms / 1000);
 }
 
 // Bun fetch errors carry a code: ENOTFOUND for DNS, ECONNREFUSED, and the

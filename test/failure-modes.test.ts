@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, truncateSync, writeFileSy
 import { join, resolve } from 'node:path';
 import type { Config } from '@/src/config';
 import { credentialStatus } from '@/src/credentials';
-import { embed } from '@/src/embedding';
+import { embed, retryDelay } from '@/src/embedding';
+import { MAX_RETRY_AFTER_MS, retryAfterMs, retryAfterSeconds } from '@/src/provider-errors';
 import { AppError, ERROR_CODES, errorResponse } from '@/src/errors';
 import { withIndexLock } from '@/src/lock';
 import { prepare } from '@/src/prepare';
@@ -177,12 +178,32 @@ test('search: a failed rerank returns unreranked results and says so', async () 
   });
   expect(JSON.stringify(healthy)).not.toContain('degraded');
   expect(healthy.found).toBe(true);
-  // The key is rejected at the rerank too: still degraded, still named.
-  const rejected = await search(root, config, 'merge', undefined, () => KEY, {
+  // A failure a retry cannot fix fails the search: degrading would hide it
+  // behind unreranked results on every search.
+  for (const [code, expected] of [
+    [401, 'API_KEY_REJECTED'],
+    [402, 'CREDITS_EXHAUSTED'],
+    [404, 'MODEL_UNAVAILABLE'],
+    [400, 'RERANK_FAILED'],
+  ] as const)
+    await expect(
+      search(root, config, 'merge', undefined, () => KEY, {
+        ...quiet,
+        fetch: provider({ rerank: reply(code) }).request,
+      }),
+    ).rejects.toMatchObject({ code: expected, details: { stage: 'rerank' } });
+  // The rerank's share of the deadline ran out: a search timeout, not the provider's.
+  const late = await search(root, config, 'merge', undefined, () => KEY, {
     ...quiet,
-    fetch: provider({ rerank: reply(401) }).request,
+    fetch: provider().request,
+    reranking: async () => {
+      throw new AppError('SEARCH_TIMEOUT');
+    },
   });
-  expect(rejected).toMatchObject({ degraded: [{ code: 'API_KEY_REJECTED', retryable: false }] });
+  expect(late).toMatchObject({
+    found: true,
+    degraded: [{ stage: 'rerank', code: 'SEARCH_TIMEOUT', reason: 'deadline', retryable: true }],
+  });
 });
 
 test('search: a failed judge abstains and is listed as degraded', async () => {
@@ -206,6 +227,60 @@ test('search: a failed judge abstains and is listed as degraded', async () => {
     judge: { status: 'failed', reason: 'rate_limit', code: 'RATE_LIMITED' },
     degraded: [{ stage: 'judge', effect: 'abstained', code: 'RATE_LIMITED', retryAfterSeconds: 4 }],
   });
+});
+
+test('a degraded rejected key names its source, so the action points at the right fix', async () => {
+  const root = await prepared();
+  const always = { minimumLift: 10, openLift: 10, strongLift: 10, confidentScore: 2 };
+  for (const [source, fix] of [
+    ['environment', 'OPENROUTER_API_KEY is set'],
+    ['saved', 'init --reset-credentials'],
+  ] as const) {
+    const result = await search(root, config, 'merge', undefined, () => KEY, {
+      ...quiet,
+      abstention: always,
+      fetch: provider().request,
+      keySource: () => source,
+      judging: async () => {
+        throw new AppError('API_KEY_REJECTED', { stage: 'judge', reason: 'unauthorized' });
+      },
+    });
+    expect(result).toMatchObject({
+      judge: { status: 'failed', code: 'API_KEY_REJECTED' },
+      degraded: [{ stage: 'judge', code: 'API_KEY_REJECTED', keySource: source }],
+    });
+    expect(result.degraded![0]!.action).toContain(fix);
+  }
+});
+
+test('Retry-After: digits or an IMF-fixdate only, capped at an hour', () => {
+  const now = Date.parse('2026-01-01T00:00:00Z');
+  const cases: [string | null, number | undefined][] = [
+    ['3', 3000],
+    [' 7 ', 7000],
+    ['0', 0],
+    ['Thu, 01 Jan 2026 00:00:04 GMT', 4000],
+    ['Wed, 31 Dec 2025 23:59:00 GMT', 0],
+    ['1.5', undefined],
+    ['-5', undefined],
+    ['Thursday, 01-Jan-26 00:00:04 GMT', undefined],
+    ['2026-01-01T00:00:04Z', undefined],
+    ['soon', undefined],
+    ['', undefined],
+    [null, undefined],
+    ['99999999999999999999', MAX_RETRY_AFTER_MS],
+    ['Fri, 01 Jan 2027 00:00:00 GMT', MAX_RETRY_AFTER_MS],
+  ];
+  for (const [header, ms] of cases) {
+    expect(retryAfterMs(header, now), String(header)).toBe(ms);
+    expect(retryAfterSeconds(header, now), String(header)).toBe(
+      ms === undefined ? undefined : Math.ceil(ms / 1000),
+    );
+  }
+  // prepare's backoff agrees: an unparseable header leaves the default.
+  expect(retryDelay('1.5', 1, now)).toBe(2000);
+  expect(retryDelay('-5', 0, now)).toBe(1000);
+  expect(retryDelay('99999999999999999999', 0, now)).toBe(MAX_RETRY_AFTER_MS);
 });
 
 test('prepare: classified failures, Retry-After, timeouts and an unknown model', async () => {
@@ -502,4 +577,10 @@ test('the errors reference and the agent skill list every code', async () => {
     expect(errors, code).toContain('`' + code + '`');
     expect(skill, code).toContain('`' + code + '`');
   }
+  // And the other way: no code in the docs that src/errors.ts lacks.
+  // Environment variable names are the only other upper-case identifiers.
+  const variable = /^(OPENROUTER|IGLO_MEMORY|HTTPS|NODE)_/;
+  for (const text of [errors, skill])
+    for (const [, name] of text.matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g))
+      if (!variable.test(name!)) expect(ERROR_CODES as string[], name).toContain(name!);
 });
