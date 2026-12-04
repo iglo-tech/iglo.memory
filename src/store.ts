@@ -15,11 +15,14 @@ import {
   CHUNKER,
   chunkItems,
   codePointLength,
+  RACY_WINDOW_NS,
   storedPrefix,
   sha256,
   type Chunk,
+  type FileStat,
   type Item,
   type SourceDocument,
+  type StoredSource,
 } from '@/src/chunks';
 import { budgetFor, DOCUMENT_FORMAT } from '@/src/token-budget';
 import { decodeLexical, encodeLexical, type LexicalIndex } from '@/src/lexical';
@@ -27,6 +30,7 @@ import { BASE_URL } from '@/src/embedding';
 import { AppError } from '@/src/errors';
 import { timed } from '@/src/timings';
 import { atomicWrite, directory, exists, missing, readBytes, record } from '@/src/files';
+import { version } from '@/package.json';
 
 export type Profile = {
   profile: string;
@@ -54,6 +58,12 @@ export type StoredItem = Item & { vector: string; vectorHash: string };
  */
 export const SCHEMA_VERSION = 4;
 /**
+ * The build that recorded the snapshot's `FileStat`s. Stored passages of an
+ * unchanged file are reused only by the same build, so a new version reads
+ * every file again once, even where chunking changed without a CHUNKER bump.
+ */
+export const SCANNER = `${CHUNKER}/${version}`;
+/**
  * The packed vector file: each distinct vector once, as float32 little-endian
  * values, in the order its name first appears among the passages and then the
  * items. `checksum` is the XXH3-64 of the file, which names it.
@@ -72,6 +82,8 @@ export type Snapshot = {
   itemLexical: LexicalIndex;
   /** Set once published, and on every snapshot read from disk. */
   vectorPack?: VectorPack;
+  /** `SCANNER` of the build that recorded the sources' `FileStat`s. */
+  scanner?: string;
 };
 export type Receipt = {
   schemaVersion?: 2;
@@ -193,6 +205,21 @@ export function sourcePosition(source: SourceDocument, offset: number) {
   }
   return { line: low + 1, column: offset - source.lineStarts[low]! + 1 };
 }
+const decimal = (v: unknown): v is string =>
+  typeof v === 'string' && /^-?(?:0|[1-9]\d{0,30})$/.test(v);
+function parseStat(v: unknown): FileStat | undefined {
+  if (v === undefined) return undefined;
+  if (
+    !record(v) ||
+    Object.keys(v).length !== 4 ||
+    !whole(v.size) ||
+    !decimal(v.mtime) ||
+    !decimal(v.ctime) ||
+    !decimal(v.ino)
+  )
+    throw new AppError('INDEX_INVALID');
+  return { size: v.size, mtime: v.mtime, ctime: v.ctime, ino: v.ino };
+}
 function parseSources(value: unknown, chunks: StoredChunk[], count: number): SourceDocument[] {
   if (!Array.isArray(value) || value.length !== count) throw new AppError('INDEX_INVALID');
   const passages = new Map(chunks.map((chunk) => [chunk.passageId, chunk]));
@@ -266,12 +293,14 @@ function parseSources(value: unknown, chunks: StoredChunk[], count: number): Sou
       item.lineStarts.some((position: unknown, i: number) => position !== lineStarts[i])
     )
       throw new AppError('INDEX_INVALID');
-    const source = {
+    const stat = parseStat(item.stat);
+    const source: SourceDocument = {
       source: item.source,
       sourceHash: item.sourceHash,
       length: item.length,
       lineStarts,
       spans,
+      ...(stat && { stat }),
     };
     for (const span of spans) {
       if (!('passageId' in span)) continue;
@@ -292,6 +321,7 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
   // Schemas 1 and 2 predate items: `prepare` rebuilds them, reusing every vector.
   if (v.schemaVersion !== SCHEMA_VERSION) throw new AppError('INDEX_INCOMPATIBLE');
   if (v.project !== config.project) throw new AppError('INDEX_INCOMPATIBLE');
+  if (v.scanner !== undefined && typeof v.scanner !== 'string') throw new AppError('INDEX_INVALID');
   if (
     !whole(v.documents) ||
     !Array.isArray(v.chunks) ||
@@ -406,7 +436,36 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     lexical,
     itemLexical,
     vectorPack: { checksum: pack.checksum, count: vectors.size },
+    ...(v.scanner !== undefined && { scanner: v.scanner }),
   };
+}
+/**
+ * The snapshot's sources by path, each with its passages and items, for
+ * `scanSources` to reuse while a file is unchanged. Empty when another build
+ * recorded the file statuses (`SCANNER`).
+ */
+export function storedSources(snapshot: Snapshot): Map<string, StoredSource> {
+  const stored = new Map<string, StoredSource>();
+  if (snapshot.scanner !== SCANNER) return stored;
+  const strip = <T extends { vector: string; vectorHash: string }>({
+    vector: _vector,
+    vectorHash: _hash,
+    ...unit
+  }: T) => unit;
+  const passages = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
+  const items = Map.groupBy(snapshot.items, (item) => item.parent);
+  for (const document of snapshot.sources) {
+    if (!document.stat) continue;
+    const chunks = document.spans.flatMap((span) =>
+      'passageId' in span ? [strip(passages.get(span.passageId)!)] : [],
+    );
+    stored.set(document.source, {
+      document,
+      chunks,
+      items: chunks.flatMap((chunk) => (items.get(chunk.passageId) ?? []).map(strip)),
+    });
+  }
+  return stored;
 }
 /**
  * The stored form: items keep only what cannot be derived from their passage,
@@ -566,6 +625,30 @@ export function loadVectors(root: string, snapshot: Snapshot, allowMissing = fal
     vectors.set(name, view);
   });
   return { vectors, norms, missingVectors: 0 };
+}
+/**
+ * The `racyAfter` of a scan that starts now: the earlier of the wall clock and
+ * the file system's own clock, less the racy window. The file system's clock
+ * is the change time of a file created in the index folder, so that a remote
+ * file system whose server clock lags still gets the full window. Needs the
+ * index folder (`ensureIndex`); without the probe, the wall clock alone.
+ */
+export function scanClock(root: string): bigint {
+  let now = BigInt(Date.now()) * 1_000_000n;
+  const probe = join(indexPath(root), `.iglo-${crypto.randomUUID()}.tmp`);
+  try {
+    const fd = openSync(probe, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
+    try {
+      const stat = fstatSync(fd, { bigint: true });
+      for (const time of [stat.mtimeNs, stat.ctimeNs]) if (time < now) now = time;
+    } finally {
+      closeSync(fd);
+      unlinkSync(probe);
+    }
+  } catch {
+    /* The wall clock alone. */
+  }
+  return now - RACY_WINDOW_NS;
 }
 export function ensureIndex(root: string) {
   try {

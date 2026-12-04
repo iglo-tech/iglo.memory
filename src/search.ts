@@ -755,12 +755,12 @@ export async function search(
 }
 /**
  * Whether the published snapshot still matches the Markdown sources, by
- * content hash. `added` counts files the snapshot lacks: new ones, and ones
+ * content hash; a file whose recorded status still matches is not read. `added` counts files the snapshot lacks: new ones, and ones
  * `prepare` skipped. `unknown`: the sources could not be read (`code`).
  */
 export function freshness(root: string, indexed: readonly SourceDocument[]) {
   try {
-    const current = sourceHashes(root);
+    const current = sourceHashes(root, indexed);
     const prepared = new Map(indexed.map((document) => [document.source, document.sourceHash]));
     let changed = 0,
       added = 0,

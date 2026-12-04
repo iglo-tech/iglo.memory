@@ -1,9 +1,13 @@
-import { readdirSync } from 'node:fs';
+import { lstatSync, readdirSync, type BigIntStats } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
-import { directory, missing, readBytes } from '@/src/files';
+import { directory, missing, readBytes, readBytesWithStat } from '@/src/files';
 import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
+/**
+ * Part of the embedding profile and of `SCANNER` (store.ts): within one version
+ * and chunker, `prepare` reuses the stored passages of unchanged files.
+ */
 export const CHUNKER = 'markdown-lossless-v3';
 const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
 // The static form skips a hasher object per call: about twice as fast for short inputs.
@@ -50,6 +54,8 @@ export type SourceDocument = {
     | { start: number; end: number; passageId: string }
     | { start: number; end: number; text: string }
   )[];
+  /** Set when the file was read cleanly and not too recently; see `FileStat`. */
+  stat?: FileStat;
 };
 /**
  * A list item or table row of a passage, indexed on its own next to the passage
@@ -492,11 +498,46 @@ export function chunkItems(
   return items.length < 2 ? [] : items;
 }
 /**
- * Visits every indexed Markdown file under the source roots in a fixed order,
- * with its repository-relative path and text. Returns the roots that are
- * missing; any other problem is SOURCE_INVALID.
+ * A source file's status when it was read: size in bytes, modification and
+ * change times in nanoseconds and inode number, as decimal strings. While all
+ * four still match, `prepare` reuses the file's stored passages instead of
+ * reading it again (docs/decisions.md, "Skip re-reading unchanged files").
  */
-function walkSources(root: string, visit: (source: string, text: string) => void): string[] {
+export type FileStat = { size: number; mtime: string; ctime: string; ino: string };
+/**
+ * A file whose modification or change time is this close to the start of the
+ * scan, or later, gets no `FileStat`: it may change again within the same
+ * timestamp (coarse file system clocks) and keep all four values ("racy git").
+ */
+export const RACY_WINDOW_NS = 2_000_000_000n;
+function fileStat(stat: BigIntStats): FileStat {
+  return {
+    size: Number(stat.size),
+    mtime: String(stat.mtimeNs),
+    ctime: String(stat.ctimeNs),
+    ino: String(stat.ino),
+  };
+}
+/** Whether the file at `path` is a regular file whose status still matches `stored`. */
+function unchanged(path: string, stored: FileStat | undefined): boolean {
+  if (!stored) return false;
+  const stat = lstatSync(path, { bigint: true });
+  return (
+    stat.isFile() &&
+    Number(stat.size) === stored.size &&
+    String(stat.mtimeNs) === stored.mtime &&
+    String(stat.ctimeNs) === stored.ctime &&
+    String(stat.ino) === stored.ino
+  );
+}
+const decode = (bytes: Uint8Array) =>
+  new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+/**
+ * Visits every indexed Markdown file under the source roots in a fixed order,
+ * with its repository-relative path and absolute path. Returns the roots that
+ * are missing; any other problem, in the walk or in `visit`, is SOURCE_INVALID.
+ */
+function walkSources(root: string, visit: (source: string, path: string) => void): string[] {
   const excluded = new Set(['.git', 'node_modules', 'dist', 'build', '.env']);
   function scan(relative: string) {
     const path = join(root, relative);
@@ -508,13 +549,7 @@ function walkSources(root: string, visit: (source: string, text: string) => void
       const next = relative + '/' + entry.name;
       if (entry.isSymbolicLink()) throw new AppError('SOURCE_INVALID');
       if (entry.isDirectory()) scan(next);
-      else if (entry.isFile() && entry.name.endsWith('.md'))
-        visit(
-          next,
-          new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-            readBytes(join(root, next)),
-          ),
-        );
+      else if (entry.isFile() && entry.name.endsWith('.md')) visit(next, join(root, next));
     }
   }
   // A missing root is reported, not skipped: prepare decides whether that would lose documents.
@@ -536,35 +571,78 @@ function walkSources(root: string, visit: (source: string, text: string) => void
     throw new AppError('SOURCE_INVALID');
   }
 }
+/** A source as a snapshot stored it, with its passages and items in order. */
+export type StoredSource = { document: SourceDocument; chunks: Chunk[]; items: Item[] };
+export type ScanReuse = {
+  /** Sources of the previous snapshot by path, reused while their `FileStat` matches. */
+  previous: ReadonlyMap<string, StoredSource>;
+  /** Times at or after this (nanoseconds since the epoch) are too recent to record. */
+  racyAfter: bigint;
+};
+/** The default `racyAfter`: the wall clock now, less the racy window. */
+export const racyAfterNow = () => BigInt(Date.now()) * 1_000_000n - RACY_WINDOW_NS;
 export function scanSources(
   root: string,
   project: string,
   model = QWEN_MODEL,
+  reuse: ScanReuse = { previous: new Map(), racyAfter: racyAfterNow() },
 ): {
   documents: number;
   sources: SourceDocument[];
   chunks: Chunk[];
   items: Item[];
   missing: string[];
+  /** Documents taken from `reuse.previous` without reading them. */
+  unchanged: number;
 } {
   const sources: SourceDocument[] = [];
   const chunks: Chunk[] = [];
-  const missingRoots = walkSources(root, (source, text) => {
-    const parsed = chunkSource(project, source, text, model);
+  const items: Item[] = [];
+  let reused = 0;
+  const missingRoots = walkSources(root, (source, path) => {
+    const stored = reuse.previous.get(source);
+    if (stored && unchanged(path, stored.document.stat)) {
+      sources.push(stored.document);
+      chunks.push(...stored.chunks);
+      items.push(...stored.items);
+      reused++;
+      return;
+    }
+    const { bytes, stat, stable } = readBytesWithStat(path);
+    const parsed = chunkSource(project, source, decode(bytes), model);
+    // Any doubt leaves the stat out, and the next scan reads the file again.
+    if (stable && stat.mtimeNs < reuse.racyAfter && stat.ctimeNs < reuse.racyAfter)
+      parsed.document.stat = fileStat(stat);
     sources.push(parsed.document);
     chunks.push(...parsed.chunks);
+    for (const chunk of parsed.chunks) items.push(...chunkItems(project, chunk, model));
   });
-  try {
-    const items = chunks.flatMap((chunk) => chunkItems(project, chunk, model));
-    return { documents: sources.length, sources, chunks, items, missing: missingRoots };
-  } catch {
-    throw new AppError('SOURCE_INVALID');
-  }
+  return {
+    documents: sources.length,
+    sources,
+    chunks,
+    items,
+    missing: missingRoots,
+    unchanged: reused,
+  };
 }
-/** The `sourceHash` each indexed Markdown file would get now, by path: no chunking. */
-export function sourceHashes(root: string): Map<string, string> {
+/**
+ * The `sourceHash` each indexed Markdown file would get now, by path: no
+ * chunking. A file whose `FileStat` still matches one of `indexed` is not read.
+ */
+export function sourceHashes(
+  root: string,
+  indexed: readonly SourceDocument[] = [],
+): Map<string, string> {
+  const known = new Map(indexed.map((document) => [document.source, document]));
   const hashes = new Map<string, string>();
-  walkSources(root, (source, text) => {
+  walkSources(root, (source, path) => {
+    const stored = known.get(source);
+    if (stored && unchanged(path, stored.stat)) {
+      hashes.set(source, stored.sourceHash);
+      return;
+    }
+    const text = decode(readBytes(path));
     if (!text.isWellFormed()) throw new AppError('SOURCE_INVALID');
     hashes.set(source, 'sha256:' + sha256(text.replace(/\r\n?/g, '\n')));
   });

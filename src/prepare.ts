@@ -9,6 +9,7 @@ import { AppError } from '@/src/errors';
 import { withIndexLock } from '@/src/lock';
 import { costSince, PaidCache, usd } from '@/src/paid-cache';
 import { DEFAULT_PREPARE_CAP_USD, embeddingTokenPrice } from '@/src/pricing';
+import { timed } from '@/src/timings';
 import {
   ensureIndex,
   loadVectors,
@@ -21,6 +22,9 @@ import {
   profileFor,
   publish,
   publishedSources,
+  scanClock,
+  SCANNER,
+  storedSources,
   SCHEMA_VERSION,
   type Receipt,
   type Snapshot,
@@ -60,36 +64,44 @@ export async function prepare(
 ) {
   return withIndexLock(root, async () => {
     ensureIndex(root);
-    const sources = scanSources(root, config.project, config.embedding.model);
-    // Git does not keep empty folders, so a missing root is often just empty. It is an
-    // error only when the published snapshot holds documents from it (they would vanish).
-    const published = sources.missing.length ? publishedSources(root) : [];
-    if (sources.missing.some((dir) => published.some((path) => path.startsWith(dir + '/'))))
-      throw new AppError('SOURCE_MISSING');
     let dimensions: number | null = null;
     let old: Snapshot | undefined;
     // Why the previous index could not be reused as it was; reported in `rebuilt`.
     let rebuilt: 'invalid' | 'incompatible' | null = null;
+    // Read before the scan, which reuses its unchanged sources; reported after it.
     try {
       old = readSnapshot(root, config);
       dimensions = old.profile.dimensions;
     } catch (error) {
       /* Explicit prepare repairs invalid/incompatible data. */
-      if (error instanceof AppError && error.code === 'INDEX_INCOMPATIBLE') {
+      if (error instanceof AppError && error.code === 'INDEX_INCOMPATIBLE')
         rebuilt = 'incompatible';
-        progress(
-          'The index was prepared by an older version or with other settings: rebuilding it. Stored vectors of unchanged passages are reused.',
-        );
-      } else if (!(error instanceof AppError && error.code === 'INDEX_NOT_READY')) {
+      else if (!(error instanceof AppError && error.code === 'INDEX_NOT_READY'))
         rebuilt = 'invalid';
-        progress('The index is damaged: rebuilding it from the notes.');
-      }
     }
+    // Taken before the scan: a file changed after this is never recorded as settled.
+    const racyAfter = scanClock(root);
+    const sources = timed('scan', () =>
+      scanSources(root, config.project, config.embedding.model, {
+        previous: old ? storedSources(old) : new Map(),
+        racyAfter,
+      }),
+    );
+    // Git does not keep empty folders, so a missing root is often just empty. It is an
+    // error only when the published snapshot holds documents from it (they would vanish).
+    const published = sources.missing.length ? publishedSources(root) : [];
+    if (sources.missing.some((dir) => published.some((path) => path.startsWith(dir + '/'))))
+      throw new AppError('SOURCE_MISSING');
+    if (rebuilt === 'incompatible')
+      progress(
+        'The index was prepared by an older version or with other settings: rebuilding it. Stored vectors of unchanged passages are reused.',
+      );
+    else if (rebuilt === 'invalid') progress('The index is damaged: rebuilding it from the notes.');
     // The previous snapshot's pack. A missing or damaged one only costs reuse.
     let packed = new Map<string, Float32Array>();
     if (old)
       try {
-        const loaded = loadVectors(root, old, true);
+        const loaded = timed('vectors', () => loadVectors(root, old!, true));
         packed = loaded.vectors;
         if (loaded.missingVectors) rebuilt = 'invalid';
       } catch {
@@ -102,7 +114,7 @@ export async function prepare(
         ...unit,
         profile: old!.profile,
       })),
-      ...cacheReceipts(root, config),
+      ...timed('receipts', () => cacheReceipts(root, config)),
     ];
     const units = [...sources.chunks, ...sources.items];
     const wanted = new Map(units.map((unit) => [unit.chunkHash, unit]));
@@ -161,7 +173,7 @@ export async function prepare(
     for (const source of skipped.keys())
       progress(`Skipping ${source}: a passage exceeds the embedding model input limit.`);
     progress(
-      `Scanned ${sources.documents} documents: ${sources.chunks.length} chunks and ${sources.items.length} list items, ${reused.size} reused from the index, ${fromCache.size} from the cache, ${paid.length} to embed (${tokens} tokens, estimated $${estimatedUsd.toFixed(6)}, cap $${capUsd}).`,
+      `Scanned ${sources.documents} documents (${sources.unchanged} unchanged, not read again): ${sources.chunks.length} chunks and ${sources.items.length} list items, ${reused.size} reused from the index, ${fromCache.size} from the cache, ${paid.length} to embed (${tokens} tokens, estimated $${estimatedUsd.toFixed(6)}, cap $${capUsd}).`,
     );
     if (estimatedUsd > capUsd)
       throw new AppError('COST_CAP_EXCEEDED', {
@@ -272,12 +284,13 @@ export async function prepare(
       profile: profileFor(model, dimensions),
       documents: documents.length,
       sources: documents,
-      lexical: buildLexical(chunks),
-      itemLexical: buildLexical(items.map(itemLexicalView)),
+      lexical: timed('lexical', () => buildLexical(chunks)),
+      itemLexical: timed('item lexical', () => buildLexical(items.map(itemLexicalView))),
       chunks: chunks.map(stored),
       items: items.map(stored),
+      scanner: SCANNER,
     };
-    const current = publish(root, snapshot, config, packing);
+    const current = timed('publish', () => publish(root, snapshot, config, packing));
     // Vectors the new snapshot dropped stay reusable, staged, until gc.
     const inPack = new Set(packOrder(current));
     const orphans: { receipt: Receipt; values: Float32Array }[] = [];
@@ -287,7 +300,7 @@ export async function prepare(
       inPack.add(unit.vector);
       orphans.push({ receipt: { ...unit, profile: old!.profile }, values });
     }
-    settle(root, current, orphans);
+    timed('settle', () => settle(root, current, orphans));
     const spent = costSince(meter, mark);
     return {
       project: config.project,

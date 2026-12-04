@@ -1,4 +1,5 @@
 import {
+  type BigIntStats,
   constants,
   closeSync,
   fstatSync,
@@ -48,6 +49,32 @@ export function readBytes(path: string): Buffer {
   try {
     if (!fstatSync(fd).isFile()) throw new Error('Invalid file');
     return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+/**
+ * Reads a regular file like `readBytes`, with its status before the read.
+ * `stable` is false when the status changed during the read or the size does
+ * not match the bytes read: the content may then be a mix of two versions.
+ */
+export function readBytesWithStat(path: string): {
+  bytes: Buffer;
+  stat: BigIntStats;
+  stable: boolean;
+} {
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd, { bigint: true });
+    if (!stat.isFile()) throw new Error('Invalid file');
+    const bytes = readFileSync(fd);
+    const after = fstatSync(fd, { bigint: true });
+    const stable =
+      BigInt(bytes.length) === stat.size &&
+      after.size === stat.size &&
+      after.mtimeNs === stat.mtimeNs &&
+      after.ctimeNs === stat.ctimeNs;
+    return { bytes, stat, stable };
   } finally {
     closeSync(fd);
   }

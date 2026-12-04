@@ -1,12 +1,10 @@
 import { afterEach, expect, setSystemTime, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readConfig } from '@/src/config';
 import { expand } from '@/src/expansion';
 import { PaidCache } from '@/src/paid-cache';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
-import { indexPath } from '@/src/store';
 import golden from '@/test/fixtures/replay.json';
 import { cleanup, fixture, repository } from '@/test/helpers';
 import {
@@ -14,6 +12,7 @@ import {
   REPLAY_QUERIES,
   REPLAY_TIME,
   replayProvider,
+  snapshotDigest,
   writeReplayRepository,
   type ReplayProvider,
 } from '@/test/replay-fixture';
@@ -36,6 +35,7 @@ const V012_PREPARE_FIELDS = [
  * are still those of v0.1.2. The snapshot hash changed with schema 3 (list
  * items): this corpus has no lists, so nothing else did. It changed again with
  * schema 4 (packed vectors, lexical postings by position), a storage change.
+ * File statuses and `scanner` (added later) are left out of it: `snapshotDigest`.
  */
 const ranking = (output: string) => {
   const {
@@ -52,10 +52,6 @@ const legacyPrepare = (output: string) => {
   const value = JSON.parse(output) as Record<string, unknown>;
   return JSON.stringify(Object.fromEntries(V012_PREPARE_FIELDS.map((key) => [key, value[key]])));
 };
-const snapshotHash = (root: string) =>
-  new Bun.CryptoHasher('sha256')
-    .update(readFileSync(join(indexPath(root), 'snapshot.json')))
-    .digest('hex');
 
 /**
  * The current call shape: default provider functions, transport under the
@@ -79,7 +75,7 @@ async function cachedReplay(root: string, cache: PaidCache, provider: ReplayProv
       });
       searches.push({ query, output: JSON.stringify(result) });
     }
-    return { prepare: JSON.stringify(prepared), snapshot: snapshotHash(root), searches };
+    return { prepare: JSON.stringify(prepared), snapshot: snapshotDigest(root), searches };
   } finally {
     setSystemTime();
   }
