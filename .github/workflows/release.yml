@@ -54,12 +54,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Only the owner's machines (docs/decisions.md, "Release platforms").
           - platform: linux-x64
             runner: ubuntu-24.04
-          - platform: linux-arm64
-            runner: ubuntu-24.04-arm
-          - platform: darwin-x64
-            runner: macos-15-intel
           - platform: darwin-arm64
             runner: macos-15
     name: build (${{ matrix.platform }})
@@ -133,12 +130,15 @@ jobs:
         working-directory: release
         run: |
           ls -l
-          for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+          platforms='linux-x64 darwin-arm64'
+          for platform in $platforms; do
             test -s "iglo.memory-$platform.tar.gz"
           done
-          test "$(ls | wc -l)" -eq 4
+          # Nothing but the two tarballs.
+          set -- *
+          test "$#" -eq 2
           # Every tarball carries the same notices; publish that file as its own asset.
-          for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+          for platform in $platforms; do
             tar -xzOf "iglo.memory-$platform.tar.gz" THIRD_PARTY_NOTICES.txt > "$RUNNER_TEMP/notices-$platform"
             cmp "$RUNNER_TEMP/notices-linux-x64" "$RUNNER_TEMP/notices-$platform"
           done

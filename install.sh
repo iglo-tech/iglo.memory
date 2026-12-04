@@ -23,22 +23,32 @@ fail() {
   exit 1
 }
 
+# unsupported PLATFORM_DESCRIPTION
+unsupported() {
+  fail "no release build for $1. Releases exist only for linux-x64 (glibc) and darwin-arm64 (Apple silicon); build from source on other platforms: https://github.com/$repository/blob/main/CONTRIBUTING.md#build"
+}
+
 detect_platform() {
   case "$(uname -s)" in
     Linux) os=linux ;;
     Darwin) os=darwin ;;
-    *) fail "unsupported OS '$(uname -s)'. Release builds exist for Linux and macOS." ;;
+    *) unsupported "$(uname -s) $(uname -m)" ;;
   esac
   case "$(uname -m)" in
     x86_64 | amd64) arch=x64 ;;
     aarch64 | arm64) arch=arm64 ;;
-    *) fail "unsupported CPU '$(uname -m)'. Release builds exist for x64 and arm64." ;;
+    *) unsupported "$(uname -s) $(uname -m)" ;;
   esac
   # A shell translated by Rosetta reports x86_64 on Apple silicon; prefer the native build.
   if [ "$os" = darwin ] && [ "$arch" = x64 ] &&
     [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
     arch=arm64
   fi
+  case "$os-$arch" in
+    linux-x64 | darwin-arm64) ;;
+    darwin-x64) unsupported "$os-$arch (Intel Mac)" ;;
+    *) unsupported "$os-$arch" ;;
+  esac
   if [ "$os" = linux ] && (ldd --version 2>&1 || true) | grep -qi musl; then
     fail 'musl-based Linux (such as Alpine) is not supported; the Linux builds need glibc.'
   fi

@@ -1,6 +1,7 @@
 # Reproducing verification
 
-Run from the repository root on Linux or macOS (x64 or arm64). Build
+Run from the repository root on Linux or macOS. Release builds are linux-x64
+and darwin-arm64 only. Build
 prerequisites and the pinned Bun version are in
 [CONTRIBUTING](../CONTRIBUTING.md#build). The per-platform release matrix is
 described in [releasing](releasing.md).

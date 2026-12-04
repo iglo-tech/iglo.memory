@@ -6,22 +6,24 @@ Releases are GitHub Releases built by
 
 ## Assets
 
-Each release has four tarballs, `THIRD_PARTY_NOTICES.txt`, and one `SHA256SUMS`
+Each release has two tarballs, `THIRD_PARTY_NOTICES.txt`, and one `SHA256SUMS`
 file (in `sha256sum` format) that covers all of them:
 
 | Asset                             | Built and verified on          |
 | --------------------------------- | ------------------------------ |
 | `iglo.memory-linux-x64.tar.gz`    | `ubuntu-24.04` (x86_64, glibc) |
-| `iglo.memory-linux-arm64.tar.gz`  | `ubuntu-24.04-arm` (aarch64)   |
-| `iglo.memory-darwin-x64.tar.gz`   | `macos-15-intel` (Intel)       |
 | `iglo.memory-darwin-arm64.tar.gz` | `macos-15` (Apple silicon)     |
+
+These are the owner's machines. There are no Intel Mac (darwin-x64) or arm64
+Linux builds; `install.sh` refuses those platforms with a message naming the
+supported ones ([decision](decisions.md#release-platforms-2026-12-04)).
 
 Each tarball holds the executable `iglo.memory` (mode 0755), `LICENSE`,
 `NOTICE` and `THIRD_PARTY_NOTICES.txt`. The notices are identical on every
 platform; the standalone asset is the same file, so the release page links it
 ([license record](third-party.md)). The Linux builds need glibc; musl distributions are
-not supported. The x64 executables use Bun's default (non-baseline) x64 runtime, which
-needs a CPU with AVX2. For each platform, `scripts/native.sh` compiles the native
+not supported. The linux-x64 executable uses Bun's default (non-baseline) x64 runtime,
+which needs a CPU with AVX2. For each platform, `scripts/native.sh` compiles the native
 lock binding natively against the pinned `node-api-headers` devDependency.
 
 ## Workflow
@@ -48,7 +50,7 @@ lock binding natively against the pinned `node-api-headers` devDependency.
    Bun version than the notices describe. The workflow then checks the
    tarball's file list.
 
-3. `assemble` needs all four platforms. It downloads their tarballs, checks
+3. `assemble` needs both platforms. It downloads their tarballs, checks
    that their notices are byte-identical, adds that file as
    `THIRD_PARTY_NOTICES.txt`, writes `SHA256SUMS`, and installs linux-x64 from
    that combined directory.
