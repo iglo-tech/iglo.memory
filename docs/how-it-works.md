@@ -30,16 +30,23 @@ OpenRouter or build an index.
 Only `.agent/knowledge/**/*.md` and `.agent/decisions/**/*.md` are indexed.
 `.agent/inbox` (unverified notes), the index itself and entries named `.git`,
 `node_modules`, `dist`, `build`, `.env` or `.env.*` are excluded. Source symlinks
-are rejected, also a folder swapped for one during the scan: each folder is
-checked again right before it is listed. Unreadable files, invalid UTF-8 and
-file or folder names that are not UTF-8 fail preparation with
-`SOURCE_INVALID`, which names every offending path (see [Errors](#errors)).
-After the first offending path, later files are only read and decoded, not
-chunked, so a later file that cannot be chunked is not listed and `fileCount`
-is a lower bound for `unprocessable`. If a source folder is missing (a missing
-`.agent` counts as both) while the published snapshot holds documents from
-it, preparation fails with `SOURCE_MISSING` and the snapshot stays published. A
-missing folder with no indexed documents counts as empty, because Git does not
+are rejected. Notes are opened without following a symlink, and each folder is
+checked again right before it is listed, so a folder swapped for a symlink
+while earlier siblings are read is rejected too. This is ordinary path
+validation, not protection against a same-user race: only the last part of a
+path is checked when it is used, so a parent folder swapped for a symlink
+mid-scan is still followed. Unreadable files, invalid UTF-8 and file or
+folder names that are not UTF-8 fail preparation with `SOURCE_INVALID`, which
+names every offending path (see [Errors](#errors)). A name that is not UTF-8
+lists with U+FFFD in place of its bytes, so it also fails when it lists the
+same as a real name beside it; neither is indexed until it is renamed. After
+the first offending path, later files are only read and decoded, not chunked,
+so a later file that cannot be chunked is not listed and `fileCount` is a
+lower bound for `unprocessable`. If a source folder is missing while the
+published snapshot holds documents from it, preparation fails with
+`SOURCE_MISSING` and the snapshot stays published. A missing `.agent` is not
+such a case: it holds `memory.json`, so every command fails first with
+`CONFIG_INVALID`. A missing folder with no indexed documents counts as empty, because Git does not
 keep empty folders. An existing empty folder adds no documents, so recreating a
 folder empty drops its notes on purpose. Markdown is never modified.
 
@@ -383,13 +390,18 @@ gives `"metadata": { "status": "superseded", "date": "2026-11-30", "tags": ["aut
 - **Flat keys only.** A value is kept when it is a scalar on one line (plain,
   `'single'` or `"double"` quoted) or a list of such scalars (`- item` lines
   or `[a, b]`). Plain `true`/`false` and plain decimal numbers keep their
-  type; everything else, dates included, is a string. A nested mapping or
+  type when they read back as written; everything else, dates and versions
+  such as `1.10` or `-0` included, is a string. A value holding a control
+  character (U+2028 and U+2029 included) drops its key. A nested mapping or
   list, a block or multi-line scalar, an empty value, an anchor, an alias or a
   tag drops that key only. Tags are never resolved, so nothing in a note runs.
 - **Invalid frontmatter gives none.** A duplicate key, an unterminated quote
   or `[` list, or a line outside any key means no `metadata` for that note.
-  `prepare` never fails on frontmatter.
-- **Bounded.** At most 16 keys (the first ones); a key of at most 64 code
+  So does text after a closing `]`: `title: [WIP] notes` is not valid YAML
+  (quote it: `title: "[WIP] notes"`), and the whole frontmatter is
+  discarded, not just `title`. `prepare` never fails on frontmatter.
+- **Bounded.** At most 16 keys (the first ones in the file; integer-like keys
+  such as `2024` are listed first in the JSON object); a key of at most 64 code
   points; a string of at most 200; a list of at most 16 items of at most 64;
   at most 2,048 characters as JSON. A key whose value is over a limit is
   dropped, never truncated.
@@ -397,7 +409,9 @@ gives `"metadata": { "status": "superseded", "date": "2026-11-30", "tags": ["aut
   kept, has no `metadata` field.
 
 `prepare` stores the metadata with each document in the snapshot (no schema
-change). An index prepared by v0.1.14 or earlier still works and returns no
+change). Stored metadata that is not valid is dropped when the snapshot is
+read, rather than failing it, and the next `prepare` reads that note again.
+An index prepared by v0.1.14 or earlier still works and returns no
 metadata until the next `prepare`, which reads every note once and reuses
 every stored vector: no embedding request when the passages are unchanged
 ([decision](decisions.md#frontmatter-metadata-2026-12-04)).

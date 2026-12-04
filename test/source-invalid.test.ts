@@ -205,6 +205,34 @@ test('a name that is not UTF-8 is named as invalid_filename', () => {
   expect(failure(() => sourceHashes(root))).toEqual(error);
 });
 
+// macOS file systems refuse names that are not UTF-8.
+test.skipIf(process.platform === 'darwin')(
+  'a name that is not UTF-8 beside the real name it lists as is reported once, never visited',
+  () => {
+    const root = notes({
+      '.agent/knowledge/a\uFFFD.md': '# Real\nreal',
+      '.agent/knowledge/b.md': '# B\nfine',
+    });
+    const knowledge = Buffer.from(join(root, '.agent/knowledge/'));
+    writeFileSync(Buffer.concat([knowledge, Buffer.from('a\xff.md', 'latin1')]), 'bad');
+    const error = failure(() => scanSources(root, 'p'));
+    expect(error).toMatchObject({
+      reason: 'invalid_filename',
+      files: [{ path: '.agent/knowledge/a\uFFFD.md', reason: 'invalid_filename' }],
+      fileCount: 1,
+    });
+    // status agrees with prepare.
+    expect(failure(() => sourceHashes(root))).toEqual(error);
+    // Two bad names that list alike, and no real one: still one path.
+    rmSync(join(root, '.agent/knowledge/a\uFFFD.md'));
+    writeFileSync(Buffer.concat([knowledge, Buffer.from('a\xfe.md', 'latin1')]), 'bad');
+    expect(failure(() => scanSources(root, 'p'))).toMatchObject({
+      files: [{ path: '.agent/knowledge/a\uFFFD.md', reason: 'invalid_filename' }],
+      fileCount: 1,
+    });
+  },
+);
+
 test('a note that cannot be chunked is unprocessable', () => {
   const root = notes({ '.agent/knowledge/a.md': '# A\nsecret-note-text' });
   // A lone surrogate in the project name fails the context prefix of every passage.

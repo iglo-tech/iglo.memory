@@ -82,6 +82,7 @@ the item says so.
 |   32 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Proposal                                               |
 |   33 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
 |   34 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
+|   35 | U26 | Walk source folders by file descriptor, so a swapped parent is refused  | P3       | S–M    | Proposal                                               |
 
 ## Adopt from upstream
 
@@ -901,6 +902,27 @@ each project's README or docs. None of these tools was run.
 - **Source:** `src/errors.ts`, `src/provider-errors.ts`,
   `src/search-transport.ts`, `src/embedding.ts`, `src/search.ts`,
   `src/credentials.ts`, `test/failure-modes.test.ts`.
+
+### U26. Walk source folders by file descriptor, so a swapped parent is refused — P3
+
+- **What:** On Linux, open each source folder with `O_DIRECTORY |
+O_NOFOLLOW` relative to its parent's descriptor, through
+  `/proc/self/fd/<parent>/<name>`, list it through `/proc/self/fd/<fd>`, and
+  open notes the same way. No path is resolved from the repository root
+  after the first open.
+- **Why:** The walk checks only the last part of a path before it lists a
+  folder or opens a note (`O_NOFOLLOW`). A parent folder swapped for a
+  symlink between that check and the use is still followed, out of the
+  repository. It needs a same-user process racing the scan, so it is ordinary
+  path validation today, as `checkAncestors` in `src/files.ts` says, and the
+  docs claim no more (decision "Name the offending file in SOURCE_INVALID",
+  follow-ups).
+- **Effort:** S–M. `/proc/self/fd/N` resolves to the open folder whatever
+  happens to its path, and Node's `openSync` accepts the flags; no native
+  code. macOS has no equivalent short of `openat` in the native addon, so it
+  would keep today's checks. Tests need a hook between the open and the list.
+- **Source:** `src/chunks.ts` `walkSources` (`checkDirectory` then
+  `readdirSync`), `src/files.ts` `readBytes`.
 
 ## Considered and rejected
 

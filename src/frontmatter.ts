@@ -7,7 +7,8 @@
  * `key: scalar`, and `key:` with a list of scalars (block `- item` lines or a
  * flow `[a, b]`). A scalar is a plain, single-quoted or double-quoted string
  * on one line; plain `true`/`false` and plain decimal numbers keep their type,
- * and everything else, dates included, stays a string. A key whose value is
+ * and everything else, dates included, stays a string. A number keeps its type
+ * only when it reads back as written, so `1.10`, `-0` and `1.0` stay strings. A key whose value is
  * anything else (a nested mapping or list, a block or multi-line scalar, a
  * null, an anchor, an alias or a tag) is dropped: tags are never resolved, so
  * nothing in a note runs. Frontmatter that is not a flat YAML mapping (a
@@ -25,7 +26,11 @@ export type Metadata = Record<string, Scalar | Scalar[]>;
 
 /** Bounds, so that metadata stays a small addition to every result. */
 export const METADATA_LIMITS = {
-  /** Keys kept, in file order; later keys are dropped. */
+  /**
+   * Keys kept: the first in file order, and later keys are dropped. The object
+   * returned lists integer-like keys (`2024`) first, in ascending order, as any
+   * JavaScript object or JSON parser does; other keys follow in file order.
+   */
   keys: 16,
   /** Code points of a key; a longer key is dropped. */
   keyLength: 64,
@@ -69,8 +74,21 @@ function short(text: string, limit: number): boolean {
   return true;
 }
 
+/**
+ * `text` without leading and trailing spaces and tabs, the only blanks YAML
+ * knows: a U+2028 at either end stays, and drops its key. A loop, since
+ * `/[ \t]+$/` takes quadratic time on long runs of blanks.
+ */
+function blankTrim(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && (text[start] === ' ' || text[start] === '\t')) start++;
+  while (end > start && (text[end - 1] === ' ' || text[end - 1] === '\t')) end--;
+  return text.slice(start, end);
+}
+
 /** The text before a ` #` comment, trimmed; for text outside quotes. */
-const uncomment = (text: string) => text.replace(/(?:^|[ \t])#.*$/, '').trim();
+const uncomment = (text: string) => blankTrim(text.replace(/(?:^|[ \t])#.*$/s, ''));
 
 /**
  * The quoted scalar that starts `text`, and the rest of the line after its
@@ -93,10 +111,10 @@ function quoted(text: string): { value: string | typeof DROP; rest: string } {
     else {
       const next = text[++i];
       if (next === undefined) break;
-      const unicode = /^u([0-9a-fA-F]{4})/.exec(text.slice(i));
+      const hex = text.slice(i + 1, i + 5);
       if (Object.hasOwn(ESCAPES, next)) value += ESCAPES[next];
-      else if (unicode) {
-        value += String.fromCharCode(parseInt(unicode[1]!, 16));
+      else if (next === 'u' && /^[0-9a-fA-F]{4}$/.test(hex)) {
+        value += String.fromCharCode(parseInt(hex, 16));
         i += 4;
       }
       // Other escapes, such as `\n` and `\t`, are control characters: the key is dropped.
@@ -106,7 +124,11 @@ function quoted(text: string): { value: string | typeof DROP; rest: string } {
   throw new Invalid();
 }
 
-/** A plain scalar: booleans and decimal numbers keep their type. */
+/**
+ * A plain scalar: booleans and decimal numbers keep their type. A number that
+ * would not read back as written (`1.10`, `-0`, `0.0000001`) stays a string,
+ * so no information is lost.
+ */
 function plain(text: string): Scalar | typeof DROP {
   if (NULL.has(text)) return DROP;
   // Indicators of other node kinds (anchors, aliases, tags, block scalars,
@@ -116,8 +138,9 @@ function plain(text: string): Scalar | typeof DROP {
   const boolean = BOOLEAN.get(text);
   if (boolean !== undefined) return boolean;
   const number = Number(text);
+  if (String(number) !== text) return text;
   if (INTEGER.test(text) && Number.isSafeInteger(number)) return number;
-  if (DECIMAL.test(text) && Number.isFinite(number)) return number;
+  if (DECIMAL.test(text)) return number;
   return text;
 }
 
@@ -151,7 +174,7 @@ function flowList(text: string): Parsed {
         const start = i;
         while (i < text.length && !/[,[\]{}]/.test(text[i]!)) i++;
         if (text[i] === '[' || text[i] === '{') return DROP;
-        item = plain(text.slice(start, i).trim());
+        item = plain(blankTrim(text.slice(start, i)));
       }
       if (item === DROP) dropped = true;
       else values.push(item);
@@ -173,7 +196,7 @@ function flowList(text: string): Parsed {
 /** The value of a key: the rest of its line and the lines that belong to it. */
 function valueOf(rest: string, body: string[]): Parsed {
   const lines = body.filter((line) => line.trim() && !/^[ \t]*#/.test(line));
-  const inline = rest.trim();
+  const inline = blankTrim(rest);
   if (inline && inline[0] !== '#') {
     // A multi-line or block scalar, or a nested node.
     if (lines.length) return DROP;
@@ -184,7 +207,8 @@ function valueOf(rest: string, body: string[]): Parsed {
   const values: Scalar[] = [];
   let dropped = false;
   for (const line of lines) {
-    const item = /^([ \t]*)-(?:[ \t]+(.*)|[ \t]*)$/.exec(line);
+    // `s`: a U+2028 or U+2029 in an item is part of it (and drops the key).
+    const item = /^([ \t]*)-(?:[ \t]+(.*)|[ \t]*)$/s.exec(line);
     // A nested mapping, or an item's continuation line: not a list of scalars.
     if (!item || item[1] !== indent) return DROP;
     const parsed = item[2] === undefined ? DROP : scalar(item[2]);
@@ -215,6 +239,23 @@ function bounded(key: string, entry: unknown): boolean {
 }
 
 /**
+ * A `key:` line: the key before the first colon, which a space, a tab or the
+ * end of the line follows, and the rest of the line. Undefined for any other
+ * line. Plain string scans, not a regular expression, so a long line costs
+ * linear time whatever it holds.
+ */
+function keyLine(line: string): { key: string; rest: string } | undefined {
+  if (/^[\s#:]/.test(line)) return undefined;
+  const colon = line.indexOf(':');
+  if (colon < 0) return undefined;
+  const rest = line.slice(colon + 1);
+  if (rest && rest[0] !== ' ' && rest[0] !== '\t') return undefined;
+  let end = colon;
+  while (line[end - 1] === ' ' || line[end - 1] === '\t') end--;
+  return { key: line.slice(0, end), rest };
+}
+
+/**
  * The metadata of a frontmatter block, given its lines between the opening
  * `---` and the closing delimiter; undefined when there is none to return.
  */
@@ -226,15 +267,15 @@ export function parseFrontmatter(lines: readonly string[]): Metadata | undefined
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!;
       if (!line.trim() || line[0] === '#') continue;
-      const entry = /^([^\s#:][^:]*?)[ \t]*:(?:[ \t]+(.*))?$/.exec(line);
+      const entry = keyLine(line);
       // A list item or an indented line outside any key: not a flat mapping.
       if (!entry || /^-(?:[ \t]|$)/.test(line)) throw new Invalid();
-      const key = entry[1]!;
+      const { key } = entry;
       if (seen.has(key)) throw new Invalid();
       seen.add(key);
       let end = i + 1;
       while (end < lines.length && /^(?:[ \t]|-(?:[ \t]|$)|#|$)/.test(lines[end]!)) end++;
-      const parsed = valueOf(entry[2] ?? '', lines.slice(i + 1, end));
+      const parsed = valueOf(entry.rest, lines.slice(i + 1, end));
       i = end - 1;
       if (parsed === DROP || entries.length >= METADATA_LIMITS.keys || !bounded(key, parsed))
         continue;

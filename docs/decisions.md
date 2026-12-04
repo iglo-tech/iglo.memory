@@ -1953,11 +1953,22 @@ owner's startup direction.
   `action`.
 - **Follow-ups.** Each folder is checked with `lstat` again right before
   `readdirSync`, which follows symlinks: a folder swapped for a symlink while
-  earlier siblings were read is `symlink`, not followed out of the repository.
-  A missing `.agent` is both source roots missing, as for one missing root,
-  not `unreadable`. A name that is not UTF-8 (`readdirSync` turns its bytes
-  into U+FFFD, so the joined path names no file) is `invalid_filename`; the
-  listed path shows U+FFFD, never the raw bytes. Since later files are not
+  earlier siblings were read is `symlink`. This checks only the last part of
+  the path, like `checkAncestors` in `src/files.ts` it is ordinary path
+  validation, not protection against a same-user race: a parent folder
+  swapped for a symlink between the check and the listing is still followed,
+  as it was before #55 (an fd-relative walk would close it; see roadmap U26).
+  Inside the scan, a missing `.agent` is both source roots missing, as for one
+  missing root, not `unreadable`; the CLI never gets there, since reading
+  `.agent/memory.json` fails first with `CONFIG_INVALID`. A name that is not
+  UTF-8 (`readdirSync` turns its bytes into U+FFFD, so the joined path names
+  no file) is `invalid_filename`; the listed path shows U+FFFD, never the raw
+  bytes. Two names that list alike (`a\xff.md` beside a real `a\uFFFD.md`, or
+  two bad names) cannot be told apart, so the repeated name is
+  `invalid_filename` once and neither is read: before, the real file was read
+  twice and the other skipped, and `status` and `prepare` disagreed on the
+  count. Listing raw names as buffers would tell them apart, but Bun 1.4.5
+  gives no names with `withFileTypes` and buffers. Since later files are not
   chunked, `fileCount` is a lower bound for `unprocessable`.
 
 ## Frontmatter metadata (2026-12-04)
@@ -1985,14 +1996,22 @@ current (roadmap M3). `prepare` now reads a note's leading frontmatter into a
   Nested values, block and multi-line scalars, nulls, anchors, aliases and
   tags drop the key. A duplicate key, an unterminated quote or flow list, or
   a line outside any key gives no metadata. `prepare` never fails on it.
-  Dates stay strings; only plain `true`/`false` and decimal numbers are typed.
+  Dates stay strings; only plain `true`/`false` and decimal numbers are typed,
+  and a number only when it reads back as written: `1.10` and `-0` stay
+  strings, since `1.1` and `0` would lose what the note says. A key line is
+  scanned without a regular expression and every value pattern is linear, so a
+  pathological 100,000-character line costs milliseconds, and a U+2028 in a
+  value drops that key, not the whole frontmatter.
 - **Bounded.** 16 keys, 64-code-point keys, 200-code-point strings, lists of
   16 items of 64, 2,048 characters as JSON. Over a limit, the key is dropped
   rather than truncated, since a cut value could mislead.
 - **Omitted when empty**, so a note without frontmatter looks as before.
 - **No schema or response version bump.** `metadata` is an optional field of
-  each stored source, validated like any other (`INDEX_INVALID` when
-  malformed), and an additive field of results: `responseVersion` stays 2. A
+  each stored source and an additive field of results. Stored metadata that
+  fails validation is dropped with the document's `stat` when the snapshot is
+  read, so search still answers and the next `prepare` reads the note again;
+  metadata is informational and never worth an `INDEX_INVALID`.
+  `responseVersion` stays 2. A
   snapshot from v0.1.14 or earlier has no metadata and still serves searches;
   v0.1.14 reads a new snapshot, ignores the field and drops it when it
   republishes.

@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHUNKER, chunkSource } from '@/src/chunks';
 import type { Config } from '@/src/config';
-import { METADATA_LIMITS, parseFrontmatter } from '@/src/frontmatter';
+import { METADATA_LIMITS, parseFrontmatter, validMetadata } from '@/src/frontmatter';
 import { get } from '@/src/get';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
@@ -101,6 +101,199 @@ test('nested values, nulls, block scalars, anchors, aliases and tags drop only t
     ),
   ).toEqual({ status: 'accepted', date: '2026-12-04' });
   expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+});
+
+test('numbers keep their type only when they read back as written', () => {
+  expect(
+    parse(
+      [
+        'version: 1.10',
+        'zero: -0',
+        'round: 1.0',
+        'tiny: 0.0000001',
+        'huge: 9007199254740993',
+        'leading: 007',
+        'ok: -12',
+        'half: 0.25',
+        'list: [1.10, 2, 2.50]',
+      ].join('\n'),
+    ),
+  ).toEqual({
+    version: '1.10',
+    zero: '-0',
+    round: '1.0',
+    tiny: '0.0000001',
+    huge: '9007199254740993',
+    leading: '007',
+    ok: -12,
+    half: 0.25,
+    list: ['1.10', 2, '2.50'],
+  });
+});
+
+test('integer-like keys come first in the object; the first 16 in the file are kept', () => {
+  const metadata = parse(['status: accepted', '2024: yes', '7: seven'].join('\n'))!;
+  expect(Object.keys(metadata)).toEqual(['7', '2024', 'status']);
+});
+
+test('a U+2028 or U+2029 in a value drops only that key', () => {
+  for (const separator of ['\u2028', '\u2029'])
+    for (const line of [
+      `title: a${separator}b`,
+      `title: "a${separator}b"`,
+      `title: 'a${separator}b'`,
+      `title: [a, b${separator}c]`,
+      `title: a${separator} # note`,
+      `title: ${separator}a`,
+    ])
+      expect(parse(`status: accepted\n${line}\ndate: 2026-12-04`)).toEqual({
+        status: 'accepted',
+        date: '2026-12-04',
+      });
+  expect(parse('status: accepted\ntags:\n  - a\u2028b\ndate: 2026-12-04')).toEqual({
+    status: 'accepted',
+    date: '2026-12-04',
+  });
+  // A comment holding one does not drop the value before it.
+  expect(parse('status: accepted # a\u2028b')).toEqual({ status: 'accepted' });
+});
+
+test('a pathological 100,000-character line parses in linear time', () => {
+  const n = 100_000;
+  const spaces = ' '.repeat(n);
+  for (const line of [
+    // The key line: a long key padding, then many `x ` and a separator.
+    `a${spaces}: ${'x '.repeat(n / 2)}\u2028`,
+    // No colon at all after the padding.
+    `a${spaces}x`,
+    `a${'\t '.repeat(n / 2)}:x`,
+    // Comments and quotes.
+    `a: ${'x #'.repeat(n / 3)}\u2028`,
+    `a: "${'\\\\'.repeat(n / 2)}"`,
+    `a: "${'\\u12'.repeat(n / 4)}"`,
+    `a: [${'x, '.repeat(n / 3)}`,
+    `a: ${'x: '.repeat(n / 3)}`,
+  ]) {
+    const started = performance.now();
+    parse(line);
+    expect(performance.now() - started).toBeLessThan(50);
+  }
+  // A list item.
+  const started = performance.now();
+  parse(`a:\n  - ${spaces}${'x '.repeat(n / 2)}\u2028`);
+  expect(performance.now() - started).toBeLessThan(50);
+});
+
+/** A deterministic pseudo-random generator (mulberry32), so failures reproduce. */
+function random(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('whatever the frontmatter, the metadata survives a JSON round trip as valid', () => {
+  const next = random(0x5eed);
+  const pick = <T>(items: readonly T[]) => items[Math.floor(next() * items.length)]!;
+  const atoms = [
+    'a',
+    'Z',
+    'é',
+    '😀',
+    '\ud800',
+    '0',
+    '1',
+    '9',
+    '.',
+    '-',
+    '+',
+    'e',
+    'x',
+    '_',
+    '/',
+    ' ',
+    '\t',
+    ':',
+    '#',
+    '"',
+    "'",
+    '\\',
+    'u',
+    '[',
+    ']',
+    '{',
+    '}',
+    ',',
+    '&',
+    '*',
+    '!',
+    '|',
+    '>',
+    '~',
+    '?',
+    '%',
+    '@',
+    '`',
+    '\u0000',
+    '\u0085',
+    '\u2028',
+    '\u2029',
+    '\ufeff',
+    'true',
+    'False',
+    'null',
+    '__proto__',
+    'constructor',
+    '1.10',
+    '-0',
+    '2024',
+    '\\u00e9',
+    '\\n',
+    '\\"',
+    "''",
+    'x'.repeat(70),
+    'y'.repeat(210),
+  ];
+  const text = (length: number) => Array.from({ length }, () => pick(atoms)).join('');
+  const keys = ['status', 'tags', '2024', 'k', 'a b', 'é', '__proto__', 'x'.repeat(65)];
+  const line = () =>
+    pick([
+      () => `${pick(keys)}${sample % 2 ? '' : text(1)}: ${text(Math.floor(next() * 4))}`,
+      () => `${pick(keys)}: ${pick(['', '"', "'"])}${text(Math.floor(next() * 3))}`,
+      () => `${pick(keys)}: ${pick(['1.10', '-0', '12', '0.5', 'true', 'x'.repeat(70)])}`,
+      () => `${pick(['', '  ', '\t'])}- ${text(Math.floor(next() * 3))}`,
+      () => `${pick(keys)}: [${text(Math.floor(next() * 3))}, ${text(1)}]`,
+      () => text(Math.floor(next() * 4)),
+      () => pick(['', '# comment', 'key:', '  nested: 1']),
+    ])();
+  let kept = 0;
+  let sample = 0;
+  for (; sample < 5000; sample++) {
+    const lines = Array.from({ length: Math.floor(next() * 6) }, line);
+    const metadata = parseFrontmatter(lines);
+    if (metadata === undefined) continue;
+    kept++;
+    expect(validMetadata(metadata)).toBe(true);
+    const copy = JSON.parse(JSON.stringify(metadata));
+    expect(validMetadata(copy)).toBe(true);
+    expect(copy).toEqual(metadata);
+  }
+  // The generator does reach metadata, not only invalid frontmatter.
+  expect(kept).toBeGreaterThan(500);
+  // Edge cases written out.
+  for (const lines of [
+    ['n: 1.5', 'm: -7', 'b: true'],
+    [`s: ${'😀'.repeat(METADATA_LIMITS.valueLength)}`],
+    [`l: [${Array.from({ length: 16 }, () => 'w'.repeat(60)).join(', ')}]`],
+    Array.from({ length: 40 }, (_, i) => `${i}: ${'v'.repeat(150)}`),
+    ['"quoted key": 1', "e: '\\u00e9'", 'q: "\\u00e9"'],
+  ]) {
+    const metadata = parseFrontmatter(lines);
+    if (metadata === undefined) continue;
+    expect(validMetadata(JSON.parse(JSON.stringify(metadata)))).toBe(true);
+  }
 });
 
 test('frontmatter that is not a flat mapping yields no metadata at all', () => {
@@ -302,7 +495,7 @@ test('after an upgrade, prepare reads every file again once, adds metadata, and 
   expect(messages[0]).toStartWith('Scanned 2 documents (2 unchanged, not read again):');
 });
 
-test('malformed stored metadata makes the snapshot invalid', async () => {
+test('malformed stored metadata is dropped, and the note is read again', async () => {
   const root = setup({ '.agent/decisions/old.md': DECISION + '# Old auth\nTokens rotate.\n' });
   await prepare(root, config, embedding, () => 'fixture');
   const stored = JSON.parse(readFileSync(join(indexPath(root), 'snapshot.json'), 'utf8'));
@@ -324,6 +517,37 @@ test('malformed stored metadata makes the snapshot invalid', async () => {
     Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`k${i}`, i])),
   ]) {
     const sources = [{ ...stored.sources[0], metadata }];
-    expect(() => parseSnapshot({ ...stored, sources }, config)).toThrow();
+    const [source] = parseSnapshot({ ...stored, sources }, config).sources;
+    // Search still works on the snapshot; only the metadata is gone.
+    expect(source!.metadata).toBeUndefined();
+    // Without its stat, the next prepare reads the note again.
+    expect(source!.stat).toBeUndefined();
+    expect(source!.spans).toEqual(parseSnapshot(stored, config).sources[0]!.spans);
   }
+  // End to end: a damaged snapshot still answers, and prepare restores the metadata.
+  const file = join(indexPath(root), 'snapshot.json');
+  const damaged = {
+    ...stored,
+    sources: [{ ...stored.sources[0], metadata: { nested: { a: 1 } } }],
+  };
+  writeFileSync(file, JSON.stringify(damaged) + '\n');
+  const results = (await searchFor(root)).results;
+  expect(results.length).toBeGreaterThan(0);
+  expect(results.every((result) => !('metadata' in result))).toBe(true);
+  let embedded = 0;
+  await prepare(
+    root,
+    config,
+    async (inputs) => {
+      embedded += inputs.length;
+      return embedding(inputs);
+    },
+    () => 'fixture',
+  );
+  expect(embedded).toBe(0);
+  expect(readSnapshot(root, config).sources[0]!.metadata).toEqual({
+    status: 'superseded',
+    date: '2026-11-30',
+    tags: ['auth', 'tokens'],
+  });
 });

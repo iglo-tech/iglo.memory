@@ -295,10 +295,12 @@ function parseSources(value: unknown, chunks: StoredChunk[], count: number): Sou
       item.lineStarts.some((position: unknown, i: number) => position !== lineStarts[i])
     )
       throw new AppError('INDEX_INVALID');
-    const stat = parseStat(item.stat);
     // Absent in snapshots from before metadata (v0.1.14 and earlier): none until read again.
-    const metadata = item.metadata;
-    if (metadata !== undefined && !validMetadata(metadata)) throw new AppError('INDEX_INVALID');
+    // Metadata is informational, so stored metadata that is not valid is dropped
+    // rather than failing the snapshot. The file's stat goes with it, so the
+    // next `prepare` reads the file again and records its metadata anew.
+    const metadata = validMetadata(item.metadata) ? item.metadata : undefined;
+    const stat = item.metadata === undefined || metadata ? parseStat(item.stat) : undefined;
     const source: SourceDocument = {
       source: item.source,
       sourceHash: item.sourceHash,

@@ -606,7 +606,9 @@ function presentDirectory(root: string, relative: string): boolean {
 }
 /**
  * Whether a listed name lost bytes that are not UTF-8: `readdirSync` turns them
- * into U+FFFD, so the joined path names no file. A real U+FFFD still resolves.
+ * into U+FFFD, so the joined path names no file. A real U+FFFD still resolves;
+ * a name that also lost bytes and decodes the same is caught as a repeat in the
+ * listing (see `walkSources`).
  */
 function invalidName(root: string, relative: string, name: string): boolean {
   if (!name.includes('\uFFFD')) return false;
@@ -644,6 +646,14 @@ function walkSources(root: string, visit: (source: string, path: string) => void
       fail(relative, error);
       return;
     }
+    // Distinct names on disk list alike only when bytes that are not UTF-8 were
+    // turned into U+FFFD: `a\xff.md` lists as `a\uFFFD.md`, like a real
+    // `a\uFFFD.md` beside it. The entries cannot be told apart, so a repeated name
+    // is `invalid_filename`, reported once and never visited: otherwise the
+    // real file is visited twice and the other one silently skipped.
+    const counts = new Map<string, number>();
+    for (const entry of entries) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
+    const reported = new Set<string>();
     for (const entry of entries.sort((a, b) =>
       Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)),
     )) {
@@ -651,7 +661,11 @@ function walkSources(root: string, visit: (source: string, path: string) => void
       const next = relative + '/' + entry.name;
       const note = entry.isFile() && entry.name.endsWith('.md');
       if (!(note || entry.isDirectory() || entry.isSymbolicLink())) continue;
-      if (invalidName(root, next, entry.name)) fail(next, new SourceFailure('invalid_filename'));
+      if (counts.get(entry.name)! > 1) {
+        if (!reported.has(entry.name)) fail(next, new SourceFailure('invalid_filename'));
+        reported.add(entry.name);
+      } else if (invalidName(root, next, entry.name))
+        fail(next, new SourceFailure('invalid_filename'));
       else if (entry.isSymbolicLink()) fail(next, new SourceFailure('symlink'));
       else if (entry.isDirectory()) scan(next);
       else {
