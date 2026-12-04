@@ -20,7 +20,7 @@ function fixture(body: string, prefix = '', otherBodies: string[] = []) {
   };
   const sourceText = Array.from(prefix + body);
   const snapshot: Snapshot = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     project: 'fixture',
     preparedAt: '',
     profile: profileFor('fixture', 2),

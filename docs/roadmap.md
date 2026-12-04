@@ -21,7 +21,7 @@ and `--version` ([#6](https://github.com/iglo-tech/iglo.memory/pull/6)). The
 provenance notes ([#7](https://github.com/iglo-tech/iglo.memory/pull/7)) are
 merged and are cited below where they bear on an item.
 
-**Status, 2026-12-03.** [#10] (MIT license) and [#11] to [#14] are merged. The
+**Status, 2026-12-04.** [#10] (MIT license) and [#11] to [#14] are merged. The
 last four resolve A1, U2, U3, U4, U6, U7 and U9–U13; each resolved item has a
 dated **Status** line that cites its PR. After the fresh evaluation ([#15]), U8 was raised to P1 and U15 was added;
 U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
@@ -31,7 +31,9 @@ Polish notes: search abstained on answerable questions. U23 (done) tested the
 lexical overrides of abstention that other tools use; none passes. U18 then
 indexed list items and table rows next to their passages; it fixed no empty
 answer. U24 (done) adds that answer judge in the grey zone below abstention,
-which answers 10 of the 12 remaining empties without new leaks. U19 (paid-call cache, cost
+which answers 10 of the 12 remaining empties without new leaks. U16 (done)
+packs the vectors into one file and overlaps the question's embedding with
+loading; ranking is unchanged. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
 model stays.
@@ -70,7 +72,7 @@ the item says so.
 |   25 | U10 | Remove or populate the stray tracked `.agent/memory.json`               | P3       | S      | Done ([#14])                                           |
 |   26 | U11 | Report preparation progress on stderr                                   | P3       | S      | Done ([#13])                                           |
 |   27 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`                | P3       | S      | Done ([#14])                                           |
-|   28 | U16 | Make cold search faster (packed vector file, overlapped loading)        | P3       | M–L    | Needs decision                                         |
+|   28 | U16 | Make cold search faster (packed vector file, overlapped loading)        | P3       | M–L    | Done: cold 10k p50 6.4 → 1.5 s; ranking unchanged      |
 |   29 | A2  | Skip expansion when the lexical signal is already strong                | P3       | M–L    | Proposal                                               |
 |   30 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Proposal                                               |
 |   31 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Proposal                                               |
@@ -623,7 +625,7 @@ each project's README or docs. None of these tools was run.
 - **Source:** `docs/evaluation/retrieval-v2-fresh-results.md` ("Gates",
   "Unsupported questions"), `src/search.ts` (score cutoff).
 
-### U16. Make cold search faster — P3, _needs decision_
+### U16. Make cold search faster — P3
 
 - **What:** Options left open by U14 ([#23]):
   - a packed vector file per snapshot under a new `schemaVersion` (one open and
@@ -637,6 +639,16 @@ each project's README or docs. None of these tools was run.
   vector files and about 170 ms to parse and validate a 21 MB snapshot.
 - **Effort:** M–L. The first and third options change the index or integrity
   design.
+- **Status:** Done 2026-12-04. The question's embedding is sent before the index
+  loads, and its backup request after 750 ms instead of 2 s. Schema 4 packs
+  the vectors into one file checked with XXH3-64, and stores compact keyword
+  postings. An older index fails with `INDEX_INCOMPATIBLE` until `prepare`
+  rebuilds it; that rebuild reuses every vector and sends nothing. On 10,000
+  passages with providers emulated at 750 ms (embedding) and 350 ms (rerank),
+  the cold p50 fell from 6.4 to 1.5 s and the warm p50 from 3.7 to 1.4 s, and
+  peak memory from 2.2 to 1.0 GB. All 570 evaluation searches return the same
+  output. See the
+  [decision](decisions.md#faster-search-overlap-earlier-hedge-packed-index-2026-12-04).
 - **Source:** [#23] ("Remainder for the roadmap"), `docs/verification.md`
   ("Search performance").
 

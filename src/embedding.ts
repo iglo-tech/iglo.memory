@@ -5,9 +5,13 @@ export const BASE_URL = 'https://openrouter.ai/api/v1';
 /**
  * Search starts a second, identical embedding request after this delay while
  * the first is still pending. Qwen latency through OpenRouter has a long tail
- * that is mostly independent between requests; see docs/decisions.md.
+ * that is mostly independent between requests; see docs/decisions.md ("Hedge
+ * search query embeddings" and "Faster search: overlap, earlier hedge, packed
+ * index"). The delay is about the median latency, and in a live A/B the backup
+ * went out on about 4 of 5 searches (1.8 requests per search instead of 1.2),
+ * about $0.0003 more per 1,000 searches.
  */
-export const SEARCH_EMBEDDING_HEDGE_MS = 2000;
+export const SEARCH_EMBEDDING_HEDGE_MS = 750;
 export function validVector(value: unknown, dimensions?: number): number[] {
   if (
     !Array.isArray(value) ||

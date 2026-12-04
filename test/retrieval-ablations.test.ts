@@ -17,7 +17,7 @@ import { budgetFor } from '@/src/token-budget';
 function fixture() {
   const profile = profileFor('fixture', 2);
   const snapshot: Snapshot = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     project: 'p',
     profile,
     preparedAt: new Date(0).toISOString(),

@@ -1,5 +1,16 @@
-import { mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+  rmSync,
+  unlinkSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
+import type { Config } from '@/src/config';
+import { indexPath, loadVectors, readSnapshot, saveVector } from '@/src/store';
 const fixtures: string[] = [];
 export function fixture() {
   // Physical path: macOS /tmp is a symlink, and credential storage rejects symlinked ancestors.
@@ -47,4 +58,30 @@ export async function cli(root: string, home: string, args: string[], key?: stri
     child.exited,
   ]);
   return { value: JSON.parse(stdout), stdout, stderr, exit };
+}
+/**
+ * Turns a published index into the layout v0.1.10 and earlier wrote (schema
+ * 3): every vector a file in `vectors/` with its receipt, the lexical indexes
+ * keyed by passage ID, and no pack. For migration tests.
+ */
+export function schema3Index(root: string, config: Config) {
+  const snapshot = readSnapshot(root, config);
+  const { vectors } = loadVectors(root, snapshot);
+  for (const unit of [...snapshot.chunks, ...snapshot.items])
+    saveVector(root, snapshot.profile, unit.chunkHash, vectors.get(unit.vector)!);
+  const path = join(indexPath(root), 'snapshot.json');
+  const stored = JSON.parse(readFileSync(path, 'utf8'));
+  const { vectorPack: _pack, ...rest } = stored;
+  writeFileSync(
+    path,
+    JSON.stringify({
+      ...rest,
+      schemaVersion: 3,
+      lexical: JSON.parse(JSON.stringify(snapshot.lexical)),
+      itemLexical: JSON.parse(JSON.stringify(snapshot.itemLexical)),
+    }),
+  );
+  for (const name of readdirSync(indexPath(root)))
+    if (name.endsWith('.pack')) unlinkSync(join(indexPath(root), name));
+  return stored;
 }

@@ -45,7 +45,7 @@ test('proposal evidence preserves Unicode source coordinates and rejects invente
   const parsed = chunkSource('fixture', 'doc.md', body);
   const chunks = parsed.chunks.map((chunk) => ({ ...chunk, vector: '', vectorHash: '' }));
   const snapshot: Snapshot = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     project: 'fixture',
     preparedAt: '',
     profile: profileFor('fixture', 2),

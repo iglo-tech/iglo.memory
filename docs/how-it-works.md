@@ -90,12 +90,26 @@ stays published. The error's `sources` lists the documents whose passages were
 rejected. A response is cached only when the product's own parser accepts it,
 so a malformed expansion or rerank reply is fetched again on the next search.
 
-The published snapshot lives at `.agent/memory-index/snapshot.json`, with one
-binary float32 vector file per embedding in `.agent/memory-index/vectors/`.
-Vectors and receipts are written first; replacing the snapshot is the single
-publication step. A failed preparation does not publish partial results and
-leaves the previous snapshot searchable. Compatible, valid vectors left over
-from a failed preparation ("orphans") can be reused by the next run.
+The published snapshot lives at `.agent/memory-index/snapshot.json`. Its
+vectors are in one packed file next to it, `vectors-<checksum>.pack`: every
+distinct vector once, as little-endian float32, in the order the snapshot's
+passages and then items first use them. The snapshot records the pack's XXH3-64
+checksum and vector count. Search reads the pack in one read, compares the
+checksum and checks that every vector is finite and nonzero. Each vector's
+SHA-256 is checked when the pack is written. Each passage's context prefix is
+checked on load through the passage hash: when the complete prefix matches, its
+256-token limit is not counted again, so a snapshot edited consistently with an
+over-long prefix would load. Prepare never writes one. The pack is written first;
+replacing the snapshot is the single publication step. A failed preparation
+does not publish partial results and leaves the previous snapshot searchable.
+New vectors are staged as one file each in `.agent/memory-index/vectors/` while
+`prepare` runs. Compatible, valid vectors left over from a failed preparation
+("orphans") stay there and can be reused by the next run. After publishing,
+`prepare` removes the staged copies of packed vectors and older packs.
+
+An index written before schema 4 (one file per vector) fails with
+`INDEX_INCOMPATIBLE`. The next `prepare` rebuilds it into a pack and reuses
+every vector it can read, with no provider calls for unchanged notes.
 
 Embedding requests retry temporary network failures, HTTP 429 and 5xx. They
 honor `Retry-After` and are bounded to four attempts and a two-minute budget per
@@ -194,10 +208,17 @@ deadline. When it fails or runs out of time, search abstains as it would
 without it and reports `judge.status: "failed"` with a `reason`. One 30-second deadline covers
 lock wait, loading, all provider calls and output. Each provider request is
 limited to ten seconds and the remaining time. Each stage sends at most two
-requests. When a query embedding has not answered after two seconds, search
-sends one identical backup request and uses whichever answers first. Otherwise
+requests. When a query embedding has not answered after 750 ms (about 4 of 5
+searches), search sends one identical backup request and uses whichever
+answers first. Otherwise
 a transient failure gets one retry. An empty snapshot returns no results without
 a key or network.
+
+With `IGLO_MEMORY_TIMINGS=1`, any command also prints one JSON line to stderr:
+each stage's start and duration in milliseconds (startup, config, lock,
+snapshot, vectors, each provider request's headers and body, the candidate
+stages, fusion, rerank, judge, excerpts, output). It holds no query or note
+text. `scripts/search-timings.ts` and `scripts/benchmark.ts` use it.
 
 Each result has `score` (the ordinal rank `1`, `0.5`, `0.333333`…, not a
 probability), `passageId`, `source`, `heading`, `startLine`, `endLine`, a
@@ -227,14 +248,18 @@ so read the passages before relying on them. `unrated` means the embedding model
 has no calibrated check. Otherwise `found` is `false`, and `reason` is
 `no_relevant_passages` (search ran and abstained, or no passage passed the
 cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
-provider). `cost` reports this search's provider use: `spentUsd` (billed cost
+provider, unless a stale pack left beside it started the question's embedding,
+which is then aborted and counted in `cost`). `cost` reports this search's provider use: `spentUsd` (billed cost
 from provider responses), `unknownCostRequests`, and per call type
 (`embedding`, `expansion`, `rerank`, `judge`) the calls served from the cache
 (`cached`), the calls sent (`paid`; embeddings count inputs), the HTTP
 `requests` made, backup and retry requests included, and their `spentUsd`.
-On a cold search `unknownCostRequests` is often 1. When the question's
-embedding takes over 2 seconds, search sends one identical backup request and
-aborts whichever loses. The aborted request returns no response, so its bill
+On a cold search `unknownCostRequests` is often 1. Search sends the question's
+embedding request before it loads the index, so the two overlap; index errors
+are still reported first and abort the request. When the question's embedding
+takes over 750 ms, search sends one identical backup request and aborts
+whichever loses. In live measurements that happened on about 4 of 5 searches,
+about $0.0003 per 1,000 searches. The aborted request returns no response, so its bill
 cannot be read. The provider may still charge it (about $0.0000003 for one
 question). In 277 measured searches, every unknown cost was such a request.
 
@@ -281,7 +306,8 @@ and embedding (`profile`) identities. It does not read sources or call
 OpenRouter. Corrupt data that is present is an error.
 
 `gc` removes recognized index files that the current snapshot does not
-reference. It requires valid metadata and all referenced vectors before deleting
+reference: staged vector files, including orphans, and packs other than the
+current one. It requires valid metadata and a valid pack before deleting
 anything. It decides from the published snapshot, not from current Markdown.
 
 ## Freshness, worktrees and locking
@@ -291,13 +317,16 @@ valid committed snapshot can also be searched as-is. Each worktree has its own
 index; sibling worktrees are not combined. If you commit the index, budget for
 its size: with the default model, each passage's and each item's vector takes
 about 16 KiB. Items made two to three times as many vectors in the corpora
-measured, most of them notes kept as lists.
+measured, most of them notes kept as lists. The vectors are one pack file, and a
+`prepare` that changes any note writes a new pack, so each committed change
+adds a whole pack to the history.
 
 Preparation, snapshot loading, `status` and `gc` take an exclusive OS lock on
 the worktree directory and wait up to five seconds for it before failing with
 `INDEX_BUSY`. `prepare` holds the lock while it embeds, so a long preparation
-can make a concurrent search fail with `INDEX_BUSY`. Search releases the lock
-after loading, before its provider calls. A stopped process releases its lock
+can make a concurrent search fail with `INDEX_BUSY`. Search sends its
+question's embedding request, then takes the lock to load the index and
+releases it before its other provider calls. A stopped process releases its lock
 through the OS.
 
 ## Configuration

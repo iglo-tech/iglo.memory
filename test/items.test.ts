@@ -1,14 +1,14 @@
 // List items and table rows as passages of their own (docs/decisions.md, "Index
 // list items and table rows"). All notes here are synthetic.
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chunkItems, chunkSource, formattedInput } from '@/src/chunks';
 import { prepare } from '@/src/prepare';
 import { excerpt } from '@/src/presentation';
 import { ABSTENTION, fuseCandidates, guaranteedPassages, rerankPool, search } from '@/src/search';
 import { indexPath, readSnapshot } from '@/src/store';
-import { cleanup, repository } from '@/test/helpers';
+import { cleanup, repository, schema3Index } from '@/test/helpers';
 
 afterEach(cleanup);
 
@@ -81,7 +81,7 @@ test('prepare stores items; an older index fails search clearly until prepare re
   const first = await prepare(root, config, embedding, () => 'fixture');
   expect(first).toMatchObject({ chunks: 2, items: 2, embeddedVectors: 4 });
   const snapshot = readSnapshot(root, config);
-  expect(snapshot.schemaVersion).toBe(3);
+  expect(snapshot.schemaVersion).toBe(4);
   expect(snapshot.items.map((item) => item.text)).toEqual([
     '- Deploy po merge',
     '- Rollback ręcznie',
@@ -93,8 +93,17 @@ test('prepare stores items; an older index fails search clearly until prepare re
   // A tampered item is invalid, not silently used.
   writeFileSync(path, JSON.stringify({ ...stored, items: [stored.items[1], stored.items[0]] }));
   expect(() => readSnapshot(root, config)).toThrow('invalid');
-  // A schema-2 snapshot (before items) is incompatible: search says to prepare.
-  const { items: _items, itemLexical: _lexical, ...older } = stored;
+  // An older index is incompatible: search says to prepare. A schema-3 index
+  // (v0.1.10 and earlier) keeps each vector in its own file, with a receipt.
+  writeFileSync(path, JSON.stringify(stored));
+  schema3Index(root, config);
+  await expect(
+    search(root, config, 'deploy', embedding, () => 'fixture', {
+      reranking: async () => [],
+    }),
+  ).rejects.toMatchObject({ code: 'INDEX_INCOMPATIBLE' });
+  // So is a schema-2 snapshot (before items).
+  const { items: _items, itemLexical: _lexical, ...older } = JSON.parse(readFileSync(path, 'utf8'));
   writeFileSync(path, JSON.stringify({ ...older, schemaVersion: 2 }));
   await expect(
     search(root, config, 'deploy', embedding, () => 'fixture', {
@@ -115,6 +124,9 @@ test('prepare stores items; an older index fails search clearly until prepare re
   expect(embedded).toEqual([]);
   expect(progress[0]).toContain('rebuilding');
   expect(readSnapshot(root, config).items).toHaveLength(2);
+  // The rebuilt index packs every vector; their staged files are gone.
+  expect(readdirSync(join(indexPath(root), 'vectors'))).toEqual([]);
+  expect(readdirSync(indexPath(root)).filter((name) => name.endsWith('.pack'))).toHaveLength(1);
 });
 
 test('an item and its passage are one result whose excerpt shows the item', async () => {

@@ -2,7 +2,7 @@
   "source": "Searches written by legacyReplay (test/replay-fixture.ts) after the Polish-aware lexical search change (retrieval revision qwen-voyage-v4), with Bun 1.4.2. Calls and prepare output are unchanged from v0.1.2 (commit cf29a2e), before the paid-call cache existed. The snapshot hash changed with index schema 3 (list items and table rows); this corpus has no lists, so its searches did not.",
   "calls": 28,
   "prepare": "{\"project\":\"replay\",\"preparedAt\":\"2026-12-01T12:00:00.000Z\",\"documents\":5,\"chunks\":128,\"reusedVectors\":0,\"embeddedVectors\":128}",
-  "snapshot": "8303a50c9d146d978139ebc369578a825420cbd005569bc1e9b43f398507d1a7",
+  "snapshot": "a13897a82b06b237f06279e496be5453776db47d414d2c4aa24be90832f12e1f",
   "searches": [
     {
       "query": "How are refresh tokens rotated?",

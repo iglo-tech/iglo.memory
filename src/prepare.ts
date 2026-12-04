@@ -11,7 +11,10 @@ import { costSince, PaidCache, usd } from '@/src/paid-cache';
 import { DEFAULT_PREPARE_CAP_USD, embeddingTokenPrice } from '@/src/pricing';
 import {
   ensureIndex,
+  loadVectors,
+  packOrder,
   readSnapshot,
+  settle,
   cacheReceipts,
   readVector,
   saveVector,
@@ -72,6 +75,14 @@ export async function prepare(
           'The index was prepared by an older version or with other settings: rebuilding it. Stored vectors of unchanged passages are reused.',
         );
     }
+    // The previous snapshot's pack. A missing or damaged one only costs reuse.
+    let packed = new Map<string, Float32Array>();
+    if (old)
+      try {
+        packed = loadVectors(root, old, true).vectors;
+      } catch {
+        /* Re-embed what it held. */
+      }
     const candidates = [
       ...(old ? [...old.chunks, ...old.items] : []).map((unit) => ({
         ...unit,
@@ -82,6 +93,8 @@ export async function prepare(
     const units = [...sources.chunks, ...sources.items];
     const wanted = new Map(units.map((unit) => [unit.chunkHash, unit]));
     const reused = new Map<string, Receipt>();
+    // The values of every vector the new snapshot will pack, by vector name.
+    const packing = new Map<string, Float32Array>();
     for (const receipt of candidates) {
       if (
         !wanted.has(receipt.chunkHash) ||
@@ -90,7 +103,7 @@ export async function prepare(
       )
         continue;
       try {
-        readVector(root, receipt);
+        packing.set(receipt.vector, packed.get(receipt.vector) ?? readVector(root, receipt));
         dimensions ??= receipt.profile.dimensions;
         reused.set(receipt.chunkHash, receipt);
       } catch {
@@ -150,15 +163,10 @@ export async function prepare(
       const chunk = inputs.get(input)!;
       if (skipped.has(chunk.source)) continue;
       dimensions ??= vector.length;
-      receipts.set(
-        chunk.chunkHash,
-        saveVector(
-          root,
-          profileFor(model, dimensions),
-          chunk.chunkHash,
-          validVector(vector, dimensions),
-        ),
-      );
+      const valid = validVector(vector, dimensions);
+      const receipt = saveVector(root, profileFor(model, dimensions), chunk.chunkHash, valid);
+      receipts.set(chunk.chunkHash, receipt);
+      packing.set(receipt.vector, Float32Array.from(valid));
       cachedVectors++;
     }
     meter.stats.embedding.cached += cachedVectors;
@@ -223,7 +231,9 @@ export async function prepare(
       const profile = profileFor(model, dimensions);
       for (const [input, value] of accepted) {
         const chunk = inputs.get(input)!;
-        receipts.set(chunk.chunkHash, saveVector(root, profile, chunk.chunkHash, value));
+        const receipt = saveVector(root, profile, chunk.chunkHash, value);
+        receipts.set(chunk.chunkHash, receipt);
+        packing.set(receipt.vector, Float32Array.from(value));
       }
       embeddedVectors += accepted.length;
       progress(`Embedded ${embeddedVectors} of ${paid.length} passages.`);
@@ -249,7 +259,17 @@ export async function prepare(
       chunks: chunks.map(stored),
       items: items.map(stored),
     };
-    publish(root, snapshot, config);
+    const current = publish(root, snapshot, config, packing);
+    // Vectors the new snapshot dropped stay reusable, staged, until gc.
+    const inPack = new Set(packOrder(current));
+    const orphans: { receipt: Receipt; values: Float32Array }[] = [];
+    for (const unit of old ? [...old.chunks, ...old.items] : []) {
+      const values = packed.get(unit.vector);
+      if (inPack.has(unit.vector) || !values) continue;
+      inPack.add(unit.vector);
+      orphans.push({ receipt: { ...unit, profile: old!.profile }, values });
+    }
+    settle(root, current, orphans);
     const spent = costSince(meter, mark);
     return {
       project: config.project,

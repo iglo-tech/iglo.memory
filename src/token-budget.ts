@@ -18,6 +18,14 @@ let tokenizerData: Record<string, unknown> | undefined;
 const tokenizerJSON = () =>
   (tokenizerData ??= JSON.parse(tokenizerText as unknown as string) as Record<string, unknown>);
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
+/**
+ * Context prefixes by model and fields. A prefix depends only on them, and a
+ * passage's list items share its prefix, so loading a snapshot counts the
+ * tokens of each long prefix once instead of once per passage and item.
+ */
+const contexts = new Map<string, string>();
+const format = (fields: string[]) => `Context: ${JSON.stringify(fields)}\n\n`;
+const CONTEXT_CACHE_LIMIT = 100_000;
 function valid(text: string) {
   if (!text.isWellFormed()) throw new AppError('SOURCE_INVALID');
 }
@@ -72,10 +80,30 @@ export function budgetFor(model: string = QWEN_MODEL) {
     return bytes(text);
   };
   const limit = known ? 8192 : 2048;
+  /**
+   * The context prefix prepare gives a passage: the complete form when it fits
+   * 256 tokens, else a digest form. Memoized per model and fields, since every
+   * passage and item under the same headings needs the same one.
+   */
   const context = (project: string, source: string, headings: string[]): string => {
     const full = [project, source, ...headings];
     full.forEach(valid);
-    const format = (fields: string[]) => `Context: ${JSON.stringify(fields)}\n\n`;
+    const key = model + '\0' + JSON.stringify(full);
+    const cached = contexts.get(key);
+    if (cached !== undefined) return cached;
+    if (contexts.size >= CONTEXT_CACHE_LIMIT) contexts.clear();
+    const prefix = derive(full);
+    contexts.set(key, prefix);
+    return prefix;
+  };
+  /** The complete form of the prefix, whether or not it fits 256 tokens. */
+  const completeContext = (project: string, source: string, headings: string[]): string => {
+    const full = [project, source, ...headings];
+    full.forEach(valid);
+    return format(full);
+  };
+  const derive = (full: string[]): string => {
+    const [project, source, ...headings] = full as [string, string, ...string[]];
     const complete = format(full);
     // The byte bound proves short metadata fits without tokenizer work per passage.
     if (tokenBound(complete) <= 256) return complete;
@@ -105,6 +133,7 @@ export function budgetFor(model: string = QWEN_MODEL) {
     /** Most tokens one embedding input may hold. */
     limit,
     context,
+    completeContext,
     tokenizerVersion: isQwen
       ? `qwen3-${revision}-eos-v1`
       : isOpenAI

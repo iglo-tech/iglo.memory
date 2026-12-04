@@ -319,6 +319,16 @@ Content-addressed vector files are required because they:
 - allow identical embedding inputs to reuse the same embedding;
 - keep vector storage independent of the active chunk list.
 
+> **Amendment 2026-12-04 (A12).** Since snapshot schema 4 the published vectors
+> are one packed file per snapshot, `vectors-<checksum>.pack`, which holds each
+> distinct vector once in snapshot order. It is never modified in place: each
+> preparation that changes the vectors writes a new pack under a new name
+> before publishing the snapshot. Content-addressed files in `vectors/` remain
+> the staging and orphan-reuse area. Reading one file instead of one per vector
+> made cold search several times faster. The cost is that a committed index
+> adds a whole pack per change to Git history. See
+> [docs/decisions.md](docs/decisions.md#faster-search-overlap-earlier-hedge-packed-index-2026-12-04).
+
 `snapshot.json` contains a schema version, preparation timestamp, project, embedding profile, document count, and the complete active chunk list. Each chunk stores its vector filename, chunk hash, source path, heading, line range, and normalized Markdown text. Stored text supports lexical ranking and snippets without reading source files.
 
 Preparation publishes the snapshot atomically only after every referenced vector is complete and validated. A failed preparation leaves the previous snapshot usable; newly written, unreferenced vectors may be reused on the next preparation or removed by `gc`. The JSON snapshot is generated data and can be regenerated after a Git merge conflict.
@@ -807,3 +817,4 @@ Each amendment has a dated note in its main section; other sections it changes c
 | A9  | 2026-12-03 | §11                    | Search abstains on questions the notes cannot answer; responses carry `found` and, when empty, `reason`.               |
 | A10 | 2026-12-03 | §11                    | Abstention favours recall; responses with results carry `confidence` (`high`, `low` or `unrated`).                     |
 | A11 | 2026-12-04 | §11                    | An answer judge decides searches just below the abstention rule; responses carry `judge` (`status`, and `reason` on failure). |
+| A12 | 2026-12-04 | §8                     | Published vectors are one immutable packed file per snapshot; per-vector files only stage new and orphaned vectors.    |
