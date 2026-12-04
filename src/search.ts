@@ -315,42 +315,41 @@ export function judged(
   );
 }
 /**
- * What the judge reads: the best `JUDGE_PASSAGES` passages that pass the score
- * cutoff, in rerank order, each with its file, heading path and text. A passage
- * longer than `JUDGE_PASSAGE_CHARACTERS` is sent as the window of that length
- * centred on its excerpt, which shows the best-scored item when there is one.
+ * What the judge reads: the best `JUDGE_PASSAGES` passages in rerank order,
+ * whatever their score, each with its file, heading path and text. The answer
+ * is not always in a passage above the score cutoff (docs/decisions.md, "Judge
+ * the five best passages"). A passage longer than `JUDGE_PASSAGE_CHARACTERS`
+ * is sent as the window of that length centred on its excerpt, which shows the
+ * best-scored item when there is one.
  */
 export function judgePassages(
   snapshot: Snapshot,
   ranked: { chunk: StoredChunk; focus?: StoredItem; score: number }[],
   query: string,
-  minimumScore = MINIMUM_SCORE,
 ): JudgePassage[] {
-  return ranked
-    .filter(({ score }) => score >= minimumScore)
-    .slice(0, JUDGE_PASSAGES)
-    .map(({ chunk, focus }) => {
-      const characters = Array.from(chunk.text);
-      let text = chunk.text;
-      if (characters.length > JUDGE_PASSAGE_CHARACTERS) {
-        const { snippetSpan } = excerpt(snapshot, chunk, query, focus);
-        const centre = Math.floor((snippetSpan.start + snippetSpan.end) / 2) - chunk.start;
-        const start = Math.max(
-          0,
-          Math.min(
-            characters.length - JUDGE_PASSAGE_CHARACTERS,
-            centre - JUDGE_PASSAGE_CHARACTERS / 2,
-          ),
-        );
-        text = characters.slice(start, start + JUDGE_PASSAGE_CHARACTERS).join('');
-      }
-      return { source: chunk.source, section: chunk.headings.join(' > '), text };
-    });
+  return ranked.slice(0, JUDGE_PASSAGES).map(({ chunk, focus }) => {
+    const characters = Array.from(chunk.text);
+    let text = chunk.text;
+    if (characters.length > JUDGE_PASSAGE_CHARACTERS) {
+      const { snippetSpan } = excerpt(snapshot, chunk, query, focus);
+      const centre = Math.floor((snippetSpan.start + snippetSpan.end) / 2) - chunk.start;
+      const start = Math.max(
+        0,
+        Math.min(
+          characters.length - JUDGE_PASSAGE_CHARACTERS,
+          centre - JUDGE_PASSAGE_CHARACTERS / 2,
+        ),
+      );
+      text = characters.slice(start, start + JUDGE_PASSAGE_CHARACTERS).join('');
+    }
+    return { source: chunk.source, section: chunk.headings.join(' > '), text };
+  });
 }
 /**
  * The response's `judge`. `not_run`: search kept its results, or the best
  * passage was below the grey zone. `answered`: the judge quoted a passage that
- * answers, and the results are returned. `not_answered`: search abstained.
+ * answers, and the results are returned, with every quoted passage even when
+ * it scores below the cutoff. `not_answered`: search abstained.
  * `failed`: the call failed or ran out of time, and search abstained as it
  * would without the judge.
  */
@@ -393,7 +392,9 @@ function judgeCode(error: unknown): string {
   return describeError(judgeError(error)).code;
 }
 /**
- * Names the retrieval pipeline in every response. v6: the answer judge in the
+ * Names the retrieval pipeline in every response. v7: the judge reads the five
+ * best passages with prompt v3, and a quoted passage is returned below the
+ * cutoff (docs/decisions.md, "Judge the five best passages"); v6: the answer judge in the
  * grey zone below abstention (docs/decisions.md, "Ask a model when search
  * would abstain"); v5: list items and table
  * rows are reranked next to their passages (docs/decisions.md, "Index list
@@ -401,7 +402,7 @@ function judgeCode(error: unknown): string {
  * leg (docs/decisions.md, "Polish-aware lexical search"); v3: query expansion
  * off; v2 expanded every question.
  */
-export const RETRIEVAL_REVISION = 'qwen-voyage-v6';
+export const RETRIEVAL_REVISION = 'qwen-voyage-v7';
 /** The response's `expansion` when the stage is off: nothing was generated. */
 const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
@@ -683,10 +684,12 @@ export async function search(
     // Search would abstain, but the best passage is close: ask the judge whether
     // one of the best passages answers. Its failure never fails the search.
     let judgement: JudgeOutcome = { status: 'not_run' };
+    // Passages the judge quoted: returned even below the score cutoff.
+    const quotedPassages = new Set<StoredChunk>();
     const judging = options.judging !== undefined ? options.judging : judge;
     if (judging && judged(topRerank, topCosine, abstention, kind)) {
       try {
-        const passages = judgePassages(snapshot, ranked, query, minimumScore);
+        const passages = judgePassages(snapshot, ranked, query);
         const { answering } = passages.length
           ? await timedAsync('judge', () =>
               judging(
@@ -703,6 +706,7 @@ export async function search(
               ),
             )
           : { answering: [] };
+        for (const index of answering) quotedPassages.add(ranked[index]!.chunk);
         judgement = { status: answering.length ? 'answered' : 'not_answered' };
       } catch (error) {
         judgement = { status: 'failed', reason: judgeFailure(error), code: judgeCode(error) };
@@ -714,7 +718,7 @@ export async function search(
     const kept = !abstained || judgement.status === 'answered';
     const endExcerpts = begin('excerpts');
     const results = (kept ? ranked : [])
-      .filter(({ score }) => score >= minimumScore)
+      .filter(({ chunk, score }) => score >= minimumScore || quotedPassages.has(chunk))
       .slice(0, 8)
       .map(({ chunk, focus }, rank) => ({
         score: Math.round((1 / (rank + 1)) * 1e6) / 1e6,

@@ -206,17 +206,19 @@ For a non-empty snapshot, search:
 5. when step 4 abstains but the best passage is in a grey zone below the rule
    (a rerank score at least the cutoff and a lift of at least −0.15), asks an
    answer judge, `openai/gpt-6-luna` with reasoning `none`, whether one of the
-   best passages answers the question. It reads the question and up to five
-   passages above the cutoff, in rerank order, each with its path, heading
-   path and text (a passage over 2,000 code points as the 2,000 around its
-   excerpt). It returns, for each passage, whether it answers and a verbatim
-   quote of the answer. An answer counts only when its quote is in that
-   passage. If one passage answers, search returns its results as in step 3,
-   with `confidence: "low"`; otherwise it abstains. The judge decides only
+   best passages answers the question. It reads the question and the five
+   best passages in rerank order, whatever their score, each with its path,
+   heading path and text (a passage over 2,000 code points as the 2,000
+   around its excerpt). It returns, for each passage, whether it answers and
+   a verbatim quote of the answer. An answer counts only when its quote is in
+   that passage. If one passage answers, search returns its results as in
+   step 3, plus any quoted passage below the cutoff, in rerank order, with
+   `confidence: "low"`; otherwise it abstains. The judge decides only
    whether the notes answer: passwords and other values in the notes are
    answers like any other text. It runs on about 3% of answerable questions
    in the evaluation sets, and on 9% of all of them
-   ([decision](decisions.md#ask-a-model-when-search-would-abstain-2026-12-04)).
+   ([decision](decisions.md#ask-a-model-when-search-would-abstain-2026-12-04),
+   [follow-up](decisions.md#judge-the-five-best-passages-2026-12-04)).
 
 Query expansion is off. It asked a model for up to two keyword variants, two
 rephrasings and one short hypothetical passage, and searched with those too.
@@ -284,7 +286,7 @@ passage, the snippet is the best such window that holds the whole item (or lies
 inside an item longer than 400 code points). `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
 carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
-`retrievalRevision` (`qwen-voyage-v6`) and `found`, and, for a non-empty
+`retrievalRevision` (`qwen-voyage-v7`) and `found`, and, for a non-empty
 snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
 off, `status` is `off` and both counts are 0. When it is on, `status` is
 `complete` when no generated variant was dropped, `partial` when some were
@@ -660,12 +662,12 @@ or `unknown`.
 
 OpenRouter and the provider serving each model receive:
 
-| Command   | Model                                                                      | Data                                                                                                             |
-| --------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `prepare` | embedding model (`qwen/qwen3-embedding-8b`)                                | new or changed passages, each with project name, path and headings                                               |
-| `search`  | embedding model                                                            | the question                                                                                                     |
-| `search`  | reranker (`mongodb/rerank-2.5`)                                            | the question and up to 40 complete candidate passages with their context                                         |
-| `search`  | answer judge (`openai/gpt-6-luna`), only in the grey zone below abstention | the question and up to 5 passages above the cutoff, each with path, headings and up to 2,000 code points of text |
+| Command   | Model                                                                      | Data                                                                                               |
+| --------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `prepare` | embedding model (`qwen/qwen3-embedding-8b`)                                | new or changed passages, each with project name, path and headings                                 |
+| `search`  | embedding model                                                            | the question                                                                                       |
+| `search`  | reranker (`mongodb/rerank-2.5`)                                            | the question and up to 40 complete candidate passages with their context                           |
+| `search`  | answer judge (`openai/gpt-6-luna`), only in the grey zone below abstention | the question and the 5 best passages, each with path, headings and up to 2,000 code points of text |
 
 Search does not filter or withhold anything: a password, an IP or any other
 value in the indexed Markdown is searched, returned and sent to these

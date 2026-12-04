@@ -2112,3 +2112,139 @@ One entrypoint for local and CI verification, and a faster test step.
 - `ci-local.sh` requires Docker only when `GITHUB_ACTIONS=true` (a local shell
   with `CI=true` still skips `qa-clean.py` with a warning) and closes an open
   log group on failure.
+
+## Judge the five best passages (2026-12-04)
+
+Roadmap U24, follow-up. **Problem.** After U24, the migrated private corpus
+had two answerable questions that came back empty and one wrong judged
+answer:
+
+- **A correct passage rejected.** The answer to a where question is one entry
+  in a list under a heading that names the system it runs on. The judge read
+  the entry as naming the subject without the asked detail.
+- **The answer outside the judged passages.** Only two passages passed the
+  score cutoff, and the answer was the third, below it.
+- **A topical sentence accepted.** A yes/no question was answered by a
+  passage that names the asked term as one place in a list of places where
+  something else runs.
+
+**Finding: one capture is one sample.** The judge runs with reasoning `none`,
+and on borderline cases its verdict changes between identical requests. The
+captures replay the first verdict from the paid-call cache, so a capture
+shows one draw.
+
+- Four runs of the 61 grey-zone searches with the v2 prompt (the cached one
+  and three fresh) flipped three answerable questions; the correct passage
+  above was accepted in 2 of 4.
+- A synthetic unsupported question (dog-food u17, what a person said about
+  one module) that the cached v2 verdict rejects was answered in 4 of 33
+  fresh v2 samples.
+- How often a given verdict comes back drifts by the hour: the same request
+  went from 4 in 8 to 0 in 8 within the session.
+- One prompt draft rejected the wrong answer in 7 of 7 samples. Later, run
+  side by side, the same draft rejected it in 5 of 6 and the same text
+  without its trailing newline in 0 of 6.
+
+So every variant below was compared on repeated fresh samples run at the same
+time, not on one cached capture.
+
+**What changed.**
+
+- **The five best passages.** The judge reads the five best passages in
+  rerank order, whatever their score (`judgePassages` in `src/search.ts`).
+  Before, it read only those above the 0.4355 cutoff: 2.5 per judged search
+  on average, now 5. The grey zone, the quote check and the timeout are
+  unchanged.
+- **A quoted passage is returned.** When the judge quotes a passage below
+  the cutoff, search returns it with the passages above the cutoff, in rerank
+  order, still with `confidence: "low"`. Passages below the cutoff that it
+  did not quote stay out.
+- **Prompt v3** (`answer_judge_v3`). It adds these rules to v2:
+  - a list item or table row means what it says under its heading and file;
+  - a rule that lists what needs approval, or what may be done without
+    asking, settles a permission question for anything it names or plainly
+    covers;
+  - a where question is also answered by a list of a host's or system's
+    services or tools that names the thing;
+  - for what a person said about something, the statement must be about that
+    very thing, not about something else;
+  - the question and the notes may be in different languages;
+  - the quote is copied from the passage's text, never from its file or
+    section.
+- `retrievalRevision` is `qwen-voyage-v7`.
+
+**Samples.** Grey-zone searches only (61 on all sets), as samples answered
+out of samples run. v2: seven runs of all 61 (the v6 capture and six fresh).
+v3: three runs of all 61 (the v7 capture and two fresh), plus 8 to 18 fresh
+samples of the questions named below, run beside v2 where both are given.
+
+| Question                                                   | v2, cutoff passages | v3, five best     |
+| ---------------------------------------------------------- | ------------------- | ----------------- |
+| Private: correct list entry rejected                       | 3/7                 | 11/11             |
+| Private: answer below the cutoff                           | 0/7                 | 11/11             |
+| Private: topical sentence accepted (unsupported in effect) | 7/7 wrong           | 11/11 wrong       |
+| The 9 other answerable questions in the zone (all sets)    | 61/63               | 51/51             |
+| Synthetic u17, flat layout (unsupported)                   | 4/33                | 1/21              |
+| Every other unsupported question in the zone               | 0 in every sample   | 0 in every sample |
+
+The two v2 misses among the 9 are a synthetic how question and a synthetic
+question in the headed layout, each answered in 6 of 7 v2 samples and in
+every v3 sample.
+
+**Captures.** Before (v6) and after (v7), with `mongodb/rerank-2.5`, expansion
+off, and rerank scores from the paid-call cache. useful@8 and nDCG@8 are over
+answerable questions; g and f also have the unit-credited score from U18.
+
+| Set                                        | Answerable empty | Unsupported answered | useful@8      | nDCG@8        |
+| ------------------------------------------ | ---------------- | -------------------- | ------------- | ------------- |
+| g                                          | 0/39 → 0/39      | 1/11 → 1/11          | 0.692 → 0.692 | 0.418 → 0.418 |
+| g, unit-credited                           |                  |                      | 0.769 → 0.769 | 0.458 → 0.458 |
+| f                                          | 1/39 → 1/39      | 3/11 → 3/11          | 0.564 → 0.564 | 0.498 → 0.498 |
+| notes                                      | 0/73 → 0/73      | 2/31 → 2/31          | 1.000 → 1.000 | 0.987 → 0.987 |
+| notes-flat                                 | 0/73 → 0/73      | 8/31 → 9/31          | 1.000 → 1.000 | 0.983 → 0.983 |
+| Private corpus, earlier copy (119 queries) | 0/93 → 0/93      | 0/26 → 0/26          | —             | —             |
+| Private corpus, migrated (143 queries)     | 2/117 → 0/117    | 2/26 → 2/26          | —             | —             |
+| Owner control questions (hit in top 3)     | 25/25 → 25/25    | —                    | —             | —             |
+
+The notes-flat increase is u17: the v7 capture drew its 1 answer in 21 v3
+samples, where the v6 capture had drawn one of v2's 29 rejections in 33. The
+migrated corpus still has two answers that show no remapped expected file: the
+U24 note outside the remap, and the wrong answer above.
+
+**Rejected variants**, all on fresh samples:
+
+- **Reasoning `low`.** A synthetic how question went from answered to 0 of
+  3, the correct list entry fell to 2 of 3, and the wrong answer stayed in 1
+  of 3. Run side by side on a few questions, the call took about as long as
+  with `none`.
+- **A "same verb" rule** ("X runs in Y" does not answer "can I do Z in Y").
+  It rejected the wrong answer only in some drafts, by noise, and cost recall:
+  the synthetic SSH how question, whose answer is the key setup, fell to 3 of 8.
+- **A `why` or `asks` field** before each verdict: no steady change to the
+  wrong answer.
+- **A score floor for judged passages** (0.30 or 0.35): the same outcomes as
+  no floor.
+- **Quoted passages first.** It moved one g question, raising g
+  unit-credited nDCG@8 from 0.458 to 0.465. It is left for a later change.
+
+**What it does not fix.** The wrong yes/no answer above: v2 and v3 accept it
+in every sample. Nothing short of wording tuned to that one question changed
+it, so it ships unchanged rather than overfitted.
+
+**Cost.** A judged search now sends about twice the passage text: 305 passages
+over the 61 searches, up from 155. Its first call billed $0.000286 on average,
+and $0.000062 when the provider had the prompt cached, against $0.000147 and
+$0.000066 for v2 in U24. At the evaluation sets' 9.1% judged rate, an average
+search costs about $0.000013 more (+3%); at the answerable rate of 2.8%, under
+1%.
+
+**Latency.** Only judged searches change, 9.1% of the evaluation searches and
+2.8% of answerable ones, so search p50 does not move. The judge call alone,
+uncached, sequential per set: p50 912 ms and p95 1.41 s, against 684–728 ms
+and 1.0–1.06 s in U24. Run side by side on the same 61 requests, v3 and v2
+took the same time (p50 1.59–1.60 s and 1.66–1.72 s, 61 calls in parallel). One
+call of the 61 took 4.0 s, past the 3 s cap: in a real search that one
+abstains with `judge.status: "failed"`, as before.
+
+The evaluation billed $0.375 by the key's usage, including any other use of
+the key in that window; no capture paid for embeddings or reranks again.
