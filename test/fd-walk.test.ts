@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   scanSources,
   sourceHashes,
+  sourceWalk,
   walkSources,
   type ScanReuse,
   type WalkOptions,
@@ -15,7 +16,7 @@ afterEach(cleanup);
 
 // The walk goes by file descriptor only on Linux (/proc/self/fd); elsewhere it is
 // the path walk that test/source-invalid.test.ts covers.
-const linux = process.platform !== 'linux';
+const notLinux = process.platform !== 'linux';
 
 function notes(files: Record<string, string>) {
   const root = fixture();
@@ -63,7 +64,7 @@ function walk(root: string, options?: WalkOptions, before?: (source: string) => 
 }
 const openDescriptors = () => readdirSync('/proc/self/fd').length;
 
-test.skipIf(linux)(
+test.skipIf(notLinux)(
   'a folder swapped for a symlink after it is opened is named, and the outside never read',
   () => {
     for (const swapped of ['.agent/knowledge', '.agent/knowledge/sub']) {
@@ -98,7 +99,7 @@ test.skipIf(linux)(
   },
 );
 
-test.skipIf(linux)("a note's parent swapped before the note is opened is refused", () => {
+test.skipIf(notLinux)("a note's parent swapped before the note is opened is refused", () => {
   for (const [replace, reason] of [
     [(root: string) => swapForSymlink(root, '.agent/knowledge/sub', outside()), 'symlink'],
     [
@@ -145,7 +146,41 @@ test.skipIf(linux)("a note's parent swapped before the note is opened is refused
   });
 });
 
-test.skipIf(linux)('every descriptor is closed, and one folder per depth is open', () => {
+test.skipIf(notLinux)('a folder renamed or removed after it is opened is not an error', () => {
+  const renames: Record<string, (root: string) => void> = {
+    'a folder renamed in place': (root) =>
+      renameSync(join(root, '.agent/knowledge/sub'), join(root, '.agent/knowledge/sub2')),
+    'a source root moved away': (root) =>
+      renameSync(join(root, '.agent/knowledge'), join(fixture(), 'moved')),
+  };
+  for (const rename of Object.values(renames)) {
+    const root = notes({
+      '.agent/knowledge/sub/a.md': '# A\ninside-a',
+      '.agent/knowledge/sub/b.md': '# B\ninside-b',
+      '.agent/decisions/d.md': '# D\ninside-d',
+    });
+    const { read, error } = walk(root, undefined, (source) => {
+      if (source === '.agent/knowledge/sub/a.md') rename(root);
+    });
+    // The folder that was opened is read to its end; the next scan sees the change.
+    expect(error).toBeUndefined();
+    expect(read).toEqual({
+      '.agent/knowledge/sub/a.md': '# A\ninside-a',
+      '.agent/knowledge/sub/b.md': '# B\ninside-b',
+      '.agent/decisions/d.md': '# D\ninside-d',
+    });
+  }
+});
+
+test('status names the walk: by descriptor on Linux, by path elsewhere or without /proc', () => {
+  const root = fixture();
+  expect(sourceWalk(root)).toBe(notLinux ? 'path' : 'descriptor');
+  for (const proc of [join(root, 'no-proc'), fixture()])
+    expect(sourceWalk(root, proc)).toBe('path');
+  expect(sourceWalk(join(root, 'missing'))).toBe('path');
+});
+
+test.skipIf(notLinux)('every descriptor is closed, and one folder per depth is open', () => {
   const root = notes({
     '.agent/knowledge/a/b/c/x.md': '# X\none',
     '.agent/knowledge/a/y.md': '# Y\ntwo',
@@ -180,7 +215,7 @@ test.skipIf(linux)('every descriptor is closed, and one folder per depth is open
   expect(openDescriptors()).toBe(before);
 });
 
-test.skipIf(linux)('without /proc the walk goes by path, with the same result', () => {
+test.skipIf(notLinux)('without /proc the walk goes by path, with the same result', () => {
   const root = notes({
     '.agent/knowledge/a.md': '# A\none',
     '.agent/knowledge/sub/b.md': '# B\ntwo',

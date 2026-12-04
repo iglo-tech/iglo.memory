@@ -163,6 +163,8 @@ try {
     throw new Error('stale hint');
   if (status.schemaVersion !== 4 || status.lexicalProfile !== 'identifier-bm25-v1')
     throw new Error('status provenance missing');
+  if (status.sourceWalk !== (process.platform === 'linux' ? 'descriptor' : 'path'))
+    throw new Error('status source walk');
   const beforeGc = await run(['gc']);
   if (beforeGc.removedVectors !== 0) throw new Error('active deletion');
   const empty = await run(['prepare']);

@@ -1,6 +1,12 @@
 import { AppError, describeError, type Stage } from '@/src/errors';
 import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, EXPANSION_ENABLED, type Config } from '@/src/config';
-import { compareUtf8, formattedInput, sourceHashes, type SourceDocument } from '@/src/chunks';
+import {
+  compareUtf8,
+  formattedInput,
+  sourceHashes,
+  sourceWalk,
+  type SourceDocument,
+} from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
 import { embed } from '@/src/embedding';
@@ -874,7 +880,12 @@ export async function status(
     };
   });
   const { sources, ...counts } = index;
-  return { ...counts, freshness: freshness(root, sources), credentials: credentials() };
+  return {
+    ...counts,
+    freshness: freshness(root, sources),
+    sourceWalk: sourceWalk(root),
+    credentials: credentials(),
+  };
 }
 export async function gc(root: string, config: Config) {
   return withIndexLock(root, () => collect(root, readSnapshot(root, config)));
