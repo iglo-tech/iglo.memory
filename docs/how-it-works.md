@@ -137,8 +137,10 @@ For a non-empty snapshot, search:
 2. fuses both passage lists with reciprocal-rank fusion (constant 60) into at
    most 40 candidates, and both item lists the same way;
 3. sends the original question to the `mongodb/rerank-2.5` reranker (Voyage
-   rerank-2.5) with the best 32 complete candidate passages and the best
-   items, 40 documents in all (more passages when there are fewer items). An
+   rerank-2.5) with 32 complete candidate passages and the best items, 40
+   documents in all (more passages when there are fewer items). The 32 always
+   include the top eight of each list, so a passage only one list found is
+   not cut. An
    item and its passage are one result, scored by the better of the two; the
    passage is returned once. Search keeps up to eight passages above a fixed
    score cutoff;

@@ -104,30 +104,60 @@ export function fuseItems(lists: {
   );
 }
 /**
- * The reranked pool: the best `RERANK_POOL.passages` fused passages, then the
- * best fused items up to `RERANK_POOL.total` documents (the reranker takes at
- * most 40), then more passages if slots are left. A search reranks about as
- * many tokens as before items existed (items are short), and exactly the same
- * passages when a corpus has no items.
+ * The reranked pool: `RERANK_POOL.passages` fused passages, then the best fused
+ * items up to `RERANK_POOL.total` documents (the reranker takes at most 40),
+ * then more passages if slots are left. The passages fusion guarantees (the top
+ * 8 of each original list, see `guaranteedPassages`) are kept first: a passage
+ * found by one list only, such as an exact identifier BM25 ranks first, fuses
+ * below every passage both lists found. Passages keep their fused order. A
+ * search reranks about as many tokens as before items existed (items are
+ * short), and exactly the same passages when a corpus has no items.
  */
 export const RERANK_POOL = { passages: 32, total: 40 };
 export function rerankPool(
   passages: Candidate[],
   items: Candidate<StoredItem>[],
+  guaranteed: ReadonlySet<string> = new Set(),
   pool = RERANK_POOL,
 ): Candidate<Unit>[] {
-  const chosen: Candidate<Unit>[] = passages.slice(0, pool.passages);
-  chosen.push(...items.slice(0, Math.max(0, pool.total - chosen.length)));
-  chosen.push(...passages.slice(pool.passages, pool.passages + pool.total - chosen.length));
-  return chosen;
+  const taken = Math.min(
+    items.length,
+    Math.max(0, pool.total - Math.min(passages.length, pool.passages)),
+  );
+  const room = Math.max(0, pool.total - taken);
+  const kept = new Set(
+    passages.filter(({ chunk }) => guaranteed.has(chunk.passageId)).slice(0, room),
+  );
+  for (const candidate of passages) {
+    if (kept.size >= room) break;
+    kept.add(candidate);
+  }
+  return [...passages.filter((candidate) => kept.has(candidate)), ...items.slice(0, taken)];
 }
+/** The first `count` distinct passages of each original list, which fusion keeps. */
+export function guaranteedPassages(
+  lists: { vector: Candidate[]; lexical: Candidate[] },
+  count = 8,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const list of [lists.vector, lists.lexical]) {
+    const seen = new Set<string>();
+    for (const { chunk } of list) {
+      if (seen.size >= count) break;
+      seen.add(fusionKey(chunk));
+      ids.add(chunk.passageId);
+    }
+  }
+  return ids;
+}
+const fusionKey = (chunk: StoredChunk) => JSON.stringify([chunk.source, chunk.start, chunk.end]);
 export function fuseCandidates(
   lists: { vector: Candidate[]; lexical: Candidate[] },
   expanded: Candidate[][] = [],
 ): Candidate[] {
   const scores = new Map<string, Candidate>();
   const protectedIds = new Set<string>();
-  const key = (chunk: StoredChunk) => JSON.stringify([chunk.source, chunk.start, chunk.end]);
+  const key = fusionKey;
   const channels = [
     { candidates: lists.vector, original: true },
     { candidates: lists.lexical, original: true },
@@ -404,7 +434,11 @@ export async function search(
       expanded.push(vectorCandidates(snapshot.chunks, vectors, vector, norms));
     }
     const items = fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms));
-    const candidates = rerankPool(fuseCandidates(lists, expanded), items);
+    const candidates = rerankPool(
+      fuseCandidates(lists, expanded),
+      items,
+      guaranteedPassages(lists),
+    );
     checkSearchDeadline(deadline);
     const scores = await (options.reranking ?? rerank)(
       query,

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { chunkItems, chunkSource, formattedInput } from '@/src/chunks';
 import { prepare } from '@/src/prepare';
 import { excerpt } from '@/src/presentation';
-import { ABSTENTION, rerankPool, search } from '@/src/search';
+import { ABSTENTION, fuseCandidates, guaranteedPassages, rerankPool, search } from '@/src/search';
 import { indexPath, readSnapshot } from '@/src/store';
 import { cleanup, repository } from '@/test/helpers';
 
@@ -50,6 +50,10 @@ test('a passage with one item, frontmatter lists and thematic breaks yield none'
   expect(items('# A\n- only one bullet\n\nprose\n')).toEqual([]);
   expect(items('---\ntags:\n- a\n- b\n---\n# T\ntext\n')).toEqual([]);
   expect(items('# A\n* * *\n- one\n')).toEqual([]);
+  // One character of content is enough; a bare marker or punctuation is not,
+  // and a passage left with one item after that gets none.
+  expect(items('# A\n- A\n- 5\n1. X\n').map((item) => item.text)).toEqual(['- A', '- 5', '1. X']);
+  expect(items('# A\n- A\n- !!!\n')).toEqual([]);
   // Deterministic: the store derives items again when it reads a snapshot.
   const markdown = '# A\n- one\n- two\n';
   expect(items(markdown)).toEqual(items(markdown));
@@ -115,7 +119,7 @@ test('prepare stores items; an older index fails search clearly until prepare re
 
 test('an item and its passage are one result whose excerpt shows the item', async () => {
   const filler = Array.from(
-    { length: 30 },
+    { length: 15 },
     (_, i) => `- Notatka ${i}: zwykły wpis bez znaczenia`,
   ).join('\n');
   const markdown = `# Zasady\n${filler}\n- Deploy po merge do main robi CI\n${filler}\n`;
@@ -124,7 +128,9 @@ test('an item and its passage are one result whose excerpt shows the item', asyn
   const snapshot = readSnapshot(root, config);
   expect(snapshot.chunks.length).toBeGreaterThan(0);
   let sent: string[] = [];
-  const result = await search(root, config, 'kiedy jest deploy', embedding, () => 'fixture', {
+  // No word of the question is in the note, so only the item can move the
+  // snippet off the passage's first window.
+  const result = await search(root, config, 'kiedy jest wydanie', embedding, () => 'fixture', {
     minimumScore: 0.3,
     abstention: null,
     reranking: async (_query, documents) => {
@@ -143,6 +149,7 @@ test('an item and its passage are one result whose excerpt shows the item', asyn
   const parent = snapshot.chunks.find((chunk) => chunk.passageId === top.passageId)!;
   expect(parent).toBeDefined();
   expect(top.snippet).toContain('Deploy po merge do main robi CI');
+  expect(excerpt(snapshot, parent, 'kiedy jest wydanie').snippet).not.toContain('Deploy');
   // The passage is returned once, though its items were reranked too.
   expect(new Set(result.results.map((r) => r.passageId)).size).toBe(result.results.length);
   expect(
@@ -189,6 +196,33 @@ test('the pool keeps 32 passages and 8 items, and back-fills passages without it
   expect(mixed.filter((c: { chunk: object }) => 'parent' in c.chunk)).toHaveLength(8);
   expect(rerankPool(passages, [])).toEqual(passages);
   expect(rerankPool(passages, some.slice(0, 3))).toHaveLength(40);
+  // Few passages leave the free slots to items.
+  expect(rerankPool(passages.slice(0, 10), some)).toHaveLength(30);
+});
+
+test('the pool keeps a passage only one list found, even when 32 passages fuse above it', () => {
+  const chunk = (i: number) =>
+    ({ source: 'n.md', start: i * 10, end: i * 10 + 5, passageId: `p${i}` }) as never;
+  const list = (ids: number[]) => ids.map((i) => ({ chunk: chunk(i), score: 1 }));
+  const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+  const lists = { vector: list(range(40)), lexical: list([49, ...range(39)]) };
+  const fused = fuseCandidates(lists);
+  // BM25's first hit fuses below every passage both lists found.
+  expect(fused.findIndex(({ chunk }) => chunk.passageId === 'p49')).toBe(39);
+  const items = Array.from({ length: 8 }, (_, i) => ({
+    chunk: { passageId: `i${i}`, parent: 'p0' },
+    score: 1,
+  })) as never[];
+  const pool = rerankPool(fused, items, guaranteedPassages(lists));
+  const ids = pool.map(({ chunk }) => chunk.passageId);
+  expect(pool).toHaveLength(40);
+  expect(ids).toContain('p49');
+  expect(ids.filter((id) => id.startsWith('i'))).toHaveLength(8);
+  // Every guaranteed passage is kept; passages stay in fused order.
+  for (const id of guaranteedPassages(lists)) expect(ids).toContain(id);
+  expect(ids.slice(0, 32)).toEqual(
+    fused.map(({ chunk }) => chunk.passageId).filter((id) => ids.includes(id)),
+  );
 });
 
 test('a focused excerpt keeps the usual window when it holds the item', () => {

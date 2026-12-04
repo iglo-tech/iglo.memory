@@ -1198,17 +1198,21 @@ row on its own help, and at what cost?
   item's embedding input is the passage's context (project, path, heading
   path), then a lead, then the item. The lead is the table's header row, or
   the first line of each list item it is nested in. Code blocks, frontmatter
-  and thematic breaks are skipped. Items are a pure function of their
+  and thematic breaks are skipped, and so is an item with no letter or digit
+  after its marker. A passage left with one item gets none. Items are a pure function of their
   passage: section passages and their chunker identity are unchanged.
 - The snapshot is schema 3. Each item stores only its ID and vector. On load
   the store derives items again from their passages and requires an exact
   match, so a tampered or stale item is `INDEX_INVALID`. Items have their own
   BM25 statistics (`itemLexical`), over lead and item text.
 - Search ranks items in their own vector and BM25 lists and fuses them as
-  passages are fused. The reranker gets the best 32 fused passages and then
-  the best items, 40 documents in all. When there are fewer items, it gets
-  more passages, so a corpus without lists reranks exactly what it did
-  before.
+  passages are fused. The reranker gets 32 fused passages and then the best
+  items, 40 documents in all. The 32 start with the passages fusion
+  guarantees, the top 8 of each list. A passage only one list found, such as
+  an exact identifier BM25 ranks first, fuses below every passage both lists
+  found, and a plain cut at 32 would drop it. When there are fewer items,
+  the reranker gets more passages, so a corpus without lists reranks exactly
+  what it did before.
 - An item and its passage are one family, scored by the better of the two,
   and the passage is returned once. When an item scored better, the snippet
   must show it. The usual window is kept when it holds the whole item.
@@ -1249,7 +1253,9 @@ with few items. The abstention outcomes were the same with both pools.
 
 **Results.** Captures of every set with `mongodb/rerank-2.5` and expansion
 off, before (`main` at `400779e`) and after. Rerank scores come
-from a persistent store, so ablations replay at no cost.
+from a persistent store, so ablations replay at no cost. Keeping the
+guaranteed passages in the pool changed the reranked documents of 17 of the
+570 questions and the results of 3 (one g, two f). No figure below moved.
 
 | Set                                        | Answerable empty | Unsupported answered | useful@8      | nDCG@8                                   |
 | ------------------------------------------ | ---------------- | -------------------- | ------------- | ---------------------------------------- |

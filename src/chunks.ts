@@ -317,13 +317,15 @@ export function chunkMarkdown(
   return chunkSource(project, source, markdown, model).chunks;
 }
 const BULLET = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]+\S/;
+const BULLET_MARKER = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/;
 const THEMATIC_BREAK = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const TABLE_DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 const width = (indent: string) => indent.replace(/\t/g, '    ').length;
 /**
  * The list items and table rows of one passage, each as its own unit (see
- * `Item`). A passage with fewer than two such units gets none: the passage is
- * then already as focused as its unit. Fenced code, indented code, headings and
+ * `Item`). A unit with no letter or digit after its marker, or one too large to
+ * embed, is skipped. A passage left with fewer than two units gets none: the
+ * passage is then already as focused as its unit. Fenced code, indented code, headings and
  * a leading frontmatter block never form units. A list item spans its first line
  * and its continuation lines, up to its first nested item; a nested item's lead
  * is the first line of each enclosing item. A table row's lead is the header
@@ -415,7 +417,7 @@ export function chunkItems(project: string, chunk: Chunk, model = QWEN_MODEL): I
     const offset = starts[unit.first]!;
     const end = starts[unit.last]! + Array.from(lines[unit.last]!).length;
     const text = chars.slice(offset, end).join('');
-    if (!/[\p{L}\p{N}]/u.test(text.replace(BULLET, ''))) continue;
+    if (!/[\p{L}\p{N}]/u.test(text.replace(BULLET_MARKER, ''))) continue;
     const start = chunk.start + offset;
     const item: Item = {
       source: chunk.source,
@@ -437,7 +439,7 @@ export function chunkItems(project: string, chunk: Chunk, model = QWEN_MODEL): I
     item.chunkHash = 'sha256:' + sha256(prefix + item.lead + text);
     items.push(item);
   }
-  return items;
+  return items.length < 2 ? [] : items;
 }
 export function scanSources(
   root: string,
