@@ -51,7 +51,9 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
   citing a passage. If `status` (or a similar field) says `superseded`,
   `deprecated`, `rejected`, `draft` or the like, do not present the passage as
   current: say what it is, and search for what replaced it. Search never hides
-  or reorders a passage because of its metadata.
+  or reorders a passage because of its metadata. No `metadata` anywhere after
+  an upgrade to v0.1.15 or later: run `iglo.memory prepare` once (`status`
+  does not flag an index built by an older version).
 - `confidence`: `high` means the best passage clearly answers. `low` means it
   only just passed, or a model judged it to answer: read the passages before
   relying on them. `unrated` means no calibrated check ran (another embedding
