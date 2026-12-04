@@ -322,6 +322,8 @@ test('the default Qwen profile abstains by rerank lift over the best cosine', as
         expansion: noOp,
         reranking: async (_query, documents) =>
           documents.map((_, index) => ({ index, score: 0.8 })),
+        // The rule alone: the answer judge (test/judge.test.ts) would call a provider.
+        judging: null,
       },
     );
   // Cosine 1 against every passage: a 0.8 rerank score, below the confident
@@ -359,6 +361,7 @@ test('an open question is answered by an on-topic passage the reranker scores be
       {
         expansion: noOp,
         reranking: async (_query, documents) => documents.map((_, index) => ({ index, score })),
+        judging: null,
       },
     );
   // Best cosine 0.81, rerank 0.75: lift -0.06. A value question abstains; an

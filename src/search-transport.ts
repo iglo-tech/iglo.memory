@@ -3,7 +3,7 @@ import { AppError } from '@/src/errors';
 export type SearchTransportOptions = {
   deadline: number;
   maxBytes: number;
-  code: 'EMBEDDING_FAILED' | 'RERANK_FAILED' | 'EXPANSION_FAILED';
+  code: 'EMBEDDING_FAILED' | 'RERANK_FAILED' | 'EXPANSION_FAILED' | 'JUDGE_FAILED';
   signal?: AbortSignal;
   /** Start the second request this many ms after the first while it is still pending. */
   hedgeAfter?: number;
@@ -153,7 +153,9 @@ export async function requestSearchJson(
           ? 'embedding'
           : code === 'EXPANSION_FAILED'
             ? 'expansion'
-            : 'rerank',
+            : code === 'JUDGE_FAILED'
+              ? 'judge'
+              : 'rerank',
       reason,
     });
   const checkActive = () => {

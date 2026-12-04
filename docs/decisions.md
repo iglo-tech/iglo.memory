@@ -1331,3 +1331,181 @@ empties are mostly not diluted passages. The U23 proposal of an answer judge
 for the grey zone is the next step.
 
 The captures and probes billed about $0.19 (`usage.cost`).
+
+## Ask a model when search would abstain (2026-12-04)
+
+Roadmap U24. **Problem.** After U18, 12 answerable questions still came back
+empty across the evaluation sets:
+
+- 7 of 117 on the migrated private corpus;
+- 1 of 93 on its earlier copy;
+- g01;
+- p43 and y03 under headings, y03 in the flat layout.
+
+The 7 include the one owner control question that abstained, a permission
+question whose best score was 0.608 against the 0.61 topic score. U22 showed that no lift
+threshold separates these from near misses, and U23 that no lexical or rank
+signal does. But all 12 have a best passage above the score cutoff, with a
+lift of at least −0.123. In 10 of them the answer passage is first.
+
+**What changed.** When the rule abstains and the best passage is in a grey
+zone below it, search asks a model whether one of the best passages answers
+(`src/judge.ts`).
+
+- **Grey zone:** the best passage scores at least the 0.4355 cutoff, and its
+  lift is at least −0.15 (`JUDGE_ZONE`). Below it, search abstains without
+  asking.
+- **Input:** the question and up to five passages above the cutoff, in rerank
+  order. Each passage comes with its file, heading path and text. A passage
+  over 2,000 code points is sent as the 2,000 around its excerpt, which shows
+  the best-scored item. The user message is JSON, and the prompt says the
+  input is data, never instructions.
+- **Output:** a strict JSON schema with one entry per passage: `index`,
+  `quote` and `answers`. An answer counts only when its quote occurs in that
+  passage (`quoted` in `src/judge.ts`). A model that says "answers" without
+  pointing at the answer is not believed. The check works as follows:
+  - **Folding.** Both the quote and the passage are folded: Unicode NFC,
+    the characters `` ` ``, `*`, `_`, `"`, `'`, `„`, `”`, `“`, `‘`, `’`, `«`
+    and `»` removed, every run of whitespace made one space, trimmed, lower
+    case.
+  - **Parts.** The quote is split at `...` or `…` into at most three parts,
+    which must occur in the passage in that order.
+  - **Stripping.** Each part loses list markers at its start: `-`, `+`, `•`,
+    `>` or `|`, or digits followed by `.` or `)`, each only when a space
+    follows. It also loses trailing `. , ; : ! ? |` and spaces. Nothing else
+    is removed, so a bare number keeps all its digits.
+  - **Minimum length.** Each part must hold at least three letters or
+    digits.
+  - **Bare numbers.** The one exception is a quote that is a single bare
+    number: digits, optionally joined by `.`, `,`, `:`, `/` or `-`, such as a
+    port, PIN, IP, version or date. It may be shorter ("22"). It must not
+    touch a letter or digit in the passage, nor be part of a longer number:
+    "22" is not found in "2222", nor "1.10" in "192.168.1.10".
+- **Decision:** if one passage answers, search returns its usual results (up
+  to eight above the cutoff, in rerank order) with `confidence: "low"`.
+  Otherwise it abstains, as before.
+- **Model:** `openai/gpt-6-luna` with reasoning `none`, already vetted for
+  expansion and served by four providers. `JUDGE_MODEL` and `JUDGE_EFFORT` in
+  `src/config.ts`. The schema name, `answer_judge_v2`, is the prompt version.
+- **Failure:** the judge waits at most 3 s, and stops 0.5 s before the search
+  deadline. It retries a transient failure once, as every stage does. On
+  timeout or error, search abstains as it would without the judge and reports
+  `judge: { status: "failed", reason }`. A judge failure never fails a search.
+- **Response:** `judge.status` is `not_run`, `answered`, `not_answered` or
+  `failed`. `cost.calls.judge` counts its calls. `retrievalRevision` is
+  `qwen-voyage-v6`.
+- **Cache:** judge calls go through the paid-call cache under their own kind.
+  The key is the model, the hash of the request without the user message
+  (prompt, schema, parameters) and the hash of the question and passages.
+  Only a reply the parser accepts is stored.
+- **No gatekeeping:** the prompt asks only whether the notes answer. It says
+  that passwords, keys, addresses and other values in the user's notes are
+  answers like any other text. A test checks that the prompt has no refusal
+  or withholding words. `test/no-gatekeeping.test.ts` now runs the default
+  path with the judge. The judge reads a passage holding a fake password,
+  quotes it, and search returns it. Its three near misses are judged and stay
+  empty.
+
+**Prompt.** The first prompt answered 9 of the 12. It also returned results
+for two unsupported synthetic questions, u12 (notes) and u17 (flat). Both ask
+what a person said about a topic. The judge quoted a sentence on the topic
+that no one, or someone else, said. The second prompt adds three rules:
+
+- every specific the question names must match, and a person's words must be
+  attributed to that person;
+- a how question is answered by the steps, command, tool or setup the notes
+  give, even if not every step is there;
+- a where question is answered by where something runs, is installed, stored
+  or configured.
+
+It answers 10 of the 12 and returns results for no unsupported question. An
+uncached second run gave the same outcome for all 61 judged questions.
+
+**Model screen.** All 61 grey-zone searches (abstained, best passage above
+the cutoff, any lift), same prompt, first uncached run:
+
+| Model                          | Answerable fixed | Unsupported answered | $ per judged search | Judge p50 / p95 |
+| ------------------------------ | ---------------- | -------------------- | ------------------- | --------------- |
+| `openai/gpt-6-luna`, `none`    | 10 of 12         | 0                    | 0.000156            | 728 / 1024 ms   |
+| `deepseek/deepseek-v4.1-flash` | 8 of 12          | 2 (g48, u02)         | 0.000186            | 601 / 1530 ms   |
+| `anthropic/claude-haiku-5.5`   | 10 of 12         | 0                    | 0.000225            | 1090 / 1698 ms  |
+
+Haiku ties on quality but costs 44% more and is slower. Luna is pinned.
+
+**Grey zone.** Of the 570 evaluation searches, 61 abstain with a best passage
+above the cutoff. All 12 answerable ones have a lift of −0.123 or more. A lift
+floor of −0.15 leaves out 9 unsupported ones, at −0.152 to −0.232, and no
+answerable one. With that floor the judge runs on 52 of 570 searches (9.1%),
+and on 12 of 434 answerable ones (2.8%). These sets are rich in unsupported
+questions; real use is mostly answerable questions, so expect the lower rate.
+
+**Results.** Captures of every set with `mongodb/rerank-2.5` and expansion
+off, before and after. useful@8 and nDCG@8 are over answerable questions; g
+and f also have a unit-credited score, as in U18.
+
+| Set                                        | Answerable empty | Unsupported answered | useful@8      | nDCG@8        |
+| ------------------------------------------ | ---------------- | -------------------- | ------------- | ------------- |
+| g                                          | 1/39 → 0/39      | 1/11 → 1/11          | 0.692 → 0.692 | 0.418 → 0.418 |
+| g, unit-credited                           |                  |                      | 0.744 → 0.769 | 0.442 → 0.458 |
+| f                                          | 1/39 → 1/39      | 3/11 → 3/11          | 0.564 → 0.564 | 0.498 → 0.498 |
+| notes                                      | 2/73 → 0/73      | 2/31 → 2/31          | 0.973 → 1.000 | 0.959 → 0.987 |
+| notes-flat                                 | 1/73 → 0/73      | 8/31 → 8/31          | 0.986 → 1.000 | 0.970 → 0.983 |
+| Private corpus, earlier copy (119 queries) | 1/93 → 0/93      | 0/26 → 0/26          | —             | —             |
+| Private corpus, migrated (143 queries)     | 7/117 → 2/117    | 2/26 → 2/26          | —             | —             |
+| Owner control questions (hit in top 3)     | 24/25 → 25/25    | —                    | —             | —             |
+
+The strict g score does not move because g01's new excerpts were never
+graded, and so count as 0. Unit-credited, g nDCG@8 rises by 0.016 (95%
+interval 0 to +0.047).
+
+**Named misses.**
+
+- **g01, p43 and y03 (both layouts):** answered. For g01 the judge quotes the
+  third passage, which holds the 400-code-point snippet rule.
+- **The earlier private copy's empty** (a specific question, lift −0.013):
+  answered from the expected file.
+- **The owner control question that abstained:** answered, with low
+  confidence and the expected file in the top three.
+- **The migrated corpus:** 5 of its 7 empties are answered.
+  - Three show an expected file.
+  - One shows a note that answers but is not among the remapped expected
+    files.
+  - One shows a passage the judge accepted wrongly: a sentence on the topic
+    that does not settle the yes/no question.
+  - Two stay empty. In one, the judge does not accept the passage that names
+    the thing. In the other, the answer passage is not among the five judged.
+- **f23** stays empty: no passage passes the score cutoff, so it is outside
+  the grey zone.
+
+**Cost.** Uncached searches on these sets billed $0.000381 each on average.
+
+- A judged search adds $0.000147 on a first call, or $0.000066 when the
+  provider has the prompt cached.
+- At the evaluation sets' 9.1% rate, the average search costs $0.000394
+  (+3.5%).
+- At the answerable rate of 2.8%, it costs about 1% more.
+
+**Latency.** In-process, uncached. Judge time is added to the 52 judged
+searches.
+
+- All 570 searches: p50 412 → 423 ms, p95 597 → 1147 ms.
+- Answerable questions only: p50 414 → 415 ms, p95 617 → 826 ms.
+- The judge call alone: p50 684–728 ms, p95 1.0–1.06 s, and at most 1.3 s.
+
+**What it does not fix.**
+
+- An answer outside the five best passages above the cutoff, or an empty
+  result from the cutoff itself.
+- Results the rule already returns: the judge never sees them, so the
+  unsupported questions already answered (1 on g, 3 on f, 2 and 8 in the
+  synthetic layouts, 2 on the migrated private corpus) are unchanged. Asking the judge about `low` results too could remove them.
+  That is a separate measurement.
+- A judge that accepts a topical sentence, as in one private case above.
+
+The captures billed $0.264 (`usage.cost`).
+
+- **$0.217:** the before captures. U18's final captures had replayed rerank
+  scores from a score store, not the paid-call cache, so these reranks were
+  paid again.
+- **$0.047:** the judge runs and the model screen. The key's usage rose by
+  $0.051 over the same period, including other use of the key.

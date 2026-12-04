@@ -5,7 +5,8 @@
  * be applied here without searching again.
  *
  * Usage:
- *   bun scripts/retrieval-eval/variant-report.ts [--rule RULE.json] [--g-reference CAPTURES.json] \
+ *   bun scripts/retrieval-eval/variant-report.ts [--rule RULE.json] [--judge-zone SCORE,LIFT|off] \
+ *     [--g-reference CAPTURES.json] \
  *     [--fresh CONFIG.json --baseline SUMMARY.json --review REVIEW.json] SET=CAPTURES.json...
  *
  * SET is `g` (held-out-3 questions g01-g50) or `f` (fresh questions f01-f50);
@@ -22,6 +23,9 @@
  *   topicScore?, strongLift, confidentScore } | null }`. Default: the product's rule. A
  *   capture searched with rerank off always uses no cutoff and no abstention,
  *   as search does for that variant.
+ * - `--judge-zone SCORE,LIFT`: where a capture's recorded judge verdict keeps
+ *   results the rule abstains on (default: the product's `JUDGE_ZONE`, or the
+ *   rule file's `judgeZone`); `--judge-zone off` ignores verdicts.
  * - g or f is scored with computeFresh against the stock baseline of SUMMARY (a
  *   fresh-run observation summary), so `baseline.useful8` and `baseline.ndcg8`
  *   are the release gates' paired deltas. With `--g-reference`, the variant is
@@ -49,15 +53,32 @@ import {
 import { withUngradedAsZero } from '@/scripts/retrieval-eval/rescore';
 import type { Excerpt } from '@/scripts/retrieval-eval/scoring';
 import { questionKind } from '@/src/question';
-import { ABSTENTION, abstains, MINIMUM_SCORE, type Abstention } from '@/src/search';
+import {
+  ABSTENTION,
+  abstains,
+  JUDGE_ZONE,
+  judged,
+  MINIMUM_SCORE,
+  type Abstention,
+  type JudgeZone,
+} from '@/src/search';
 
 export type Rule = {
   minimumScore: number;
   abstention: Abstention | null;
   /** Fields copied from the shipped rule rather than fitted (variant-fit.ts). */
   unfitted?: string[];
+  /**
+   * Where a recorded judge verdict (capture.judge) may keep results that the
+   * rule abstains on. Absent or null: no judge, as before it existed.
+   */
+  judgeZone?: JudgeZone | null;
 };
-export const PRODUCT_RULE: Rule = { minimumScore: MINIMUM_SCORE, abstention: ABSTENTION };
+export const PRODUCT_RULE: Rule = {
+  minimumScore: MINIMUM_SCORE,
+  abstention: ABSTENTION,
+  judgeZone: JUDGE_ZONE,
+};
 
 const repository = join(import.meta.dir, '../..');
 const DOGFOOD = join(repository, 'docs/evaluation/dogfood-pl');
@@ -71,8 +92,16 @@ export function displayed(capture: Capture, rule: Rule) {
   // abstention reads passage scores only, as search does.
   const score = familyScores(capture);
   const top = passageCandidates(capture)[0]?.rerank ?? 0;
-  if (abstains(top, capture.topCosine, effective.abstention, questionKind(capture.query)))
-    return [];
+  const kind = questionKind(capture.query);
+  if (abstains(top, capture.topCosine, effective.abstention, kind)) {
+    const zone = 'judgeZone' in effective ? effective.judgeZone : null;
+    if (
+      !zone ||
+      capture.judge?.status !== 'answered' ||
+      !judged(top, capture.topCosine, effective.abstention, kind, zone)
+    )
+      return [];
+  }
   return capture.results.filter((r) => score.get(r.passageId)! >= effective.minimumScore);
 }
 
@@ -382,7 +411,21 @@ if (import.meta.main) {
     review: option('--review'),
     reference: option('--g-reference'),
   };
-  const rule: Rule = rulePath ? await Bun.file(rulePath).json() : PRODUCT_RULE;
+  // --judge-zone SCORE,LIFT narrows or widens the zone; --judge-zone off ignores verdicts.
+  const zone = option('--judge-zone');
+  const read: Rule = rulePath ? await Bun.file(rulePath).json() : PRODUCT_RULE;
+  const rule: Rule =
+    zone === undefined
+      ? read
+      : {
+          ...read,
+          judgeZone:
+            zone === 'off'
+              ? null
+              : (([minimumScore, minimumLift]) => ({ minimumScore, minimumLift }))(
+                  zone.split(',').map(Number) as [number, number],
+                ),
+        };
   if (!args.length) {
     process.stderr.write('Usage: see the header of variant-report.ts\n');
     process.exit(1);

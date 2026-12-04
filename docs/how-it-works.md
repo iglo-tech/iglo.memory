@@ -159,7 +159,21 @@ For a non-empty snapshot, search:
    ([decision](decisions.md#permission-and-how-to-questions-2026-12-03)). Results kept only by a lift
    below 0.07 are marked low confidence. This check applies only to the
    default Qwen embedding model, for which it was calibrated
-   ([decision](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03)).
+   ([decision](decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03));
+5. when step 4 abstains but the best passage is in a grey zone below the rule
+   (a rerank score at least the cutoff and a lift of at least −0.15), asks an
+   answer judge, `openai/gpt-6-luna` with reasoning `none`, whether one of the
+   best passages answers the question. It reads the question and up to five
+   passages above the cutoff, in rerank order, each with its path, heading
+   path and text (a passage over 2,000 code points as the 2,000 around its
+   excerpt). It returns, for each passage, whether it answers and a verbatim
+   quote of the answer. An answer counts only when its quote is in that
+   passage. If one passage answers, search returns its results as in step 3,
+   with `confidence: "low"`; otherwise it abstains. The judge decides only
+   whether the notes answer: passwords and other values in the notes are
+   answers like any other text. It runs on about 3% of answerable questions
+   in the evaluation sets, and on 9% of all of them
+   ([decision](decisions.md#ask-a-model-when-search-would-abstain-2026-12-04)).
 
 Query expansion is off. It asked a model for up to two keyword variants, two
 rephrasings and one short hypothetical passage, and searched with those too.
@@ -173,8 +187,11 @@ an exact name, flag, path or number, or is otherwise malformed, is dropped and
 the others are kept; if all are dropped, search uses the original question
 alone.
 
-Any provider failure, invalid provider output or timeout is an error. There is
-no partial result and no keyword-only fallback. One 30-second deadline covers
+Any provider failure, invalid provider output or timeout is an error, except
+in the answer judge. There is no partial result and no keyword-only fallback.
+The judge waits at most 3 seconds, and stops half a second before the search
+deadline. When it fails or runs out of time, search abstains as it would
+without it and reports `judge.status: "failed"` with a `reason`. One 30-second deadline covers
 lock wait, loading, all provider calls and output. Each provider request is
 limited to ten seconds and the remaining time. Each stage sends at most two
 requests. When a query embedding has not answered after two seconds, search
@@ -191,13 +208,18 @@ passage, the snippet is the best such window that holds the whole item (or lies
 inside an item longer than 400 code points). `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
 carries `query`, `preparedAt`, `responseVersion`, `scoreKind`,
-`retrievalRevision` (`qwen-voyage-v5`) and `found`, and, for a non-empty
+`retrievalRevision` (`qwen-voyage-v6`) and `found`, and, for a non-empty
 snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
 off, `status` is `off` and both counts are 0. When it is on, `status` is
 `complete` when no generated variant was dropped, `partial` when some were
 dropped and others used, and `skipped` when all were dropped and only the
 original question was searched; `variants` counts the variants used and
-`dropped` the rejected ones. `found` is
+`dropped` the rejected ones. `judge` is `{ "status" }`: `not_run` when search
+kept its results or the best passage was below the grey zone, `answered` when
+the judge quoted a passage that answers and the results are returned,
+`not_answered` when it found none and search abstained, and `failed` (with
+`reason`: `timeout`, `transport`, `rate_limit`, `provider`, `invalid_response`
+or `budget`) when the call failed and search abstained. `found` is
 `true` when `results` is non-empty, and then `confidence` is `high`, `low` or
 `unrated`. `low` means the best passage only just cleared the abstention check:
 in calibration about a third of those questions were not answered by the notes,
@@ -207,7 +229,7 @@ has no calibrated check. Otherwise `found` is `false`, and `reason` is
 cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
 provider). `cost` reports this search's provider use: `spentUsd` (billed cost
 from provider responses), `unknownCostRequests`, and per call type
-(`embedding`, `expansion`, `rerank`) the calls served from the cache
+(`embedding`, `expansion`, `rerank`, `judge`) the calls served from the cache
 (`cached`), the calls sent (`paid`; embeddings count inputs), the HTTP
 `requests` made, backup and retry requests included, and their `spentUsd`.
 On a cold search `unknownCostRequests` is often 1. When the question's
@@ -221,18 +243,19 @@ question). In 277 measured searches, every unknown cost was such a request.
 Every paid provider call goes through a persistent, content-addressed cache
 shared by all worktrees of the user. Keys hold no source text, only hashes:
 
-| Call      | Key                                                                                  |
-| --------- | ------------------------------------------------------------------------------------ |
-| Embedding | model, requested dimensions (none today), SHA-256 of the exact input text            |
-| Expansion | model, prompt version (hash of the request minus the question), hash of the question |
-| Rerank    | model, hash of the question, hashes of the documents in order, hash of the options   |
+| Call      | Key                                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------------------- |
+| Embedding | model, requested dimensions (none today), SHA-256 of the exact input text                             |
+| Expansion | model, prompt version (hash of the request minus the question), hash of the question                  |
+| Rerank    | model, hash of the question, hashes of the documents in order, hash of the options                    |
+| Judge     | model, prompt version (hash of the request minus the user message), hash of the question and passages |
 
 Embeddings are cached per input, so a request with some cached inputs sends
 only the others. A changed passage, question, model, prompt or option is a new
 key; nothing is ever invalidated in place. Only successful, well-formed
 responses are stored: errors, truncated expansions and rate limits are not.
 An embedding entry stores the float32 vector the parser would keep; an
-expansion or rerank entry stores the provider's response body. Either way the
+expansion, judge or rerank entry stores the provider's response body. Either way the
 search code parses the same values it would have received, so a cached search
 ranks exactly as an uncached one given the same provider responses.
 
@@ -354,11 +377,12 @@ chmod 600 ~/.config/iglo.memory/credentials.json
 
 OpenRouter and the provider serving each model receive:
 
-| Command   | Model                                       | Data                                                                     |
-| --------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| `prepare` | embedding model (`qwen/qwen3-embedding-8b`) | new or changed passages, each with project name, path and headings       |
-| `search`  | embedding model                             | the question                                                             |
-| `search`  | reranker (`mongodb/rerank-2.5`)             | the question and up to 40 complete candidate passages with their context |
+| Command   | Model                                                                      | Data                                                                                                             |
+| --------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `prepare` | embedding model (`qwen/qwen3-embedding-8b`)                                | new or changed passages, each with project name, path and headings                                               |
+| `search`  | embedding model                                                            | the question                                                                                                     |
+| `search`  | reranker (`mongodb/rerank-2.5`)                                            | the question and up to 40 complete candidate passages with their context                                         |
+| `search`  | answer judge (`openai/gpt-6-luna`), only in the grey zone below abstention | the question and up to 5 passages above the cutoff, each with path, headings and up to 2,000 code points of text |
 
 Search does not filter or withhold anything: a password, an IP or any other
 value in the indexed Markdown is searched, returned and sent to these

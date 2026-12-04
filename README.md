@@ -141,7 +141,10 @@ confidence. When your notes don't answer the question, search says so instead
 of returning near misses: `results` is empty, `found` is `false` and `reason`
 is `no_relevant_passages`. Search prefers returning a weak match to missing an
 answer: when the match is weak, `confidence` is `"low"`, so check those passages
-before relying on them. An index with no notes gives `reason: "empty_index"`
+before relying on them. When search would come back empty but its best passages
+come close, a small hosted model reads up to five of them and says whether one
+answers the question. If one does, search returns its results with
+`confidence: "low"` and `judge.status: "answered"`. An index with no notes gives `reason: "empty_index"`
 instead. `expansion` is `off`: search uses your question as written (query
 rephrasing measured no better and was turned off). Every field is described in
 [how it works](docs/how-it-works.md#search).
@@ -207,7 +210,10 @@ it to the company that runs each model. Their data policies apply.
 - **`search`** sends your question to be rephrased, and sends your question,
   rephrasings of it and a short generated description of the topic for
   embedding. It also sends your question with up to 40 matching passages (with
-  the same context) to put them in order.
+  the same context) to put them in order. When search would otherwise come
+  back empty but a passage comes close, it also sends your question and up to
+  five of those passages (path, headings and text) to a small model that
+  checks whether one answers it.
 
 Never sent: files outside the two indexed folders, including `.agent/inbox/`.
 `prepare` does not send unchanged passages again. `init`, `status` and `gc`

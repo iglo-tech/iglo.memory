@@ -13,6 +13,7 @@ import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
 import { collect, loadVectors, readSnapshot, type Snapshot } from '@/src/store';
 import { costSince, PaidCache } from '@/src/paid-cache';
+import { judge, JUDGE_PASSAGE_CHARACTERS, JUDGE_PASSAGES, type JudgePassage } from '@/src/judge';
 
 function norm(values: ArrayLike<number>): number {
   let sum = 0;
@@ -283,13 +284,90 @@ export function confidence(topRerank: number, topCosine: number, rule: Abstentio
     : ('low' as const);
 }
 /**
- * Names the retrieval pipeline in every response. v5: list items and table
+ * The grey zone below the abstention rule where the answer judge
+ * (src/judge.ts) decides: the best passage scores at least `minimumScore` and
+ * its lift is at least `minimumLift`. Below it search abstains without asking.
+ * Fitted on the evaluation sets (docs/decisions.md, "Ask a model when search
+ * would abstain"); on the scale of the default reranker.
+ */
+export type JudgeZone = { minimumScore: number; minimumLift: number };
+export const JUDGE_ZONE: JudgeZone = { minimumScore: MINIMUM_SCORE, minimumLift: -0.15 };
+/** Whether a search that abstains under `rule` asks the judge. */
+export function judged(
+  topRerank: number,
+  topCosine: number,
+  rule: Abstention | null,
+  kind: QuestionKind = 'specific',
+  zone: JudgeZone = JUDGE_ZONE,
+) {
+  return (
+    abstains(topRerank, topCosine, rule, kind) &&
+    topRerank >= zone.minimumScore &&
+    topRerank - topCosine >= zone.minimumLift
+  );
+}
+/**
+ * What the judge reads: the best `JUDGE_PASSAGES` passages that pass the score
+ * cutoff, in rerank order, each with its file, heading path and text. A passage
+ * longer than `JUDGE_PASSAGE_CHARACTERS` is sent as the window of that length
+ * centred on its excerpt, which shows the best-scored item when there is one.
+ */
+export function judgePassages(
+  snapshot: Snapshot,
+  ranked: { chunk: StoredChunk; focus?: StoredItem; score: number }[],
+  query: string,
+  minimumScore = MINIMUM_SCORE,
+): JudgePassage[] {
+  return ranked
+    .filter(({ score }) => score >= minimumScore)
+    .slice(0, JUDGE_PASSAGES)
+    .map(({ chunk, focus }) => {
+      const characters = Array.from(chunk.text);
+      let text = chunk.text;
+      if (characters.length > JUDGE_PASSAGE_CHARACTERS) {
+        const { snippetSpan } = excerpt(snapshot, chunk, query, focus);
+        const centre = Math.floor((snippetSpan.start + snippetSpan.end) / 2) - chunk.start;
+        const start = Math.max(
+          0,
+          Math.min(
+            characters.length - JUDGE_PASSAGE_CHARACTERS,
+            centre - JUDGE_PASSAGE_CHARACTERS / 2,
+          ),
+        );
+        text = characters.slice(start, start + JUDGE_PASSAGE_CHARACTERS).join('');
+      }
+      return { source: chunk.source, section: chunk.headings.join(' > '), text };
+    });
+}
+/**
+ * The response's `judge`. `not_run`: search kept its results, or the best
+ * passage was below the grey zone. `answered`: the judge quoted a passage that
+ * answers, and the results are returned. `not_answered`: search abstained.
+ * `failed`: the call failed or ran out of time, and search abstained as it
+ * would without the judge.
+ */
+export type JudgeOutcome =
+  | { status: 'not_run' | 'answered' | 'not_answered' }
+  | { status: 'failed'; reason: string };
+/** Longest wait for the judge, and the time kept for the rest of the search. */
+export const JUDGE_TIMEOUT_MS = 3000;
+const JUDGE_RESERVE_MS = 500;
+/** Why the judge failed: `timeout`, a transport reason, or an error code. */
+function judgeFailure(error: unknown): string {
+  if (!(error instanceof AppError)) return 'internal';
+  if (error.code === 'SEARCH_TIMEOUT') return 'timeout';
+  return error.details && 'reason' in error.details ? error.details.reason : error.code;
+}
+/**
+ * Names the retrieval pipeline in every response. v6: the answer judge in the
+ * grey zone below abstention (docs/decisions.md, "Ask a model when search
+ * would abstain"); v5: list items and table
  * rows are reranked next to their passages (docs/decisions.md, "Index list
  * items and table rows"); v4: the Polish-aware lexical
  * leg (docs/decisions.md, "Polish-aware lexical search"); v3: query expansion
  * off; v2 expanded every question.
  */
-export const RETRIEVAL_REVISION = 'qwen-voyage-v5';
+export const RETRIEVAL_REVISION = 'qwen-voyage-v6';
 /** The response's `expansion` when the stage is off: nothing was generated. */
 const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
@@ -314,6 +392,8 @@ export async function search(
     minimumScore?: number;
     /** `null` turns abstention off; the default depends on the embedding model. */
     abstention?: Abstention | null;
+    /** The answer judge; `null` turns it off (search then abstains as before). */
+    judging?: typeof judge | null;
     /** Paid-call cache and meter. Without one, calls are metered but not cached. */
     cache?: PaidCache;
     /** Provider transport under the cache; tests replace it. */
@@ -464,8 +544,37 @@ export async function search(
     const topRerank =
         scores.find(({ index }) => !('parent' in candidates[index]!.chunk))?.score ?? 0,
       topCosine = lists.vector[0]?.score ?? 0;
-    const abstained = abstains(topRerank, topCosine, abstention, questionKind(query));
-    const results = families(abstained ? [] : scores, candidates, byId)
+    const kind = questionKind(query);
+    const abstained = abstains(topRerank, topCosine, abstention, kind);
+    const ranked = families(scores, candidates, byId);
+    // Search would abstain, but the best passage is close: ask the judge whether
+    // one of the best passages answers. Its failure never fails the search.
+    let judgement: JudgeOutcome = { status: 'not_run' };
+    const judging = options.judging !== undefined ? options.judging : judge;
+    if (judging && judged(topRerank, topCosine, abstention, kind)) {
+      try {
+        const passages = judgePassages(snapshot, ranked, query, minimumScore);
+        const { answering } = passages.length
+          ? await judging(
+              query,
+              passages,
+              key,
+              {
+                deadline: Math.min(
+                  deadline - JUDGE_RESERVE_MS,
+                  performance.now() + JUDGE_TIMEOUT_MS,
+                ),
+              },
+              request,
+            )
+          : { answering: [] };
+        judgement = { status: answering.length ? 'answered' : 'not_answered' };
+      } catch (error) {
+        judgement = { status: 'failed', reason: judgeFailure(error) };
+      }
+    }
+    const kept = !abstained || judgement.status === 'answered';
+    const results = (kept ? ranked : [])
       .filter(({ score }) => score >= minimumScore)
       .slice(0, 8)
       .map(({ chunk, focus }, rank) => ({
@@ -487,6 +596,7 @@ export async function search(
         retrievalRevision: RETRIEVAL_REVISION,
         preparedAt: snapshot.preparedAt,
         expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
+        judge: judgement,
         cost: cost(),
         found: false,
         reason: 'no_relevant_passages',
@@ -499,9 +609,11 @@ export async function search(
       retrievalRevision: RETRIEVAL_REVISION,
       preparedAt: snapshot.preparedAt,
       expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
+      judge: judgement,
       cost: cost(),
       found: true,
-      confidence: confidence(topRerank, topCosine, abstention),
+      // A judged answer is below the rule: the reader should check it.
+      confidence: abstained ? ('low' as const) : confidence(topRerank, topCosine, abstention),
       results,
     };
   } catch (error) {

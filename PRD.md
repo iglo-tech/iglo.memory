@@ -473,6 +473,15 @@ If no relevant result exists:
 > embedding model). The field is additive and `responseVersion` stays 2. See
 > [docs/decisions.md](docs/decisions.md#abstain-less-recall-first-lift-threshold-2026-12-03).
 
+> **Amendment 2026-12-04 (A11).** When search would abstain but its best
+> passage is just below the rule, a small model judges whether one of the best
+> passages answers. If it does, the results are returned with `confidence:
+> "low"`. Every response for a non-empty index carries `judge`: `{ "status" }`,
+> one of `not_run`, `answered`, `not_answered` or `failed` (with `reason`). A
+> failed judge never fails the search: it abstains as before. The field is
+> additive and `responseVersion` stays 2. See
+> [docs/decisions.md](docs/decisions.md#ask-a-model-when-search-would-abstain-2026-12-04).
+
 The output must never include full documents by default. The agent receives enough information to identify and read the source file itself.
 
 `preparedAt` identifies the snapshot's preparation time; it is not a freshness check or a guarantee that source locations still match current files.
@@ -797,3 +806,4 @@ Each amendment has a dated note in its main section; other sections it changes c
 | A8  | 2026-12-03 | §10, §11, §17          | Expansion variants that fail validation are dropped and reported in `expansion`, instead of failing the search.        |
 | A9  | 2026-12-03 | §11                    | Search abstains on questions the notes cannot answer; responses carry `found` and, when empty, `reason`.               |
 | A10 | 2026-12-03 | §11                    | Abstention favours recall; responses with results carry `confidence` (`high`, `low` or `unrated`).                     |
+| A11 | 2026-12-04 | §11                    | An answer judge decides searches just below the abstention rule; responses carry `judge` (`status`, and `reason` on failure). |
