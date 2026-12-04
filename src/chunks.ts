@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync, type BigIntStats } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
-import { directory, missing, readBytes, readBytesWithStat } from '@/src/files';
+import { missing, readBytes, readBytesWithStat } from '@/src/files';
 import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
 /**
@@ -538,35 +538,106 @@ function unchanged(path: string, stored: FileStat | undefined): boolean {
     String(stat.ino) === stored.ino
   );
 }
-const decode = (bytes: Uint8Array) =>
-  new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+/** Why a source path failed: a fixed vocabulary, never exception text. */
+type SourceProblem =
+  | 'symlink'
+  | 'not_directory'
+  | 'not_regular_file'
+  | 'unreadable'
+  | 'invalid_utf8'
+  | 'unprocessable';
+/** How many offending paths SOURCE_INVALID lists; `fileCount` has the total. */
+const SOURCE_INVALID_LIMIT = 20;
+class SourceFailure extends Error {
+  constructor(readonly reason: SourceProblem) {
+    super(reason);
+  }
+}
+/** A system call's error as a reason; a refused symlink is ELOOP under O_NOFOLLOW. */
+function osProblem(error: unknown): SourceProblem | undefined {
+  if (!(error instanceof Error && 'syscall' in error && 'code' in error)) return undefined;
+  return error.code === 'ELOOP'
+    ? 'symlink'
+    : error.code === 'ENOTDIR'
+      ? 'not_directory'
+      : 'unreadable';
+}
+function problemOf(error: unknown): SourceProblem {
+  if (error instanceof SourceFailure) return error.reason;
+  return osProblem(error) ?? 'unprocessable';
+}
+/** Reads a source file with `reader`; a failure without an errno is a non-regular file. */
+function readSource<T>(path: string, reader: (path: string) => T): T {
+  try {
+    return reader(path);
+  } catch (error) {
+    throw new SourceFailure(osProblem(error) ?? 'not_regular_file');
+  }
+}
+function decode(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new SourceFailure('invalid_utf8');
+  }
+}
+/** Whether `relative` is a real directory, or why not; missing roots throw ENOENT. */
+function checkDirectory(root: string, relative: string): void {
+  const stat = lstatSync(join(root, relative));
+  if (stat.isSymbolicLink()) throw new SourceFailure('symlink');
+  if (!stat.isDirectory()) throw new SourceFailure('not_directory');
+}
 /**
  * Visits every indexed Markdown file under the source roots in a fixed order,
  * with its repository-relative path and absolute path. Returns the roots that
- * are missing; any other problem, in the walk or in `visit`, is SOURCE_INVALID.
+ * are missing. Any other problem, in the walk or in `visit`, is SOURCE_INVALID
+ * naming the offending repository-relative paths with a fixed `reason`
+ * (docs/decisions.md, "Name the offending file in SOURCE_INVALID"). The walk
+ * goes on past an offending path so one error lists them all; after the first,
+ * files are only read and decoded, not visited.
  */
 function walkSources(root: string, visit: (source: string, path: string) => void): string[] {
   const excluded = new Set(['.git', 'node_modules', 'dist', 'build', '.env']);
+  const files: { path: string; reason: SourceProblem }[] = [];
+  let fileCount = 0;
+  const fail = (path: string, error: unknown) => {
+    if (fileCount++ < SOURCE_INVALID_LIMIT) files.push({ path, reason: problemOf(error) });
+  };
   function scan(relative: string) {
-    const path = join(root, relative);
-    directory(path);
-    for (const entry of readdirSync(path, { withFileTypes: true }).sort((a, b) =>
+    let entries;
+    try {
+      entries = readdirSync(join(root, relative), { withFileTypes: true });
+    } catch (error) {
+      fail(relative, error);
+      return;
+    }
+    for (const entry of entries.sort((a, b) =>
       Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)),
     )) {
       if (excluded.has(entry.name) || entry.name.startsWith('.env.')) continue;
       const next = relative + '/' + entry.name;
-      if (entry.isSymbolicLink()) throw new AppError('SOURCE_INVALID');
-      if (entry.isDirectory()) scan(next);
-      else if (entry.isFile() && entry.name.endsWith('.md')) visit(next, join(root, next));
+      if (entry.isSymbolicLink()) fail(next, new SourceFailure('symlink'));
+      else if (entry.isDirectory()) scan(next);
+      else if (entry.isFile() && entry.name.endsWith('.md')) {
+        const path = join(root, next);
+        try {
+          if (fileCount) decode(readSource(path, readBytes));
+          else visit(next, path);
+        } catch (error) {
+          fail(next, error);
+        }
+      }
     }
   }
   // A missing root is reported, not skipped: prepare decides whether that would lose documents.
   const missingRoots: string[] = [];
+  let at = '.agent';
   try {
-    directory(join(root, '.agent'));
+    checkDirectory(root, at);
     for (const relative of SOURCE_ROOTS) {
+      at = relative;
       try {
-        directory(join(root, relative));
+        checkDirectory(root, relative);
       } catch (error) {
         if (!missing(error)) throw error;
         missingRoots.push(relative);
@@ -574,10 +645,12 @@ function walkSources(root: string, visit: (source: string, path: string) => void
       }
       scan(relative);
     }
-    return missingRoots;
-  } catch {
-    throw new AppError('SOURCE_INVALID');
+  } catch (error) {
+    fail(at, error);
   }
+  if (fileCount)
+    throw new AppError('SOURCE_INVALID', { reason: files[0]!.reason, files, fileCount });
+  return missingRoots;
 }
 /** A source as a snapshot stored it, with its passages and items in order. */
 export type StoredSource = { document: SourceDocument; chunks: Chunk[]; items: Item[] };
@@ -616,7 +689,7 @@ export function scanSources(
       reused++;
       return;
     }
-    const { bytes, stat, stable } = readBytesWithStat(path);
+    const { bytes, stat, stable } = readSource(path, readBytesWithStat);
     const parsed = chunkSource(project, source, decode(bytes), model);
     // Any doubt leaves the stat out, and the next scan reads the file again.
     if (stable && stat.mtimeNs < reuse.racyAfter && stat.ctimeNs < reuse.racyAfter)
@@ -650,8 +723,7 @@ export function sourceHashes(
       hashes.set(source, stored.sourceHash);
       return;
     }
-    const text = decode(readBytes(path));
-    if (!text.isWellFormed()) throw new AppError('SOURCE_INVALID');
+    const text = decode(readSource(path, readBytes));
     hashes.set(source, 'sha256:' + sha256(text.replace(/\r\n?/g, '\n')));
   });
   return hashes;

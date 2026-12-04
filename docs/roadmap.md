@@ -65,7 +65,7 @@ the item says so.
 |   16 | U18 | Keep unrelated bullets out of one passage in flat note lists            | P2       | M      | Done: items rank; abstention unchanged                 |
 |   17 | M1  | Ship an agent usage guide and skill file, including folder roles        | P2       | S      | Done: `docs/agent-skill/iglo-memory/SKILL.md`          |
 |   18 | M2  | `get <passageId>` returns the full prepared passage                     | P2       | M      | Done: `get`, several IDs per call                      |
-|   19 | U5  | Name the offending file in `SOURCE_INVALID`                             | P2       | S      | Proposal                                               |
+|   19 | U5  | Name the offending file in `SOURCE_INVALID`                             | P2       | S      | Done: `files` with path and reason                     |
 |   20 | A1  | Fail `prepare` when a source root is missing                            | P2       | S      | Done ([#13])                                           |
 |   21 | U12 | Remove or validate the half-implemented `retrieval.model` setting       | P2       | S      | Done ([#14])                                           |
 |   22 | U6  | Add `--help`, and accept queries that start with `-`                    | P2       | S      | Done ([#13])                                           |
@@ -432,7 +432,7 @@ each project's README or docs. None of these tools was run.
   its §19. Most README and `docs/how-it-works.md` fixes had already landed in
   [#9]. After U12, `docs/how-it-works.md` documents `retrieval.model`.
 
-### U5. Name the offending file in `SOURCE_INVALID` — P2, _needs decision_
+### U5. Name the offending file in `SOURCE_INVALID` — P2
 
 - **What:** Add the repo-relative path and a reason (symlink, invalid UTF-8,
   unreadable) to the error details. Repository paths are not secrets.
@@ -446,6 +446,13 @@ each project's README or docs. None of these tools was run.
   reason value may be added, never exception text.
 - **Source:** `src/chunks.ts:269`, `:285-287` (the catch-all rethrow),
   `src/errors.ts:21-22`, `:38-44`, `:50`.
+- **Status:** Done 2026-12-04, decided under the owner's startup direction.
+  `SOURCE_INVALID` lists the offending repository-relative paths in `files`
+  (first 20, with `fileCount`), each with a fixed `reason` (`symlink`,
+  `not_directory`, `not_regular_file`, `unreadable`, `invalid_utf8`,
+  `unprocessable`) and an action per reason. `status` `freshness` carries the
+  same fields. See `docs/decisions.md`, "Name the offending file in
+  SOURCE_INVALID".
 
 ### U6. Add `--help`, and accept queries that start with `-` — P2
 

@@ -2,8 +2,9 @@
 export type Stage = 'embedding' | 'rerank' | 'expansion' | 'judge';
 
 /**
- * Structured details. Only fixed values, counts and settings: never exception
- * text, provider bodies, note text or keys.
+ * Structured details. Only fixed values, counts, settings and, for
+ * SOURCE_INVALID, repository-relative note paths: never exception text,
+ * absolute paths, provider bodies, note text or keys.
  */
 export type ErrorDetails = {
   stage?: Stage;
@@ -26,6 +27,13 @@ export type ErrorDetails = {
   sources?: string[];
   /** PASSAGE_NOT_FOUND with reason unknown_id: the well-formed IDs the snapshot lacks. */
   passageIds?: string[];
+  /**
+   * SOURCE_INVALID: the offending paths, relative to the repository root, in walk
+   * order, each with a reason from a fixed vocabulary; at most 20.
+   */
+  files?: { path: string; reason: string }[];
+  /** SOURCE_INVALID: how many paths offend, listed or not. */
+  fileCount?: number;
 };
 
 type Spec = {
@@ -51,6 +59,27 @@ const modelAction = (details: ErrorDetails) =>
   details.stage === 'embedding'
     ? 'Check embedding.model in .agent/memory.json (default qwen/qwen3-embedding-8b). If the model was retired, choose another, then run iglo.memory prepare (it re-embeds every passage).'
     : `The ${details.stage ?? 'provider'} model is pinned by iglo.memory. Update iglo.memory to the latest release; if that does not help, report it at https://github.com/iglo-tech/iglo.memory/issues.`;
+
+/** What to do about each SOURCE_INVALID reason; a path is never part of the text. */
+const SOURCE_FIXES: Record<string, string> = {
+  symlink:
+    'Replace each symlink with the file or folder it points to, or move it out of .agent/knowledge and .agent/decisions (symlinks are not allowed).',
+  not_directory:
+    'Make .agent, .agent/knowledge and .agent/decisions real folders: move a file of that name away, then run iglo.memory init.',
+  not_regular_file: 'Replace each listed path with a regular Markdown file, or remove it.',
+  unreadable:
+    'Make each listed path readable by the current user (chmod u+r for a file, u+rx for a folder).',
+  invalid_utf8: 'Re-save each listed file as UTF-8.',
+  unprocessable:
+    'Move the listed file out of the indexed folders to index the rest, and report it at https://github.com/iglo-tech/iglo.memory/issues.',
+};
+function sourceAction(details: ErrorDetails): string {
+  const reasons = [...new Set((details.files ?? []).map((file) => file.reason))];
+  const fixes = reasons.map((reason) => SOURCE_FIXES[reason]).filter(Boolean);
+  return fixes.length
+    ? `${fixes.join(' ')} Then run iglo.memory prepare.`
+    : 'Look in .agent/knowledge and .agent/decisions for symlinks (not allowed), unreadable files or files that are not UTF-8, then run iglo.memory prepare.';
+}
 
 /** A provider glitch: a reply that failed validation. Other stage failures are permanent. */
 const invalidReply = (details: ErrorDetails) => details.reason === 'invalid_response';
@@ -144,8 +173,7 @@ const specs = {
   },
   SOURCE_INVALID: {
     message: 'Could not read the configured Markdown sources.',
-    action:
-      'Look in .agent/knowledge and .agent/decisions for symlinks (not allowed), unreadable files or files that are not UTF-8, then run iglo.memory prepare.',
+    action: sourceAction,
     retryable: false,
   },
   SOURCE_MISSING: {
@@ -293,7 +321,9 @@ function describe(code: ErrorCode, details: ErrorDetails) {
  * The agent-facing description of an error: stable `code`, one-line
  * `message`, the `action` to take, whether a plain retry may help and, when it
  * may, after how many seconds. Never serialize an arbitrary exception: it may
- * contain paths, input or secrets.
+ * contain paths, input or secrets. The one exception to "no paths":
+ * SOURCE_INVALID names the offending notes by repository-relative path, each
+ * with a fixed reason. Never an absolute path, exception text or file content.
  */
 export function describeError(error: unknown) {
   return error instanceof AppError

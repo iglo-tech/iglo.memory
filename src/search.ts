@@ -756,7 +756,8 @@ export async function search(
 /**
  * Whether the published snapshot still matches the Markdown sources, by
  * content hash; a file whose recorded status still matches is not read. `added` counts files the snapshot lacks: new ones, and ones
- * `prepare` skipped. `unknown`: the sources could not be read (`code`).
+ * `prepare` skipped. `unknown`: the sources could not be read (`code`; for
+ * SOURCE_INVALID also its `reason`, `files`, `fileCount` and `action`).
  */
 export function freshness(root: string, indexed: readonly SourceDocument[]) {
   try {
@@ -778,7 +779,13 @@ export function freshness(root: string, indexed: readonly SourceDocument[]) {
       removed,
     };
   } catch (error) {
-    return { status: 'unknown' as const, code: describeError(error).code };
+    // The same offending paths and reasons as prepare's SOURCE_INVALID.
+    const { code, action, reason, files, fileCount } = describeError(error);
+    return {
+      status: 'unknown' as const,
+      code,
+      ...(files ? { reason, files, fileCount, action } : {}),
+    };
   }
 }
 export async function status(

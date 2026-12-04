@@ -494,10 +494,17 @@ test('status reports freshness against the notes and where the key comes from', 
   // CRLF line endings alone do not make a note stale.
   writeFileSync(join(root, '.agent/knowledge/a.md'), '# A\r\nChanged.');
   expect((await check()).freshness.status).toBe('fresh');
-  // Unreadable notes leave freshness unknown; status still answers.
+  // Unreadable notes leave freshness unknown, naming them as prepare would; status still answers.
   mkdirSync(join(root, '.agent/knowledge/sub'));
   writeFileSync(join(root, '.agent/knowledge/sub/bad.md'), Buffer.from([0xff, 0xfe]));
-  expect((await check()).freshness).toEqual({ status: 'unknown', code: 'SOURCE_INVALID' });
+  expect((await check()).freshness).toEqual({
+    status: 'unknown',
+    code: 'SOURCE_INVALID',
+    reason: 'invalid_utf8',
+    files: [{ path: '.agent/knowledge/sub/bad.md', reason: 'invalid_utf8' }],
+    fileCount: 1,
+    action: 'Re-save each listed file as UTF-8. Then run iglo.memory prepare.',
+  });
   environment = KEY;
   expect((await check()).credentials).toEqual({ source: 'environment' });
   environment = undefined;
