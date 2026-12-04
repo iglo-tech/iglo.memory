@@ -1,6 +1,7 @@
 import { lstatSync, readdirSync, type BigIntStats } from 'node:fs';
 import { join } from 'node:path';
 import { AppError } from '@/src/errors';
+import { parseFrontmatter, type Metadata } from '@/src/frontmatter';
 import { missing, readBytes, readBytesWithStat } from '@/src/files';
 import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 
@@ -56,6 +57,8 @@ export type SourceDocument = {
     | { start: number; end: number; passageId: string }
     | { start: number; end: number; text: string }
   )[];
+  /** The note's frontmatter metadata (src/frontmatter.ts); absent when it has none. */
+  metadata?: Metadata;
   /** Set when the file was read cleanly and not too recently; see `FileStat`. */
   stat?: FileStat;
 };
@@ -169,6 +172,9 @@ export function chunkSource(
   // opening `---` cannot swallow the document up to a later thematic break.
   // `frontmatter` is the line after the closing delimiter; 0 means none.
   const frontmatter = frontmatterEnd(lines);
+  // Its metadata, between the opening and the closing delimiter.
+  const metadata = frontmatter ? parseFrontmatter(lines.slice(1, frontmatter - 1)) : undefined;
+  if (metadata) document.metadata = metadata;
   const onlyBlank = (start: number, end: number) =>
     lines.slice(start, end).every((line) => !line.trim());
   for (let i = frontmatter; i < lines.length; i++) {

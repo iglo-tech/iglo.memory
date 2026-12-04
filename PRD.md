@@ -492,6 +492,13 @@ If no relevant result exists:
 > additive and `responseVersion` stays 2. See
 > [docs/decisions.md](docs/decisions.md#ask-a-model-when-search-would-abstain-2026-12-04).
 
+> **Amendment 2026-12-04 (M3).** A result whose note has YAML frontmatter
+> also carries `metadata`: the note's flat keys (scalars and short lists of
+> scalars, bounded), such as `{ "status": "superseded" }`. `get` returns it
+> too. It is informational: nothing ranks, filters or hides on it. The field
+> is additive, omitted when a note has none, and `responseVersion` stays 2. See
+> [docs/decisions.md](docs/decisions.md#frontmatter-metadata-2026-12-04).
+
 The output must never include full documents by default. The agent receives enough information to identify and read the source file itself.
 
 `preparedAt` identifies the snapshot's preparation time; it is not a freshness check or a guarantee that source locations still match current files.
