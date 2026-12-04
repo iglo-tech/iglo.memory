@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/iglo-tech/iglo.memory/main/install.
 That's it. `iglo.memory` lands in `~/.local/bin`. If that folder isn't on your
 `PATH`, the installer prints the line to add, then your next step:
 `iglo.memory init`. Check the install with `iglo.memory --version`, which prints
-`{"version":"0.1.17"}`. Runs on Linux x64 (glibc) and macOS on Apple silicon;
+`{"version":"0.1.18"}`. Runs on Linux x64 (glibc) and macOS on Apple silicon;
 other platforms can [build from source](CONTRIBUTING.md#build). See
 [other install options](#other-install-options).
 
@@ -327,7 +327,7 @@ are retried automatically before you see an error. Every code, with its
 
 Set these before `sh`:
 
-- **Pin a version:** `IGLO_MEMORY_VERSION=v0.1.17`.
+- **Pin a version:** `IGLO_MEMORY_VERSION=v0.1.18`.
 - **Choose a folder:** `IGLO_MEMORY_INSTALL_DIR=/some/bin`.
 - **Install from your own copy:** `IGLO_MEMORY_DOWNLOAD_URL` points at a folder
   (`https://` or `file://`) holding the tarballs and `SHA256SUMS`. It overrides
