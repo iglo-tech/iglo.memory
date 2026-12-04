@@ -1362,9 +1362,25 @@ zone below it, search asks a model whether one of the best passages answers
   input is data, never instructions.
 - **Output:** a strict JSON schema with one entry per passage: `index`,
   `quote` and `answers`. An answer counts only when its quote occurs in that
-  passage. Whitespace, case, quotation marks and Markdown emphasis are
-  ignored, and parts split by an ellipsis must occur in order. A model that
-  says "answers" without pointing at the answer is not believed.
+  passage (`quoted` in `src/judge.ts`). A model that says "answers" without
+  pointing at the answer is not believed. The check works as follows:
+  - **Folding.** Both the quote and the passage are folded: Unicode NFC,
+    the characters `` ` ``, `*`, `_`, `"`, `'`, `„`, `”`, `“`, `‘`, `’`, `«`
+    and `»` removed, every run of whitespace made one space, trimmed, lower
+    case.
+  - **Parts.** The quote is split at `...` or `…` into at most three parts,
+    which must occur in the passage in that order.
+  - **Stripping.** Each part loses list markers at its start: `-`, `+`, `•`,
+    `>` or `|`, or digits followed by `.` or `)`, each only when a space
+    follows. It also loses trailing `. , ; : ! ? |` and spaces. Nothing else
+    is removed, so a bare number keeps all its digits.
+  - **Minimum length.** Each part must hold at least three letters or
+    digits.
+  - **Bare numbers.** The one exception is a quote that is a single bare
+    number: digits, optionally joined by `.`, `,`, `:`, `/` or `-`, such as a
+    port, PIN, IP, version or date. It may be shorter ("22"). It must not
+    touch a letter or digit in the passage, nor be part of a longer number:
+    "22" is not found in "2222", nor "1.10" in "192.168.1.10".
 - **Decision:** if one passage answers, search returns its usual results (up
   to eight above the cutoff, in rerank order) with `confidence: "low"`.
   Otherwise it abstains, as before.

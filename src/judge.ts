@@ -125,9 +125,22 @@ const folded = (text: string) =>
     .replace(/\s+/gu, ' ')
     .trim()
     .toLowerCase();
+/** At most this many parts, split at an ellipsis, in one quote. */
+const MAX_QUOTE_PARTS = 3;
+/** A bare number, version, date, IP or port: "22", "192.168.1.10", "2026-01-05". */
+const NUMBER = /^[+-]?\p{N}+(?:[.,:/-]\p{N}+)*%?$/u;
+const alphanumerics = (text: string) => (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
 /**
  * A quote holds when each part of it, split at an ellipsis, occurs in the
- * passage in order. Leading list markers and trailing punctuation are ignored.
+ * passage in order. Both sides are folded first: NFC, Markdown emphasis and
+ * code marks (`` ` * _ ``) and quotation marks removed, whitespace collapsed,
+ * lower case. Each part then loses list markers at its start (`-`, `+`, `•`,
+ * `>`, `|`, or `1.` / `1)`, each followed by a space) and punctuation at its
+ * end (`. , ; : ! ? |`). Each part must hold at least three letters or digits,
+ * and there are at most three parts. A quote that is one bare number (a port,
+ * PIN, IP, version or date) may be shorter, and must not touch a letter or
+ * digit on either side, nor be part of a longer number, in the passage: "22"
+ * is not found in "2222", nor "1.10" in "192.168.1.10".
  */
 export function quoted(quote: string, text: string) {
   const body = folded(text);
@@ -135,11 +148,28 @@ export function quoted(quote: string, text: string) {
     .split(/\.\.\.|…/u)
     .map((part) =>
       folded(part)
-        .replace(/^[-+>|•\d.)\s]+/u, '')
+        .replace(/^(?:(?:[-+•>|]|\p{N}+[.)])\s+)+/u, '')
         .replace(/[\s.,;:!?|]+$/u, ''),
     )
     .filter(Boolean);
-  if (!parts.length || !parts.some((part) => /[\p{L}\p{N}]/u.test(part))) return false;
+  if (!parts.length || parts.length > MAX_QUOTE_PARTS) return false;
+  if (parts.length === 1 && NUMBER.test(parts[0]!)) {
+    const value = parts[0]!;
+    const word = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}]/u.test(char);
+    const joiner = (char: string | undefined) => char !== undefined && /[.,:/-]/u.test(char);
+    for (let at = body.indexOf(value); at >= 0; at = body.indexOf(value, at + 1)) {
+      const end = at + value.length;
+      // Not part of a longer number: "1.10" is not found in "192.168.1.10".
+      const alone =
+        !word(body[at - 1]) &&
+        !(joiner(body[at - 1]) && word(body[at - 2])) &&
+        !word(body[end]) &&
+        !(joiner(body[end]) && word(body[end + 1]));
+      if (alone) return true;
+    }
+    return false;
+  }
+  if (parts.some((part) => alphanumerics(part) < 3)) return false;
   let from = 0;
   for (const part of parts) {
     const at = body.indexOf(part, from);

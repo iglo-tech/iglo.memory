@@ -15,7 +15,14 @@ import {
 } from '@/src/judge';
 import { PaidCache } from '@/src/paid-cache';
 import { prepare } from '@/src/prepare';
-import { ABSTENTION, JUDGE_ZONE, judged, judgePassages, search } from '@/src/search';
+import {
+  ABSTENTION,
+  JUDGE_TIMEOUT_MS,
+  JUDGE_ZONE,
+  judged,
+  judgePassages,
+  search,
+} from '@/src/search';
 import { readSnapshot } from '@/src/store';
 import { cleanup, fixture, repository } from '@/test/helpers';
 
@@ -91,6 +98,22 @@ test('an answer counts only with a verbatim quote of its passage', () => {
   expect(quoted('port 8000 … hasło', PASSAGES[1]!.text)).toBe(false);
   expect(quoted('- **SSH:**  tylko   klucze', PASSAGES[0]!.text)).toBe(true);
   expect(quoted('...', PASSAGES[0]!.text)).toBe(false);
+  // The shortest span of a value is often a bare number: it is kept whole.
+  const server =
+    'The server runs on port 8080 at 192.168.1.10. PIN 1234. Released 2026-01-05.\n- ssh: 22';
+  for (const value of ['8080', '192.168.1.10', '1234', '2026-01-05', '22', '22.', '- 22'])
+    expect({ value, quoted: quoted(value, server) }).toEqual({ value, quoted: true });
+  expect(quoted('port 8080', server)).toBe(true);
+  // A number must stand on its own in the passage, and must be there.
+  for (const value of ['808', '10', '2026', '9090', '1.10'])
+    expect({ value, quoted: quoted(value, server) }).toEqual({ value, quoted: false });
+  // Only real list markers are stripped: `1. ` and `1) ` at the start.
+  expect(quoted('1. Install Bun', '1. Install Bun\n2. Run it')).toBe(true);
+  expect(quoted('2) Run it', '1) Install Bun\n2) Run it')).toBe(true);
+  // Too short or too scattered to point at an answer.
+  for (const value of ['a', 'e … 1', 't...0', 'ser … run … por … 808'])
+    expect({ value, quoted: quoted(value, server) }).toEqual({ value, quoted: false });
+  expect(quoted('server … port … PIN', server)).toBe(true);
   // The envelope is the contract: anything else fails the judge, not the search.
   const bad = [
     reply([{ index: 1, quote: '', answers: false }]),
@@ -326,3 +349,21 @@ test('a long passage is sent as the window around its best match', async () => {
   // Below the score cutoff a passage is not sent.
   expect(judgePassages(snapshot, [{ chunk, score: 0.1 }], 'needle')).toEqual([]);
 });
+
+test('the judge gives up at its own cap, well before the search deadline', async () => {
+  const { ask } = await notes();
+  const hanging = Object.assign(
+    (_url: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+      ),
+    { preconnect: fetch.preconnect },
+  );
+  const started = performance.now();
+  // The default 30-second search deadline: only the judge's cap applies.
+  const result = await ask(0.7, { fetch: hanging });
+  const elapsed = performance.now() - started;
+  expect(result).toMatchObject({ found: false, judge: { status: 'failed', reason: 'timeout' } });
+  expect(elapsed).toBeGreaterThanOrEqual(JUDGE_TIMEOUT_MS - 50);
+  expect(elapsed).toBeLessThan(JUDGE_TIMEOUT_MS + 1000);
+}, 10_000);
