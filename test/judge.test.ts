@@ -7,6 +7,7 @@ import { AppError } from '@/src/errors';
 import {
   judge,
   JUDGE_PASSAGE_CHARACTERS,
+  JUDGE_PASSAGES,
   JUDGE_PROMPT,
   JUDGE_SCHEMA,
   judgeRequest,
@@ -249,14 +250,22 @@ test('a judged answer is returned with low confidence; no answer abstains', asyn
   });
   expect(answered).toMatchObject({ found: true, confidence: 'low', judge: { status: 'answered' } });
   expect(answered.results[0]!.snippet).toContain('fake-Zx9-Pass-0000');
-  // Only passages above the score cutoff, with their whole text: nothing is filtered.
+  // The best passages in rerank order, below the score cutoff too, with their
+  // whole text: nothing is filtered.
   expect(seen).toEqual([
     {
       source: '.agent/knowledge/infra.md',
       section: 'Coolify',
       text: '# Coolify\nhasło do panelu: fake-Zx9-Pass-0000\n\n',
     },
+    { source: '.agent/knowledge/infra.md', section: 'Kawa', text: '# Kawa\nV60, 15 g na 250 ml\n' },
   ]);
+  // Only the passages above the cutoff are returned, unless the judge quoted one.
+  expect(answered.results.map((r) => r.heading)).toEqual(['Coolify']);
+  // A quoted passage below the cutoff is returned too, in rerank order.
+  const below = await ask(0.7, { judging: async () => ({ answering: [1], unquoted: 0 }) });
+  expect(below).toMatchObject({ found: true, confidence: 'low', judge: { status: 'answered' } });
+  expect(below.results.map((r) => r.heading)).toEqual(['Coolify', 'Kawa']);
   const snapshot = readSnapshot(root, config);
   expect(judgePassages(snapshot, [], QUESTION)).toEqual([]);
   const none = await ask(0.7, { judging: async () => ({ answering: [], unquoted: 1 }) });
@@ -347,8 +356,13 @@ test('a long passage is sent as the window around its best match', async () => {
   expect(Array.from(passage!.text)).toHaveLength(JUDGE_PASSAGE_CHARACTERS);
   expect(passage!.text).toContain('needle answer');
   expect(chunk.text).toContain(passage!.text);
-  // Below the score cutoff a passage is not sent.
-  expect(judgePassages(snapshot, [{ chunk, score: 0.1 }], 'needle')).toEqual([]);
+  // A passage below the score cutoff is sent too; at most JUDGE_PASSAGES are.
+  expect(judgePassages(snapshot, [{ chunk, score: 0.1 }], 'needle')).toHaveLength(1);
+  const many = Array.from({ length: JUDGE_PASSAGES + 2 }, (_, i) => ({
+    chunk,
+    score: 0.9 - i / 10,
+  }));
+  expect(judgePassages(snapshot, many, 'needle')).toHaveLength(JUDGE_PASSAGES);
 });
 
 test('the judge gives up at its own cap, well before the search deadline', async () => {

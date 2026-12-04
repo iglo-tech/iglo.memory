@@ -93,6 +93,8 @@ export function displayed(capture: Capture, rule: Rule) {
   const score = familyScores(capture);
   const top = passageCandidates(capture)[0]?.rerank ?? 0;
   const kind = questionKind(capture.query);
+  // A passage the judge quoted is displayed even below the score cutoff.
+  let quoted = new Set<string>();
   if (abstains(top, capture.topCosine, effective.abstention, kind)) {
     const zone = 'judgeZone' in effective ? effective.judgeZone : null;
     if (
@@ -101,8 +103,11 @@ export function displayed(capture: Capture, rule: Rule) {
       !judged(top, capture.topCosine, effective.abstention, kind, zone)
     )
       return [];
+    quoted = new Set(capture.judge.answering);
   }
-  return capture.results.filter((r) => score.get(r.passageId)! >= effective.minimumScore);
+  return capture.results.filter(
+    (r) => score.get(r.passageId)! >= effective.minimumScore || quoted.has(r.passageId),
+  );
 }
 
 const rate = (count: number, total: number) => `${count}/${total}`;

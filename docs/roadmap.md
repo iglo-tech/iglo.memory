@@ -875,6 +875,11 @@ each project's README or docs. None of these tools was run.
   search costs 3.5% more on these sets; judged searches take about 0.7 s
   longer. A judge failure or timeout falls back to abstaining. See the
   [decision](decisions.md#ask-a-model-when-search-would-abstain-2026-12-04).
+  Follow-up 2026-12-04: the judge reads the five best passages whatever
+  their score, a quoted passage below the cutoff is returned, and prompt v3
+  answers both remaining empties on the migrated private corpus. One wrong
+  judged answer there remains: no general prompt change fixed it. See the
+  [decision](decisions.md#judge-the-five-best-passages-2026-12-04).
 - **Source:** `src/judge.ts`, `src/search.ts` (`JUDGE_ZONE`, `judgePassages`),
   `test/judge.test.ts`, `test/no-gatekeeping.test.ts`.
 
