@@ -78,7 +78,7 @@ try {
   const bytes = vectorBytes(vector);
   const vectorHash = 'sha256:' + sha256(bytes);
   const snapshot: Snapshot = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     project: config.project,
     preparedAt: new Date().toISOString(),
     profile,
@@ -86,6 +86,8 @@ try {
     chunks: [],
     sources: [],
     lexical: buildLexical([]),
+    items: [],
+    itemLexical: buildLexical([]),
   };
   for (let i = 0; i < 10000; i++) {
     const parsed = chunkSource(

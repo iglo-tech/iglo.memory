@@ -30,7 +30,7 @@
  * check: the rule refitted without a set, applied to that set.
  */
 import { join } from 'node:path';
-import type { Capture } from '@/scripts/retrieval-eval/abstention-capture';
+import { passageCandidates, type Capture } from '@/scripts/retrieval-eval/abstention-capture';
 import type { Rule } from '@/scripts/retrieval-eval/variant-report';
 import { questionKind, type QuestionKind } from '@/src/question';
 import { ABSTENTION } from '@/src/search';
@@ -163,7 +163,7 @@ if (import.meta.main) {
         id: c.id,
         answerable: answerable.get(c.id)!,
         kind: questionKind(c.query),
-        top: c.candidates[0]?.rerank ?? 0,
+        top: passageCandidates(c)[0]?.rerank ?? 0,
         cos: c.topCosine,
       });
     }

@@ -7,7 +7,7 @@ import { buildLexical } from '@/src/lexical';
 test('original hybrid keeps identifiers and multiple passages with deterministic ties', () => {
   const profile = profileFor('fixture', 2);
   const snapshot: Snapshot = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     project: 'p',
     profile,
     preparedAt: new Date().toISOString(),
@@ -15,6 +15,8 @@ test('original hybrid keeps identifiers and multiple passages with deterministic
     chunks: [],
     sources: [],
     lexical: buildLexical([]),
+    items: [],
+    itemLexical: buildLexical([]),
   };
   const vectors = new Map<string, number[]>();
   for (let i = 0; i < 12; i++) {

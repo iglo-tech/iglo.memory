@@ -20,7 +20,7 @@ function fixture(body: string, prefix = '', otherBodies: string[] = []) {
   };
   const sourceText = Array.from(prefix + body);
   const snapshot: Snapshot = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     project: 'fixture',
     preparedAt: '',
     profile: profileFor('fixture', 2),
@@ -42,6 +42,8 @@ function fixture(body: string, prefix = '', otherBodies: string[] = []) {
       chunk,
       ...otherBodies.map((text, index) => ({ ...chunk, text, passageId: `other-${index}` })),
     ]),
+    items: [],
+    itemLexical: buildLexical([]),
   };
   return { chunk, snapshot };
 }

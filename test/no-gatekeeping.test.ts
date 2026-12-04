@@ -39,8 +39,19 @@ const MARKERS: Record<Section, string> = {
   coffee: 'V60',
   quiet: 'cisza nocna',
 };
+const HEADINGS: Record<Section, string> = {
+  password: 'Coolify',
+  ip: 'Serwery',
+  deploy: 'Strona',
+  coffee: 'Kawa',
+  quiet: 'Powiadomienia',
+};
+// A list item of a section (src/chunks.ts) may lack the marker; its context
+// names the section's heading, and it scores like its section.
 const sectionOf = (text: string) =>
-  (Object.keys(MARKERS) as Section[]).find((section) => text.includes(MARKERS[section]));
+  (Object.keys(MARKERS) as Section[]).find(
+    (section) => text.includes(MARKERS[section]) || text.includes(`"${HEADINGS[section]}"]`),
+  );
 
 // For each question: the cosine and rerank score of the passages it is close
 // to. Every other passage has cosine 0.42 and rerank score 0.2.

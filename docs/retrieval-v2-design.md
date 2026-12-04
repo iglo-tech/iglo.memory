@@ -31,9 +31,11 @@ snapshot. A verified provider size rejection may repartition inputs and recomput
 identities; unrelated errors never justify omitted source text.
 
 Schema 2 binds model, dimensions, chunker, normalization, tokenizer and formatting
-versions. Schema-1 search/status/GC fail with `INDEX_INCOMPATIBLE`; prepare rebuilds
-from source rather than relabeling old receipts. Compatible schema-2 orphan
-receipts can be reused. GC trusts a validated active generation, not missing files.
+versions. Schema 3 adds list items and table rows: each stores only its ID and
+vector, and is derived again from its passage on load, where it must match.
+Older-schema search/status/GC fail with `INDEX_INCOMPATIBLE`; prepare rebuilds
+from source rather than relabeling the old snapshot. Vectors whose receipts match
+the current profile, such as a schema-2 index's passages, are reused. GC trusts a validated active generation, not missing files.
 
 ## Retrieval and presentation
 

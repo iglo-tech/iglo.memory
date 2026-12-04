@@ -26,10 +26,11 @@ last four resolve A1, U2, U3, U4, U6, U7 and U9–U13; each resolved item has a
 dated **Status** line that cites its PR. After the fresh evaluation ([#15]), U8 was raised to P1 and U15 was added;
 U14 came from the U7 measurement. U8 ([#20]), U15 ([#21]) and U14 ([#23]) are
 now done, and the third held-out evaluation passed ([#22]). U1 stays open for
-its remaining release checks. U16 is new: it holds what U14 left open. U17 (done), U18, U21 (done) and U22 (done) come from dog-fooding on
+its remaining release checks. U16 is new: it holds what U14 left open. U17 (done), U18 (done), U21 (done) and U22 (done) come from dog-fooding on
 Polish notes: search abstained on answerable questions. U23 (done) tested the
-lexical overrides of abstention that other tools use; none passes, so U18 is
-next. U19 (paid-call cache, cost
+lexical overrides of abstention that other tools use; none passes. U18 then
+indexed list items and table rows next to their passages; it fixed no empty
+answer, and an answer judge is the next step. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
 model stays.
@@ -54,7 +55,7 @@ the item says so.
 |   11 | U22 | Stop abstaining on permission and how-to questions                      | P1       | S      | Done                                                   |
 |   12 | U23 | Let Polish words find their notes; test lexical overrides of abstention | P1       | S–M    | Done: lexical leg; no override passes                  |
 |   13 | U14 | Investigate search latency at 4096 dimensions                           | P2       | S      | Done ([#23]); remainder is U16                         |
-|   14 | U18 | Keep unrelated bullets out of one passage in flat note lists            | P2       | M      | Proposal                                               |
+|   14 | U18 | Keep unrelated bullets out of one passage in flat note lists            | P2       | M      | Done: items rank; abstention unchanged                 |
 |   15 | M1  | Ship an agent usage guide and skill file, including folder roles        | P2       | S      | Proposal                                               |
 |   16 | M2  | `get <passageId>` returns the full prepared passage                     | P2       | M      | Proposal                                               |
 |   17 | U5  | Name the offending file in `SOURCE_INVALID`                             | P2       | S      | Proposal                                               |
@@ -675,6 +676,15 @@ each project's README or docs. None of these tools was run.
   answer, so the remaining empty answers (p43: one bullet inside a long
   section) need smaller passages first. Index each bullet and table row as
   its own passage, next to its section, with its heading path.
+- **Status, 2026-12-04:** done. Each list item and table row is indexed and
+  reranked next to its passage, ranks it and places its snippet. Abstention
+  still reads passage scores: counting item scores answered 2 more private
+  questions but leaked one more unsupported question on each private copy and
+  synthetic layout. No answerable empty changed on any set. nDCG@8 is level
+  on g, slightly up on both synthetic layouts, and up on f when moved
+  excerpts are unit-credited (strict f falls because they are ungraded).
+  Billed cost per search fell about 12%. See the
+  [decision](decisions.md#index-list-items-and-table-rows-2026-12-04).
 - **Source:** U17 ([#28]), `src/chunks.ts` (blocks merged up to 500 tokens),
   `docs/evaluation/abstention-recall.json` (`notes-flat` rows).
 

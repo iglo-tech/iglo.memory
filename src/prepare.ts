@@ -2,7 +2,7 @@ import type { Config } from '@/src/config';
 import { compareUtf8, scanSources, formattedInput } from '@/src/chunks';
 import { embed, validVector } from '@/src/embedding';
 import { budgetFor } from '@/src/token-budget';
-import { buildLexical } from '@/src/lexical';
+import { buildLexical, itemLexicalView } from '@/src/lexical';
 import { DEFAULT_MODEL } from '@/src/config';
 import { requireCredential } from '@/src/credentials';
 import { AppError } from '@/src/errors';
@@ -18,6 +18,7 @@ import {
   profileFor,
   publish,
   publishedSources,
+  SCHEMA_VERSION,
   type Receipt,
   type Snapshot,
 } from '@/src/store';
@@ -64,14 +65,22 @@ export async function prepare(
     try {
       old = readSnapshot(root, config);
       dimensions = old.profile.dimensions;
-    } catch {
+    } catch (error) {
       /* Explicit prepare repairs invalid/incompatible data. */
+      if (error instanceof AppError && error.code === 'INDEX_INCOMPATIBLE')
+        progress(
+          'The index was prepared by an older version or with other settings: rebuilding it. Stored vectors of unchanged passages are reused.',
+        );
     }
     const candidates = [
-      ...(old?.chunks.map((chunk) => ({ ...chunk, profile: old!.profile })) ?? []),
+      ...(old ? [...old.chunks, ...old.items] : []).map((unit) => ({
+        ...unit,
+        profile: old!.profile,
+      })),
       ...cacheReceipts(root, config),
     ];
-    const wanted = new Map(sources.chunks.map((chunk) => [chunk.chunkHash, chunk]));
+    const units = [...sources.chunks, ...sources.items];
+    const wanted = new Map(units.map((unit) => [unit.chunkHash, unit]));
     const reused = new Map<string, Receipt>();
     for (const receipt of candidates) {
       if (
@@ -125,7 +134,7 @@ export async function prepare(
     for (const source of skipped.keys())
       progress(`Skipping ${source}: a passage exceeds the embedding model input limit.`);
     progress(
-      `Scanned ${sources.documents} documents: ${sources.chunks.length} chunks, ${reused.size} reused from the index, ${fromCache.size} from the cache, ${paid.length} to embed (${tokens} tokens, estimated $${estimatedUsd.toFixed(6)}, cap $${capUsd}).`,
+      `Scanned ${sources.documents} documents: ${sources.chunks.length} chunks and ${sources.items.length} list items, ${reused.size} reused from the index, ${fromCache.size} from the cache, ${paid.length} to embed (${tokens} tokens, estimated $${estimatedUsd.toFixed(6)}, cap $${capUsd}).`,
     );
     if (estimatedUsd > capUsd)
       throw new AppError('COST_CAP_EXCEEDED', {
@@ -217,24 +226,28 @@ export async function prepare(
         receipts.set(chunk.chunkHash, saveVector(root, profile, chunk.chunkHash, value));
       }
       embeddedVectors += accepted.length;
-      progress(`Embedded ${embeddedVectors} of ${paid.length} chunks.`);
+      progress(`Embedded ${embeddedVectors} of ${paid.length} passages.`);
     }
     if (providerFailure()) throw blocked();
     const kept = (source: string) => !skipped.has(source);
     const chunks = sources.chunks.filter((chunk) => kept(chunk.source));
+    const items = sources.items.filter((item) => kept(item.source));
     const documents = sources.sources.filter((source) => kept(source.source));
+    const stored = <T extends { chunkHash: string }>(unit: T) => {
+      const receipt = receipts.get(unit.chunkHash)!;
+      return { ...unit, vector: receipt.vector, vectorHash: receipt.vectorHash };
+    };
     const snapshot: Snapshot = {
-      schemaVersion: 2,
+      schemaVersion: SCHEMA_VERSION,
       project: config.project,
       preparedAt: new Date().toISOString(),
       profile: profileFor(model, dimensions),
       documents: documents.length,
       sources: documents,
       lexical: buildLexical(chunks),
-      chunks: chunks.map((chunk) => {
-        const receipt = receipts.get(chunk.chunkHash)!;
-        return { ...chunk, vector: receipt.vector, vectorHash: receipt.vectorHash };
-      }),
+      itemLexical: buildLexical(items.map(itemLexicalView)),
+      chunks: chunks.map(stored),
+      items: items.map(stored),
     };
     publish(root, snapshot, config);
     const spent = costSince(meter, mark);
@@ -243,6 +256,7 @@ export async function prepare(
       preparedAt: snapshot.preparedAt,
       documents: snapshot.documents,
       chunks: snapshot.chunks.length,
+      items: snapshot.items.length,
       reusedVectors: reused.size,
       cachedVectors,
       embeddedVectors,

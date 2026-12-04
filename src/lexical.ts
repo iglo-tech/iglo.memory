@@ -1,4 +1,4 @@
-import { compareUtf8, type Chunk } from '@/src/chunks';
+import { compareUtf8, type Chunk, type Item } from '@/src/chunks';
 import { AppError } from '@/src/errors';
 import { record as isRecord } from '@/src/files';
 
@@ -97,6 +97,11 @@ export function buildLexical(chunks: Chunk[]): LexicalIndex {
     fields[name] = field;
   }
   return { profile: LEXICAL_PROFILE, count: chunks.length, fields };
+}
+
+/** Items are scored with their lead (table header, enclosing items) as body text. */
+export function itemLexicalView(item: Item): Chunk {
+  return { ...item, text: item.lead + item.text };
 }
 
 function invalid(): never {

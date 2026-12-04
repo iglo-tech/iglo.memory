@@ -32,8 +32,9 @@ const V012_PREPARE_FIELDS = [
  * `confidence` (v0.1.3), and with v0.1.2's revision name, which changed when
  * expansion was turned off (these replays turn it on) and with the
  * Polish-aware lexical leg. Ranking and rendering must match the golden
- * searches, recorded after that lexical change; its calls, prepare output and
- * snapshot are still those of v0.1.2, because the index format did not change.
+ * searches, recorded after that lexical change; its calls and prepare output
+ * are still those of v0.1.2. The snapshot hash changed with schema 3 (list
+ * items): this corpus has no lists, so nothing else did.
  */
 const ranking = (output: string) => {
   const {

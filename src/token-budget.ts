@@ -128,10 +128,11 @@ export function budgetFor(model: string = QWEN_MODEL) {
     fitsDocument(prefix: string, body: string): boolean {
       const input = prefix + body;
       valid(input);
+      // Exact counts never exceed tokenBound, so short inputs skip the tokenizers.
       return (
-        count(input) <= limit &&
+        withinTokens(input, limit, count) &&
         bytes(JSON.stringify(input)) <= 32768 &&
-        voyageTokens(input) <= 4096
+        withinTokens(input, 4096, voyageTokens)
       );
     },
     batches(inputs: string[]): string[][] {

@@ -1180,3 +1180,148 @@ both synthetic layouts and lists the questions whose nDCG@8 changed against
 the reference. The replay fixture is now `test/fixtures/replay.json`: its
 searches were recorded again after this change, and its calls, prepare output
 and snapshot still match v0.1.2.
+
+## Index list items and table rows (2026-12-04)
+
+Roadmap U18. **Question.** Notes are mostly lists. When the answer is one
+bullet in a long section, the section's passage is diluted. The reranker
+scores the passage below the abstention threshold, or below a passage that
+only shares the topic. U23 showed that lexical evidence cannot rescue these
+questions without leaking near-misses. Would scoring each bullet and table
+row on its own help, and at what cost?
+
+**What changed.**
+
+- `chunkItems` (`src/chunks.ts`) derives items from each section passage.
+  An item is one list item, with its continuation lines and nested lists, or
+  one table row. A passage gets items only when it holds at least two. An
+  item's embedding input is the passage's context (project, path, heading
+  path), then a lead, then the item. The lead is the table's header row, or
+  the first line of each list item it is nested in. Code blocks, frontmatter
+  and thematic breaks are skipped. Items are a pure function of their
+  passage: section passages and their chunker identity are unchanged.
+- The snapshot is schema 3. Each item stores only its ID and vector. On load
+  the store derives items again from their passages and requires an exact
+  match, so a tampered or stale item is `INDEX_INVALID`. Items have their own
+  BM25 statistics (`itemLexical`), over lead and item text.
+- Search ranks items in their own vector and BM25 lists and fuses them as
+  passages are fused. The reranker gets the best 32 fused passages and then
+  the best items, 40 documents in all. When there are fewer items, it gets
+  more passages, so a corpus without lists reranks exactly what it did
+  before.
+- An item and its passage are one family, scored by the better of the two,
+  and the passage is returned once. When an item scored better, the snippet
+  must show it. The usual window is kept when it holds the whole item.
+  Otherwise search takes the best window that holds it, or one inside an
+  item longer than 400 code points.
+- **Abstention reads passage scores only.** This is the main finding,
+  below.
+- `RETRIEVAL_REVISION` is `qwen-voyage-v5`.
+
+**Abstention: passage scores only.** First, item scores counted for
+abstention too. That answered more questions: 2 of the 7 empties on the
+migrated private corpus, and 1 on notes-flat. But it also answered questions
+the notes do not support:
+
+| Set                          | Unsupported answered, passage scores only | Unsupported answered, item scores counted |
+| ---------------------------- | ----------------------------------------- | ----------------------------------------- |
+| Private corpus, migrated     | 2/26                                      | 3/26                                      |
+| Private corpus, earlier copy | 0/26                                      | 1/26                                      |
+| notes                        | 2/31                                      | 3/31                                      |
+| notes-flat                   | 8/31                                      | 9/31                                      |
+
+An item scored alone rises above its passage for near-misses as often as for
+answers. The item names the topic, and the context that would show the asked
+fact is missing is gone. The new private leak is one such question. Two
+other attempts failed:
+
+- Relaxing the permission rule's threshold for that leak's question class
+  leaks it even with passage scores only.
+- Reranking the best item with one neighbouring line on each side did not
+  separate it from the two answers it would rescue.
+
+So item scores rank results and place snippets, and the U22 abstention rule
+and thresholds are unchanged.
+
+**Pool size.** With 24 passages and 16 items, g nDCG@8 was 0.409. With 32
+passages and 8 items, it was 0.416, or 0.418 after the back-fill for corpora
+with few items. The abstention outcomes were the same with both pools.
+
+**Results.** Captures of every set with `mongodb/rerank-2.5` and expansion
+off, before (`main` at `400779e`) and after. Rerank scores come
+from a persistent store, so ablations replay at no cost.
+
+| Set                                        | Answerable empty | Unsupported answered | useful@8      | nDCG@8                                   |
+| ------------------------------------------ | ---------------- | -------------------- | ------------- | ---------------------------------------- |
+| g                                          | 1/39 → 1/39      | 1/11 → 1/11          | 0.692 → 0.692 | 0.419 → 0.418 (−0.002, −0.010 to +0.005) |
+| g, unit-credited                           |                  |                      | 0.744 → 0.744 | 0.437 → 0.442 (+0.005, 0 to +0.012)      |
+| f                                          | 1/39 → 1/39      | 3/11 → 3/11          | 0.615 → 0.564 | 0.534 → 0.498 (−0.036, −0.094 to +0.001) |
+| f, unit-credited                           |                  |                      | 0.667 → 0.667 | 0.579 → 0.592 (+0.014, +0.001 to +0.029) |
+| notes                                      | 2/73 → 2/73      | 2/31 → 2/31          | 0.973 → 0.973 | 0.955 → 0.959                            |
+| notes-flat                                 | 1/73 → 1/73      | 8/31 → 8/31          | 0.986 → 0.986 | 0.966 → 0.970                            |
+| Private corpus, earlier copy (119 queries) | 1/93 → 1/93      | 0/26 → 0/26          | —             | —                                        |
+| Private corpus, migrated (143 queries)     | 7/117 → 7/117    | 2/26 → 2/26          | —             | —                                        |
+| Owner control questions                    | 24/25 → 24/25    | —                    | —             | —                                        |
+
+**Why g and f also have a unit-credited row.** Their reviews grade the
+excerpts that existed at review time. When a family's item moves its snippet,
+the new excerpt is ungraded and scores 0: f has 29 ungraded excerpts, up
+from 21, and g has 45, up from 33. The strict f loss is those ungraded
+windows. `variant-report.ts` therefore also reports a unit-credited score. An
+ungraded excerpt is credited with the label's evidence units that it holds
+in full. Scored that way, f nDCG@8 rises by 0.014, with a 95% interval that
+excludes 0, and g is level.
+
+**Named misses.** No answerable empty was fixed:
+
+- **g01:** lift −0.021, which fails the 0.025 rule for specific questions.
+  Its passage is not diluted.
+- **The earlier copy's one empty:** a specific question with lift −0.013.
+- **The control question that abstains:** a permission question whose best
+  passage scores 0.608 against the 0.61 threshold. That passage has no
+  items, so this change cannot reach it.
+- **The other empties on the migrated corpus:** none is a diluted passage.
+  The answer's passage is short, or a different passage is first.
+
+The two that item scores would have answered are listed above.
+
+**Cost.**
+
+- **Search:** billed per search, measured uncached on 30 private questions
+  and 20 fastify questions, fell by about 12%: from $0.000475 to $0.000418,
+  and from $0.000472 to $0.000414. The reranked token count fell because
+  items are shorter than the passages they displace.
+- **Prepare:** items added about $0.0023 of embeddings across all the
+  evaluation corpora; the larger private corpus needed $0.00061 for 548
+  items.
+
+**Latency and size.**
+
+- **Network time:** end-to-end search time is dominated by the network and
+  did not change measurably. On the private corpus, p50 went from 1522 to
+  1524 ms and p95 from 4373 to 4887 ms; on fastify, p50 from 1188 to
+  1465 ms and p95 from 4631 to 4432 ms. The samples were small and
+  interleaved.
+- **Local load:** reading and validating the snapshot and loading vectors
+  went from 23 to 54 ms (private) and from 59 to 107 ms (fastify), median
+  of 10.
+  - Deriving items again costs most of the increase.
+  - A size check on short inputs skips the tokenizer when the input cannot
+    exceed the limit; without it the load took 163 ms.
+- **Index size:** this is about vectors, not the snapshot:
+  - private corpus: 329 → 877 vectors, 8.4 → 20.1 MB;
+  - fastify: 740 → 1581 vectors, 18.8 → 35.2 MB.
+
+**Rebuild.** Search or status on a schema-2 index fails with
+`INDEX_INCOMPATIBLE`, whose message says to run `prepare`. `prepare` prints
+that it is rebuilding the index and reuses every stored vector whose receipt
+matches. The model, the chunker identity and the section passages are
+unchanged, so only items are embedded. A rebuild on a copy with the items
+already in the cache embedded nothing.
+
+**What it does not fix.** Items find the right passage and the right lines.
+They do not make the reranker trust a diluted passage, and the remaining
+empties are mostly not diluted passages. The U23 proposal of an answer judge
+for the grey zone is the next step.
+
+The captures and probes billed about $0.19 (`usage.cost`).
