@@ -42,6 +42,8 @@ try {
         result = await search(root, config, command.query, undefined, undefined, {
           deadline: searchDeadline,
           cache: new PaidCache(timed('cache directory', () => cacheDirectory())),
+          paths: command.paths,
+          limit: command.limit,
         });
         break;
       case 'get':

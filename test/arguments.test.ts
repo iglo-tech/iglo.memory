@@ -31,6 +31,43 @@ describe('command contract', () => {
     expect(parseArguments(['search', '--', '--'])).toEqual({ name: 'search', query: '--' });
     expect(parseArguments(['search', '--', 'plain'])).toEqual({ name: 'search', query: 'plain' });
   });
+  test('search takes --path prefixes and a result count, before or after the query', () => {
+    expect(parseArguments(['search', '--path', '.agent/decisions/', 'which database'])).toEqual({
+      name: 'search',
+      query: 'which database',
+      paths: ['.agent/decisions'],
+    });
+    expect(
+      parseArguments([
+        'search',
+        'which database',
+        '--path=./.agent//knowledge/./auth.md',
+        '--path',
+        '.agent/decisions',
+        '--path',
+        '.agent/decisions/',
+        '-n',
+        '3',
+      ]),
+    ).toEqual({
+      name: 'search',
+      query: 'which database',
+      paths: ['.agent/knowledge/auth.md', '.agent/decisions'],
+      limit: 3,
+    });
+    expect(parseArguments(['search', '--limit=8', '--', '-v flag'])).toEqual({
+      name: 'search',
+      query: '-v flag',
+      limit: 8,
+    });
+    expect(parseArguments(['search', '--limit', '1', 'q'])).toEqual({
+      name: 'search',
+      query: 'q',
+      limit: 1,
+    });
+    // Without options the command is exactly as before.
+    expect(Object.keys(parseArguments(['search', 'q']))).toEqual(['name', 'query']);
+  });
   test('invalid arguments are rejected without reflecting them', () => {
     for (const args of [
       [],
@@ -59,6 +96,35 @@ describe('command contract', () => {
       ['get', '--', 'sha256:a'],
       ['get', 'sha256:a', '--help'],
       ['DUMMY_SECRET'],
+      ['search', '--path', 'q'],
+      ['search', 'q', '--path'],
+      ['search', '--path', '', 'q'],
+      ['search', '--path=', 'q'],
+      ['search', '--path', '.', 'q'],
+      ['search', '--path', './', 'q'],
+      ['search', '--path', '/', 'q'],
+      ['search', '--path', '/etc/DUMMY_SECRET', 'q'],
+      ['search', '--path', '../DUMMY_SECRET', 'q'],
+      ['search', '--path', '.agent/../DUMMY_SECRET', 'q'],
+      ['search', '--path', '.agent/..', 'q'],
+      ['search', '--path', '-x', 'q'],
+      ['search', '--path', '--', 'q'],
+      ['search', '-n', 'q'],
+      ['search', '-n', '0', 'q'],
+      ['search', '-n', '9', 'q'],
+      ['search', '-n', '10', 'q'],
+      ['search', '-n', '03', 'q'],
+      ['search', '-n', '-1', 'q'],
+      ['search', '-n', '2.5', 'q'],
+      ['search', '-n', ' 3', 'q'],
+      ['search', '-n=3', 'q'],
+      ['search', '-n3', 'q'],
+      ['search', '--limit', 'all', 'q'],
+      ['search', '-n', '2', '--limit', '3', 'q'],
+      ['search', '--paths', 'x', 'q'],
+      ['search', '--path', 'x'],
+      ['search', '--path', 'x', '--', 'a', 'b'],
+      ['search', 'q', '--', 'r'],
     ]) {
       try {
         parseArguments(args);

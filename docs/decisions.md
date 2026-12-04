@@ -2287,3 +2287,47 @@ first argument without commas, so `setTimeout(() => resolve(a, b), 50)` was
 not matched. It now matches `setTimeout(`, anything, then `, N)` with N up
 to four digits; it still flags no current parallel test file. `check.sh`
 sets its cleanup and signal traps before it creates a temp directory.
+
+## Scope search to a path prefix (2026-12-04)
+
+Roadmap M4. Agents often want one kind of note, such as decisions only.
+
+- **`--path <prefix>`**, repeatable, repository-relative: a folder
+  (`.agent/decisions`) or a file. It matches whole path segments, case-sensitive;
+  `./`, repeated `/` and a trailing `/` are normalized away. An absolute path,
+  a `..` segment, `.` or a value starting with `-` is `ARGUMENT_INVALID`.
+  Repeating the option was chosen over commas, which are legal in file names.
+- **Filter before selection.** Each vector and BM25 list, of passages and of
+  items, drops passages out of scope before it is cut to its top 40, so a
+  folder of three notes is not crowded out by sixty others (filtering after
+  fusion under-fills, as QMD found in
+  [ba2a2db](https://github.com/tobi/qmd/commit/ba2a2db2fb0d0904c51c7af6d9767a7d99d70621)).
+  BM25 keeps the whole index's statistics. Fusion, the rerank pool,
+  abstention (its best cosine is the best in scope) and the judge's five
+  passages come from the scope only, so a scope without the answer abstains
+  and one with it answers.
+- **No match is an error.** A prefix under which no indexed passage lies is
+  `PATH_NOT_FOUND`, not `found: false`: an empty answer from a typo would read
+  as "the notes do not say", a false negative. The question's embedding,
+  already in flight, is aborted.
+- **`-n <k>`** (`--limit`, 1 to 8, default 8) only cuts the returned list.
+  Ranking, abstention, `found`, `confidence` and the judged passages are those
+  of the full search, and the requests are identical, so the cache still
+  answers it. The PRD's top 8 stays the default and the maximum.
+- **Output.** A scoped response adds `paths` (the normalized prefixes).
+  Unscoped responses are unchanged: no new field, the same
+  `retrievalRevision` (`qwen-voyage-v8`) and `responseVersion`.
+
+**Checked.** The CLI of `main` (81e9615) and of this change ran all 308
+questions of g01–g50, f01–f50 and the dog-food set (both layouts) over the same
+prepared roots and paid-call cache: the 308 outputs are byte-identical, with
+0 provider requests and $0 billed. Live on the dog-food notes, a question whose
+answer is in `feedback.md` answered when scoped to that file, abstained (judge
+`not_answered`) when scoped to the two files that only mention the decision,
+and abstained without the judge when scoped to unrelated files; scoped to all
+of `.agent/knowledge` its output equalled the unscoped one, apart from
+`paths`, from the cache. Those searches billed $0.000404 (`usage.cost`); the
+key-usage delta over the whole check was the same $0.000404.
+`test/scoped-search.test.ts` covers under-fill, scoped hit and abstain, the
+judge's passages, `-n` (also on a degraded search), a scope over everything
+and `PATH_NOT_FOUND`; `scripts/qa-cli.ts` runs them through the CLI.
