@@ -33,7 +33,9 @@ indexed list items and table rows next to their passages; it fixed no empty
 answer. U24 (done) adds that answer judge in the grey zone below abstention,
 which answers 10 of the 12 remaining empties without new leaks. U16 (done)
 packs the vectors into one file and overlaps the question's embedding with
-loading; ranking is unchanged. U19 (paid-call cache, cost
+loading; ranking is unchanged. U25 (done) gives every failure a stable code,
+an action and a retry verdict, and degrades search instead of failing it when
+the rerank fails; M1 (done) ships the agent skill file it documents. U19 (paid-call cache, cost
 preflight and billed-cost reporting) is done in [#26] and [#27]. U20 turned
 query expansion off: no measured set gained from it, and the pinned rerank
 model stays.
@@ -58,26 +60,27 @@ the item says so.
 |   11 | U22 | Stop abstaining on permission and how-to questions                      | P1       | S      | Done                                                   |
 |   12 | U23 | Let Polish words find their notes; test lexical overrides of abstention | P1       | S–M    | Done: lexical leg; no override passes                  |
 |   13 | U24 | Ask a model whether the notes answer when search would abstain          | P1       | M      | Done: 10 of 12 empties answered; no new leaks          |
-|   14 | U14 | Investigate search latency at 4096 dimensions                           | P2       | S      | Done ([#23]); remainder is U16                         |
-|   15 | U18 | Keep unrelated bullets out of one passage in flat note lists            | P2       | M      | Done: items rank; abstention unchanged                 |
-|   16 | M1  | Ship an agent usage guide and skill file, including folder roles        | P2       | S      | Proposal                                               |
-|   17 | M2  | `get <passageId>` returns the full prepared passage                     | P2       | M      | Proposal                                               |
-|   18 | U5  | Name the offending file in `SOURCE_INVALID`                             | P2       | S      | Proposal                                               |
-|   19 | A1  | Fail `prepare` when a source root is missing                            | P2       | S      | Done ([#13])                                           |
-|   20 | U12 | Remove or validate the half-implemented `retrieval.model` setting       | P2       | S      | Done ([#14])                                           |
-|   21 | U6  | Add `--help`, and accept queries that start with `-`                    | P2       | S      | Done ([#13])                                           |
-|   22 | U7  | Re-measure search performance at 4096 dimensions on the product path    | P2       | S–M    | Done ([#14])                                           |
-|   23 | M3  | Return read-only frontmatter metadata with results                      | P2       | M      | Proposal                                               |
-|   24 | U9  | Remove dead ranking code, unused exports and duplicate helpers          | P3       | S      | Done ([#14])                                           |
-|   25 | U10 | Remove or populate the stray tracked `.agent/memory.json`               | P3       | S      | Done ([#14])                                           |
-|   26 | U11 | Report preparation progress on stderr                                   | P3       | S      | Done ([#13])                                           |
-|   27 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`                | P3       | S      | Done ([#14])                                           |
-|   28 | U16 | Make cold search faster (packed vector file, overlapped loading)        | P3       | M–L    | Done: cold 10k p50 6.4 → 1.5 s; ranking unchanged      |
-|   29 | A2  | Skip expansion when the lexical signal is already strong                | P3       | M–L    | Proposal                                               |
-|   30 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Proposal                                               |
-|   31 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Proposal                                               |
-|   32 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
-|   33 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
+|   14 | U25 | Clear, actionable failures instead of crashes or silent results         | P1       | M      | Done: codes, actions, retry verdicts; degraded search  |
+|   15 | U14 | Investigate search latency at 4096 dimensions                           | P2       | S      | Done ([#23]); remainder is U16                         |
+|   16 | U18 | Keep unrelated bullets out of one passage in flat note lists            | P2       | M      | Done: items rank; abstention unchanged                 |
+|   17 | M1  | Ship an agent usage guide and skill file, including folder roles        | P2       | S      | Done: `docs/agent-skill/iglo-memory/SKILL.md`          |
+|   18 | M2  | `get <passageId>` returns the full prepared passage                     | P2       | M      | Proposal                                               |
+|   19 | U5  | Name the offending file in `SOURCE_INVALID`                             | P2       | S      | Proposal                                               |
+|   20 | A1  | Fail `prepare` when a source root is missing                            | P2       | S      | Done ([#13])                                           |
+|   21 | U12 | Remove or validate the half-implemented `retrieval.model` setting       | P2       | S      | Done ([#14])                                           |
+|   22 | U6  | Add `--help`, and accept queries that start with `-`                    | P2       | S      | Done ([#13])                                           |
+|   23 | U7  | Re-measure search performance at 4096 dimensions on the product path    | P2       | S–M    | Done ([#14])                                           |
+|   24 | M3  | Return read-only frontmatter metadata with results                      | P2       | M      | Proposal                                               |
+|   25 | U9  | Remove dead ranking code, unused exports and duplicate helpers          | P3       | S      | Done ([#14])                                           |
+|   26 | U10 | Remove or populate the stray tracked `.agent/memory.json`               | P3       | S      | Done ([#14])                                           |
+|   27 | U11 | Report preparation progress on stderr                                   | P3       | S      | Done ([#13])                                           |
+|   28 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`                | P3       | S      | Done ([#14])                                           |
+|   29 | U16 | Make cold search faster (packed vector file, overlapped loading)        | P3       | M–L    | Done: cold 10k p50 6.4 → 1.5 s; ranking unchanged      |
+|   30 | A2  | Skip expansion when the lexical signal is already strong                | P3       | M–L    | Proposal                                               |
+|   31 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Proposal                                               |
+|   32 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Proposal                                               |
+|   33 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
+|   34 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
 
 ## Adopt from upstream
 
@@ -212,6 +215,13 @@ each project's README or docs. None of these tools was run.
   - agentic-kb
     [REFERENCE.md](https://github.com/wlfghdr/agentic-kb/blob/main/docs/REFERENCE.md)
     (review and promote workflow).
+- **Status:** Done 2026-12-04, with U25.
+  [`docs/agent-skill/iglo-memory/SKILL.md`](agent-skill/iglo-memory/SKILL.md)
+  is a skill to copy into an agent's skills folder. It covers `init`,
+  `prepare`, `search` and `status`; reading `found`, `confidence`, `judge`,
+  `degraded` and `freshness`; what to do for every error code; and the folder
+  roles, including promotion out of `inbox`. No installer writes it anywhere.
+  A test keeps its code list in step with `src/errors.ts`.
 
 ### M2. `get <passageId>` returns the full prepared passage — P2, _needs decision_
 
@@ -834,6 +844,30 @@ each project's README or docs. None of these tools was run.
   [decision](decisions.md#ask-a-model-when-search-would-abstain-2026-12-04).
 - **Source:** `src/judge.ts`, `src/search.ts` (`JUDGE_ZONE`, `judgePassages`),
   `test/judge.test.ts`, `test/no-gatekeeping.test.ts`.
+
+### U25. Clear, actionable failures instead of crashes or silent results — P1
+
+- **What:** For every failure of `init`, `prepare`, `search` and `status`,
+  give an agent a stable code, a one-line message, the next step and whether
+  a retry can help, and say what degraded when a search partly fails.
+- **Why:** Network, key, credit, rate-limit and provider failures all came out
+  as `EMBEDDING_FAILED` or `RERANK_FAILED` with a generic message; after
+  `prepare`'s retries the error carried no details at all. A damaged index
+  was rebuilt without saying so, and a stale index gave no hint.
+- **Effort:** M.
+- **Status:** Done 2026-12-04. Errors carry `action`, `retryable` and
+  `retryAfterSeconds`; provider failures are classified into
+  `NETWORK_UNAVAILABLE`, `TLS_FAILED`, `API_KEY_REJECTED`,
+  `CREDITS_EXHAUSTED`, `RATE_LIMITED`, `PROVIDER_UNAVAILABLE`,
+  `PROVIDER_TIMEOUT` and `MODEL_UNAVAILABLE`. A failed rerank returns
+  unreranked results marked `degraded`; a failed judge is listed there too.
+  `status` reports `freshness` and `credentials`; `prepare` reports
+  `rebuilt`; `init` copies a legacy key to the new location. See the
+  [decision](decisions.md#clear-actionable-failures-2026-12-04) and
+  [errors](how-it-works.md#errors).
+- **Source:** `src/errors.ts`, `src/provider-errors.ts`,
+  `src/search-transport.ts`, `src/embedding.ts`, `src/search.ts`,
+  `src/credentials.ts`, `test/failure-modes.test.ts`.
 
 ## Considered and rejected
 

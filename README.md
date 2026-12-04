@@ -146,8 +146,16 @@ come close, a small hosted model reads up to five of them and says whether one
 answers the question. If one does, search returns its results with
 `confidence: "low"` and `judge.status: "answered"`. An index with no notes gives `reason: "empty_index"`
 instead. `expansion` is `off`: search uses your question as written (query
-rephrasing measured no better and was turned off). Every field is described in
+rephrasing measured no better and was turned off). If the reranker fails,
+search still returns passages, unreranked, with `confidence: "unrated"` and a
+`degraded` list saying what failed. Every field is described in
 [how it works](docs/how-it-works.md#search).
+
+For agents that load skills, copy
+[`docs/agent-skill/iglo-memory/`](docs/agent-skill/iglo-memory/SKILL.md) into
+your agent's skills folder. It covers the commands, how to read `found`,
+`confidence`, `judge` and `degraded`, what to do for each error code, and what
+each `.agent/` folder is for.
 
 ## Commands
 
@@ -169,7 +177,9 @@ To search for a question that starts with `-`, put `--` before it:
 progress on stderr.
 
 Every command prints one JSON object. Errors print
-`{"error":{"code":"…","message":"…"}}` and exit with status 1. See
+`{"error":{"code":"…","message":"…","action":"…","retryable":…}}` and exit with
+status 1: `message` says what happened, `action` what to do, and `retryable`
+whether running it again may help (then `retryAfterSeconds` says when). See
 [Troubleshooting](#troubleshooting).
 
 ## How it works
@@ -276,19 +286,28 @@ index fresh, run `prepare` from your own cron job or Git hook
 | `CREDENTIALS_SAVE_FAILED` | The key could not be saved.                                             | Check free disk space and the permissions of `~/.config/iglo.memory`, then run `init` again.                                                                                         |
 | `SETUP_REQUIRES_TTY`      | `--reset-credentials` was run without a terminal.                       | Run it in an interactive terminal.                                                                                                                                                   |
 | `SETUP_CANCELLED`         | You cancelled the key prompt.                                           | Nothing changed. Run `init` again when ready.                                                                                                                                        |
-| `EMBEDDING_FAILED`        | The embedding request to OpenRouter failed.                             | Check your key, credit and network. If you changed `embedding.model`, check that name.                                                                                               |
-| `EXPANSION_FAILED`        | Rephrasing (off by default) failed or returned an invalid reply.        | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
-| `RERANK_FAILED`           | The request that orders the results failed.                             | Check your key, credit and network, and OpenRouter status, then retry.                                                                                                               |
+| `NETWORK_UNAVAILABLE`     | OpenRouter could not be reached (DNS, connection, offline).             | Check your connection, DNS and proxy, then retry.                                                                                                                                    |
+| `TLS_FAILED`              | The secure connection failed its certificate check.                     | Check the system clock and CA certificates. Behind an HTTPS-inspecting proxy, set `NODE_EXTRA_CA_CERTS`.                                                                             |
+| `API_KEY_REJECTED`        | OpenRouter rejected your key (HTTP 401 or 403).                         | `keySource` says which key. Fix or unset `OPENROUTER_API_KEY`, or run `iglo.memory init --reset-credentials`.                                                                        |
+| `CREDITS_EXHAUSTED`       | Your OpenRouter account or key is out of credits (HTTP 402).            | Add credits, or raise the key's limit, on openrouter.ai.                                                                                                                             |
+| `RATE_LIMITED`            | OpenRouter rate-limited you (HTTP 429).                                 | Wait `retryAfterSeconds`, then retry.                                                                                                                                                |
+| `PROVIDER_UNAVAILABLE`    | OpenRouter or the model's provider is failing (HTTP 5xx).               | Retry after `retryAfterSeconds`; check status.openrouter.ai.                                                                                                                         |
+| `PROVIDER_TIMEOUT`        | The provider did not answer in time.                                    | Retry.                                                                                                                                                                               |
+| `MODEL_UNAVAILABLE`       | The provider does not serve the model (unknown or retired).             | For the embedding model, fix `embedding.model` and run `prepare`. Otherwise update iglo.memory.                                                                                      |
+| `EMBEDDING_FAILED`        | The provider refused the embedding request or sent an invalid reply.    | If `retryable`, retry. Otherwise check `embedding.model`.                                                                                                                            |
+| `EXPANSION_FAILED`        | Rephrasing (off by default) failed or returned an invalid reply.        | If `retryable`, retry. Otherwise update iglo.memory.                                                                                                                                 |
+| `RERANK_FAILED`           | The request that orders the results failed.                             | Search still answers, unreranked, and lists it in `degraded`. If `retryable`, retry.                                                                                                 |
+| `JUDGE_FAILED`            | The answer judge failed.                                                | Search abstains and lists it in `degraded`. If `retryable`, retry.                                                                                                                   |
 | `SEARCH_TIMEOUT`          | Search took longer than 30 seconds.                                     | Retry.                                                                                                                                                                               |
 | `QUERY_TOO_LARGE`         | The question is too long.                                               | Ask a shorter question.                                                                                                                                                              |
 | `COST_CAP_EXCEEDED`       | `prepare` estimated more than its spending cap. Nothing was sent.       | Check `estimatedUsd` in the error. Raise `IGLO_MEMORY_PREPARE_MAX_USD`, or prepare fewer new notes at a time.                                                                        |
 | `SETTING_INVALID`         | An `IGLO_MEMORY_*` environment setting has a bad value.                 | `IGLO_MEMORY_CACHE` is `on` or `off`, `IGLO_MEMORY_CACHE_DIR` an absolute path, `IGLO_MEMORY_PREPARE_MAX_USD` a number like `0.5`.                                                   |
 | `INTERNAL_ERROR`          | Something unexpected failed.                                            | Retry. If it keeps happening, [open an issue](https://github.com/iglo-tech/iglo.memory/issues).                                                                                      |
 
-Errors from OpenRouter also include `stage` (`embedding`, `expansion` or
-`rerank`) and `reason` (`transport`, `rate_limit`, `provider`,
-`invalid_response` or `budget`). Temporary network errors and rate limits are
-retried automatically before you see an error.
+Errors from OpenRouter also include `stage` (`embedding`, `expansion`,
+`rerank` or `judge`) and a `reason`. Temporary network errors and rate limits
+are retried automatically before you see an error. Every code, with its
+`reason` values, is in [how it works](docs/how-it-works.md#errors).
 
 ## Other install options
 
@@ -320,14 +339,17 @@ build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The tool used to be called `iglo.mem`. Your old key at
 `~/.config/iglo.mem/credentials.json` keeps working: it is read when the new
-file does not exist, and `init` tells you which file it uses. To move the key to
-the new location, run:
+file does not exist. To move it, run:
 
 ```sh
-iglo.memory init --reset-credentials
+iglo.memory init
 ```
 
-Then delete the old file.
+`init` copies the key to `~/.config/iglo.memory/credentials.json` (private to
+you, like the old one), only if that file does not exist yet, and says so. It
+leaves the old file alone, so an older `iglo.mem` binary keeps working; delete
+it once nothing needs it. `iglo.memory status` shows `credentials.source:
+"legacy"` while the old file is still the one in use.
 [Moving it by hand](docs/how-it-works.md#moving-a-key-saved-by-iglomem) also
 works.
 

@@ -91,8 +91,14 @@ try {
   if (sha256(await Bun.file(file).bytes()) !== sourceHash) throw new Error('source mutation');
   await run(['search', 'token version 1.2.3 value -1 timeout:5']);
   if ((await run(['search', 'unknown answer'])).results.length !== 0) throw new Error('abstention');
-  const rerankFailure = await run(['search', 'FAIL_RERANK token'], false);
-  if (rerankFailure.error?.code !== 'RERANK_FAILED' || rerankFailure.results !== undefined)
+  // A failed rerank degrades the search: unreranked results, marked.
+  const rerankFailure = await run(['search', 'FAIL_RERANK token']);
+  if (
+    rerankFailure.degraded?.[0]?.code !== 'RERANK_FAILED' ||
+    rerankFailure.degraded[0].effect !== 'unreranked' ||
+    rerankFailure.confidence !== 'unrated' ||
+    !rerankFailure.results?.length
+  )
     throw new Error('rerank failure');
   const snapshot = join(root, '.agent/memory-index/snapshot.json');
   const prior = sha256(await Bun.file(snapshot).bytes());
@@ -108,6 +114,8 @@ try {
   if (!stored.results[0]?.snippet.includes('rotation')) throw new Error('source-only search');
   const status = await run(['status']);
   if (status.documents !== 1) throw new Error('freshness changed');
+  if (status.freshness?.status !== 'stale' || status.freshness.removed !== 1)
+    throw new Error('stale hint');
   if (status.schemaVersion !== 4 || status.lexicalProfile !== 'identifier-bm25-v1')
     throw new Error('status provenance missing');
   const beforeGc = await run(['gc']);

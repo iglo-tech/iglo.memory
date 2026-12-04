@@ -1,0 +1,86 @@
+---
+name: iglo-memory
+description: Search and maintain this repository's project memory with the iglo.memory CLI. Use before answering questions about how the project works or why it was built this way, and after adding or changing notes in .agent/knowledge or .agent/decisions.
+---
+
+# iglo.memory
+
+`iglo.memory` searches the Markdown notes in `.agent/` of the current Git
+worktree. Every command prints one JSON object on stdout and exits 0 on
+success, 1 on error. Progress and prompts go to stderr; ignore them.
+
+## Folders
+
+- `.agent/knowledge/`: verified, canonical facts about the project. Indexed.
+- `.agent/decisions/`: decisions and their reasons. Indexed.
+- `.agent/inbox/`: unverified notes. Never indexed. Write a note here when you
+  are not sure it is true; a human (or you, once it is confirmed) moves it to
+  `knowledge/` or `decisions/`, then runs `prepare`.
+- `.agent/memory-index/`: the index `prepare` writes. Do not edit it.
+- `.agent/memory.json`: configuration. Do not edit it unless asked.
+
+## Commands
+
+- `iglo.memory init`: once per repository. Creates the folders and config.
+  Needs a key: `OPENROUTER_API_KEY`, or a saved key (a person runs `init` in a
+  terminal to save one). Without a terminal and without a key it fails with
+  `API_KEY_MISSING`; ask the person to run it.
+- `iglo.memory prepare`: after you add, change or remove notes in `knowledge/`
+  or `decisions/`. Embeds only what changed. Check `skippedDocuments` (notes
+  it could not index) and `rebuilt` (it repaired a damaged or outdated index).
+- `iglo.memory search "<question>"`: before answering a question about the
+  project. Put `--` before a question that starts with `-`.
+- `iglo.memory status`: what is indexed. Read `freshness.status`: `stale`
+  means notes changed since the last `prepare` (run it); `credentials.source`
+  says whether a key is available (`missing` or `invalid` means provider
+  calls will fail).
+
+## Reading a search
+
+- `found: true`: read `results`. Each has `source` (file), `heading`,
+  `startLine`–`endLine` and a `snippet`; open the file for the full passage.
+  `score` is the rank (1, 0.5, 0.33…), not a probability.
+- `confidence`: `high` means the best passage clearly answers. `low` means it
+  only just passed, or a model judged it to answer: read the passages before
+  relying on them. `unrated` means no calibrated check ran (another embedding
+  model, or a degraded search): treat the results as candidates.
+- `found: false`, `reason: "no_relevant_passages"`: the notes do not answer
+  the question. Say so; do not guess from near misses. `reason:
+"empty_index"`: there are no notes yet.
+- `judge.status`: `answered` means a model confirmed a passage answers (and
+  `confidence` is `low`); `not_answered` means it found none; `failed` means
+  it could not run, so search abstained (see `degraded`).
+- `degraded` (present only when a stage failed): each entry has `stage`,
+  `effect` and the error fields below. `effect: "unreranked"`: the results
+  are not checked by the reranker. `effect: "abstained"`: the judge failed, so
+  an answer may have been missed. When `retryable` is true, retrying after
+  `retryAfterSeconds` may give a full result.
+- `preparedAt` is when the index was built; results reflect the notes then.
+
+## Errors
+
+An error is `{"error":{"code","message","action","retryable","retryAfterSeconds"?,…}}`
+with exit status 1. Branch on `code`; follow `action`. If `retryable` is true,
+wait `retryAfterSeconds` and run the same command again, at most a few
+times. If it is false, retrying will fail the same way: take the action or
+tell the person. Never print or ask for the key in chat.
+
+- Wait and retry: `RATE_LIMITED`, `PROVIDER_UNAVAILABLE`, `PROVIDER_TIMEOUT`,
+  `NETWORK_UNAVAILABLE`, `SEARCH_TIMEOUT`, `INDEX_BUSY`, and
+  `EMBEDDING_FAILED`, `RERANK_FAILED`, `EXPANSION_FAILED` or `JUDGE_FAILED`
+  when `retryable` is true (an invalid reply).
+- Run `iglo.memory prepare`, then retry: `INDEX_NOT_READY`, `INDEX_INVALID`,
+  `INDEX_INCOMPATIBLE`.
+- Needs the person: `API_KEY_MISSING`, `API_KEY_REJECTED` (`keySource` says
+  which key), `CREDENTIALS_INVALID`, `CREDENTIALS_SAVE_FAILED`,
+  `SETUP_REQUIRES_TTY`, `SETUP_CANCELLED`, `CREDITS_EXHAUSTED`, `TLS_FAILED`,
+  `MODEL_UNAVAILABLE`, `COST_CAP_EXCEEDED`, `SETTING_INVALID`,
+  `INDEX_WRITE_FAILED`.
+- Fix the input or the notes: `QUERY_TOO_LARGE` (shorter question),
+  `SOURCE_INVALID` (a symlink, unreadable or non-UTF-8 note), `SOURCE_MISSING`
+  (a notes folder is gone), `CONFIG_INVALID` (run `init`),
+  `REPOSITORY_INVALID` (run inside the worktree), `ARGUMENT_INVALID`.
+- `INTERNAL_ERROR`: retry once, then report it.
+
+The full table, with every `reason`, is in
+[how it works](../../how-it-works.md#errors).

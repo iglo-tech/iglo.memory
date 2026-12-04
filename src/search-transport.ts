@@ -1,4 +1,12 @@
-import { AppError } from '@/src/errors';
+import { AppError, type Stage } from '@/src/errors';
+import {
+  needsErrorBody,
+  networkFailure,
+  providerError,
+  readErrorBody,
+  statusFailure,
+  transientStatus,
+} from '@/src/provider-errors';
 import { begin } from '@/src/timings';
 
 export type SearchTransportOptions = {
@@ -10,11 +18,14 @@ export type SearchTransportOptions = {
   hedgeAfter?: number;
   /** Per-request cut-off; defaults to ATTEMPT_LIMIT_MS. */
   attemptLimit?: number;
+  /** The requested model, named in MODEL_UNAVAILABLE. */
+  model?: string;
 };
-type Reason = 'transport' | 'rate_limit' | 'provider' | 'invalid_response' | 'budget';
+type Reason = 'transport' | 'invalid_response' | 'budget';
 type Outcome =
   | { kind: 'value'; value: unknown }
-  | { kind: 'retry'; reason: Reason; delay: number }
+  /** A transient failure: `error` is what the stage fails with if no request succeeds. */
+  | { kind: 'retry'; error: AppError; delay: number }
   | { kind: 'fatal'; error: unknown };
 type Attempt = { outcome: Promise<Outcome>; abort: () => void };
 
@@ -50,6 +61,8 @@ function startAttempt(
   maxBytes: number,
   limit: number,
   failure: (reason: Reason) => AppError,
+  stage: Stage,
+  model: string | undefined,
   label = 'request',
 ): Attempt {
   const endHeaders = begin(label + ' headers');
@@ -60,7 +73,13 @@ function startAttempt(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let settle: ((outcome: Outcome) => void) | undefined;
   let done = false;
-  const transport: Outcome = { kind: 'retry', reason: 'transport', delay: 250 };
+  // Aborted from outside: the stage's own abort reports why, so this is never shown.
+  const transport: Outcome = { kind: 'retry', error: failure('transport'), delay: 250 };
+  const timeout: Outcome = {
+    kind: 'retry',
+    error: new AppError('PROVIDER_TIMEOUT', { stage, reason: 'timeout' }),
+    delay: 250,
+  };
   const cleanup = () => {
     if (done) return;
     done = true;
@@ -77,14 +96,23 @@ function startAttempt(
       return transport;
     }
     if (!response.ok) {
-      cancel(response.body);
-      if (response.status === 429 || (response.status >= 500 && response.status <= 599))
+      const { status } = response;
+      const header = response.headers.get('Retry-After');
+      if (transientStatus(status)) {
+        cancel(response.body);
         return {
           kind: 'retry',
-          reason: response.status === 429 ? 'rate_limit' : 'provider',
-          delay: retryAfter(response.headers.get('Retry-After')),
+          error: statusFailure(status, stage, { retryAfter: header, model }),
+          delay: retryAfter(header),
         };
-      throw failure('provider');
+      }
+      let body: unknown;
+      if (needsErrorBody(status) && response.body) {
+        reader = response.body.getReader();
+        body = await readErrorBody(reader);
+        if (controller.signal.aborted) return transport;
+      } else cancel(response.body);
+      throw statusFailure(status, stage, { body, model });
     }
     const declared = response.headers.get('Content-Length');
     if (declared !== null && Number(declared) > maxBytes) throw failure('budget');
@@ -109,23 +137,34 @@ function startAttempt(
       bytes.set(part, offset);
       offset += part.byteLength;
     }
+    let value: unknown;
     try {
-      return {
-        kind: 'value',
-        value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
-      };
+      value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     } catch {
       throw failure('invalid_response');
     }
+    // A 200 reply can still carry the provider's error object and status.
+    const carried = providerError(value)?.status;
+    if (carried !== undefined) {
+      const error = statusFailure(carried, stage, { body: value, model });
+      if (transientStatus(carried)) return { kind: 'retry', error, delay: 250 };
+      throw error;
+    }
+    return { kind: 'value', value };
   };
   const outcome = Promise.race([
-    work().catch((error): Outcome =>
-      error instanceof AppError ? { kind: 'fatal', error } : transport,
-    ),
+    work().catch((error): Outcome => {
+      if (error instanceof AppError) return { kind: 'fatal', error };
+      if (controller.signal.aborted) return transport;
+      const network = networkFailure(error, stage);
+      return network.code === 'TLS_FAILED'
+        ? { kind: 'fatal', error: network }
+        : { kind: 'retry', error: network, delay: 250 };
+    }),
     new Promise<Outcome>((resolve) => {
       settle = resolve;
       timer = setTimeout(
-        () => resolve(transport),
+        () => resolve(timeout),
         Math.ceil(Math.min(limit, deadline - performance.now())),
       );
     }),
@@ -152,18 +191,15 @@ export async function requestSearchJson(
 ): Promise<unknown> {
   const { deadline, maxBytes, code, signal, hedgeAfter } = options;
   const limit = options.attemptLimit ?? ATTEMPT_LIMIT_MS;
-  const failure = (reason: Reason) =>
-    new AppError(code, {
-      stage:
-        code === 'EMBEDDING_FAILED'
-          ? 'embedding'
-          : code === 'EXPANSION_FAILED'
-            ? 'expansion'
-            : code === 'JUDGE_FAILED'
-              ? 'judge'
-              : 'rerank',
-      reason,
-    });
+  const stage: Stage =
+    code === 'EMBEDDING_FAILED'
+      ? 'embedding'
+      : code === 'EXPANSION_FAILED'
+        ? 'expansion'
+        : code === 'JUDGE_FAILED'
+          ? 'judge'
+          : 'rerank';
+  const failure = (reason: Reason) => new AppError(code, { stage, reason });
   const checkActive = () => {
     checkDeadline(deadline);
     if (signal?.aborted) throw failure('transport');
@@ -187,6 +223,8 @@ export async function requestSearchJson(
         maxBytes,
         limit,
         failure,
+        stage,
+        options.model,
         `${code.slice(0, code.indexOf('_')).toLowerCase()} attempt ${started}`,
       ),
     );
@@ -233,7 +271,7 @@ export async function requestSearchJson(
       // The other request may still succeed.
       if (running.size) continue;
       if (started >= MAX_REQUESTS || outcome.delay >= deadline - performance.now())
-        throw failure(outcome.reason);
+        throw outcome.error;
       // A retry replaces the hedge; one stage never sends a third request.
       clearTimeout(hedgeTimer);
       hedge = undefined;

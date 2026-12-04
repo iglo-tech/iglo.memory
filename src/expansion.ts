@@ -249,7 +249,7 @@ export async function expand(
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     },
-    { ...options, maxBytes: 65536, code: 'EXPANSION_FAILED' },
+    { ...options, maxBytes: 65536, code: 'EXPANSION_FAILED', model },
     request,
   );
   try {

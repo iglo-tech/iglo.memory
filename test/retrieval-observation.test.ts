@@ -91,7 +91,7 @@ test('transport failures remain failed observations with unknown attempt costs',
     uncached(),
   );
   expect(observation.status).toBe('FAIL');
-  expect(observation.failure?.code).toBe('EMBEDDING_FAILED');
+  expect(observation.failure?.code).toBe('NETWORK_UNAVAILABLE');
   expect(observation.unknownCosts).toBeGreaterThan(0);
   expect(JSON.stringify(observation.requests)).toContain('TRANSPORT_FAILED');
   expect(JSON.stringify(observation)).not.toContain('PRIVATE_TRANSPORT_DETAIL');

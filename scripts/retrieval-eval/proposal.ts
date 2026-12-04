@@ -171,6 +171,7 @@ export async function replayProposal(
       embed(inputs, model, key, dimensions, saved.request, sleep, options),
     () => 'offline-replay',
     {
+      strict: true,
       minimumScore,
       expansion: (question, key, options) => expand(question, key, options, saved.request),
       reranking: (question, documents, model, key, options) =>

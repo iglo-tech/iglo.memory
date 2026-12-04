@@ -5,6 +5,7 @@ import {
   linkSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   statSync,
@@ -262,14 +263,35 @@ test('init reports the saved key location and reuses legacy credentials without 
   const home = fixture();
   legacy(home, 'legacy-secret-dummy');
   const root = repository();
+  const legacyBytes = readFileSync(join(home, LEGACY));
+  // Without init, prepare and search read the legacy key in place: nothing is written.
+  expect(resolveCredential(home, '')?.key).toBe('legacy-secret-dummy');
+  expect(existsSync(join(home, '.config/iglo.memory'))).toBe(false);
   const old = await cli(root, home, ['init']);
   expect(old.exit).toBe(0);
-  expect(old.value.credentialSource).toBe('saved');
-  expect(old.value.credentialsSaved).toBe(false);
-  expect(old.stderr).toContain(`legacy location ${realpathSync(join(home, LEGACY))}`);
-  expect(old.stderr).toContain(`New saves go to ${realpathSync(home)}/${CURRENT}`);
+  expect(old.value).toMatchObject({
+    credentialSource: 'saved',
+    credentialsSaved: true,
+    credentialsMigrated: true,
+  });
+  expect(old.stderr).toContain(
+    `Copied the key from legacy location ${realpathSync(join(home, LEGACY))} to ${realpathSync(home)}/${CURRENT}`,
+  );
   expect(old.stdout + old.stderr).not.toContain('legacy-secret-dummy');
-  expect(existsSync(join(home, '.config/iglo.memory'))).toBe(false);
+  // The copy is owner-only, the legacy file is untouched, and the new file wins.
+  const copied = join(home, CURRENT);
+  expect(statSync(copied).mode & 0o777).toBe(0o600);
+  expect(statSync(join(home, '.config/iglo.memory')).mode & 0o777).toBe(0o700);
+  expect(readFileSync(join(home, LEGACY))).toEqual(legacyBytes);
+  expect(resolveCredential(home, '')).toMatchObject({
+    key: 'legacy-secret-dummy',
+    path: realpathSync(copied),
+  });
+  expect(readdirSync(join(home, '.config/iglo.memory'))).toEqual(['credentials.json']);
+  // A second init uses the new file and copies nothing.
+  const again = await cli(root, home, ['init']);
+  expect(again.value).toMatchObject({ credentialsSaved: false, credentialsMigrated: false });
+  expect(again.stderr).not.toContain('legacy');
   saveCredential('current-secret-dummy', home);
   const current = await cli(root, home, ['init']);
   expect(current.exit).toBe(0);

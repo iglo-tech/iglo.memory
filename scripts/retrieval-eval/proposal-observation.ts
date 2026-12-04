@@ -207,6 +207,7 @@ export async function observeProposal(
       ...variantOptions(variant),
       cache,
       fetch: observedFetch,
+      strict: true,
     });
     return {
       status: 'PASS',

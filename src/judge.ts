@@ -262,7 +262,7 @@ export async function judge(
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     },
-    { ...options, maxBytes: MAX_RESPONSE_BYTES, code: 'JUDGE_FAILED' },
+    { ...options, maxBytes: MAX_RESPONSE_BYTES, code: 'JUDGE_FAILED', model },
     request,
   );
   return parseJudge(body, passages, model);

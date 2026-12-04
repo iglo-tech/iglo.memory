@@ -311,12 +311,15 @@ export async function searchDryRun(
   );
   try {
     // The run's own variant: another model's calls are not the default's.
-    await search(root, readConfig(root), question, undefined, () => 'dry-run', {
+    // Strict: an uncached rerank fails the run. A degraded result means an
+    // uncached call (the judge's) was refused.
+    const result = await search(root, readConfig(root), question, undefined, () => 'dry-run', {
       ...variantOptions(variant),
       cache: new PaidCache(cacheDirectory),
       fetch: refuse,
+      strict: true,
     });
-    return true;
+    return !('degraded' in result && result.degraded);
   } catch {
     return false;
   }

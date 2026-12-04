@@ -434,7 +434,9 @@ export function readSnapshot(root: string, config: Config): Snapshot {
   } catch (error) {
     if (error instanceof AppError) throw error;
     if (missing(error)) throw new AppError('INDEX_NOT_READY');
-    throw new AppError('INDEX_INVALID');
+    throw new AppError('INDEX_INVALID', {
+      reason: error instanceof SyntaxError ? 'snapshot_malformed' : 'snapshot_unreadable',
+    });
   }
 }
 // Source paths of the published snapshot, read leniently: a snapshot that another
@@ -544,10 +546,19 @@ export function loadVectors(root: string, snapshot: Snapshot, allowMissing = fal
   const values = new Float32Array(names.length * dimensions);
   try {
     const bytes = readFloatsInto(packPath(root, pack.checksum), values);
-    if (checksumOf(bytes) !== pack.checksum) throw new AppError('INDEX_INVALID');
+    if (checksumOf(bytes) !== pack.checksum)
+      throw new AppError('INDEX_INVALID', { reason: 'pack_checksum' });
   } catch (error) {
     if (allowMissing && missing(error)) return { vectors, norms, missingVectors: names.length };
-    throw new AppError('INDEX_INVALID');
+    if (error instanceof AppError && error.details) throw error;
+    // readFloatsInto refuses a file of the wrong size before reading it.
+    throw new AppError('INDEX_INVALID', {
+      reason: missing(error)
+        ? 'pack_missing'
+        : error instanceof AppError
+          ? 'pack_size'
+          : 'pack_unreadable',
+    });
   }
   names.forEach((name, slot) => {
     const view = values.subarray(slot * dimensions, (slot + 1) * dimensions);
