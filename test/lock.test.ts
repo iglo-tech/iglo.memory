@@ -1,3 +1,4 @@
+// check.sh: serial
 import { afterEach, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
 import { readdirSync, writeFileSync } from 'node:fs';

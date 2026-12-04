@@ -26,8 +26,10 @@ not), then typecheck. `--help` prints usage.
 
 `check.sh` builds the native lock binding, runs lint, formatting checks, tests
 and strict typechecking. Tests run in parallel, one worker per CPU core; files
-listed in its `serial` variable (wall-clock budgets, short timer races) run
-alone afterwards. On Linux, test temp files go to a private directory in
+whose first line is `// check.sh: serial` (wall-clock budgets, short timer
+races) run alone afterwards. A parallel test file with a line that looks
+timing-sensitive fails the check with the file and line; mark the file
+serial, or end the line with `// check.sh: parallel-ok <reason>`. On Linux, test temp files go to a private directory in
 `/dev/shm` when it is writable; builds and packages never do. For faster
 feedback while editing:
 

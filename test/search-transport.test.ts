@@ -1,3 +1,4 @@
+// check.sh: serial
 import { expect, test } from 'bun:test';
 import { embed, SEARCH_EMBEDDING_HEDGE_MS } from '@/src/embedding';
 import { errorResponse } from '@/src/errors';

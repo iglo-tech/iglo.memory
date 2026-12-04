@@ -4,8 +4,10 @@
 # caches, so local and CI runs are the same steps. Run scripts/verify before
 # any push (AGENTS.md, "CI").
 set -eu
-cd "$(dirname "$0")/.."
+CDPATH='' cd -- "$(dirname -- "$0")/.."
 group=
+# Close an open log group when a step fails, so its error shows ungrouped.
+trap 'if [ -n "$group" ]; then echo "::endgroup::"; fi' EXIT
 step() {
   if [ "${GITHUB_ACTIONS:-}" = true ]; then
     if [ -n "$group" ]; then echo '::endgroup::'; fi
@@ -26,7 +28,7 @@ npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli
 python3 scripts/qa-terminal.py
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   python3 scripts/qa-clean.py
-elif [ "${CI:-}" = true ]; then
+elif [ "${GITHUB_ACTIONS:-}" = true ]; then
   echo 'qa-clean.py needs Docker, which CI must provide.' >&2
   exit 1
 else
@@ -37,4 +39,5 @@ sh scripts/package.sh dist/release
 step 'Install from the package and smoke-test it'
 sh scripts/qa-install.sh dist/release
 if [ -n "$group" ]; then echo '::endgroup::'; fi
+group=
 printf '\nAll check.yml steps passed.\n'

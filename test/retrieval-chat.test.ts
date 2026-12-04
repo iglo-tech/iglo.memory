@@ -1,3 +1,4 @@
+// check.sh: serial
 import { test, expect } from 'bun:test';
 import {
   request,
