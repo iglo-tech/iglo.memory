@@ -36,8 +36,20 @@ try {
     return Response.json({data:body.input.map((text,index)=>({index,embedding:Array.from({length:4096},(_,i)=>i===(text.toLowerCase().includes('token')?0:1)?1:0)})).reverse()});
   },{preconnect:()=>{}});`,
   );
+  // get must make no network call at all: this transport records and rejects every fetch.
+  const fetchLog = join(temp, 'get-fetches.log');
+  const offline = join(temp, 'offline.ts');
+  await Bun.write(fetchLog, '');
+  await Bun.write(
+    offline,
+    `const log=Bun.file(${JSON.stringify(fetchLog)});
+  globalThis.fetch=Object.assign(async(url)=>{
+    await Bun.write(log,(await log.text())+String(url)+'\\n');
+    throw new Error('unexpected fetch');
+  },{preconnect:()=>{}});`,
+  );
   const cli = resolve('src/cli.ts');
-  async function run(args: string[], success = true) {
+  async function run(args: string[], success = true, transport = preload) {
     const child = Bun.spawn(
       [
         process.execPath,
@@ -45,7 +57,7 @@ try {
         '--no-install',
         `--config=${config}`,
         '--preload',
-        preload,
+        transport,
         cli,
         ...args,
       ],
@@ -119,12 +131,13 @@ try {
   if (!stored.results[0]?.snippet.includes('rotation')) throw new Error('source-only search');
   // get reads the snapshot only: the note is gone and the log gains no request.
   const requestsBeforeGet = await Bun.file(log).text();
-  const passage = await run(['get', stored.results[0].passageId]);
+  const passage = await run(['get', stored.results[0].passageId], true, offline);
   if (passage.passages?.[0]?.text !== '# Authentication\nRefresh token rotation.\n\n')
     throw new Error('get text');
-  const missing = await run(['get', 'sha256:' + '0'.repeat(64)], false);
+  const missing = await run(['get', 'sha256:' + '0'.repeat(64)], false, offline);
   if (missing.error?.code !== 'PASSAGE_NOT_FOUND') throw new Error('get unknown id');
   if ((await Bun.file(log).text()) !== requestsBeforeGet) throw new Error('get request');
+  if ((await Bun.file(fetchLog).text()) !== '') throw new Error('get fetch');
   const status = await run(['status']);
   if (status.documents !== 1) throw new Error('freshness changed');
   if (status.freshness?.status !== 'stale' || status.freshness.removed !== 1)
