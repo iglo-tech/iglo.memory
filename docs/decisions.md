@@ -1950,3 +1950,11 @@ owner's startup direction.
 - **`status` agrees.** `freshness` uses the same walk; when it is `unknown`
   for `SOURCE_INVALID` it carries the same `reason`, `files`, `fileCount` and
   `action`.
+- **Follow-ups.** Each folder is checked with `lstat` again right before
+  `readdirSync`, which follows symlinks: a folder swapped for a symlink while
+  earlier siblings were read is `symlink`, not followed out of the repository.
+  A missing `.agent` is both source roots missing, as for one missing root,
+  not `unreadable`. A name that is not UTF-8 (`readdirSync` turns its bytes
+  into U+FFFD, so the joined path names no file) is `invalid_filename`; the
+  listed path shows U+FFFD, never the raw bytes. Since later files are not
+  chunked, `fileCount` is a lower bound for `unprocessable`.

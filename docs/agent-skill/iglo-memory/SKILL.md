@@ -88,7 +88,7 @@ tell the person. Never print or ask for the key in chat.
 - Search again: `PASSAGE_NOT_FOUND` (an ID from an older index, or not one
   search returned); use the new `passageId`.
 - Fix the input or the notes: `QUERY_TOO_LARGE` (shorter question),
-  `SOURCE_INVALID` (a symlink, unreadable or non-UTF-8 note: `files` lists
+  `SOURCE_INVALID` (a symlink, unreadable or non-UTF-8 note or file name: `files` lists
   each path with its `reason`; fix those, then `prepare`), `SOURCE_MISSING`
   (a notes folder is gone), `CONFIG_INVALID` (run `init`),
   `REPOSITORY_INVALID` (run inside the worktree), `ARGUMENT_INVALID`.

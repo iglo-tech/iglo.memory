@@ -544,6 +544,7 @@ type SourceProblem =
   | 'not_directory'
   | 'not_regular_file'
   | 'unreadable'
+  | 'invalid_filename'
   | 'invalid_utf8'
   | 'unprocessable';
 /** How many offending paths SOURCE_INVALID lists; `fileCount` has the total. */
@@ -581,11 +582,34 @@ function decode(bytes: Uint8Array): string {
     throw new SourceFailure('invalid_utf8');
   }
 }
-/** Whether `relative` is a real directory, or why not; missing roots throw ENOENT. */
+/** Whether `relative` is a real directory, or why not; a missing one throws ENOENT. */
 function checkDirectory(root: string, relative: string): void {
   const stat = lstatSync(join(root, relative));
   if (stat.isSymbolicLink()) throw new SourceFailure('symlink');
   if (!stat.isDirectory()) throw new SourceFailure('not_directory');
+}
+/** Whether `relative` is a real directory (false: missing), or why not. */
+function presentDirectory(root: string, relative: string): boolean {
+  try {
+    checkDirectory(root, relative);
+    return true;
+  } catch (error) {
+    if (missing(error)) return false;
+    throw error;
+  }
+}
+/**
+ * Whether a listed name lost bytes that are not UTF-8: `readdirSync` turns them
+ * into U+FFFD, so the joined path names no file. A real U+FFFD still resolves.
+ */
+function invalidName(root: string, relative: string, name: string): boolean {
+  if (!name.includes('\uFFFD')) return false;
+  try {
+    lstatSync(join(root, relative));
+    return false;
+  } catch (error) {
+    return missing(error);
+  }
 }
 /**
  * Visits every indexed Markdown file under the source roots in a fixed order,
@@ -606,6 +630,9 @@ function walkSources(root: string, visit: (source: string, path: string) => void
   function scan(relative: string) {
     let entries;
     try {
+      // Checked again right before listing: readdirSync follows a symlink, and an
+      // earlier sibling's turn is time enough to swap this folder for one.
+      checkDirectory(root, relative);
       entries = readdirSync(join(root, relative), { withFileTypes: true });
     } catch (error) {
       fail(relative, error);
@@ -616,9 +643,12 @@ function walkSources(root: string, visit: (source: string, path: string) => void
     )) {
       if (excluded.has(entry.name) || entry.name.startsWith('.env.')) continue;
       const next = relative + '/' + entry.name;
-      if (entry.isSymbolicLink()) fail(next, new SourceFailure('symlink'));
+      const note = entry.isFile() && entry.name.endsWith('.md');
+      if (!(note || entry.isDirectory() || entry.isSymbolicLink())) continue;
+      if (invalidName(root, next, entry.name)) fail(next, new SourceFailure('invalid_filename'));
+      else if (entry.isSymbolicLink()) fail(next, new SourceFailure('symlink'));
       else if (entry.isDirectory()) scan(next);
-      else if (entry.isFile() && entry.name.endsWith('.md')) {
+      else {
         const path = join(root, next);
         try {
           if (fileCount) decode(readSource(path, readBytes));
@@ -629,21 +659,16 @@ function walkSources(root: string, visit: (source: string, path: string) => void
       }
     }
   }
-  // A missing root is reported, not skipped: prepare decides whether that would lose documents.
+  // A missing root is reported, not skipped: prepare decides whether that would lose
+  // documents. A missing .agent is both roots missing.
   const missingRoots: string[] = [];
   let at = '.agent';
   try {
-    checkDirectory(root, at);
+    const agent = presentDirectory(root, at);
     for (const relative of SOURCE_ROOTS) {
       at = relative;
-      try {
-        checkDirectory(root, relative);
-      } catch (error) {
-        if (!missing(error)) throw error;
-        missingRoots.push(relative);
-        continue;
-      }
-      scan(relative);
+      if (agent && presentDirectory(root, relative)) scan(relative);
+      else missingRoots.push(relative);
     }
   } catch (error) {
     fail(at, error);
