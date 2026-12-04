@@ -83,7 +83,7 @@ the item says so.
 |   31 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Done: no-change 10k prepare 5.8 → 3.8 s                |
 |   32 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Done: `--path`, `-n`; unscoped output unchanged        |
 |   33 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
-|   34 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
+|   34 | M6  | Return folder context from index files                                  | P3       | M      | Evaluated, not built: corpora lack them; ranking worse |
 |   35 | U26 | Walk source folders by file descriptor, so a swapped parent is refused  | P3       | S–M    | Done: Linux; macOS keeps last-part checks              |
 
 ## Adopt from upstream
@@ -333,6 +333,15 @@ each project's README or docs. None of these tools was run.
 - **Effort:** M.
 - **Source:** QMD [Context Management](https://github.com/tobi/qmd#context-management)
   (`qmd context add`).
+- **Status:** Evaluated 2026-12-04, not built (`docs/decisions.md`, "M6
+  evaluated, not built"). Real notes corpora have almost no index files: one
+  in a private real-world Polish notes corpus (3 of 59 notes) and none in
+  the other two. The public evaluation sets have them only as upstream
+  tables of contents. Prepending the context to rerank and judge input
+  lowered nDCG@8 on g (0.418 → 0.416) and f (0.498 → 0.496), left
+  answerable-empty and unsupported-answered unchanged, and grew rerank input
+  by 13–15% on the public sets. Output-only context would mostly repeat
+  table-of-contents boilerplate.
 
 ## Unfinished or inconsistent in this repository
 
