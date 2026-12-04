@@ -30,6 +30,9 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
   it could not index) and `rebuilt` (it repaired a damaged or outdated index).
 - `iglo.memory search "<question>"`: before answering a question about the
   project. Put `--` before a question that starts with `-`.
+- `iglo.memory get <passageId> [<passageId>...]`: the whole passage behind
+  search results, as indexed. Use it when a `snippet` is cut off (`…`) or you
+  need the rest of the passage. No key, no network; it does not read the note.
 - `iglo.memory status`: what is indexed. Read `freshness.status`: `stale`
   means notes changed since the last `prepare` (run it); `credentials.source`
   says whether a key is available (`missing` or `invalid` means provider
@@ -38,7 +41,10 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
 ## Reading a search
 
 - `found: true`: read `results`. Each has `source` (file), `heading`,
-  `startLine`–`endLine` and a `snippet`; open the file for the full passage.
+  `startLine`–`endLine`, a `passageId` and a `snippet` of at most 400
+  characters. When the snippet is cut off (`…`), run `iglo.memory get
+<passageId>` (several IDs at once work) for the full `text` as indexed,
+  rather than opening the file, which may have changed since.
   `score` is the rank (1, 0.5, 0.33…), not a probability.
 - `confidence`: `high` means the best passage clearly answers. `low` means it
   only just passed, or a model judged it to answer: read the passages before
@@ -79,6 +85,8 @@ tell the person. Never print or ask for the key in chat.
   `SETUP_REQUIRES_TTY`, `SETUP_CANCELLED`, `CREDITS_EXHAUSTED`, `TLS_FAILED`,
   `MODEL_UNAVAILABLE`, `COST_CAP_EXCEEDED`, `SETTING_INVALID`,
   `INDEX_WRITE_FAILED`.
+- Search again: `PASSAGE_NOT_FOUND` (an ID from an older index, or not one
+  search returned); use the new `passageId`.
 - Fix the input or the notes: `QUERY_TOO_LARGE` (shorter question),
   `SOURCE_INVALID` (a symlink, unreadable or non-UTF-8 note), `SOURCE_MISSING`
   (a notes folder is gone), `CONFIG_INVALID` (run `init`),

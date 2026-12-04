@@ -6,6 +6,7 @@ import { initialize } from '@/src/init';
 import { readConfig } from '@/src/config';
 import { prepare, terminalProgress } from '@/src/prepare';
 import { search, status, gc, checkSearchDeadline } from '@/src/search';
+import { get } from '@/src/get';
 import { cacheDirectory, PaidCache } from '@/src/paid-cache';
 import { prepareCap } from '@/src/pricing';
 import { version } from '@/package.json';
@@ -42,6 +43,9 @@ try {
           deadline: searchDeadline,
           cache: new PaidCache(timed('cache directory', () => cacheDirectory())),
         });
+        break;
+      case 'get':
+        result = await get(root, config, command.passageIds);
         break;
       case 'status':
         result = await status(root, config);

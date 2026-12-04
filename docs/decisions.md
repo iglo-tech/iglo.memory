@@ -1893,3 +1893,35 @@ so a release runs two build jobs instead of four and publishes two tarballs.
 
 Other platforms can return later by restoring their matrix rows, the
 `package.sh` cases and the `install.sh` allow list.
+
+## `get` returns the stored passage (2026-12-04)
+
+A search snippet is at most 400 code points, and a decisive condition can fall
+outside it. Opening the note instead can show text that changed after
+`prepare`, and needs source access search does not. `get <passageId>...` (M2)
+prints the passage as stored in the published snapshot.
+
+- **Snapshot only.** It takes the index lock, as search does, and reads
+  `snapshot.json`. It reads no note, no vector pack and no key, and makes no
+  provider request, so it works offline, after a note is deleted and without a
+  key. Search is no gatekeeper and neither is `get`: the text comes back as
+  stored.
+- **Output.** `{ preparedAt, passages }`. Each passage has the fields of a
+  search result (`passageId`, `source`, `heading`, `startLine`, `endLine`),
+  the full `headings` breadcrumb, `span` (start and end in code points, and
+  their line and column, as `snippetSpan`) and `text`. `text` is exactly the
+  note's characters in `span` as prepared.
+- **Several IDs.** Search returns up to eight passages, so `get` takes any
+  number of IDs in one call. Results follow the order asked; a repeated ID
+  appears once. One unknown ID fails the whole call, naming every unknown ID
+  in `passageIds`: a partial success would need its own shape and an agent
+  can drop the stale ID and ask again.
+- **Passage IDs only.** List items and table rows have IDs of their own, but
+  search folds each into its passage and never returns them. `get` accepts the
+  IDs search returns and no others; the passage holds every item.
+- **Errors.** A malformed ID is `PASSAGE_NOT_FOUND` with `reason:
+"malformed_id"`, and is not echoed. A well-formed ID the snapshot lacks has
+  `reason: "unknown_id"`. Passage IDs hash the path, span and text, so an ID
+  from before a `prepare` that changed the note or moved the passage is
+  unknown; the action is to search again. No snapshot is `INDEX_NOT_READY`,
+  as for search.

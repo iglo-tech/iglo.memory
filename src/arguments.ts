@@ -3,7 +3,8 @@ import { AppError } from '@/src/errors';
 export type Command =
   | { name: 'init'; resetCredentials: boolean }
   | { name: 'prepare' | 'status' | 'gc' | 'version' | 'help' }
-  | { name: 'search'; query: string };
+  | { name: 'search'; query: string }
+  | { name: 'get'; passageIds: string[] };
 
 // Usage stays JSON on stdout, like every other command (PRD §11).
 export const usage = {
@@ -19,6 +20,10 @@ export const usage = {
     {
       command: 'iglo.memory search -- "<query>"',
       description: 'Search for a query that starts with -.',
+    },
+    {
+      command: 'iglo.memory get <passageId> [<passageId>...]',
+      description: 'Print the full stored text of passages that search returned.',
     },
     { command: 'iglo.memory status', description: 'Describe the prepared index.' },
     { command: 'iglo.memory gc', description: 'Delete unused index files.' },
@@ -55,5 +60,8 @@ export function parseArguments(args: readonly string[]): Command {
     const query = searchQuery(args.slice(1));
     if (query?.trim()) return { name, query };
   }
+  // IDs are never options; one that starts with - is rejected, not looked up.
+  if (name === 'get' && args.length > 1 && args.slice(1).every((id) => !id.startsWith('-')))
+    return { name, passageIds: args.slice(1) };
   throw new AppError('ARGUMENT_INVALID');
 }

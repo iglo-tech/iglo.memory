@@ -64,7 +64,7 @@ the item says so.
 |   15 | U14 | Investigate search latency at 4096 dimensions                           | P2       | S      | Done ([#23]); remainder is U16                         |
 |   16 | U18 | Keep unrelated bullets out of one passage in flat note lists            | P2       | M      | Done: items rank; abstention unchanged                 |
 |   17 | M1  | Ship an agent usage guide and skill file, including folder roles        | P2       | S      | Done: `docs/agent-skill/iglo-memory/SKILL.md`          |
-|   18 | M2  | `get <passageId>` returns the full prepared passage                     | P2       | M      | Proposal                                               |
+|   18 | M2  | `get <passageId>` returns the full prepared passage                     | P2       | M      | Done: `get`, several IDs per call                      |
 |   19 | U5  | Name the offending file in `SOURCE_INVALID`                             | P2       | S      | Proposal                                               |
 |   20 | A1  | Fail `prepare` when a source root is missing                            | P2       | S      | Done ([#13])                                           |
 |   21 | U12 | Remove or validate the half-implemented `retrieval.model` setting       | P2       | S      | Done ([#14])                                           |
@@ -234,7 +234,7 @@ each project's README or docs. None of these tools was run.
   roles, including promotion out of `inbox`. No installer writes it anywhere.
   A test keeps its code list in step with `src/errors.ts`.
 
-### M2. `get <passageId>` returns the full prepared passage — P2, _needs decision_
+### M2. `get <passageId>` returns the full prepared passage — P2
 
 - **What:** A read-only command that prints the stored passage text and
   coordinates for a `passageId` from the last snapshot. Search already returns
@@ -250,6 +250,13 @@ each project's README or docs. None of these tools was run.
   - memsearch
     [`expand`](https://github.com/zilliztech/memsearch/blob/main/docs/cli.md#memsearch-expand).
   - QMD [`get` and `multi-get`](https://github.com/tobi/qmd#quick-start).
+- **Status:** Done 2026-12-04. `iglo.memory get <passageId>...` prints each
+  passage's stored text, `source`, `headings` and line and character span from
+  the published snapshot, under the index lock. It reads no note, vector or key
+  and makes no request. Only passage IDs, which search returns, are accepted.
+  An unknown or malformed ID, including one from before a `prepare` that
+  changed the note, is `PASSAGE_NOT_FOUND`. See
+  [decisions](decisions.md#get-returns-the-stored-passage-2026-12-04).
 
 ### M3. Return read-only frontmatter metadata with results — P2
 

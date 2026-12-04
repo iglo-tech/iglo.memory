@@ -117,6 +117,14 @@ try {
   rmSync(file);
   const stored = await run(['search', 'token']);
   if (!stored.results[0]?.snippet.includes('rotation')) throw new Error('source-only search');
+  // get reads the snapshot only: the note is gone and the log gains no request.
+  const requestsBeforeGet = await Bun.file(log).text();
+  const passage = await run(['get', stored.results[0].passageId]);
+  if (passage.passages?.[0]?.text !== '# Authentication\nRefresh token rotation.\n\n')
+    throw new Error('get text');
+  const missing = await run(['get', 'sha256:' + '0'.repeat(64)], false);
+  if (missing.error?.code !== 'PASSAGE_NOT_FOUND') throw new Error('get unknown id');
+  if ((await Bun.file(log).text()) !== requestsBeforeGet) throw new Error('get request');
   const status = await run(['status']);
   if (status.documents !== 1) throw new Error('freshness changed');
   if (status.freshness?.status !== 'stale' || status.freshness.removed !== 1)
@@ -143,6 +151,7 @@ try {
       sourcePreservation: 'PASS',
       failedRefreshPreservation: 'PASS',
       sourceIndependentSearch: 'PASS',
+      sourceIndependentGet: 'PASS',
       gcAuthority: 'PASS',
       remainingVectors: readdirSync(join(root, '.agent/memory-index/vectors')).length,
       cleanup: 'fixtures removed on exit',
