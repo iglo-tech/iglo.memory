@@ -2365,7 +2365,10 @@ check and the use was followed out of the repository.
   came from the folder that was opened, never from the swapped-in target. A
   folder replaced by another real folder is not reported: its old contents
   were read, like any file edited during the scan, and the next `prepare`
-  reads the new ones.
+  reads the new ones. Nor is a folder renamed or removed during its walk
+  (nothing at its path, `ENOENT`): the folder that was opened is read to its
+  end, as the path walk would, and the next `prepare` picks up the change.
+  Only a symlink or a non-directory found at the path is refused.
 - **Bounded descriptors.** The walk is depth-first and closes each folder
   when its walk ends (`try`/`finally`): at most `.agent` plus one folder per
   depth level, a note and the listing are open at once.
@@ -2376,6 +2379,10 @@ check and the use was followed out of the repository.
   validation is enough there, since it takes a same-user process racing the
   scan. The repository root and its ancestors are trusted on both.
 - **`status` agrees.** `freshness` and `sourceHashes` use the same walk.
+  `status` also reports `sourceWalk`: `descriptor` when `/proc/self/fd/<fd>`
+  resolves a folder opened at the repository root, else `path`. The
+  fallback is otherwise silent, and the swap protection holds only under
+  `descriptor`. The probe is one `open`, `fstat` and `stat`.
 
 **Cost.** Same fixture and method as "Skip re-reading unchanged files"
 (10,003 passages in 1,461 files, 4096 dimensions, AMD Ryzen 5 5600, Bun
@@ -2387,7 +2394,9 @@ whole run 3.79 s and 3.77 s. Every run made zero provider requests.
 nested folder for a symlink right after the walk opens it, and a note's
 parent before the note is opened: the outside note is never read and the
 folder is named. The same swap under the path walk does read the outside
-note, which shows the hook reaches the race. It also checks that every
+note, which shows the hook reaches the race. A folder renamed in place, or a
+source root moved out of `.agent`, after its first note was read is not an
+error: every note of the opened folder is read. It also checks that every
 descriptor is closed after successful, failing and refused walks, that one
 folder per depth is open, and that an unusable `/proc` falls back to the
 path walk with the same result.

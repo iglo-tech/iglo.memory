@@ -38,7 +38,11 @@ every folder and note below it through its parent's open descriptor
 (`/proc/self/fd/<parent>/<name>`). A parent folder swapped for a symlink
 mid-scan is then never followed, so nothing outside the repository is read
 through it, and the swapped path fails the scan with `SOURCE_INVALID`
-(`symlink` or `not_directory`). On macOS, and on Linux without `/proc`, each
+(`symlink` or `not_directory`). A folder renamed or removed mid-scan is not an
+error: the folder that was opened is read, and the next `prepare` picks up the
+change. `status` reports which walk this machine takes as `sourceWalk`
+(`descriptor` or `path`); the protection holds only under `descriptor`.
+On macOS, and on Linux without `/proc`, each
 path is resolved from the repository root and only its last part is checked:
 a parent folder swapped for a symlink by a same-user process racing the scan
 is still followed. The repository root and the folders above it are trusted
@@ -501,7 +505,8 @@ it like the index. Nothing removes old entries yet.
 
 `status` reports the project, `preparedAt`, document, chunk, item and vector counts,
 `missingVectors`, the snapshot `schemaVersion`, the keyword (`lexicalProfile`)
-and embedding (`profile`) identities, `freshness` and `credentials`. It does
+and embedding (`profile`) identities, `freshness`, `sourceWalk` and
+`credentials`. It does
 not call OpenRouter. Corrupt index data that is present is an error.
 
 `freshness` compares the notes with the snapshot by content hash (line endings
@@ -512,6 +517,11 @@ documents `prepare` skipped. When the notes cannot be read it is
 `{ "status": "unknown", "code" }`; for `SOURCE_INVALID` it adds the `reason`,
 `files`, `fileCount` and `action` that `prepare` would report. Run `prepare`
 when it is `stale`.
+
+`sourceWalk` is `descriptor` when the notes are walked through open folder
+descriptors (Linux with `/proc`), and `path` otherwise (macOS, or Linux
+without a usable `/proc/self/fd`). Only `descriptor` refuses a parent folder
+swapped for a symlink mid-scan (see [Sources](#sources)).
 
 `credentials` says where a key would come from, never the key:
 `{ "source" }` with `environment`, `saved`, `legacy` (the old

@@ -628,6 +628,8 @@ function invalidName(path: string, name: string): boolean {
     return missing(error);
   }
 }
+/** The folder of this process's open descriptors, where the walk can go by descriptor. */
+const PROC = process.platform === 'linux' ? '/proc/self/fd' : undefined;
 const FOLDER = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
 /**
  * Opens the folder at `path` without following a symlink in its last part.
@@ -687,8 +689,7 @@ export function walkSources(
   const fail = (path: string, error: unknown) => {
     if (fileCount++ < SOURCE_INVALID_LIMIT) files.push({ path, reason: problemOf(error) });
   };
-  const proc =
-    'proc' in options ? options.proc : process.platform === 'linux' ? '/proc/self/fd' : undefined;
+  const proc = 'proc' in options ? options.proc : PROC;
   let byDescriptor = false;
   function enter(at: string): Folder {
     if (!byDescriptor) {
@@ -701,16 +702,17 @@ export function walkSources(
     return { path: `${proc}/${fd}`, fd, at };
   }
   /**
-   * Closes a folder opened by descriptor. Its path must still name a folder:
-   * one swapped for a symlink or a file during its walk is named, though only
-   * the folder that was opened was read.
+   * Closes a folder opened by descriptor. Its path must still name a folder, or
+   * nothing: one swapped for a symlink or a file during its walk is named,
+   * though only the folder that was opened was read. One renamed or removed is
+   * not, like one replaced by another real folder: the next scan reads the change.
    */
   function leave(folder: Folder, relative: string) {
     if (folder.fd === undefined) return;
     try {
       checkDirectory(folder.at);
     } catch (error) {
-      fail(relative, error);
+      if (!missing(error)) fail(relative, error);
     } finally {
       closeSync(folder.fd);
     }
@@ -807,6 +809,27 @@ export function walkSources(
   if (fileCount)
     throw new AppError('SOURCE_INVALID', { reason: files[0]!.reason, files, fileCount });
   return missingRoots;
+}
+/** How `walkSources` goes through the source folders. */
+export type SourceWalk = 'descriptor' | 'path';
+/**
+ * The walk `walkSources` takes on this machine, for `status`: by descriptor when
+ * `<proc>/<fd>` resolves a folder open as `fd` (here the repository root), else
+ * by path. Only the descriptor walk refuses a parent folder swapped mid-scan.
+ */
+export function sourceWalk(root: string, proc = PROC): SourceWalk {
+  if (proc === undefined) return 'path';
+  let fd: number;
+  try {
+    fd = openSync(root, FOLDER);
+  } catch {
+    return 'path';
+  }
+  try {
+    return procResolves(proc, fd) ? 'descriptor' : 'path';
+  } finally {
+    closeSync(fd);
+  }
 }
 /** Whether `<proc>/<fd>` resolves to the folder open as `fd` (no `/proc` in a container). */
 function procResolves(proc: string, fd: number): boolean {
