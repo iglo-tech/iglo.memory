@@ -11,8 +11,11 @@ import type { StoredChunk, StoredItem } from '@/src/store';
 import { requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
-import { collect, loadVectors, readSnapshot, type Snapshot } from '@/src/store';
+import { collect, indexPath, loadVectors, readSnapshot, type Snapshot } from '@/src/store';
+import { exists } from '@/src/files';
+import { join } from 'node:path';
 import { costSince, PaidCache } from '@/src/paid-cache';
+import { begin, timed, timedAsync } from '@/src/timings';
 import { judge, JUDGE_PASSAGE_CHARACTERS, JUDGE_PASSAGES, type JudgePassage } from '@/src/judge';
 
 function norm(values: ArrayLike<number>): number {
@@ -373,6 +376,14 @@ const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
 }
+/** Whether a snapshot file is present: only then may the query embedding start early. */
+function published(root: string) {
+  try {
+    return exists(join(indexPath(root), 'snapshot.json'));
+  } catch {
+    return false;
+  }
+}
 export async function search(
   root: string,
   config: Config,
@@ -407,38 +418,21 @@ export async function search(
   const cost = () => costSince(meter, mark);
   try {
     checkSearchDeadline(deadline);
-    const loaded = await withIndexLock(
-      root,
-      () => {
-        checkSearchDeadline(deadline);
-        const snapshot = readSnapshot(root, config);
-        checkSearchDeadline(deadline);
-        const loaded = { snapshot, ...loadVectors(root, snapshot) };
-        checkSearchDeadline(deadline);
-        return loaded;
-      },
-      Math.min(5000, deadline - performance.now()),
-    );
-    checkSearchDeadline(deadline);
-    const { snapshot, vectors, norms } = loaded;
-    if (!snapshot.chunks.length)
-      return {
-        query,
-        preparedAt: snapshot.preparedAt,
-        responseVersion: 2,
-        scoreKind: 'ordinal',
-        retrievalRevision: RETRIEVAL_REVISION,
-        found: false,
-        reason: 'empty_index',
-        cost: cost(),
-        results: [],
-      };
     const budget = budgetFor(config.embedding.model);
-    const input = budget.formatQuery(query);
-    budget.batches([input]);
-    checkSearchDeadline(deadline);
-    const key = credential();
-    checkSearchDeadline(deadline);
+    // The query embedding starts before the index loads, so the local work runs
+    // while the provider answers (docs/decisions.md, "Overlap index loading with
+    // the query embedding"). A problem with the query or the credential only
+    // keeps it from starting: errors are still reported in the old order, index
+    // first, and an index that turns out empty, missing or invalid aborts it.
+    let input: string | undefined, key: string | undefined;
+    let early: { error: unknown } | undefined;
+    try {
+      input = budget.formatQuery(query);
+      budget.batches([input]);
+      key = timed('credential', credential);
+    } catch (error) {
+      early = { error };
+    }
     const controller = new AbortController();
     const transport = { deadline, signal: controller.signal };
     let firstFailure: { error: unknown } | undefined;
@@ -451,22 +445,74 @@ export async function search(
         throw error;
       }
     };
-    const original = observe(() =>
-      embedding(
-        [input],
-        config.embedding.model,
-        key,
-        snapshot.profile.dimensions!,
-        request,
-        undefined,
-        transport,
-      ),
-    );
+    // Dimensions come from the snapshot, which is not loaded yet: the vector's
+    // length is checked against it below. The request body never carried them.
+    const embedQuery = () =>
+      observe(() =>
+        timedAsync('embedding', () =>
+          embedding(
+            [input!],
+            config.embedding.model,
+            key!,
+            undefined,
+            request,
+            undefined,
+            transport,
+          ),
+        ),
+      );
+    const original = early || !published(root) ? undefined : embedQuery();
+    original?.catch(() => {});
+    let loaded;
+    try {
+      const endLock = begin('lock');
+      loaded = await withIndexLock(
+        root,
+        () => {
+          endLock();
+          checkSearchDeadline(deadline);
+          const snapshot = timed('snapshot', () => readSnapshot(root, config));
+          checkSearchDeadline(deadline);
+          const loaded = { snapshot, ...timed('vectors', () => loadVectors(root, snapshot)) };
+          checkSearchDeadline(deadline);
+          return loaded;
+        },
+        Math.min(5000, deadline - performance.now()),
+      );
+      checkSearchDeadline(deadline);
+    } catch (error) {
+      controller.abort();
+      throw error;
+    }
+    const { snapshot, vectors, norms } = loaded;
+    if (!snapshot.chunks.length) {
+      controller.abort();
+      return {
+        query,
+        preparedAt: snapshot.preparedAt,
+        responseVersion: 2,
+        scoreKind: 'ordinal',
+        retrievalRevision: RETRIEVAL_REVISION,
+        found: false,
+        reason: 'empty_index',
+        cost: cost(),
+        results: [],
+      };
+    }
+    if (early) throw early.error;
+    checkSearchDeadline(deadline);
+    const dimensions = snapshot.profile.dimensions!;
+    const queryEmbedding = observe(async () => {
+      const [vector] = await (original ?? embedQuery());
+      if (vector!.length !== dimensions)
+        throw new AppError('EMBEDDING_FAILED', { stage: 'embedding', reason: 'invalid_response' });
+      return vector!;
+    });
     const stage =
       options.expansion !== undefined ? options.expansion : EXPANSION_ENABLED ? expand : null;
     const generated = observe(async () => {
       if (!stage) return { expansion: null, generatedVectors: [] };
-      const expansion = await stage(query, key, transport, request);
+      const expansion = await stage(query, key!, transport, request);
       checkSearchDeadline(deadline);
       const inputs = [
         ...expansion.vec.map((variant) => budget.formatQuery(variant)),
@@ -484,7 +530,7 @@ export async function search(
           ...(await embedding(
             batch,
             config.embedding.model,
-            key,
+            key!,
             snapshot.profile.dimensions!,
             request,
             undefined,
@@ -494,15 +540,17 @@ export async function search(
       }
       return { expansion, generatedVectors };
     });
-    await Promise.allSettled([original, generated]);
+    await Promise.allSettled([queryEmbedding, generated]);
     checkSearchDeadline(deadline);
     if (firstFailure) throw firstFailure.error;
-    const [queryVector] = await original;
+    const queryVector = await queryEmbedding;
     const { expansion, generatedVectors } = await generated;
     const byId = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
     const lists = {
-      vector: vectorCandidates(snapshot.chunks, vectors, queryVector!, norms),
-      lexical: lexicalCandidates(snapshot.lexical, byId, query),
+      vector: timed('vector candidates', () =>
+        vectorCandidates(snapshot.chunks, vectors, queryVector!, norms),
+      ),
+      lexical: timed('lexical candidates', () => lexicalCandidates(snapshot.lexical, byId, query)),
     };
     const expanded: Candidate[][] = [];
     for (const variant of expansion?.lex ?? []) {
@@ -513,20 +561,24 @@ export async function search(
       checkSearchDeadline(deadline);
       expanded.push(vectorCandidates(snapshot.chunks, vectors, vector, norms));
     }
-    const items = fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms));
-    const candidates = rerankPool(
-      fuseCandidates(lists, expanded),
-      items,
-      guaranteedPassages(lists),
+    const items = timed('item candidates', () =>
+      fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms)),
+    );
+    const candidates = timed('fusion', () =>
+      rerankPool(fuseCandidates(lists, expanded), items, guaranteedPassages(lists)),
     );
     checkSearchDeadline(deadline);
-    const scores = await (options.reranking ?? rerank)(
-      query,
-      candidates.map(({ chunk }) => formattedInput(config.project, chunk, config.embedding.model)),
-      config.retrieval?.model ?? DEFAULT_RERANK_MODEL,
-      key,
-      { deadline },
-      request,
+    const scores = await timedAsync('rerank', () =>
+      (options.reranking ?? rerank)(
+        query,
+        candidates.map(({ chunk }) =>
+          formattedInput(config.project, chunk, config.embedding.model),
+        ),
+        config.retrieval?.model ?? DEFAULT_RERANK_MODEL,
+        key!,
+        { deadline },
+        request,
+      ),
     );
     // Development-selected cutoff; scores are not calibrated probabilities.
     // See docs/retrieval-v2-design.md for sensitivity and rollout limits.
@@ -555,17 +607,19 @@ export async function search(
       try {
         const passages = judgePassages(snapshot, ranked, query, minimumScore);
         const { answering } = passages.length
-          ? await judging(
-              query,
-              passages,
-              key,
-              {
-                deadline: Math.min(
-                  deadline - JUDGE_RESERVE_MS,
-                  performance.now() + JUDGE_TIMEOUT_MS,
-                ),
-              },
-              request,
+          ? await timedAsync('judge', () =>
+              judging(
+                query,
+                passages,
+                key!,
+                {
+                  deadline: Math.min(
+                    deadline - JUDGE_RESERVE_MS,
+                    performance.now() + JUDGE_TIMEOUT_MS,
+                  ),
+                },
+                request,
+              ),
             )
           : { answering: [] };
         judgement = { status: answering.length ? 'answered' : 'not_answered' };
@@ -574,6 +628,7 @@ export async function search(
       }
     }
     const kept = !abstained || judgement.status === 'answered';
+    const endExcerpts = begin('excerpts');
     const results = (kept ? ranked : [])
       .filter(({ score }) => score >= minimumScore)
       .slice(0, 8)
@@ -586,6 +641,7 @@ export async function search(
         endLine: chunk.endLine,
         ...excerpt(snapshot, chunk, query, focus),
       }));
+    endExcerpts();
     checkSearchDeadline(deadline);
     // Plain literals keep one normalized union type for callers (no spreads).
     if (!results.length)

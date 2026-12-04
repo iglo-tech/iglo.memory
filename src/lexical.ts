@@ -165,6 +165,100 @@ export function validateLexical(value: unknown, chunks: Chunk[]): LexicalIndex {
 }
 
 /**
+ * The stored form of a lexical index (snapshot schema 4): a unit is its
+ * position in the snapshot's passage or item list, not its 71-character
+ * passage ID. Per field, `lengths` lists each unit's token count in order and
+ * each term maps to flat `[unit, frequency, unit, frequency, …]` pairs in unit
+ * order. Postings were 87% of a schema-3 snapshot of 29,000 units.
+ */
+type StoredField = { totalLength: number; lengths: number[]; terms: Record<string, number[]> };
+export type StoredLexical = {
+  profile: typeof LEXICAL_PROFILE;
+  count: number;
+  fields: { body: StoredField; headings: StoredField; path: StoredField };
+};
+
+/** The stored form of `index`, built over `units` (by buildLexical, in this order). */
+export function encodeLexical(index: LexicalIndex, units: readonly Chunk[]): StoredLexical {
+  const position = new Map(units.map((unit, at) => [unit.passageId, at]));
+  const fields = {} as StoredLexical['fields'];
+  for (const name of fieldNames) {
+    const field = index.fields[name];
+    const terms = map<number[]>();
+    for (const [token, term] of Object.entries(field.terms))
+      terms[token] = term.postings.flatMap(([id, frequency]) => [position.get(id)!, frequency]);
+    fields[name] = {
+      totalLength: field.totalLength,
+      lengths: units.map((unit) => field.lengths[unit.passageId]!),
+      terms,
+    };
+  }
+  return { profile: index.profile, count: index.count, fields };
+}
+
+/**
+ * Validates a stored index against `units` and returns the in-memory form,
+ * equal to what buildLexical made: the same keys in the same order, and
+ * postings in unit order. Checks what validateLexical checks: every count a
+ * non-negative integer, each unit at most once per term, positive
+ * frequencies, and each unit's frequencies summing to its length.
+ */
+export function decodeLexical(value: unknown, units: readonly Chunk[]): LexicalIndex {
+  const index = record(value);
+  keys(index, ['profile', 'count', 'fields']);
+  if (index.profile !== LEXICAL_PROFILE || integer(index.count) !== units.length) invalid();
+  const ids = units.map((unit) => unit.passageId);
+  if (new Set(ids).size !== ids.length) invalid();
+  const stored = record(index.fields);
+  keys(stored, fieldNames);
+  const fields = {} as LexicalIndex['fields'];
+  for (const name of fieldNames) {
+    const field = record(stored[name]);
+    keys(field, ['totalLength', 'lengths', 'terms']);
+    if (!Array.isArray(field.lengths) || field.lengths.length !== ids.length) invalid();
+    const lengths = map<number>();
+    let total = 0;
+    for (let at = 0; at < ids.length; at++) total += lengths[ids[at]!] = integer(field.lengths[at]);
+    if (!Number.isSafeInteger(total) || integer(field.totalLength) !== total) invalid();
+    const sums = new Float64Array(ids.length);
+    const terms = map<Term>();
+    for (const [token, pairs] of Object.entries(record(field.terms))) {
+      if (!token || token.toLowerCase() !== token) invalid();
+      if (
+        !Array.isArray(pairs) ||
+        !pairs.length ||
+        pairs.length % 2 ||
+        pairs.length > 2 * ids.length
+      )
+        invalid();
+      const postings: [string, number][] = [];
+      let previous = -1;
+      for (let at = 0; at < pairs.length; at += 2) {
+        const unit = pairs[at],
+          frequency = pairs[at + 1];
+        if (
+          typeof unit !== 'number' ||
+          !Number.isSafeInteger(unit) ||
+          unit <= previous ||
+          unit >= ids.length ||
+          typeof frequency !== 'number' ||
+          !Number.isSafeInteger(frequency) ||
+          frequency < 1
+        )
+          invalid();
+        previous = unit;
+        sums[unit] = sums[unit]! + frequency;
+        postings.push([ids[unit]!, frequency]);
+      }
+      terms[token] = { df: postings.length, postings };
+    }
+    for (let at = 0; at < ids.length; at++) if (sums[at] !== lengths[ids[at]!]) invalid();
+    fields[name] = { totalLength: total, lengths, terms };
+  }
+  return { profile: LEXICAL_PROFILE, count: ids.length, fields };
+}
+
+/**
  * Words that frame a question instead of naming its topic: "czy mogę", "jak
  * się", "how do I", "what is the". A small, terse corpus gives them a high
  * IDF, so a bullet that happens to contain "mi" or "po" would outrank the one

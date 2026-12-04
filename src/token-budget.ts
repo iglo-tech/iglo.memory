@@ -18,6 +18,14 @@ let tokenizerData: Record<string, unknown> | undefined;
 const tokenizerJSON = () =>
   (tokenizerData ??= JSON.parse(tokenizerText as unknown as string) as Record<string, unknown>);
 const bytes = (text: string) => Buffer.byteLength(text, 'utf8');
+/**
+ * Context prefixes by model and fields. A prefix depends only on them, and a
+ * passage's list items share its prefix, so loading a snapshot counts the
+ * tokens of each long prefix once instead of once per passage and item.
+ */
+const contexts = new Map<string, string>();
+const format = (fields: string[]) => `Context: ${JSON.stringify(fields)}\n\n`;
+const CONTEXT_CACHE_LIMIT = 100_000;
 function valid(text: string) {
   if (!text.isWellFormed()) throw new AppError('SOURCE_INVALID');
 }
@@ -72,10 +80,31 @@ export function budgetFor(model: string = QWEN_MODEL) {
     return bytes(text);
   };
   const limit = known ? 8192 : 2048;
-  const context = (project: string, source: string, headings: string[]): string => {
+  /**
+   * `matches`, when given, tells whether a prefix is the one a stored input
+   * was built with (its hash). The full form, which prepare uses whenever it
+   * fits 256 tokens, is then accepted without counting its tokens. Any other
+   * prefix is derived as usual, and the caller still checks the hash.
+   */
+  const context = (
+    project: string,
+    source: string,
+    headings: string[],
+    matches?: (prefix: string) => boolean,
+  ): string => {
     const full = [project, source, ...headings];
     full.forEach(valid);
-    const format = (fields: string[]) => `Context: ${JSON.stringify(fields)}\n\n`;
+    const key = model + '\0' + JSON.stringify(full);
+    const cached = contexts.get(key);
+    if (cached !== undefined) return cached;
+    if (contexts.size >= CONTEXT_CACHE_LIMIT) contexts.clear();
+    const complete = format(full);
+    const prefix = matches?.(complete) ? complete : derive(full);
+    contexts.set(key, prefix);
+    return prefix;
+  };
+  const derive = (full: string[]): string => {
+    const [project, source, ...headings] = full as [string, string, ...string[]];
     const complete = format(full);
     // The byte bound proves short metadata fits without tokenizer work per passage.
     if (tokenBound(complete) <= 256) return complete;

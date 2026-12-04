@@ -1,4 +1,5 @@
 import { AppError } from '@/src/errors';
+import { begin } from '@/src/timings';
 
 export type SearchTransportOptions = {
   deadline: number;
@@ -49,7 +50,10 @@ function startAttempt(
   maxBytes: number,
   limit: number,
   failure: (reason: Reason) => AppError,
+  label = 'request',
 ): Attempt {
+  const endHeaders = begin(label + ' headers');
+  const endBody = begin(label + ' body');
   const controller = new AbortController();
   let response: Response | undefined;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
@@ -67,6 +71,7 @@ function startAttempt(
   };
   const work = async (): Promise<Outcome> => {
     response = await request(url, { ...init, redirect: 'error', signal: controller.signal });
+    endHeaders();
     if (controller.signal.aborted) {
       cancel(response.body);
       return transport;
@@ -96,6 +101,7 @@ function startAttempt(
         parts.push(part.value);
       }
     }
+    endBody();
     checkDeadline(deadline);
     const bytes = new Uint8Array(length);
     let offset = 0;
@@ -172,7 +178,18 @@ export async function requestSearchJson(
   let onAbort: (() => void) | undefined;
   const launch = () => {
     started++;
-    running.add(startAttempt(url, init, request, deadline, maxBytes, limit, failure));
+    running.add(
+      startAttempt(
+        url,
+        init,
+        request,
+        deadline,
+        maxBytes,
+        limit,
+        failure,
+        `${code.slice(0, code.indexOf('_')).toLowerCase()} attempt ${started}`,
+      ),
+    );
   };
   try {
     const stopped = new Promise<never>((_, reject) => {

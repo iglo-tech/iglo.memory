@@ -562,7 +562,7 @@ test('caller cancellation aborts the first request and its hedge', async () => {
 });
 
 test('search embedding hedges after SEARCH_EMBEDDING_HEDGE_MS by default', async () => {
-  expect(SEARCH_EMBEDDING_HEDGE_MS).toBe(2000);
+  expect(SEARCH_EMBEDDING_HEDGE_MS).toBe(750);
   const sent: number[] = [];
   const started = performance.now();
   const vectors = await embed(
@@ -580,6 +580,6 @@ test('search embedding hedges after SEARCH_EMBEDDING_HEDGE_MS by default', async
   );
   expect(vectors).toEqual([[1, 0]]);
   expect(sent).toHaveLength(2);
-  expect(sent[1]!).toBeGreaterThanOrEqual(1990);
-  expect(sent[1]!).toBeLessThan(3000);
+  expect(sent[1]!).toBeGreaterThanOrEqual(740);
+  expect(sent[1]!).toBeLessThan(1750);
 });

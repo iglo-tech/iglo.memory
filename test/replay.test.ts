@@ -34,7 +34,8 @@ const V012_PREPARE_FIELDS = [
  * Polish-aware lexical leg. Ranking and rendering must match the golden
  * searches, recorded after that lexical change; its calls and prepare output
  * are still those of v0.1.2. The snapshot hash changed with schema 3 (list
- * items): this corpus has no lists, so nothing else did.
+ * items): this corpus has no lists, so nothing else did. It changed again with
+ * schema 4 (packed vectors, lexical postings by position), a storage change.
  */
 const ranking = (output: string) => {
   const {

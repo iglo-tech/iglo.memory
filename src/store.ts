@@ -13,6 +13,7 @@ import { DEFAULT_MODEL, type Config } from '@/src/config';
 import {
   CHUNKER,
   chunkItems,
+  codePointLength,
   formattedInput,
   sha256,
   type Chunk,
@@ -20,9 +21,10 @@ import {
   type SourceDocument,
 } from '@/src/chunks';
 import { budgetFor, DOCUMENT_FORMAT } from '@/src/token-budget';
-import { validateLexical, type LexicalIndex } from '@/src/lexical';
+import { decodeLexical, encodeLexical, type LexicalIndex } from '@/src/lexical';
 import { BASE_URL } from '@/src/embedding';
 import { AppError } from '@/src/errors';
+import { timed } from '@/src/timings';
 import { atomicWrite, directory, exists, missing, readBytes, record } from '@/src/files';
 
 export type Profile = {
@@ -44,8 +46,18 @@ export type StoredItem = Item & { vector: string; vectorHash: string };
  * (src/chunks.ts, `chunkItems`), with their own BM25 index. On disk an item is
  * only `{ passageId, vector, vectorHash }`: the rest is derived from its parent
  * passage when the snapshot is read, and must match.
+ *
+ * Schema 4 stores the published vectors in one packed file (`vectorPack`) and
+ * the lexical indexes by unit position (src/lexical.ts, `encodeLexical`); see
+ * docs/decisions.md, "Faster search: overlap, earlier hedge, packed index".
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
+/**
+ * The packed vector file: each distinct vector once, as float32 little-endian
+ * values, in the order its name first appears among the passages and then the
+ * items. `checksum` is the XXH3-64 of the file, which names it.
+ */
+export type VectorPack = { checksum: string; count: number };
 export type Snapshot = {
   schemaVersion: typeof SCHEMA_VERSION;
   project: string;
@@ -57,6 +69,8 @@ export type Snapshot = {
   sources: SourceDocument[];
   lexical: LexicalIndex;
   itemLexical: LexicalIndex;
+  /** Set once published, and on every snapshot read from disk. */
+  vectorPack?: VectorPack;
 };
 export type Receipt = {
   schemaVersion?: 2;
@@ -66,6 +80,15 @@ export type Receipt = {
   vectorHash: string;
 };
 export const indexPath = (root: string) => join(root, '.agent', 'memory-index');
+const PACK = /^vectors-([a-f0-9]{16})\.pack$/;
+const packPath = (root: string, checksum: string) =>
+  join(indexPath(root), `vectors-${checksum.slice('xxh3:'.length)}.pack`);
+const checksumOf = (bytes: Uint8Array) =>
+  'xxh3:' + Bun.hash.xxHash3(bytes).toString(16).padStart(16, '0');
+/** Distinct vector names in pack order: first appearance among passages, then items. */
+export function packOrder(snapshot: Pick<Snapshot, 'chunks' | 'items'>): string[] {
+  return [...new Set([...snapshot.chunks, ...snapshot.items].map((unit) => unit.vector))];
+}
 export const vectorName = (profile: Profile, hash: string) =>
   `sha256-${sha256(JSON.stringify([profile.profile, CHUNKER, hash]))}.f32`;
 const digest = (v: unknown): v is string =>
@@ -219,7 +242,7 @@ function parseSources(value: unknown, chunks: StoredChunk[], count: number): Sou
         if (
           !cleanText(span.text) ||
           span.text.trim() ||
-          Array.from(span.text).length !== span.end - span.start
+          codePointLength(span.text) !== span.end - span.start
         )
           throw new AppError('INDEX_INVALID');
         text = span.text;
@@ -293,7 +316,7 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
       !whole(item.start) ||
       !whole(item.end) ||
       item.end <= item.start ||
-      Array.from(item.text).length !== item.end - item.start ||
+      codePointLength(item.text) !== item.end - item.start ||
       !whole(item.startLine) ||
       item.startLine < 1 ||
       !whole(item.endLine) ||
@@ -317,7 +340,8 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     };
     if (
       chunk.chunkHash !==
-        'sha256:' + sha256(formattedInput(config.project, chunk, config.embedding.model)) ||
+        'sha256:' +
+          sha256(formattedInput(config.project, chunk, config.embedding.model, chunk.chunkHash)) ||
       chunk.passageId !==
         'sha256:' +
           sha256(JSON.stringify([chunk.source, chunk.start, chunk.end, sha256(chunk.text)])) ||
@@ -331,10 +355,12 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     chunks.push({ ...chunk, vector: item.vector as string, vectorHash: item.vectorHash });
   }
   if (chunks.length && profile.dimensions === null) throw new AppError('INDEX_INVALID');
-  const sources = parseSources(v.sources, chunks, v.documents);
-  const lexical = validateLexical(v.lexical, chunks);
-  const derived = chunks.flatMap((chunk) =>
-    chunkItems(config.project, chunk, config.embedding.model),
+  const sources = timed('snapshot sources', () =>
+    parseSources(v.sources, chunks, v.documents as number),
+  );
+  const lexical = timed('snapshot lexical', () => decodeLexical(v.lexical, chunks));
+  const derived = timed('snapshot item derivation', () =>
+    chunks.flatMap((chunk) => chunkItems(config.project, chunk, config.embedding.model)),
   );
   if (!Array.isArray(v.items) || v.items.length !== derived.length)
     throw new AppError('INDEX_INVALID');
@@ -354,7 +380,15 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     vectors.set(item.vector, item.vectorHash);
     items.push({ ...expected, vector: item.vector, vectorHash: item.vectorHash });
   }
-  const itemLexical = validateLexical(v.itemLexical, items);
+  const itemLexical = timed('snapshot item lexical', () => decodeLexical(v.itemLexical, items));
+  const pack = v.vectorPack;
+  if (
+    !record(pack) ||
+    typeof pack.checksum !== 'string' ||
+    !/^xxh3:[a-f0-9]{16}$/.test(pack.checksum) ||
+    pack.count !== vectors.size
+  )
+    throw new AppError('INDEX_INVALID');
   return {
     schemaVersion: SCHEMA_VERSION,
     project: config.project,
@@ -366,12 +400,18 @@ export function parseSnapshot(v: unknown, config: Config): Snapshot {
     sources,
     lexical,
     itemLexical,
+    vectorPack: { checksum: pack.checksum, count: vectors.size },
   };
 }
-/** The stored form: items keep only what cannot be derived from their passage. */
+/**
+ * The stored form: items keep only what cannot be derived from their passage,
+ * and the lexical indexes refer to units by position.
+ */
 export function serializeSnapshot(snapshot: Snapshot): string {
   return JSON.stringify({
     ...snapshot,
+    lexical: encodeLexical(snapshot.lexical, snapshot.chunks),
+    itemLexical: encodeLexical(snapshot.itemLexical, snapshot.items),
     items: snapshot.items.map(({ passageId, vector, vectorHash }) => ({
       passageId,
       vector,
@@ -383,10 +423,9 @@ export function readSnapshot(root: string, config: Config): Snapshot {
   try {
     directory(join(root, '.agent'));
     directory(indexPath(root));
-    return parseSnapshot(
-      JSON.parse(readBytes(join(indexPath(root), 'snapshot.json')).toString('utf8')),
-      config,
-    );
+    const bytes = timed('snapshot read', () => readBytes(join(indexPath(root), 'snapshot.json')));
+    const value = timed('snapshot JSON.parse', () => JSON.parse(bytes.toString('utf8')));
+    return timed('snapshot validate', () => parseSnapshot(value, config));
   } catch (error) {
     if (error instanceof AppError) throw error;
     if (missing(error)) throw new AppError('INDEX_NOT_READY');
@@ -412,17 +451,23 @@ export function publishedSources(root: string): string[] {
     return [];
   }
 }
-export function vectorBytes(vector: number[]): Buffer {
+export function vectorBytes(vector: ArrayLike<number>): Buffer {
   const bytes = Buffer.alloc(vector.length * 4);
-  vector.forEach((value, index) => bytes.writeFloatLE(value, index * 4));
+  for (let index = 0; index < vector.length; index++) bytes.writeFloatLE(vector[index]!, index * 4);
   return bytes;
 }
 const littleEndian = endianness() === 'LE';
+/** The little-endian bytes of `values`, without a copy on little-endian hosts. */
+function floatBytes(values: Float32Array): Uint8Array {
+  return littleEndian
+    ? new Uint8Array(values.buffer, values.byteOffset, values.byteLength)
+    : vectorBytes(values);
+}
 /**
- * Reads one vector file into `values`, checks its size, digest and values, and
- * returns its norm. The caller validates the vectors directory.
+ * Fills `values` from the regular file at `path`, which must be exactly that
+ * long, and converts from little-endian on other hosts. Returns the bytes read.
  */
-function readVectorInto(path: string, vectorHash: string, values: Float32Array): number {
+function readFloatsInto(path: string, values: Float32Array): Uint8Array {
   const bytes = new Uint8Array(values.buffer, values.byteOffset, values.byteLength);
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
@@ -436,11 +481,16 @@ function readVectorInto(path: string, vectorHash: string, values: Float32Array):
   } finally {
     closeSync(fd);
   }
-  if ('sha256:' + sha256(bytes) !== vectorHash) throw new AppError('INDEX_INVALID');
   if (!littleEndian) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+    const copy = bytes.slice();
+    const view = new DataView(copy.buffer);
     for (let i = 0; i < values.length; i++) values[i] = view.getFloat32(i * 4, true);
+    return copy;
   }
+  return bytes;
+}
+/** The norm of a stored vector, which must be finite and not all zero. */
+function checkedNorm(values: Float32Array): number {
   // A non-finite value makes the sum non-finite; float32 squares cannot overflow a
   // double. A zero sum means every value is zero, and float32 subnormals square to
   // nonzero doubles.
@@ -449,9 +499,19 @@ function readVectorInto(path: string, vectorHash: string, values: Float32Array):
   if (!Number.isFinite(sumSquares) || sumSquares === 0) throw new AppError('INDEX_INVALID');
   return Math.sqrt(sumSquares);
 }
+/**
+ * Reads one staged vector file into `values`, checks its size, digest and
+ * values, and returns its norm. The caller validates the vectors directory.
+ */
+function readVectorInto(path: string, vectorHash: string, values: Float32Array): number {
+  const bytes = readFloatsInto(path, values);
+  if ('sha256:' + sha256(bytes) !== vectorHash) throw new AppError('INDEX_INVALID');
+  return checkedNorm(values);
+}
 function vectorPath(root: string, name: string) {
   return join(indexPath(root), 'vectors', name);
 }
+/** A staged vector file (`vectors/`): written while preparing, before it is packed. */
 export function readVector(root: string, receipt: Receipt): Float32Array {
   try {
     directory(join(indexPath(root), 'vectors'));
@@ -463,42 +523,33 @@ export function readVector(root: string, receipt: Receipt): Float32Array {
     throw new AppError('INDEX_INVALID');
   }
 }
+/**
+ * The snapshot's vectors, read from its pack with one read and one checksum.
+ * Every vector is a view into one block, with its norm; each must be finite
+ * and nonzero. With `allowMissing`, a missing pack counts every vector missing.
+ */
 export function loadVectors(root: string, snapshot: Snapshot, allowMissing = false) {
   const vectors = new Map<string, Float32Array>();
-  const absent = new Set<string>();
   const norms = new Map<string, number>();
-  const hashes = new Map<string, string>();
-  for (const unit of [...snapshot.chunks, ...snapshot.items])
-    hashes.set(unit.vector, unit.vectorHash);
-  if (!hashes.size) return { vectors, norms, missingVectors: 0 };
+  const names = packOrder(snapshot);
+  if (!names.length) return { vectors, norms, missingVectors: 0 };
+  const pack = snapshot.vectorPack;
+  if (!pack || pack.count !== names.length) throw new AppError('INDEX_INVALID');
   const dimensions = snapshot.profile.dimensions!;
-  // Vectors are views into blocks of up to 1024 vectors, not one allocation each.
-  let storage = new Float32Array(0);
-  let slot = 0;
+  const values = new Float32Array(names.length * dimensions);
   try {
-    directory(join(indexPath(root), 'vectors'));
+    const bytes = readFloatsInto(packPath(root, pack.checksum), values);
+    if (checksumOf(bytes) !== pack.checksum) throw new AppError('INDEX_INVALID');
   } catch (error) {
-    if (!(allowMissing && missing(error))) throw new AppError('INDEX_INVALID');
-    return { vectors, norms, missingVectors: hashes.size };
+    if (allowMissing && missing(error)) return { vectors, norms, missingVectors: names.length };
+    throw new AppError('INDEX_INVALID');
   }
-  for (const [name, vectorHash] of hashes) {
-    if (slot * dimensions === storage.length) {
-      storage = new Float32Array(
-        Math.min(1024, hashes.size - vectors.size - absent.size) * dimensions,
-      );
-      slot = 0;
-    }
-    const values = storage.subarray(slot * dimensions, (slot + 1) * dimensions);
-    try {
-      norms.set(name, readVectorInto(vectorPath(root, name), vectorHash, values));
-      vectors.set(name, values);
-      slot++;
-    } catch (error) {
-      if (allowMissing && missing(error)) absent.add(name);
-      else throw new AppError('INDEX_INVALID');
-    }
-  }
-  return { vectors, norms, missingVectors: absent.size };
+  names.forEach((name, slot) => {
+    const view = values.subarray(slot * dimensions, (slot + 1) * dimensions);
+    norms.set(name, checkedNorm(view));
+    vectors.set(name, view);
+  });
+  return { vectors, norms, missingVectors: 0 };
 }
 export function ensureIndex(root: string) {
   try {
@@ -525,11 +576,12 @@ export function cacheReceipts(root: string, config: Config): Receipt[] {
   }
   return receipts;
 }
+/** Stages one vector (`vectors/`) with its receipt, so an interrupted run can reuse it. */
 export function saveVector(
   root: string,
   profile: Profile,
   chunkHash: string,
-  values: number[],
+  values: ArrayLike<number>,
 ): Receipt {
   const bytes = vectorBytes(values);
   const receipt: Receipt = {
@@ -550,33 +602,111 @@ export function saveVector(
     throw new AppError('INDEX_WRITE_FAILED');
   }
 }
-export function publish(root: string, snapshot: Snapshot, config: Config) {
-  const stored = serializeSnapshot(snapshot);
+/**
+ * Writes the pack of `values` (by vector name; each must match its unit's
+ * digest), then the snapshot, which is the publication point. Both are
+ * checked by reading them back first. Returns the snapshot as published.
+ */
+export function publish(
+  root: string,
+  snapshot: Snapshot,
+  config: Config,
+  values: ReadonlyMap<string, Float32Array>,
+): Snapshot {
+  const names = packOrder(snapshot);
+  const dimensions = snapshot.profile.dimensions ?? 0;
+  const digests = new Map(
+    [...snapshot.chunks, ...snapshot.items].map((u) => [u.vector, u.vectorHash]),
+  );
+  const pack = new Float32Array(names.length * dimensions);
+  names.forEach((name, slot) => {
+    const vector = values.get(name);
+    if (
+      !vector ||
+      vector.length !== dimensions ||
+      'sha256:' + sha256(floatBytes(vector)) !== digests.get(name)
+    )
+      throw new AppError('INDEX_INVALID');
+    pack.set(vector, slot * dimensions);
+  });
+  const bytes = floatBytes(pack);
+  const published: Snapshot = {
+    ...snapshot,
+    vectorPack: { checksum: checksumOf(bytes), count: names.length },
+  };
+  const stored = serializeSnapshot(published);
   parseSnapshot(JSON.parse(stored), config);
-  loadVectors(root, snapshot);
+  try {
+    atomicWrite(packPath(root, published.vectorPack!.checksum), bytes);
+  } catch {
+    throw new AppError('INDEX_WRITE_FAILED');
+  }
+  loadVectors(root, published);
   try {
     atomicWrite(join(indexPath(root), 'snapshot.json'), stored + '\n');
   } catch {
     throw new AppError('INDEX_WRITE_FAILED');
   }
+  return published;
 }
+/**
+ * After publication: stages `orphans` (vectors of the previous snapshot that
+ * the new one dropped, so that they stay reusable until `gc`, as before
+ * packing), then removes the staged copies of packed vectors and every other
+ * pack. Best effort: the snapshot is already published, and `gc` finishes
+ * whatever a failure leaves.
+ */
+export function settle(
+  root: string,
+  snapshot: Snapshot,
+  orphans: readonly { receipt: Receipt; values: Float32Array }[] = [],
+) {
+  try {
+    for (const { receipt, values } of orphans)
+      saveVector(root, receipt.profile, receipt.chunkHash, values);
+    for (const name of packOrder(snapshot))
+      for (const file of [name, name + '.json']) {
+        try {
+          unlinkSync(vectorPath(root, file));
+        } catch (error) {
+          if (!missing(error)) throw error;
+        }
+      }
+    removePacks(root, snapshot);
+  } catch {
+    /* Left for gc. */
+  }
+}
+function removePacks(root: string, snapshot: Snapshot) {
+  const current = snapshot.vectorPack && packPath(root, snapshot.vectorPack.checksum);
+  for (const name of readdirSync(indexPath(root))) {
+    const path = join(indexPath(root), name);
+    if (PACK.test(name) && path !== current) unlinkSync(path);
+  }
+}
+/**
+ * Removes what the published snapshot does not reference: every staged vector
+ * (published vectors are in the pack) and every other pack. It first checks
+ * the snapshot's pack, so it never deletes anything from an invalid index.
+ */
 export function collect(root: string, snapshot: Snapshot) {
-  loadVectors(root, snapshot);
-  const retained = new Set([...snapshot.chunks, ...snapshot.items].map((unit) => unit.vector));
+  const { vectors } = loadVectors(root, snapshot);
   let removed = 0;
   const path = join(indexPath(root), 'vectors');
-  if (!exists(path)) return { project: snapshot.project, removedVectors: 0, retainedVectors: 0 };
   try {
-    directory(path);
-    for (const name of readdirSync(path)) {
-      const match = /^(sha256-[a-f0-9]{64}\.f32)(\.json)?$/.exec(name);
-      if (!match || retained.has(match[1]!)) continue;
-      // Unlink never follows the final symlink; unknown files and sources remain untouched.
-      unlinkSync(join(path, name));
-      if (!match[2]) removed++;
+    if (exists(path)) {
+      directory(path);
+      for (const name of readdirSync(path)) {
+        const match = /^(sha256-[a-f0-9]{64}\.f32)(\.json)?$/.exec(name);
+        if (!match) continue;
+        // Unlink never follows the final symlink; unknown files and sources remain untouched.
+        unlinkSync(join(path, name));
+        if (!match[2]) removed++;
+      }
     }
+    removePacks(root, snapshot);
   } catch {
     throw new AppError('INDEX_WRITE_FAILED');
   }
-  return { project: snapshot.project, removedVectors: removed, retainedVectors: retained.size };
+  return { project: snapshot.project, removedVectors: removed, retainedVectors: vectors.size };
 }

@@ -89,12 +89,15 @@ Each worktree owns its index. Preparation, snapshot loading, status and GC use
 a bounded exclusive OS lock on the worktree directory. A small embedded Node-API
 binding supplies POSIX flock; closing the descriptor or process exit releases
 ownership. There is no stale-PID lockfile recovery or age-based lock theft.
-Search releases the lock after loading all required data, before its provider calls.
+Search sends its question's embedding request before taking the lock, and
+releases the lock after loading all required data, before its other provider
+calls.
 GC uses published references, not current Markdown, as deletion authority.
 
-Validated vector files and receipts are written before atomic snapshot
-replacement, which is the publication point. Compatible receipts permit orphan
-reuse after an interrupted preparation. Canonical profiles include model,
+Validated vector files and receipts are staged, and since schema 4 packed
+into one checksummed file, before atomic snapshot replacement, which is the
+publication point. Compatible receipts permit orphan reuse after an
+interrupted preparation. Canonical profiles include model,
 endpoint, dimensions and input-format/chunker/normalization identities; credentials
 do not affect cache identity. Snapshot byte digests catch accidental vector
 mismatches. These checks do not claim protection from malicious replacement of
@@ -1509,3 +1512,153 @@ The captures billed $0.264 (`usage.cost`).
   paid again.
 - **$0.047:** the judge runs and the model screen. The key's usage rose by
   $0.051 over the same period, including other use of the key.
+
+## Faster search: overlap, earlier hedge, packed index (2026-12-04)
+
+Roadmap U16. **Problem.** U14 left cold search at about 1.4 s on 10,000
+stand-in passages. Since then items were added (U18): a corpus of notes now has
+two to three vectors per passage. Stage timers (`IGLO_MEMORY_TIMINGS=1`) on the
+compiled CLI showed where a search spent its time.
+
+- **The question's embedding** waited for the index to load, then took the
+  most time: a median of 756 ms and a p95 of 2.5 s over 80 live requests. TLS
+  and DNS were 30–80 ms of that; the rest was the provider. The backup request
+  went out only after 2 s.
+- **Loading the index** ran before it, serially. On a synthetic corpus of
+  10,000 passages, 19,000 items and 29,000 vectors (4096 dimensions), a warm
+  load took 2.4 s: 1.7 s to read, parse and validate a 125 MB snapshot, and
+  0.7 s to open, hash and check 29,000 vector files. Cold, the vector files
+  alone took 3.2 s. Much of validation went to re-deriving each passage's
+  context prefix with the Qwen tokenizer, and to the keyword postings, which
+  repeated a 71-character passage ID per posting. On the private migrated
+  corpus (329 passages, 548 items) loading took about 290 ms, 150 ms of it in
+  the tokenizer.
+- **Rerank** took about 340 ms and the judge, when it runs, about 700 ms. Both
+  are provider time and unchanged.
+
+**What changed.**
+
+1. **Overlap.** Search checks the query and credential, then sends the
+   question's embedding request before it takes the lock and loads the index.
+   The snapshot's dimensions are checked against the answer. Errors keep their
+   order: an index error is reported first and aborts the request; no request
+   is sent when there is no snapshot; an empty index returns `empty_index`
+   without a key. The other provider calls still wait for the index.
+2. **Earlier backup request.** The query embedding's backup request goes out
+   after 750 ms instead of 2 s. In a live A/B of 60 searches per arm, the
+   median embedding wait fell from 1369 to 1208 ms (mean 1512 → 1342 ms, p75
+   1959 → 1617 ms); p95 stayed about 3.2 s. Requests per search rose from 1.2
+   to 1.8, about $0.0000003 each.
+3. **Packed vectors (schema 4).** The snapshot's vectors are one file,
+   `vectors-<checksum>.pack`: each distinct vector once, little-endian
+   float32, in the order the passages and then the items first use them. The
+   snapshot records its XXH3-64 checksum and count. Search reads it with one
+   read, compares the checksum, and checks every vector is finite and nonzero.
+   `prepare` checks each vector's SHA-256 against its name when it writes the
+   pack, writes it atomically, re-reads it, then publishes the snapshot. New
+   vectors are still staged as one file each in `vectors/`, so an interrupted
+   `prepare` keeps its paid vectors. After publishing, `prepare` removes the
+   staged copies of packed vectors and older packs, and stages the vectors the
+   new snapshot dropped as orphans. `gc` removes every staged file and every
+   other pack.
+4. **Compact keyword postings.** The stored BM25 index lists, per term,
+   passage positions and term frequencies instead of passage IDs, and stores
+   field lengths as arrays. Loading rebuilds the same in-memory index: same
+   maps, same posting order, same scores. It validates positions, counts and
+   that the frequencies add up to each length.
+5. **Cheaper validation.** A context prefix that would need the tokenizer is
+   first tried in its complete form: if the SHA-256 of the prefix and the
+   passage text equals the stored passage hash, that is the prefix the passage
+   was embedded with. Only otherwise is it derived. Prefixes are memoized per
+   model and fields. List items are derived with string offsets instead of
+   code-point arrays.
+
+Checks that were dropped or moved:
+
+- **SHA-256 per vector on load.** The pack's XXH3-64 catches accidental
+  damage, as SHA-256 did; SHA-256 of 480 MB took about 220 ms and XXH3 about
+  17 ms. Neither protects against someone who rewrites both the snapshot and
+  the vectors, and none did before ([decision](#explicit-snapshots-and-worktree-local-coordination)).
+  Each vector is still checked against its SHA-256 name when it is packed.
+- **Re-deriving every context prefix.** A prefix is still checked on every
+  load, through the passage hash or by deriving it; an edited heading fails
+  as before.
+
+**Rejected.**
+
+- **Memory-mapping the pack.** It saves the read, but a pack truncated while
+  mapped stops the process with SIGBUS instead of an `INDEX_INVALID` error.
+- **A validation cache keyed by the snapshot digest.** Search would have to
+  write to disk, and the cache could disagree with the snapshot.
+- **A shorter backup delay.** 750 ms is about the median embedding time, so a
+  shorter delay would send two requests on most searches. It was not
+  measured. The p95 comes from slow providers, not from when the backup goes
+  out.
+
+**Migration.** A schema-3 index fails `search` and `status` with
+`INDEX_INCOMPATIBLE`. The next `prepare` reads the old snapshot's vector files,
+reuses every vector and sends nothing: on the private migrated corpus it reused
+877 of 877 in 0.77 s, at $0. If the snapshot itself is lost, its pack cannot be
+matched to passages any more, so `prepare` embeds again; the paid-call cache
+answers those calls when it holds them.
+
+**Trade-off for committed indexes.** Per-vector files let Git store only new
+vectors. A pack is rewritten whenever a note changes, so each committed change
+adds a whole pack to the history. With the snapshot 4–5 times smaller, the
+working tree is smaller than before (below), but repositories that commit the
+index and change notes often grow faster. PRD amendment A12 records this.
+
+**Results.** Measured on an AMD Ryzen 5 5600 with Bun 1.4.2. Before is `main`
+at `218478d` with the stage timers added; after is this change.
+
+Synthetic corpus (`scripts/benchmark.ts`, `IGLO_BENCH_CLI=1`, 20 samples per
+row, embedding and rerank answered by controlled responses delayed 750 and
+350 ms):
+
+| Mode | Before p50 / p95 | After p50 / p95 | Peak RSS     |
+| ---- | ---------------- | --------------- | ------------ |
+| Warm | 3731 / 3767 ms   | 1360 / 1374 ms  | 2.2 → 1.0 GB |
+| Cold | 6386 / 6664 ms   | 1547 / 1567 ms  | 2.2 → 1.0 GB |
+
+With no provider delay the warm p50 fell from 2744 to 1020 ms. The index went
+from 695 to 481 MB on disk, and its snapshot from 125 to 29 MB.
+
+Warm stage medians on the synthetic corpus, in ms:
+
+| Stage                      | Before | After |
+| -------------------------- | -----: | ----: |
+| Snapshot read              |     48 |    11 |
+| `JSON.parse`               |    340 |    91 |
+| Validation                 |   1295 |   379 |
+| — keyword index            |    146 |    24 |
+| — item derivation          |    346 |   131 |
+| — item keyword index       |    180 |    29 |
+| Vectors                    |    711 |   295 |
+| Vectors, cold              |   3245 |   358 |
+| Vector and item candidates |    122 |   118 |
+
+Private migrated corpus, live providers, paid-call cache off, both arms per
+question in alternating order:
+
+| Mode               | Before p50 / p95 | After p50 / p95 |
+| ------------------ | ---------------- | --------------- |
+| Warm, 30 questions | 1773 / 3422 ms   | 1502 / 2605 ms  |
+| Cold, 20 questions | 1684 / 3673 ms   | 1346 / 4038 ms  |
+
+With 20 questions the p95 is the slowest search. The slowest cold search
+after the change waited 3.6 s for an embedding whose backup request was slow
+too. Loading fell from a median of 227 to 40 ms warm and from 300 to 46 ms
+cold, and now runs while the embedding request is out. Peak RSS fell from 242 to 106 MB, the index from 23 to 15 MB.
+What remains is provider time: the embedding (median 1.07 s here) and rerank
+(0.35 s).
+
+**Ranking.** Unchanged. The replay test's searches are byte-identical; only the
+golden snapshot's hash changed. Offline, with provider responses replayed from
+the paid-call cache, the old CLI on schema-3 indexes and the new CLI on the
+migrated schema-4 indexes returned identical output (apart from `preparedAt`)
+for all 570 evaluation questions across six sets, the judge included (52
+searches). The migrations reused every vector at $0.
+
+The measurements billed $0.044 (`usage.cost`): $0.043 for the 100 live timed
+searches and under $0.001 for the latency probes and the backup-delay A/B. The
+key's usage rose by $0.041 over the same period; it lags the responses.

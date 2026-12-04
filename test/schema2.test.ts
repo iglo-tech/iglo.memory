@@ -33,7 +33,7 @@ test('source coverage includes empty and whitespace sources; corrupted coordinat
   writeFileSync(join(root, '.agent/knowledge/space.md'), ' \n\t\n');
   await prepare(root, config, embed, key);
   const snapshot = readSnapshot(root, config);
-  expect(snapshot.schemaVersion).toBe(3);
+  expect(snapshot.schemaVersion).toBe(4);
   expect(snapshot.documents).toBe(3);
   const source = snapshot.sources[0]!;
   const byId = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
@@ -104,7 +104,7 @@ test('schema-1 commands do not mutate; failed migration preserves bytes and expl
   await expect(prepare(root, config, noNetwork, key)).rejects.toThrow('UNEXPECTED_NETWORK');
   expect(readFileSync(path, 'utf8')).toBe(legacy);
   await prepare(root, config, embed, key);
-  expect(readSnapshot(root, config).schemaVersion).toBe(3);
+  expect(readSnapshot(root, config).schemaVersion).toBe(4);
 });
 
 test('a snapshot from the previous chunker is incompatible and prepare re-embeds every passage', async () => {

@@ -8,8 +8,11 @@ import { search, status, gc, checkSearchDeadline } from '@/src/search';
 import { cacheDirectory, PaidCache } from '@/src/paid-cache';
 import { prepareCap } from '@/src/pricing';
 import { version } from '@/package.json';
+import { record, reportTimings, timed } from '@/src/timings';
 
 const dispatchedAt = performance.now();
+// Runtime start and module evaluation, up to here.
+record('startup', 0, dispatchedAt);
 let searchDeadline: number | undefined;
 try {
   const command = parseArguments(process.argv.slice(2));
@@ -20,8 +23,8 @@ try {
   else if (command.name === 'init')
     result = await initialize(resolveWorktree(process.cwd()), command.resetCredentials);
   else {
-    const root = resolveWorktree(process.cwd());
-    const config = readConfig(root);
+    const root = timed('worktree', () => resolveWorktree(process.cwd()));
+    const config = timed('config', () => readConfig(root));
     switch (command.name) {
       case 'prepare':
         result = await prepare(
@@ -36,7 +39,7 @@ try {
       case 'search':
         result = await search(root, config, command.query, undefined, undefined, {
           deadline: searchDeadline,
-          cache: new PaidCache(cacheDirectory()),
+          cache: new PaidCache(timed('cache directory', () => cacheDirectory())),
         });
         break;
       case 'status':
@@ -49,7 +52,8 @@ try {
   }
   const output = JSON.stringify(result) + '\n';
   if (searchDeadline !== undefined) checkSearchDeadline(searchDeadline);
-  process.stdout.write(output);
+  timed('output', () => process.stdout.write(output));
+  reportTimings();
 } catch (error) {
   let failure = error;
   if (searchDeadline !== undefined) {
@@ -61,4 +65,5 @@ try {
   }
   process.stdout.write(JSON.stringify(errorResponse(failure)) + '\n');
   process.exitCode = 1;
+  reportTimings();
 }

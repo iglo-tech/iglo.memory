@@ -1,11 +1,31 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, renameSync } from 'node:fs';
+import {
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  renameSync,
+  statSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { prepare, terminalProgress } from '@/src/prepare';
 import { usage } from '@/src/arguments';
 import { search, status, gc } from '@/src/search';
-import { readSnapshot, indexPath, parseSnapshot, loadVectors, readVector } from '@/src/store';
-import { fixture, repository, cleanup, cli } from '@/test/helpers';
+import {
+  readSnapshot,
+  indexPath,
+  parseSnapshot,
+  loadVectors,
+  readVector,
+  saveVector,
+  vectorBytes,
+  type Snapshot,
+} from '@/src/store';
+import { formattedInput, sha256 } from '@/src/chunks';
+import { fixture, repository, cleanup, cli, schema3Index } from '@/test/helpers';
+const packFile = (snapshot: Pick<Snapshot, 'vectorPack'>) =>
+  `vectors-${snapshot.vectorPack!.checksum.slice('xxh3:'.length)}.pack`;
 import type { Config } from '@/src/config';
 const config: Config = {
   project: 'fixture',
@@ -96,14 +116,21 @@ test('prepare/reuse/edit/failure/delete/GC with snapshot-only search and orphan 
   expect(collected.retainedVectors).toBe(2);
   const preparedStatus = await status(root, config);
   expect(preparedStatus.documents).toBe(1);
-  expect(preparedStatus.schemaVersion).toBe(3);
+  expect(preparedStatus.schemaVersion).toBe(4);
   expect(preparedStatus.lexicalProfile).toBe('identifier-bm25-v1');
   expect(old.equals(current)).toBe(false);
-  // Rebuild from compatible receipts after snapshot loss without another request.
+  // Published vectors live in the snapshot's pack: once the snapshot is lost,
+  // nothing maps them, so prepare embeds again (the paid-call cache, on by
+  // default, answers that) and removes the unreadable pack.
   renameSync(join(root, '.agent/sources-unavailable'), join(root, '.agent/knowledge'));
   writeFileSync(path, before.toString().replace('Rotate', 'Renew'));
   rmSync(join(indexPath(root), 'snapshot.json'));
-  expect((await prepare(root, config, embedding, noCredential)).reusedVectors).toBe(2);
+  expect(await prepare(root, config, embedding, () => 'dummy')).toMatchObject({
+    reusedVectors: 0,
+    embeddedVectors: 2,
+  });
+  expect(readdirSync(indexPath(root)).filter((name) => name.endsWith('.pack'))).toHaveLength(1);
+  // Vectors a snapshot drops are staged again, reusable until gc removes them.
   rmSync(path);
   expect((await prepare(root, config, embedding, noCredential)).chunks).toBe(0);
   expect((await gc(root, config)).removedVectors).toBe(2);
@@ -217,29 +244,32 @@ test('init adds .gitkeep to source folders without replacing existing files', as
   expect((await cli(root, home, ['init'], 'dummy-key')).exit).toBe(0);
 });
 
-test('missing vector status, corrupt vector failure, profile mismatch and safe GC authority', async () => {
+test('missing pack status, corrupt pack failure, profile mismatch and safe GC authority', async () => {
   const root = setup();
   writeFileSync(join(root, '.agent/knowledge/a.md'), 'alpha');
   const embedding = async () => [[1, 0]];
   await prepare(root, config, embedding, () => 'dummy');
   const snapshot = readSnapshot(root, config);
-  const vector = join(indexPath(root), 'vectors', snapshot.chunks[0]!.vector);
-  rmSync(vector);
+  const pack = join(indexPath(root), packFile(snapshot));
+  rmSync(pack);
   expect((await status(root, config)).missingVectors).toBe(1);
   await expect(search(root, config, 'a', embedding, noCredential)).rejects.toThrow(
     'index is invalid',
   );
   await expect(gc(root, config)).rejects.toThrow('index is invalid');
   await prepare(root, config, embedding, () => 'dummy');
-  writeFileSync(vector, Buffer.alloc(8));
+  writeFileSync(pack, Buffer.alloc(8));
+  await expect(status(root, config)).rejects.toThrow('index is invalid');
+  // Same length, other bytes: the checksum catches it.
+  writeFileSync(pack, vectorBytes([0, 1]));
   await expect(status(root, config)).rejects.toThrow('index is invalid');
   expect(() => readSnapshot(root, { ...config, embedding: { model: 'changed' } })).toThrow(
     'incompatible',
   );
-  const files = readdirSync(join(indexPath(root), 'vectors'));
+  const files = readdirSync(indexPath(root));
   writeFileSync(join(indexPath(root), 'snapshot.json'), '{');
   await expect(gc(root, config)).rejects.toThrow('index is invalid');
-  expect(readdirSync(join(indexPath(root), 'vectors'))).toEqual(files);
+  expect(readdirSync(indexPath(root))).toEqual(files);
   for (const field of [
     { source: '../../escape.md' },
     { startLine: 0 },
@@ -250,6 +280,12 @@ test('missing vector status, corrupt vector failure, profile mismatch and safe G
       parseSnapshot({ ...snapshot, chunks: [{ ...snapshot.chunks[0], ...field }] }, config),
     ).toThrow();
   }
+  for (const vectorPack of [
+    undefined,
+    { ...snapshot.vectorPack, count: 2 },
+    { ...snapshot.vectorPack, checksum: 'xxh3:../../escape' },
+  ])
+    expect(() => parseSnapshot({ ...snapshot, vectorPack }, config)).toThrow('index is invalid');
 });
 
 test('65 unique inputs use 64+1 batches and a failed later batch leaves reusable orphans', async () => {
@@ -305,8 +341,6 @@ test('simultaneous real command processes publish and read complete worktree-loc
 });
 
 test('binary loader retains float32 values and rejects zero/nonfinite data even with matching digest', async () => {
-  const { vectorBytes } = await import('@/src/store');
-  const { sha256 } = await import('@/src/chunks');
   const root = setup();
   writeFileSync(join(root, '.agent/knowledge/a.md'), 'alpha');
   await prepare(
@@ -317,9 +351,13 @@ test('binary loader retains float32 values and rejects zero/nonfinite data even 
   );
   const snapshot = readSnapshot(root, config);
   const chunk = snapshot.chunks[0]!;
-  const receipt = { ...chunk, profile: snapshot.profile };
-  const vector = readVector(root, receipt);
-  expect(Array.from(vector)).toEqual([Math.fround(0.1), Math.fround(0.2)]);
+  expect(Array.from(loadVectors(root, snapshot).vectors.get(chunk.vector)!)).toEqual([
+    Math.fround(0.1),
+    Math.fround(0.2),
+  ]);
+  // A staged vector file (as an interrupted preparation leaves it).
+  const receipt = saveVector(root, snapshot.profile, chunk.chunkHash, [0.1, 0.2]);
+  expect(Array.from(readVector(root, receipt))).toEqual([Math.fround(0.1), Math.fround(0.2)]);
   const path = join(indexPath(root), 'vectors', receipt.vector);
   // A float32 subnormal squares to a nonzero double, so this vector is not all zero.
   const subnormal = vectorBytes([1e-45, -0]);
@@ -327,6 +365,8 @@ test('binary loader retains float32 values and rejects zero/nonfinite data even 
   expect(
     Array.from(readVector(root, { ...receipt, vectorHash: 'sha256:' + sha256(subnormal) })),
   ).toEqual([Math.fround(1e-45), -0]);
+  const snapshotPath = join(indexPath(root), 'snapshot.json');
+  const stored = JSON.parse(readFileSync(snapshotPath, 'utf8'));
   for (const values of [
     [0, 0],
     [-0, 0],
@@ -339,6 +379,13 @@ test('binary loader retains float32 values and rejects zero/nonfinite data even 
     expect(() => readVector(root, { ...receipt, vectorHash: 'sha256:' + sha256(bytes) })).toThrow(
       'index is invalid',
     );
+    // The same values in a pack whose checksum matches them.
+    const checksum = 'xxh3:' + Bun.hash.xxHash3(bytes).toString(16).padStart(16, '0');
+    const vectorPack = { checksum, count: 1 };
+    writeFileSync(snapshotPath, JSON.stringify({ ...stored, vectorPack }));
+    writeFileSync(join(indexPath(root), packFile({ vectorPack })), bytes);
+    const tampered = readSnapshot(root, config);
+    expect(() => loadVectors(root, tampered)).toThrow('index is invalid');
   }
 });
 
@@ -416,36 +463,81 @@ test('committed populated snapshots work in fresh linked worktrees with concurre
   }
 });
 
-test('vector loading fills shared blocks with the same values and norms as single reads', async () => {
+test('the pack holds every vector once, with the values and norms embedded', async () => {
   const root = setup();
-  // More than one 1024-vector block, so a block boundary and a missing vector are both crossed.
+  // Two equal list items share one input and one vector, which the pack holds once.
   for (let i = 0; i < 1030; i++) writeFileSync(join(root, `.agent/knowledge/${i}.md`), `note ${i}`);
+  writeFileSync(join(root, '.agent/knowledge/list.md'), '- same\n- same\n');
+  const embedded = new Map<string, number[]>();
   let next = 0;
   await prepare(
     root,
     config,
-    async (inputs) => inputs.map(() => [Math.fround(++next / 7), Math.fround(1 / next)]),
+    async (inputs) =>
+      inputs.map((input) => {
+        const values = [Math.fround(++next / 7), Math.fround(1 / next)];
+        embedded.set(input, values);
+        return values;
+      }),
     () => 'dummy',
   );
   const snapshot = readSnapshot(root, config);
-  expect(new Set(snapshot.chunks.map((chunk) => chunk.vector)).size).toBe(1030);
+  expect([snapshot.chunks.length, snapshot.items.length]).toEqual([1031, 2]);
+  expect(snapshot.items[0]!.vector).toBe(snapshot.items[1]!.vector);
+  expect(snapshot.vectorPack!.count).toBe(1032);
+  expect(statSync(join(indexPath(root), packFile(snapshot))).size).toBe(1032 * 2 * 4);
+  // Published vectors are not also kept as staged files.
+  expect(readdirSync(join(indexPath(root), 'vectors'))).toEqual([]);
   const loaded = loadVectors(root, snapshot);
   expect(loaded.missingVectors).toBe(0);
-  for (const chunk of snapshot.chunks) {
-    const single = readVector(root, { ...chunk, profile: snapshot.profile });
-    expect(Array.from(loaded.vectors.get(chunk.vector)!)).toEqual(Array.from(single));
+  expect(loaded.vectors.size).toBe(1032);
+  for (const chunk of [...snapshot.chunks, ...snapshot.items]) {
+    const values = embedded.get(formattedInput(config.project, chunk, config.embedding.model))!;
+    expect(Array.from(loaded.vectors.get(chunk.vector)!)).toEqual(values);
     expect(loaded.norms.get(chunk.vector)).toBe(
-      Math.sqrt(single[0]! * single[0]! + single[1]! * single[1]!),
+      Math.sqrt(values[0]! * values[0]! + values[1]! * values[1]!),
     );
   }
-  const gone = snapshot.chunks[1024]!.vector;
-  rmSync(join(indexPath(root), 'vectors', gone));
+  rmSync(join(indexPath(root), packFile(snapshot)));
   const partial = loadVectors(root, snapshot, true);
-  expect(partial.missingVectors).toBe(1);
-  expect(partial.vectors.has(gone)).toBe(false);
-  for (const chunk of snapshot.chunks.filter((chunk) => chunk.vector !== gone))
-    expect(Array.from(partial.vectors.get(chunk.vector)!)).toEqual(
-      Array.from(readVector(root, { ...chunk, profile: snapshot.profile })),
-    );
+  expect(partial.missingVectors).toBe(1032);
+  expect(partial.vectors.size).toBe(0);
   expect(() => loadVectors(root, snapshot)).toThrow('index is invalid');
+});
+
+test('a schema-3 index (one file per vector) is rebuilt into a pack, reusing every vector', async () => {
+  const root = setup();
+  writeFileSync(join(root, '.agent/knowledge/a.md'), '# Deploy\n- Merge first\n- Then tag\n');
+  writeFileSync(join(root, '.agent/knowledge/b.md'), 'Prose about rollbacks.');
+  let next = 0;
+  const embedding = async (inputs: string[]) =>
+    inputs.map(() => [Math.fround(++next / 3), Math.fround(1 / next)]);
+  await prepare(root, config, embedding, () => 'dummy');
+  const before = readSnapshot(root, config);
+  const query = async () => [[1, 0.5]];
+  const options = {
+    expansion: null,
+    reranking: async (_query: string, documents: string[]) =>
+      documents.map((_, index) => ({ index, score: 1 - index / 100 })),
+    minimumScore: 0,
+    abstention: null,
+    judging: null,
+  };
+  const expected = await search(root, config, 'merge rollback', query, () => 'dummy', options);
+  schema3Index(root, config);
+  expect(readdirSync(join(indexPath(root), 'vectors'))).toHaveLength(2 * 4);
+  await expect(search(root, config, 'merge', query, () => 'dummy', options)).rejects.toMatchObject({
+    code: 'INDEX_INCOMPATIBLE',
+  });
+  await expect(status(root, config)).rejects.toMatchObject({ code: 'INDEX_INCOMPATIBLE' });
+  const rebuilt = await prepare(root, config, embedding, noCredential);
+  expect(rebuilt).toMatchObject({ chunks: 2, items: 2, reusedVectors: 4, embeddedVectors: 0 });
+  expect(readdirSync(join(indexPath(root), 'vectors'))).toEqual([]);
+  const after = readSnapshot(root, config);
+  expect(after.vectorPack).toEqual(before.vectorPack);
+  const { vectorPack: _a, preparedAt: _b, ...rest } = after;
+  const { vectorPack: _c, preparedAt: _d, ...restBefore } = before;
+  expect(rest).toEqual(restBefore);
+  const again = await search(root, config, 'merge rollback', query, () => 'dummy', options);
+  expect({ ...again, preparedAt: '' }).toEqual({ ...expected, preparedAt: '' });
 });

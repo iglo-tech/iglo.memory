@@ -59,15 +59,41 @@ export type SourceDocument = {
  * (`start`, `end`, `text`) is the item's own lines, inside the parent's span.
  */
 export type Item = Chunk & { parent: string; lead: string };
+/** `Array.from(text).length` without the array: code points, a lone surrogate counting one. */
+export function codePointLength(text: string): number {
+  let length = text.length;
+  for (let i = 0; i < text.length - 1; i++) {
+    const unit = text.charCodeAt(i);
+    if (unit < 0xd800 || unit > 0xdbff) continue;
+    const next = text.charCodeAt(i + 1);
+    if (next >= 0xdc00 && next <= 0xdfff) {
+      length--;
+      i++;
+    }
+  }
+  return length;
+}
+/**
+ * The embedded input of a passage or item. With `chunkHash` (a stored
+ * snapshot's), a short context prefix that the hash shows prepare used is
+ * accepted without counting its tokens (src/token-budget.ts, `context`).
+ */
 export function formattedInput(
   project: string,
   chunk: Pick<Chunk, 'source' | 'headings' | 'text'> & { lead?: string },
   model = QWEN_MODEL,
+  chunkHash?: string,
 ): string {
+  const rest = (chunk.lead ?? '') + chunk.text;
   return (
-    budgetFor(model).context(project, chunk.source, chunk.headings) +
-    (chunk.lead ?? '') +
-    chunk.text
+    budgetFor(model).context(
+      project,
+      chunk.source,
+      chunk.headings,
+      chunkHash === undefined
+        ? undefined
+        : (prefix) => 'sha256:' + sha256(prefix + rest) === chunkHash,
+    ) + rest
   );
 }
 
@@ -334,11 +360,16 @@ const width = (indent: string) => indent.replace(/\t/g, '    ').length;
  */
 export function chunkItems(project: string, chunk: Chunk, model = QWEN_MODEL): Item[] {
   const lines = chunk.text.split('\n');
+  // Line starts in code points (item coordinates) and in UTF-16 units (slicing).
   const starts: number[] = [];
-  let position = 0;
+  const utf16: number[] = [];
+  let position = 0,
+    offset16 = 0;
   for (const line of lines) {
     starts.push(position);
-    position += Array.from(line).length + 1;
+    utf16.push(offset16);
+    position += codePointLength(line) + 1;
+    offset16 += line.length + 1;
   }
   const syntax = lines.slice();
   if (chunk.start === 0 && syntax[0]?.startsWith('﻿')) syntax[0] = syntax[0].slice(1);
@@ -411,12 +442,12 @@ export function chunkItems(project: string, chunk: Chunk, model = QWEN_MODEL): I
   const budget = budgetFor(model);
   // The same prefix formattedInput builds; computed once for every item here.
   const prefix = budget.context(project, chunk.source, chunk.headings);
-  const chars = Array.from(chunk.text);
   const items: Item[] = [];
   for (const unit of units) {
     const offset = starts[unit.first]!;
-    const end = starts[unit.last]! + Array.from(lines[unit.last]!).length;
-    const text = chars.slice(offset, end).join('');
+    const end = starts[unit.last]! + codePointLength(lines[unit.last]!);
+    // Lines split at a newline, so these UTF-16 offsets are the same code point span.
+    const text = chunk.text.slice(utf16[unit.first]!, utf16[unit.last]! + lines[unit.last]!.length);
     if (!/[\p{L}\p{N}]/u.test(text.replace(BULLET_MARKER, ''))) continue;
     const start = chunk.start + offset;
     const item: Item = {

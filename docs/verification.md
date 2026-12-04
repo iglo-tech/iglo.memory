@@ -79,11 +79,35 @@ IGLO_BENCH_CLI=1 IGLO_BENCH_COLD=1 npx --yes bun@1.4.2 --no-env-file --no-instal
 ```
 
 The arguments are the vector dimensions (default 4096, the Qwen default) and
-the sample count. Each invocation creates 10,000 chunks in a fixture under
-`$TMPDIR` (the system temporary directory if unset), reports hardware/runtime
-and raw timings, and removes the fixture. At 4096 dimensions the vectors take
-about 164 MB. Cold runs require Python3 and request cache eviction with
+the sample count. Each invocation writes a synthetic corpus shaped like notes
+under `$TMPDIR` (the system temporary directory if unset): nested folders with
+long Polish names, and documents of several sections with paragraphs, lists
+and tables. The real `prepare` indexes it with deterministic stand-in vectors,
+with no network. It then reports hardware/runtime, corpus and index size, raw
+timings, p50/p95 and, for the CLI, peak RSS and the median of each stage
+(`IGLO_MEMORY_TIMINGS`). The fixture is removed afterwards. At the default
+10,000 passages it has about 19,000 items and 29,000 vectors, about 480 MB at
+4096 dimensions. Cold runs require Python3 and request cache eviction with
 fsync/POSIX_FADV_DONTNEED; they do not prove physical disk caches are empty.
+
+Other settings:
+
+- `IGLO_BENCH_PASSAGES`: the corpus size in passages (default 10000).
+- `IGLO_BENCH_FIXTURE=DIR`: keep the prepared fixture in `DIR`, and reuse it
+  on later runs.
+- `IGLO_BENCH_BINARY`: another build of `benchmark-cli` to time, for example
+  one built from `main` and run on a fixture that build prepared.
+- `IGLO_BENCH_EMBEDDING_MS`, `IGLO_BENCH_RERANK_MS`: delay the controlled
+  provider responses, to see how loading overlaps the embedding request.
+
+`scripts/search-timings.ts` times real searches, with real provider calls, on
+prepared repositories. Each arm is a compiled CLI and a repository; every
+question runs on each arm in alternating order, with the paid-call cache off.
+It prints each search's stages and a per-arm summary with the billed cost:
+
+```sh
+bun scripts/search-timings.ts questions.jsonl before=OLD_CLI@OLD_REPO after=dist/iglo.memory@NEW_REPO [--cold] [--limit N]
+```
 
 With `IGLO_BENCH_LEXICAL=N`, the script times `scoreLexical` alone on a
 synthetic vocabulary of N terms (Polish letters, 4–13 characters), parsing the
@@ -163,6 +187,29 @@ The earlier published maxima, 524 ms at 1,536 dimensions and 629 ms at 3,072,
 were measured on 2026-09-05, before query expansion and reranking were added.
 These are observations from one runner, not guarantees for every machine or
 model. Use freshly reported hardware and timings when evaluating a change.
+
+### U16: overlap, earlier backup request, packed index
+
+Measured on 2026-12-04 on the same machine, Bun 1.4.2, 4096 dimensions, with
+the notes-shaped corpus above at its default size (1,461 documents, 10,003
+passages, 18,986 items, 28,989 vectors). "Before" is `218478d` with the stage
+timers added, on a schema-3 index; "after" is U16 on a schema-4 index of the
+same corpus. Compiled benchmark CLI, 20 samples per row, controlled embedding
+and rerank responses delayed by 750 and 350 ms
+(`IGLO_BENCH_EMBEDDING_MS=750 IGLO_BENCH_RERANK_MS=350`):
+
+| Mode           | Before p50 / p95 | After p50 / p95 | Peak RSS       |
+| -------------- | ---------------- | --------------- | -------------- |
+| Warm           | 3731 / 3767 ms   | 1360 / 1374 ms  | 2,221 → 974 MB |
+| Cold (fadvise) | 6386 / 6664 ms   | 1547 / 1567 ms  | 2,205 → 958 MB |
+| Warm, no delay | 2744 ms (p50)    | 1020 ms (p50)   |                |
+
+The index fell from 695 to 481 MB on disk and the snapshot from 125 to 29 MB.
+Stage medians are in the
+[decision](decisions.md#faster-search-overlap-earlier-hedge-packed-index-2026-12-04).
+On a private corpus of 877 vectors, live searches (`scripts/search-timings.ts`)
+went from a p50 of 1773 to 1502 ms warm (30 questions) and from 1684 to
+1346 ms cold (20 questions); both are now mostly provider time.
 
 ## Live-provider acceptance
 
