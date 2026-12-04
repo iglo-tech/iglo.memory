@@ -284,10 +284,11 @@ is not a second mode ([decision](decisions.md#scope-search-to-a-path-prefix-2026
   path segments and is case-sensitive: `.agent/decision` does not match
   `.agent/decisions/x.md`. Leading `./`, repeated `/` and a trailing `/` are
   ignored. An absolute path, a `..` segment, a value starting with `-` or one
-  that names the whole repository (`.`) is `ARGUMENT_INVALID`. A prefix under
-  which no indexed passage lies is `PATH_NOT_FOUND`, not an empty answer, so
-  a typo never reads as "the notes do not say"; the question's embedding,
-  already sent, is aborted.
+  that names the whole repository (`.`) is `ARGUMENT_INVALID`. Every prefix
+  must match: if any one has no indexed passage under it, the search is
+  `PATH_NOT_FOUND`, not an empty or narrower answer, and `paths` lists each
+  such prefix, so a typo never reads as "the notes do not say", even beside
+  prefixes that match. The question's embedding, already sent, is aborted.
 - **The scope applies before candidates are chosen.** Each vector and BM25
   list, of passages and of items, keeps only passages in scope before it is
   cut to its top 40, so a folder with few files is not crowded out by the
@@ -644,10 +645,12 @@ taken. Provider failures add `stage` (`embedding`, `rerank`, `expansion` or
 provider would not serve), `keySource` (`environment`, `saved` or `legacy`:
 which key was rejected), `location` (`current` or `legacy` credentials file),
 `sources` (documents the provider refused), `passageIds` (IDs `get` did not
-find), `files` and `fileCount` (the paths `SOURCE_INVALID` names), and the cost
+find), `files` and `fileCount` (the paths `SOURCE_INVALID` names), `paths`
+(the `--path` prefixes `PATH_NOT_FOUND` found nothing under), and the cost
 cap fields. No error carries the key, a provider's reply text, note text or
 exception text. The only paths an error names are the repository-relative note paths of
-`SOURCE_INVALID`; never an absolute path.
+`SOURCE_INVALID` and the normalized `--path` prefixes of `PATH_NOT_FOUND`;
+never an absolute path.
 
 | Code                                                | Meaning                                                                                                                                                                                                                                                               | Next step                                                                                                   | Retry helps                  |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
@@ -675,7 +678,7 @@ exception text. The only paths an error names are the repository-relative note p
 | `SOURCE_INVALID`                                    | A note or folder cannot be read. `files` lists the offending paths (repository-relative, first 20; `fileCount` is the total), each with a `reason`: `symlink`, `not_directory`, `not_regular_file`, `unreadable`, `invalid_filename`, `invalid_utf8`, `unprocessable` | Fix each listed path as `action` says, then `prepare`                                                       | No                           |
 | `SOURCE_MISSING`                                    | A source folder with indexed notes is missing                                                                                                                                                                                                                         | Restore it, or `init` to recreate it                                                                        | No                           |
 | `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                                                                                                     | Ask a shorter question                                                                                      | No                           |
-| `PATH_NOT_FOUND`                                    | `search --path`: no indexed passage is at or under any of the prefixes                                                                                                                                                                                                | Check the prefix (repository-relative, case-sensitive), `prepare` new notes, or search without `--path`     | No                           |
+| `PATH_NOT_FOUND`                                    | `search --path`: no indexed passage is at or under one or more of the prefixes, listed in `paths`                                                                                                                                                                     | Check the prefix (repository-relative, case-sensitive), `prepare` new notes, or search without `--path`     | No                           |
 | `PASSAGE_NOT_FOUND`                                 | `get`: an ID is not in the snapshot (`unknown_id`, listed in `passageIds`) or is not a passage ID (`malformed_id`)                                                                                                                                                    | Search again and use its `passageId`s; IDs change when `prepare` reads a changed note                       | No                           |
 | `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                                                                                                             | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                | No                           |
 | `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid                                                                                                                                                                                                                                | Fix the variable                                                                                            | No                           |

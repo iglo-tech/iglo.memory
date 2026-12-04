@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepare } from '@/src/prepare';
 import { ABSTENTION, search } from '@/src/search';
-import { AppError } from '@/src/errors';
+import { AppError, describeError } from '@/src/errors';
 import type { JudgePassage } from '@/src/judge';
 import { cleanup, repository } from '@/test/helpers';
 
@@ -236,6 +236,8 @@ test('a prefix matches whole path segments; one that matches no passage is PATH_
       '.agent/decisions/queue.md',
     ]),
   );
+  // Prefixes are compared with the stored paths, not the file system, so the
+  // case check holds on a case-insensitive one too.
   for (const paths of [
     ['.agent/decision'],
     ['.agent/knowledge/retention'],
@@ -245,6 +247,22 @@ test('a prefix matches whole path segments; one that matches no passage is PATH_
     const missing = await run(paths);
     expect(missing.error).toBeInstanceOf(AppError);
     expect((missing.error as AppError).code).toBe('PATH_NOT_FOUND');
+    expect((missing.error as AppError).details).toEqual({ paths });
+    expect(missing.stage.seen).toEqual([]);
+  }
+  // One typo beside a prefix that matches fails and names only the typo,
+  // instead of quietly searching the other prefix alone.
+  for (const [paths, unmatched] of [
+    [['.agent/Decisions', '.agent/knowledge'], ['.agent/Decisions']],
+    [
+      ['.agent/knowledge', 'notes', '.agent/decisions', '.agent/x'],
+      ['notes', '.agent/x'],
+    ],
+  ]) {
+    const missing = await run(paths!);
+    expect((missing.error as AppError).code).toBe('PATH_NOT_FOUND');
+    expect((missing.error as AppError).details).toEqual({ paths: unmatched });
+    expect(describeError(missing.error).paths).toEqual(unmatched!);
     expect(missing.stage.seen).toEqual([]);
   }
 });

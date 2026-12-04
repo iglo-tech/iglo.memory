@@ -113,6 +113,12 @@ try {
   if ('paths' in query) throw new Error('unscoped search names a scope');
   const unmatched = await run(['search', '--path', '.agent/decisions', 'token renewal'], false);
   if (unmatched.error?.code !== 'PATH_NOT_FOUND') throw new Error('unmatched scope');
+  const typo = await run(
+    ['search', '--path', '.agent/knowledge', '--path', '.agent/Knowledge', 'token renewal'],
+    false,
+  );
+  if (typo.error?.code !== 'PATH_NOT_FOUND' || typo.error.paths?.join() !== '.agent/Knowledge')
+    throw new Error('one unmatched prefix among several');
   const outside = await run(['search', '--path', '../outside', 'token renewal'], false);
   if (outside.error?.code !== 'ARGUMENT_INVALID') throw new Error('scope outside the repository');
   await run(['search', 'token version 1.2.3 value -1 timeout:5']);

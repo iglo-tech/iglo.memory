@@ -69,7 +69,7 @@ export function normalizePathPrefix(value: string): string | undefined {
 /**
  * `search [--path <prefix>]... [-n|--limit <k>] [--] "<query>"`. Options may
  * come before or after the query; `--` ends them, and exactly one query
- * follows it. A long option also takes its value after `=`.
+ * follows it. An option also takes its value after `=` (`--limit=3`, `-n=3`).
  */
 function parseSearch(args: readonly string[]): Command | undefined {
   const paths: string[] = [];
@@ -82,7 +82,7 @@ function parseSearch(args: readonly string[]): Command | undefined {
       query = args[i + 1];
       break;
     }
-    const equals = arg.startsWith('--') ? arg.indexOf('=') : -1;
+    const equals = arg.startsWith('--') || arg.startsWith('-n=') ? arg.indexOf('=') : -1;
     const option = equals < 0 ? arg : arg.slice(0, equals);
     if (option === '--path' || option === '-n' || option === '--limit') {
       const value = equals < 0 ? args[++i] : arg.slice(equals + 1);

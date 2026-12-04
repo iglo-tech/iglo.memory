@@ -2308,8 +2308,17 @@ Roadmap M4. Agents often want one kind of note, such as decisions only.
   and one with it answers.
 - **No match is an error.** A prefix under which no indexed passage lies is
   `PATH_NOT_FOUND`, not `found: false`: an empty answer from a typo would read
-  as "the notes do not say", a false negative. The question's embedding,
-  already in flight, is aborted.
+  as "the notes do not say", a false negative. Each prefix is checked on its
+  own, so `--path .agent/Decisions --path .agent/knowledge` fails and names
+  `.agent/Decisions` in `paths` instead of quietly searching only
+  `knowledge`. The question's embedding, already in flight, is aborted; it
+  may still have been paid for, a tiny cost, and is cached for the retry.
+- **Scoped abstention is uncalibrated.** It was checked on a handful of live
+  questions only; a weakly related passage in scope can still pass with
+  `confidence: "low"` when the near miss is out of scope.
+- **The trigram fallback is not scoped.** It fires only for a term that
+  matches nowhere in the whole index (as written or by stem), not for one
+  that matches only outside the scope.
 - **`-n <k>`** (`--limit`, 1 to 8, default 8) only cuts the returned list.
   Ranking, abstention, `found`, `confidence` and the judged passages are those
   of the full search, and the requests are identical, so the cache still

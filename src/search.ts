@@ -555,14 +555,19 @@ export async function search(
         results: [],
       };
     }
-    // A scope that holds no indexed file is an error, not an empty answer: a
-    // mistyped prefix must not read as "the notes do not say".
+    // A prefix that holds no indexed file is an error, not an empty answer,
+    // even beside prefixes that match: a mistyped prefix must not read as
+    // "the notes do not say" about the folder it meant.
     const scope = scopeOf(options.paths);
     const paths = scope ? options.paths : undefined;
-    if (scope && !snapshot.chunks.some(({ source }) => scope(source))) {
+    const unmatched = (paths ?? []).filter((path) => {
+      const one = scopeOf([path])!;
+      return !snapshot.chunks.some(({ source }) => one(source));
+    });
+    if (unmatched.length) {
       controller.abort();
       await original?.catch(() => {});
-      throw new AppError('PATH_NOT_FOUND');
+      throw new AppError('PATH_NOT_FOUND', { paths: unmatched });
     }
     if (early) throw early.error;
     checkSearchDeadline(deadline);

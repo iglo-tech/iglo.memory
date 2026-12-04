@@ -3,7 +3,8 @@ export type Stage = 'embedding' | 'rerank' | 'expansion' | 'judge';
 
 /**
  * Structured details. Only fixed values, counts, settings and, for
- * SOURCE_INVALID, repository-relative note paths: never exception text,
+ * SOURCE_INVALID, repository-relative note paths (for PATH_NOT_FOUND, the
+ * normalized prefixes the caller gave): never exception text,
  * absolute paths, provider bodies, note text or keys.
  */
 export type ErrorDetails = {
@@ -27,6 +28,8 @@ export type ErrorDetails = {
   sources?: string[];
   /** PASSAGE_NOT_FOUND with reason unknown_id: the well-formed IDs the snapshot lacks. */
   passageIds?: string[];
+  /** PATH_NOT_FOUND: the normalized search --path prefixes no indexed passage lies under. */
+  paths?: string[];
   /**
    * SOURCE_INVALID: the offending paths, relative to the repository root, in walk
    * order, each with a reason from a fixed vocabulary; at most 20.
@@ -193,7 +196,7 @@ const specs = {
     retryable: false,
   },
   PATH_NOT_FOUND: {
-    message: 'No indexed passage is under the search --path prefix.',
+    message: 'No indexed passage is under a search --path prefix; paths lists each such prefix.',
     action:
       'Give a prefix relative to the repository root, such as .agent/decisions or .agent/knowledge/auth.md (case matters). Run iglo.memory prepare if the notes are new, or search without --path.',
     retryable: false,
@@ -331,7 +334,8 @@ function describe(code: ErrorCode, details: ErrorDetails) {
  * may, after how many seconds. Never serialize an arbitrary exception: it may
  * contain paths, input or secrets. The one exception to "no paths":
  * SOURCE_INVALID names the offending notes by repository-relative path, each
- * with a fixed reason. Never an absolute path, exception text or file content.
+ * with a fixed reason, and PATH_NOT_FOUND echoes the caller's normalized
+ * prefixes. Never an absolute path, exception text or file content.
  */
 export function describeError(error: unknown) {
   return error instanceof AppError
