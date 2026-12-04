@@ -29,9 +29,9 @@ and strict typechecking. Tests run in parallel, one worker per CPU core; files
 whose first line is `// check.sh: serial` (wall-clock budgets, short timer
 races) run alone afterwards. A parallel test file with a line that looks
 timing-sensitive fails the check with the file and line; mark the file
-serial, or end the line with `// check.sh: parallel-ok <reason>`. On Linux, test temp files go to a private directory in
-`/dev/shm` when it is writable; builds and packages never do. For faster
-feedback while editing:
+serial, or end the line with `// check.sh: parallel-ok <reason>`. On Linux,
+test temp files go to a private directory in `/dev/shm` when it is writable;
+builds and packages never do. For faster feedback while editing:
 
 ```sh
 bun run lint

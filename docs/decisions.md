@@ -2074,8 +2074,9 @@ One entrypoint for local and CI verification, and a faster test step.
   before an assertion); under parallel load on a busy host they failed 3 of 6
   runs, so they run alone after the parallel pass, under the same conditions
   as before. The list lived in `check.sh`; a first-line marker replaced it
-  (see the follow-up below). No test shares ports, fixed paths or the working directory across
-  files: all temp state is under `mkdtemp(tmpdir())`.
+  (see the follow-up below). No test shares ports, fixed paths or the
+  working directory across files: all temp state is under
+  `mkdtemp(tmpdir())`.
 - **RAM-disk test temp.** On Linux, when `/dev/shm` is writable with at least
   512 MB free, the test step runs with `TMPDIR` set to a private
   `/dev/shm/iglo-memory-verify-<pid>` directory, removed on exit or
@@ -2248,3 +2249,41 @@ abstains with `judge.status: "failed"`, as before.
 
 The evaluation billed $0.375 by the key's usage, including any other use of
 the key in that window; no capture paid for embeddings or reranks again.
+
+## Judge-quoted passages first (2026-12-04)
+
+**Problem.** When the judge quoted a passage below the score cutoff, search
+returned it after the passages above the cutoff, in rerank order: third to
+fifth, behind passages the judge had just said do not answer. An agent that
+reads only the top result read a rejected passage.
+
+**Change.** When the judge answered, the passages it quoted come first, in
+rerank order among themselves, then the other passages above the cutoff, in
+rerank order. Which passages are returned is unchanged. The evaluation
+report (`displayed` in `scripts/retrieval-eval/variant-report.ts`) orders
+them the same way. `retrievalRevision` is `qwen-voyage-v8`.
+
+**Captures.** The v7 captures replayed from the paid-call cache, so the
+judge verdicts are the same draws as in "Judge the five best passages".
+
+| Set                                        | Searches reordered | Answerable empty | Unsupported answered | nDCG@8        |
+| ------------------------------------------ | ------------------ | ---------------- | -------------------- | ------------- |
+| g                                          | 1/50               | 0/39 → 0/39      | 1/11 → 1/11          | 0.418 → 0.418 |
+| g, unit-credited                           |                    |                  |                      | 0.458 → 0.465 |
+| f                                          | 0/50               | 1/39 → 1/39      | 3/11 → 3/11          | 0.498 → 0.498 |
+| notes                                      | 1/104              | 0/73 → 0/73      | 2/31 → 2/31          | 0.987 → 0.987 |
+| notes-flat                                 | 2/104              | 0/73 → 0/73      | 9/31 → 9/31          | 0.983 → 0.983 |
+| Private corpus, earlier copy (119 queries) | 0/119              | 0/93 → 0/93      | 0/26 → 0/26          | —             |
+| Private corpus, migrated (143 queries)     | 2/143              | 0/117 → 0/117    | 2/26 → 2/26          | —             |
+| Owner control questions (hit in top 3)     |                    | 25/25 → 25/25    | —                    | —             |
+
+On the migrated private corpus, judged answers with a quoted passage on top
+went from 6 of 7 to 7 of 7; the expected file's first rank on answerable
+questions did not change (hit@1 113/117, hit@3 115/117 before and after).
+No set lost nDCG@8. The evaluation billed $0: every call came from the cache.
+
+**Check guard.** The `setTimeout` timing pattern in `check.sh` required a
+first argument without commas, so `setTimeout(() => resolve(a, b), 50)` was
+not matched. It now matches `setTimeout(`, anything, then `, N)` with N up
+to four digits; it still flags no current parallel test file. `check.sh`
+sets its cleanup and signal traps before it creates a temp directory.

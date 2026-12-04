@@ -13,20 +13,23 @@ case "${1-}" in
     ;;
 esac
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-# BSD mktemp replaces only trailing Xs, and bun reads --config as TOML only
-# with a .toml suffix, so the config lives in a private directory.
-config_dir=$(mktemp -d "${TMPDIR:-/tmp}/iglo-bun-config.XXXXXX")
-config=$config_dir/bunfig.toml
-: >"$config"
+# The traps come before any temp directory, so a hangup, Ctrl-C or kill at any
+# point removes what exists: the signal traps exit, and exit runs cleanup.
+config_dir=
 test_tmp=
 cleanup() {
-  rm -rf "$config_dir"
+  if [ -n "$config_dir" ]; then rm -rf "$config_dir"; fi
   if [ -n "$test_tmp" ]; then rm -rf "$test_tmp"; fi
 }
 trap cleanup EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+# BSD mktemp replaces only trailing Xs, and bun reads --config as TOML only
+# with a .toml suffix, so the config lives in a private directory.
+config_dir=$(mktemp -d "${TMPDIR:-/tmp}/iglo-bun-config.XXXXXX")
+config=$config_dir/bunfig.toml
+: >"$config"
 cd "$root"
 npx --yes bun@1.4.2 --no-env-file --no-install --config="$config" scripts/tokenizer-assets.ts
 sh scripts/native.sh
@@ -51,7 +54,9 @@ fi
 # "// check.sh: parallel-ok <reason>" (AGENTS.md, "Project conventions").
 timing='performance\.now\(\) *\+ *[0-9]{1,4}([^0-9_]|$)'
 timing="$timing|Bun\\.sleep\\( *[0-9]{1,4} *\\)"
-timing="$timing|setTimeout\\([^,]+, *[0-9]{1,4} *\\)"
+# A delay is the last argument, after any callback with commas of its own:
+# setTimeout(() => resolve(a, b), 50).
+timing="$timing|setTimeout\\(.*, *[0-9]{1,4} *\\)"
 timing="$timing|(elapsed[A-Za-z]*|now\\(\\) *- *[A-Za-z_.]+)\\)\\.toBeLessThan"
 serial=
 unmarked=0
