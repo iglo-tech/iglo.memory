@@ -37,8 +37,9 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
     decisions on a topic) and other notes crowd the results. Repeat `--path`
     for several folders or files. A scoped `found: false` only means that
     scope does not answer: search again without `--path` before you say the
-    notes do not answer. `PATH_NOT_FOUND`: nothing indexed is under that
-    prefix (check the spelling; it is case-sensitive).
+    notes do not answer. `PATH_NOT_FOUND`: nothing indexed is under a
+    prefix, even if the others match; `paths` names it (check the spelling;
+    it is case-sensitive).
   - `-n <k>` (1 to 8) returns only the first `k` results, when you need the
     best one or few. It changes nothing else.
 - `iglo.memory get <passageId> [<passageId>...]`: the whole passage behind
@@ -113,8 +114,8 @@ tell the person. Never print or ask for the key in chat.
   (a notes folder is gone), `CONFIG_INVALID` (run `init`),
   `REPOSITORY_INVALID` (run inside the worktree), `ARGUMENT_INVALID` (also a
   `--path` that is absolute or has `..`, or `-n` outside 1 to 8),
-  `PATH_NOT_FOUND` (no indexed note under the `--path` prefix: fix it, or
-  search without `--path`).
+  `PATH_NOT_FOUND` (no indexed note under a `--path` prefix, listed in
+  `paths`: fix it, or search without `--path`).
 - `INTERNAL_ERROR`: retry once, then report it.
 
 The full table, with every `reason`, is in

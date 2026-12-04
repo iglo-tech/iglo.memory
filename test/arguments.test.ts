@@ -60,6 +60,11 @@ describe('command contract', () => {
       query: '-v flag',
       limit: 8,
     });
+    expect(parseArguments(['search', '-n=3', 'q'])).toEqual({
+      name: 'search',
+      query: 'q',
+      limit: 3,
+    });
     expect(parseArguments(['search', '--limit', '1', 'q'])).toEqual({
       name: 'search',
       query: 'q',
@@ -117,8 +122,10 @@ describe('command contract', () => {
       ['search', '-n', '-1', 'q'],
       ['search', '-n', '2.5', 'q'],
       ['search', '-n', ' 3', 'q'],
-      ['search', '-n=3', 'q'],
       ['search', '-n3', 'q'],
+      ['search', '-n=', 'q'],
+      ['search', '-n=9', 'q'],
+      ['search', '-n=3', '--limit=2', 'q'],
       ['search', '--limit', 'all', 'q'],
       ['search', '-n', '2', '--limit', '3', 'q'],
       ['search', '--paths', 'x', 'q'],
