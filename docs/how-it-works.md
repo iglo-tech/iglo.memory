@@ -122,6 +122,12 @@ rejected key, no credits, an unknown model, a certificate failure) do not
 retry. An HTTP 400 whose reply says the model is unknown or retired fails at
 once with `MODEL_UNAVAILABLE` instead of isolating inputs.
 
+A note whose size, modification time, change time and inode all match what
+the snapshot recorded is not read again: its stored passages and items are
+reused. A file changed within 2 s of the scan's start, or while it was read,
+is not recorded, so the next run reads it again. Records from another version
+are not trusted. `status` uses the same records for `freshness`.
+
 When stderr is a terminal, `prepare` prints scan and per-batch progress there.
 Without a terminal (agents, cron) it prints no progress.
 
@@ -250,7 +256,8 @@ a key or network.
 With `IGLO_MEMORY_TIMINGS=1`, any command also prints one JSON line to stderr:
 each stage's start and duration in milliseconds (startup, config, lock,
 snapshot, vectors, each provider request's headers and body, the candidate
-stages, fusion, rerank, judge, excerpts, output). It holds no query or note
+stages, fusion, rerank, judge, excerpts, output; for `prepare`, scan, lexical,
+publish and settle). It holds no query or note
 text. `scripts/search-timings.ts` and `scripts/benchmark.ts` use it.
 
 Each result has `score` (the ordinal rank `1`, `0.5`, `0.333333`…, not a
@@ -341,7 +348,8 @@ and embedding (`profile`) identities, `freshness` and `credentials`. It does
 not call OpenRouter. Corrupt index data that is present is an error.
 
 `freshness` compares the notes with the snapshot by content hash (line endings
-normalized, as `prepare` does): `{ "status": "fresh" | "stale", "changed",
+normalized, as `prepare` does; a file whose recorded status still matches is
+not read): `{ "status": "fresh" | "stale", "changed",
 "added", "removed" }`. `added` counts files the snapshot lacks, which includes
 documents `prepare` skipped. When the notes cannot be read it is
 `{ "status": "unknown", "code" }`. Run `prepare` when it is `stale`.

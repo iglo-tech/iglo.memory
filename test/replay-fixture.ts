@@ -12,7 +12,7 @@ import { expand } from '@/src/expansion';
 import { prepare } from '@/src/prepare';
 import { rerank } from '@/src/rerank';
 import { search } from '@/src/search';
-import { indexPath } from '@/src/store';
+import { indexPath, SCANNER } from '@/src/store';
 
 export const REPLAY_QUERIES = [
   'How are refresh tokens rotated?',
@@ -128,6 +128,23 @@ export function replayProvider(): ReplayProvider {
   return { fetch: Object.assign(request, { preconnect: fetch.preconnect }), calls };
 }
 
+/**
+ * The SHA-256 of the published snapshot as an earlier build would have written
+ * it: without `scanner` and the sources' file statuses, which vary with the
+ * version and the machine (docs/decisions.md, "Skip re-reading unchanged
+ * files"). The rest of the bytes are compared as written.
+ */
+export function snapshotDigest(root: string) {
+  const text = readFileSync(join(indexPath(root), 'snapshot.json'), 'utf8');
+  const { scanner, ...snapshot } = JSON.parse(text) as Record<string, unknown> & {
+    sources: Record<string, unknown>[];
+  };
+  if (scanner !== SCANNER) throw new Error('Unexpected scanner');
+  snapshot.sources = snapshot.sources.map(({ stat: _stat, ...source }) => source);
+  const stored = JSON.stringify(snapshot) + '\n';
+  return new Bun.CryptoHasher('sha256').update(stored).digest('hex');
+}
+
 export const REPLAY_TIME = new Date('2026-12-01T12:00:00.000Z');
 
 /** The v0.1.2 call shape: provider functions injected, no cache. */
@@ -160,9 +177,7 @@ export async function legacyReplay(root: string, provider: ReplayProvider) {
     }
     return {
       prepare: JSON.stringify(prepared),
-      snapshot: new Bun.CryptoHasher('sha256')
-        .update(readFileSync(join(indexPath(root), 'snapshot.json')))
-        .digest('hex'),
+      snapshot: snapshotDigest(root),
       searches,
     };
   } finally {

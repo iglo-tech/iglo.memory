@@ -1797,3 +1797,74 @@ $0.
 - **Retry-After is strict.** Only digits or an IMF-fixdate count, capped at
   one hour; `1.5`, `-5` and other date forms are ignored. Search, `prepare`
   and the error's `retryAfterSeconds` share one parser.
+
+## Skip re-reading unchanged files (2026-12-04)
+
+Roadmap A3. **Problem.** Every `prepare`, including a cron run with no edits,
+read, decoded, chunked and token-counted every note. Content hashes already
+kept such a run free of provider calls; the cost was local time. Measured
+first, on the `scripts/benchmark.ts` fixture (10,003 passages and 18,986
+items in 1,461 files, 4096 dimensions; AMD Ryzen 5 5600, Bun 1.4.5, warm page
+cache, `IGLO_MEMORY_TIMINGS=1`): a no-change `prepare` took 5.8 s, of which the
+scan was 1.9 s, the two lexical indexes 1.2 s, publication 1.6 s (it rewrites
+the 475 MB pack and reads it back), loading the old snapshot and pack 0.7 s
+and settling 0.2 s.
+
+**Decision.** Each source in the snapshot records `stat`: its size in bytes,
+its modification and change times in nanoseconds and its inode number
+(decimal strings). The scan compares them with `lstat`; when all four match,
+it reuses the stored document, passages and items without opening the file.
+Anything else is read as before, so a mismatch only costs time:
+
+- **Change time and inode** catch what size and mtime miss: an edit of the
+  same length with the mtime set back (`touch -d`, `rsync -t`, `cp -p`), and
+  a file replaced by a rename. User space cannot set a change time.
+- **Racy window.** A file whose mtime or ctime is within 2 s of the scan's
+  start, or later, gets no `stat`: on a file system with coarse timestamps it
+  could change again within the same tick and keep all four values (Git's
+  "racy clean" problem). The scan's start is the earlier of the wall clock and
+  the change time of a file created in the index folder at that moment, so a
+  network file system whose server clock lags still gets the full window, and
+  a modification time in the future (clock skew) is never recorded. Any file
+  modified during or after the scan therefore has a time past the threshold.
+- **Changed while read.** The status is taken from the open descriptor before
+  the read and compared after it; a difference, or a byte count other than
+  the size, leaves the `stat` out. The content read is used as before.
+- **Same build only.** The snapshot's `scanner` (`CHUNKER` and the package
+  version) names the build that recorded the statuses. Another build reads
+  every file once, so a release that changes chunking applies to unchanged
+  notes too. A development build that changes chunking under the same version
+  keeps the stored passages of unchanged notes until the version or `CHUNKER`
+  changes, or the notes are touched.
+- **No schema bump.** `stat` and `scanner` are optional. A v0.1.12 snapshot
+  has neither and is read in full, then recorded; v0.1.12 reads a new
+  snapshot, ignores both and drops them when it republishes. A malformed
+  `stat` or `scanner` is `INDEX_INVALID`, like any other field.
+- **Coverage stays checked.** The reused document is the one `parseSnapshot`
+  just validated (its spans rebuild the stored text and hash). The new
+  snapshot goes through the same validation before it is published.
+- `status` uses the same records for `freshness`: an unchanged file keeps its
+  stored hash and is not read.
+
+Renamed, added and deleted files need nothing special: the records are keyed
+by path, so a new path is read and a missing one drops out. A committed
+snapshot carries the statuses of the machine that prepared it; in another
+checkout the inodes and change times differ, so its files are read. The
+records add about 100 bytes per file (145 KB at 1,461 files).
+
+**Result.** Same fixture, five runs each: a no-change `prepare` takes 5.81 s
+median on `main` and 3.79 s with this change; the scan stage falls from 1.9 s
+to 22 ms. The first run on a snapshot from `main` reads every file (5.73 s).
+The published snapshot is identical to `main`'s apart from `preparedAt`,
+`scanner` and `stat`, and every run made zero provider requests
+(`cost.requests: 0`, paid-call cache off, a dummy key); billed cost $0.
+
+Reproduce: `IGLO_BENCH_FIXTURE=$TMPDIR/fixture bun scripts/benchmark.ts 4096 1`
+builds and keeps the fixture; then, in it, run
+`IGLO_MEMORY_TIMINGS=1 IGLO_MEMORY_CACHE=off OPENROUTER_API_KEY=dummy bun <checkout>/src/cli.ts prepare`
+a few times. The new stages are `scan`, `vectors`, `receipts`, `lexical`,
+`item lexical`, `publish` and `settle`.
+
+**Not done.** The remaining no-change cost is rebuilding the lexical indexes
+and rewriting the pack. Skipping either needs its own proof that the result
+cannot go stale, so it is left for a later item.

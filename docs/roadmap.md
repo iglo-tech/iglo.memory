@@ -77,7 +77,7 @@ the item says so.
 |   28 | U13 | Replace the dynamic import in `scripts/benchmark-cli.ts`                | P3       | S      | Done ([#14])                                           |
 |   29 | U16 | Make cold search faster (packed vector file, overlapped loading)        | P3       | M–L    | Done: cold 10k p50 6.4 → 1.5 s; ranking unchanged      |
 |   30 | A2  | Skip expansion when the lexical signal is already strong                | P3       | M–L    | Proposal                                               |
-|   31 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Proposal                                               |
+|   31 | A3  | Skip re-reading unchanged files during `prepare` (mtime and size)       | P3       | M      | Done: no-change 10k prepare 5.8 → 3.8 s                |
 |   32 | M4  | Scope search to a path prefix, with an optional result count            | P3       | S–M    | Proposal                                               |
 |   33 | M5  | Find near-duplicates of a file, to support promotion out of the inbox   | P3       | M      | Proposal                                               |
 |   34 | M6  | Return folder context from index files                                  | P3       | M      | Proposal                                               |
@@ -153,6 +153,17 @@ concern SQLite, MCP and local models, which this project rejects (see
   [21a0b28](https://github.com/tobi/qmd/commit/21a0b289779e62558bf5c2bc70c693852cc004de)
   (mtime and size fast path, merged in PR
   [#1021](https://github.com/tobi/qmd/pull/1021)).
+- **Status:** Done 2026-12-04. Each source records size, modification and
+  change time and inode; a file whose four values match is not read, and
+  its stored passages and items are reused. Times within 2 s of the scan's
+  start (by the earlier of the wall clock and the file system's clock) are
+  not recorded, nor are files that changed while being read, so such a file
+  is read again next time. Another build's records are not trusted. At
+  10,003 passages (1,461 files, warm cache) the scan fell from 1.9 s to
+  22 ms and a no-change `prepare` from 5.8 to 3.8 s, with no provider
+  request either way. The rest is the lexical rebuild (1.2 s) and
+  publication, which rewrites the 480 MB pack (1.6 s): a candidate for a
+  later item. See [decisions](decisions.md#skip-re-reading-unchanged-files-2026-12-04).
 
 ### Already covered here (no action)
 

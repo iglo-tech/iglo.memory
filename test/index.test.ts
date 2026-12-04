@@ -169,7 +169,7 @@ test('prepare reports progress only to a terminal', async () => {
     (message) => messages.push(message),
   );
   expect(messages[0]).toBe(
-    'Scanned 3 documents: 3 chunks and 0 list items, 0 reused from the index, 0 from the cache, 3 to embed (48 tokens, estimated $0.000001, cap $1).',
+    'Scanned 3 documents (0 unchanged, not read again): 3 chunks and 0 list items, 0 reused from the index, 0 from the cache, 3 to embed (48 tokens, estimated $0.000001, cap $1).',
   );
   expect(messages.at(-1)).toBe('Embedded 3 of 3 passages.');
   const written: string[] = [];
