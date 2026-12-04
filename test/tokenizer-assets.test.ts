@@ -157,6 +157,24 @@ test('Retry-After is honoured and capped at 60 s', async () => {
     );
     expect(sleeps).toEqual([7000, 60_000]);
   });
+  // A zero, past (the fake clock is at 1970-01-01T00:16:40Z) or unreadable Retry-After never
+  // shortens the backoff.
+  await temporary(async (directory) => {
+    const { sleeps, retry } = fakeRetry(),
+      replies = [
+        new Response('slow down', { status: 429, headers: { 'Retry-After': '0' } }),
+        new Response('slow down', {
+          status: 503,
+          headers: { 'Retry-After': 'Thu, 01 Jan 1970 00:00:00 GMT' },
+        }),
+        new Response('slow down', { status: 429, headers: { 'Retry-After': 'soon' } }),
+        new Response(upstream),
+      ];
+    expect(await ensureTokenizerAsset(directory, asset, async () => replies.shift()!, retry)).toBe(
+      'downloaded',
+    );
+    expect(sleeps).toEqual([750, 1500, 3000]);
+  });
   const now = Date.parse('2026-12-04T12:00:00Z');
   expect(retryAfterMs('Fri, 04 Dec 2026 12:00:20 GMT', now)).toBe(20_000);
   expect(retryAfterMs('Fri, 04 Dec 2026 11:00:00 GMT', now)).toBe(0);
@@ -185,6 +203,44 @@ test('network errors and timeouts are retried', async () => {
   });
 });
 
+test('a body cut off mid-stream or ended early is retried and then succeeds', async () => {
+  await temporary(async (directory) => {
+    const { sleeps, logs, retry } = fakeRetry(),
+      bytes = new TextEncoder().encode(upstream);
+    let calls = 0;
+    expect(
+      await ensureTokenizerAsset(
+        directory,
+        asset,
+        async () => {
+          calls++;
+          if (calls === 1)
+            return new Response(
+              new ReadableStream<Uint8Array>({
+                start(controller) {
+                  controller.enqueue(bytes.slice(0, 5));
+                },
+                pull(controller) {
+                  controller.error(new Error('Connection reset'));
+                },
+              }),
+            );
+          if (calls === 2) return new Response(upstream.slice(0, -3));
+          return new Response(upstream);
+        },
+        retry,
+      ),
+    ).toBe('downloaded');
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([750, 1500]);
+    expect(logs).toEqual([
+      'Tokenizer download of tokenizer.json: Connection reset; retrying in 0.8 s (attempt 2/5)',
+      `Tokenizer download of tokenizer.json: short body (${asset.upstreamBytes - 3} of ${asset.upstreamBytes} bytes); retrying in 1.5 s (attempt 3/5)`,
+    ]);
+    expect(await Bun.file(join(directory, asset.name)).text()).toBe(compact);
+  });
+});
+
 test('404 and hash or size mismatches fail without a retry', async () => {
   await temporary(async (directory) => {
     for (const [reply, message] of [
@@ -194,7 +250,6 @@ test('404 and hash or size mismatches fail without a retry', async () => {
       ],
       [() => new Response(upstream.replace('word', 'fake')), 'upstream hash/size mismatch'],
       [() => new Response(upstream + 'extra'), 'exceeds pinned size'],
-      [() => new Response(upstream.slice(0, -3)), 'upstream hash/size mismatch'],
     ] as const) {
       const { sleeps, retry } = fakeRetry();
       let calls = 0;

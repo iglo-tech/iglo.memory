@@ -179,31 +179,35 @@ test('a missing .agent is both roots missing, not unreadable', () => {
   expect(freshness(root, indexed)).toEqual({ status: 'stale', changed: 0, added: 0, removed: 1 });
 });
 
-test('a name that is not UTF-8 is named as invalid_filename', () => {
-  const root = notes({ '.agent/knowledge/ok\uFFFD.md': '# Ok\nfine' });
-  // A real U+FFFD in a name is valid UTF-8 and indexed.
-  expect(scanSources(root, 'p').sources.map((source) => source.source)).toEqual([
-    '.agent/knowledge/ok\uFFFD.md',
-  ]);
-  const knowledge = Buffer.from(join(root, '.agent/knowledge/'));
-  writeFileSync(Buffer.concat([knowledge, Buffer.from('bad\xff.md', 'latin1')]), 'one');
-  const folder = Buffer.concat([knowledge, Buffer.from('dir\xfe', 'latin1')]);
-  mkdirSync(folder);
-  writeFileSync(Buffer.concat([folder, Buffer.from('/x.md')]), 'two');
-  // Not indexed, so not reported.
-  writeFileSync(Buffer.concat([knowledge, Buffer.from('skip\xff.txt', 'latin1')]), 'three');
-  const error = failure(() => scanSources(root, 'p'));
-  expect(error).toMatchObject({
-    reason: 'invalid_filename',
-    files: [
-      { path: '.agent/knowledge/bad\uFFFD.md', reason: 'invalid_filename' },
-      { path: '.agent/knowledge/dir\uFFFD', reason: 'invalid_filename' },
-    ],
-    fileCount: 2,
-  });
-  expect(error.action).toStartWith('Rename each listed file or folder to a valid UTF-8 name');
-  expect(failure(() => sourceHashes(root))).toEqual(error);
-});
+// APFS and HFS+ refuse names that are not UTF-8 (EILSEQ), so this cannot run on macOS.
+test.skipIf(process.platform === 'darwin')(
+  'a name that is not UTF-8 is named as invalid_filename',
+  () => {
+    const root = notes({ '.agent/knowledge/ok\uFFFD.md': '# Ok\nfine' });
+    // A real U+FFFD in a name is valid UTF-8 and indexed.
+    expect(scanSources(root, 'p').sources.map((source) => source.source)).toEqual([
+      '.agent/knowledge/ok\uFFFD.md',
+    ]);
+    const knowledge = Buffer.from(join(root, '.agent/knowledge/'));
+    writeFileSync(Buffer.concat([knowledge, Buffer.from('bad\xff.md', 'latin1')]), 'one');
+    const folder = Buffer.concat([knowledge, Buffer.from('dir\xfe', 'latin1')]);
+    mkdirSync(folder);
+    writeFileSync(Buffer.concat([folder, Buffer.from('/x.md')]), 'two');
+    // Not indexed, so not reported.
+    writeFileSync(Buffer.concat([knowledge, Buffer.from('skip\xff.txt', 'latin1')]), 'three');
+    const error = failure(() => scanSources(root, 'p'));
+    expect(error).toMatchObject({
+      reason: 'invalid_filename',
+      files: [
+        { path: '.agent/knowledge/bad\uFFFD.md', reason: 'invalid_filename' },
+        { path: '.agent/knowledge/dir\uFFFD', reason: 'invalid_filename' },
+      ],
+      fileCount: 2,
+    });
+    expect(error.action).toStartWith('Rename each listed file or folder to a valid UTF-8 name');
+    expect(failure(() => sourceHashes(root))).toEqual(error);
+  },
+);
 
 // macOS file systems refuse names that are not UTF-8.
 test.skipIf(process.platform === 'darwin')(

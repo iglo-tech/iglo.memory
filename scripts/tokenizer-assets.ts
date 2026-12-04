@@ -28,8 +28,9 @@ type Asset = {
 const hash = (bytes: string | Uint8Array) =>
   new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
 
-// Hugging Face answers bursts with 429 and has the odd 5xx or dropped connection. Those
-// are retried with bounded backoff; anything else (404, size or hash mismatch) fails at once.
+// Hugging Face answers bursts with 429 and has the odd 5xx, dropped connection or short
+// body. Those are retried with bounded backoff; anything else (404, an oversized body, a
+// hash mismatch) fails at once.
 export type DownloadRetry = {
   attempts?: number;
   budgetMs?: number;
@@ -96,6 +97,9 @@ async function downloadOnce(
   } finally {
     await reader.cancel().catch(() => undefined);
   }
+  // A body that ends cleanly but early is a cut connection, not a wrong file.
+  if (size < asset.upstreamBytes)
+    throw new TransientDownloadError(`short body (${size} of ${asset.upstreamBytes} bytes)`);
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) {
@@ -124,10 +128,12 @@ async function download(
       return await downloadOnce(url, asset, fetchAsset, now);
     } catch (error) {
       if (!(error instanceof TransientDownloadError)) throw error;
-      // Exponential backoff 1, 2, 4, 8 s, scaled by 50-100 % jitter; Retry-After wins.
-      const delay =
-        error.retryAfterMs ??
-        Math.round(Math.min(1000 * 2 ** (attempt - 1), maxBackoffMs) * (0.5 + random() / 2));
+      // Exponential backoff 1, 2, 4, 8 s, scaled by 50-100 % jitter. A longer Retry-After
+      // wins; a zero, past or unreadable one never shortens the backoff.
+      const backoff = Math.round(
+          Math.min(1000 * 2 ** (attempt - 1), maxBackoffMs) * (0.5 + random() / 2),
+        ),
+        delay = Math.max(backoff, error.retryAfterMs ?? 0);
       if (attempt >= attempts || now() - started + delay > budgetMs)
         throw new Error(
           `Tokenizer download failed after ${attempt} attempt${attempt === 1 ? '' : 's'}: ${asset.name} (${error.message})`,
