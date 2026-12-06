@@ -8,6 +8,7 @@ import { prepare, terminalProgress } from '@/src/prepare';
 import { search, status, gc, checkSearchDeadline } from '@/src/search';
 import { get } from '@/src/get';
 import { cacheDirectory, PaidCache } from '@/src/paid-cache';
+import { indexCacheDirectory } from '@/src/index-cache';
 import { prepareCap } from '@/src/pricing';
 import { version } from '@/package.json';
 import { record, reportTimings, timed } from '@/src/timings';
@@ -48,13 +49,14 @@ try {
           cache: new PaidCache(timed('cache directory', () => cacheDirectory())),
           paths: command.paths,
           limit: command.limit,
+          indexCache: indexCacheDirectory(),
         });
         break;
       case 'get':
         result = timed('get', () => get(root, config, command.passageIds));
         break;
       case 'status':
-        result = await status(root, config);
+        result = await status(root, config, undefined, indexCacheDirectory());
         break;
       case 'gc':
         result = await gc(root, config, command.allProfiles);

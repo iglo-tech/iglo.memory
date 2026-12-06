@@ -24,6 +24,13 @@
   vectors in `.agent/memory-vectors/v1/` (docs/how-it-works.md, "Index");
   only `prepare` and `gc` write there. Search outputs carry `index.buildMs`,
   a time: zero it before comparing two outputs in a test.
+- The CLI caches each built index outside the repository
+  (`src/index-cache.ts`; docs/how-it-works.md, "Derived index cache"). Its key
+  holds the package version, `CHUNKER`, `FRONTMATTER` and `LEXICAL_PROFILE`, not the code:
+  when a change alters what `buildIndex` returns without bumping one of them,
+  bump `FORMAT` in `src/index-cache.ts`, and run the CLI from source with
+  `IGLO_MEMORY_CACHE=off`. `buildIndex`, `search` and `status` use no cache
+  unless given a folder, so tests stay out of the user's cache.
 - To rerun the retrieval evaluation on v0.1 evaluation roots, run the new
   `prepare` on each root first: it migrates `.agent/memory-index/` into the
   v1 store with no provider call, so cached captures stay at $0.

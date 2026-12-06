@@ -96,7 +96,9 @@ with no network. It then reports hardware/runtime, corpus and index size, raw
 timings, p50/p95 and, for the CLI, peak RSS and the median of each stage
 (`IGLO_MEMORY_TIMINGS`). The fixture is removed afterwards. At the default
 10,000 passages it has about 19,000 items and 29,000 vectors, about 480 MB at
-4096 dimensions. Cold runs require Python3 and request cache eviction with
+4096 dimensions. `IGLO_BENCH_INDEX_CACHE=<folder>` turns the derived index
+cache on, in that throwaway folder (the CLI's paid-call cache goes there too);
+the first sample is then a miss and the rest are hits. Cold runs require Python3 and request cache eviction with
 fsync/POSIX_FADV_DONTNEED; they do not prove physical disk caches are empty.
 
 Other settings:

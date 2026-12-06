@@ -12,7 +12,7 @@ silicon; other platforms can [build from source](../CONTRIBUTING.md#build).
 
 Set these before `sh`:
 
-- **Pin a version:** `IGLO_MEMORY_VERSION=v0.3.0`.
+- **Pin a version:** `IGLO_MEMORY_VERSION=v0.3.1`.
 - **Choose a folder:** `IGLO_MEMORY_INSTALL_DIR=/some/bin`.
 - **Install from your own copy:** `IGLO_MEMORY_DOWNLOAD_URL` points at a folder
   (`https://` or `file://`) holding the tarballs and `SHA256SUMS`. It overrides

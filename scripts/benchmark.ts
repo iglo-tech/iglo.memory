@@ -124,6 +124,11 @@ const kept = process.env.IGLO_BENCH_FIXTURE;
 // Another build of the benchmark CLI, to compare against (default: this checkout's).
 const binary = resolve(process.env.IGLO_BENCH_BINARY ?? 'dist/benchmark-cli');
 const root = kept ? resolve(kept) : mkdtempSync(join(tmpdir(), 'iglo-benchmark-'));
+// A throwaway cache folder turns the derived index cache on (src/index-cache.ts);
+// the CLI's paid-call cache then lives there too, never in the user's.
+const cacheFolder = process.env.IGLO_BENCH_INDEX_CACHE
+  ? resolve(process.env.IGLO_BENCH_INDEX_CACHE)
+  : undefined;
 const config = {
   project: 'benchmark',
   embedding: { model: dimensions === 4096 ? DEFAULT_MODEL : 'fixture-model' },
@@ -167,6 +172,7 @@ try {
     if (process.env.IGLO_BENCH_COLD === '1') {
       const targets = [root];
       if (process.env.IGLO_BENCH_CLI === '1') targets.push(binary);
+      if (cacheFolder && existsSync(cacheFolder)) targets.push(cacheFolder);
       const cold = Bun.spawnSync([
         'python3',
         '-c',
@@ -184,7 +190,7 @@ try {
           ...process.env,
           OPENROUTER_API_KEY: 'dummy-benchmark',
           // Stub responses must never reach the user's paid-call cache.
-          IGLO_MEMORY_CACHE: 'off',
+          ...(cacheFolder ? { IGLO_MEMORY_CACHE_DIR: cacheFolder } : { IGLO_MEMORY_CACHE: 'off' }),
           IGLO_MEMORY_TIMINGS: '1',
           IGLO_BENCH_DIMENSIONS: String(dimensions),
           PATH: '/nonexistent',
@@ -218,6 +224,7 @@ try {
           minimumScore: 0,
           abstention: null,
           judging: null,
+          indexCache: cacheFolder ? join(cacheFolder, 'index') : null,
         },
       );
     }
@@ -247,6 +254,7 @@ try {
         items: snapshot.items.length,
         indexBytes,
         mode: process.env.IGLO_BENCH_COLD === '1' ? 'fadvise-cold' : 'warm',
+        indexCache: cacheFolder !== undefined,
         providerDelayMs: {
           embedding: Number(process.env.IGLO_BENCH_EMBEDDING_MS ?? 0),
           rerank: Number(process.env.IGLO_BENCH_RERANK_MS ?? 0),

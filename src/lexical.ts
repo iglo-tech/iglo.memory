@@ -2,7 +2,7 @@ import { compareUtf8, type Chunk, type Item } from '@/src/chunks';
 import { AppError } from '@/src/errors';
 import { record as isRecord } from '@/src/files';
 
-const LEXICAL_PROFILE = 'identifier-bm25-v1';
+export const LEXICAL_PROFILE = 'identifier-bm25-v1';
 type Term = { df: number; postings: [string, number][] };
 type Field = { totalLength: number; lengths: Record<string, number>; terms: Record<string, Term> };
 export type LexicalIndex = {

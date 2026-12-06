@@ -91,6 +91,10 @@ export function cacheDirectory(
   const xdg = env.XDG_CACHE_HOME;
   if (xdg && isAbsolute(xdg)) return join(xdg, 'iglo.memory');
   if (os === 'darwin') return join(home, 'Library', 'Caches', 'iglo.memory');
+  if (os === 'win32') {
+    const local = env.LOCALAPPDATA;
+    return join(local && isAbsolute(local) ? local : join(home, 'AppData', 'Local'), 'iglo.memory');
+  }
   return join(home, '.cache', 'iglo.memory');
 }
 

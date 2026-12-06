@@ -22,7 +22,13 @@ export function repository() {
 export function cleanup() {
   for (const root of fixtures.splice(0)) rmSync(root, { recursive: true, force: true });
 }
-export async function cli(root: string, home: string, args: string[], key?: string) {
+export async function cli(
+  root: string,
+  home: string,
+  args: string[],
+  key?: string,
+  extraEnv: Record<string, string> = {},
+) {
   const config = join(home, 'trusted.toml');
   await Bun.write(config, '');
   const env: Record<string, string | undefined> = {
@@ -35,6 +41,7 @@ export async function cli(root: string, home: string, args: string[], key?: stri
     IGLO_MEMORY_CACHE: undefined,
     IGLO_MEMORY_PREPARE_MAX_USD: undefined,
     IGLO_MEMORY_AUTO_EMBED_CAP_USD: undefined,
+    ...extraEnv,
   };
   const child = Bun.spawn(
     [

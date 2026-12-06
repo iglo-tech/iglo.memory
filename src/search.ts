@@ -575,6 +575,8 @@ export async function search(
     keySource?: () => ReturnType<typeof credentialStatus>['source'];
     /** Most the units the store lacks may cost to embed; default `autoEmbedCap(config)`. */
     autoEmbedCapUsd?: number;
+    /** The derived index cache folder (src/index-cache.ts); none by default. */
+    indexCache?: string | null;
   } & SearchOptions = {},
 ) {
   const deadline = options.deadline ?? performance.now() + 30_000;
@@ -639,7 +641,9 @@ export async function search(
     let built: Built;
     try {
       checkSearchDeadline(deadline);
-      built = timed('index', () => buildIndex(root, config));
+      built = timed('index', () =>
+        buildIndex(root, config, { cacheDirectory: options.indexCache }),
+      );
       checkSearchDeadline(deadline);
     } catch (error) {
       controller.abort();
@@ -991,9 +995,11 @@ export async function status(
   root: string,
   config: Config,
   credentials: () => ReturnType<typeof credentialStatus> = credentialStatus,
+  /** The derived index cache folder (src/index-cache.ts); none by default. */
+  indexCache: string | null = null,
 ) {
   // No lock, as in search: status only reads.
-  const built = buildIndex(root, config);
+  const built = buildIndex(root, config, { cacheDirectory: indexCache });
   return {
     responseVersion: RESPONSE_VERSION,
     project: config.project,
