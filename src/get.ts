@@ -1,5 +1,5 @@
 import { AppError } from '@/src/errors';
-import type { Config } from '@/src/config';
+import { sourcesOf, type Config } from '@/src/config';
 import { scanSources } from '@/src/chunks';
 import { metadataFields, RESPONSE_VERSION, sourcePosition } from '@/src/store';
 
@@ -19,7 +19,13 @@ export function get(root: string, config: Config, ids: readonly string[]) {
   const wanted = [...new Set(ids)];
   if (!wanted.length || wanted.some((id) => !PASSAGE_ID.test(id)))
     throw new AppError('PASSAGE_NOT_FOUND', { reason: 'malformed_id' });
-  const snapshot = scanSources(root, config.project, config.embedding.model);
+  const snapshot = scanSources(
+    root,
+    config.project,
+    config.embedding.model,
+    undefined,
+    sourcesOf(config),
+  );
   const byId = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
   const unknown = wanted.filter((id) => !byId.has(id));
   if (unknown.length)

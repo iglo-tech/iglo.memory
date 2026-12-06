@@ -2600,3 +2600,71 @@ corpus that is a few hundred milliseconds. `get` of a passage edited or
 deleted since the search is `PASSAGE_NOT_FOUND`. The committed folder is
 16 KiB per vector with the default model; a note change adds only the files
 of its changed units, and `gc` removes the dropped ones.
+
+## Search and status read without the lock (2026-12-06)
+
+v0.2.0 took the exclusive index lock in `search` and `status` while they built
+the index, so a long `prepare` (which holds the lock while it embeds) made a
+concurrent search fail with `INDEX_BUSY`, and searches queued behind each
+other. Neither command writes to the repository, and the store needs no lock to
+be read: `prepare` publishes every vector and skip marker whole (temporary
+file, then rename) and `gc` only unlinks files. So `search` and `status` now
+take no lock, like `get`. A reader during a write sees the files present when
+it looked: a vector written mid-search is used or not, and a file, bucket or
+folder `gc` deleted between listing and reading counts as absent (the unit is
+unembedded, never `invalid`). `prepare` and `gc` keep the lock against each
+other. Tests: `test/unlocked-reads.test.ts`.
+
+## Configurable source folders (2026-12-06)
+
+Teams keep notes where they already are (`docs/`, `adr/`, a vault), so
+`.agent/memory.json` takes an optional `sources` list of repository-relative
+folders, default `.agent/knowledge` and `.agent/decisions`. Paths are
+validated strictly (no `..`, `.`, empty segment, backslash, overlap, or the
+vector store, `.agent/inbox` and `.git`, compared without case), so a source is always a plain folder under the
+root, walked with the same symlink rules. Root markers keep their v0.2.0 names
+for the default folders, so existing stores need no migration; any other
+folder's marker is `source-` and 16 hex digits of the SHA-256 of its path,
+one flat file name whatever the path. A marker of a folder no longer
+configured is left alone: it guards nothing, and deleting it would make
+switching `sources` back unsafe. `SOURCE_MISSING` now names the missing
+folders in `paths`. `init` creates configured folders, with a `.gitkeep` only
+in folders it created, never in an existing folder of the user's. A v0.2.0
+binary ignores the unknown key, indexes the default folders and would delete
+the configured folders' vectors as unused; it cannot be made to refuse, so the
+release notes, the README and the configuration reference say to upgrade
+everyone who runs `prepare` before adding `sources`.
+
+## Override the rerank and judge models in the configuration (2026-12-06)
+
+The reranker and judge were pinned in code, so a model OpenRouter renamed or
+retired broke every search until a release followed. `retrieval.model` and
+`judge.model` in `.agent/memory.json` now replace them with any model ID (the
+defaults stay pinned in code). The cutoffs are calibrated on the pinned
+reranker's score scale, so another reranker turns off the score cutoff and
+the abstention rule (and with it the judge, which only runs in the abstention
+grey zone): results are its top passages, `confidence: "unrated"`. Another
+judge leaves the reranker's calibrated rule in force, and only an answer kept
+because that judge said so becomes `unrated` instead of `low`: rating every
+result `unrated` would throw away a calibration the judge never touched.
+Paid-cache keys already carry the request's model, so overrides never reuse
+the defaults' cached replies.
+
+## Plain folders without Git (2026-12-06)
+
+A notes folder such as an Obsidian vault has no `.git`. Git worktree discovery
+stays first; when no folder up to the filesystem root has a `.git` marker,
+`init` sets up the current folder, and every other command walks up to the
+nearest `.agent/memory.json`. A bare repository or an invalid marker is still
+`REPOSITORY_INVALID`. Outside Git there is nothing to put in `.gitattributes`
+or keep with `.gitkeep`, so neither is written. A `.gitattributes` that is a
+symlink or not a regular file is now left alone by `init` and `prepare` alike
+(with a note on stderr), where `init` used to fail with `CONFIG_INVALID` and
+`prepare` to ignore it.
+
+## Search without vectors sends no embedding (2026-12-06)
+
+A repository never prepared (or with `search.autoEmbedCapUsd: 0`) has no
+vector to compare a question with, yet search paid for the question's
+embedding. When the store holds none and auto-embed adds none, search now
+skips the request and ranks by BM25 alone before the rerank.

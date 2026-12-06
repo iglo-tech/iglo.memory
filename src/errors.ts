@@ -3,8 +3,8 @@ export type Stage = 'embedding' | 'rerank' | 'expansion' | 'judge';
 
 /**
  * Structured details. Only fixed values, counts, settings and, for
- * SOURCE_INVALID and INDEX_INVALID, repository-relative paths (for PATH_NOT_FOUND, the
- * normalized prefixes the caller gave): never exception text,
+ * SOURCE_INVALID, SOURCE_MISSING and INDEX_INVALID, repository-relative paths (for
+ * PATH_NOT_FOUND, the normalized prefixes the caller gave): never exception text,
  * absolute paths, provider bodies, note text or keys.
  */
 export type ErrorDetails = {
@@ -28,7 +28,10 @@ export type ErrorDetails = {
   sources?: string[];
   /** PASSAGE_NOT_FOUND with reason unknown_id: the well-formed IDs the notes lack. */
   passageIds?: string[];
-  /** PATH_NOT_FOUND: the normalized search --path prefixes no indexed passage lies under. */
+  /**
+   * PATH_NOT_FOUND: the normalized search --path prefixes no indexed passage
+   * lies under. SOURCE_MISSING: the configured source folders that are missing.
+   */
   paths?: string[];
   /**
    * SOURCE_INVALID: the offending paths, relative to the repository root, in walk
@@ -63,14 +66,16 @@ const keyAction = (details: ErrorDetails) =>
 const modelAction = (details: ErrorDetails) =>
   details.stage === 'embedding'
     ? 'Check embedding.model in .agent/memory.json (default qwen/qwen3-embedding-8b). If the model was retired, choose another, then run iglo.memory prepare (it re-embeds every passage).'
-    : `The ${details.stage ?? 'provider'} model is pinned by iglo.memory. Update iglo.memory to the latest release; if that does not help, report it at https://github.com/iglo-tech/iglo.memory/issues.`;
+    : details.stage === 'rerank' || details.stage === 'judge'
+      ? `Update iglo.memory to the latest release. If the model was retired, set ${details.stage === 'rerank' ? 'retrieval.model' : 'judge.model'} in .agent/memory.json to a model OpenRouter lists (see docs/model-replacement.md); remove it to use the pinned default again.`
+      : `The ${details.stage ?? 'provider'} model is pinned by iglo.memory. Update iglo.memory to the latest release; if that does not help, report it at https://github.com/iglo-tech/iglo.memory/issues.`;
 
 /** What to do about each SOURCE_INVALID reason; a path is never part of the text. */
 const SOURCE_FIXES: Record<string, string> = {
   symlink:
-    'Replace each symlink with the file or folder it points to, or move it out of .agent/knowledge and .agent/decisions (symlinks are not allowed).',
+    'Replace each symlink with the file or folder it points to, or move it out of the source folders (sources in .agent/memory.json, default .agent/knowledge and .agent/decisions; symlinks are not allowed).',
   not_directory:
-    'Make .agent, .agent/knowledge and .agent/decisions real folders: move a file of that name away, then run iglo.memory init.',
+    'Make .agent and each source folder (sources in .agent/memory.json, default .agent/knowledge and .agent/decisions) real folders: move a file of that name away, then run iglo.memory init.',
   not_regular_file: 'Replace each listed path with a regular Markdown file, or remove it.',
   unreadable:
     'Make each listed path readable by the current user (chmod u+r for a file, u+rx for a folder).',
@@ -85,7 +90,7 @@ function sourceAction(details: ErrorDetails): string {
   const fixes = reasons.map((reason) => SOURCE_FIXES[reason]).filter(Boolean);
   return fixes.length
     ? `${fixes.join(' ')} Then run iglo.memory prepare.`
-    : 'Look in .agent/knowledge and .agent/decisions for symlinks (not allowed), unreadable files or files that are not UTF-8, then run iglo.memory prepare.';
+    : 'Look in the source folders (sources in .agent/memory.json, default .agent/knowledge and .agent/decisions) for symlinks (not allowed), unreadable files or files that are not UTF-8, then run iglo.memory prepare.';
 }
 
 /** A provider glitch: a reply that failed validation. Other stage failures are permanent. */
@@ -110,8 +115,10 @@ const specs = {
     retryable: false,
   },
   REPOSITORY_INVALID: {
-    message: 'The current directory is not inside a valid Git worktree.',
-    action: 'Run iglo.memory from inside the Git worktree whose notes you want.',
+    message:
+      'The current directory is not inside a valid Git worktree, nor inside a folder with .agent/memory.json.',
+    action:
+      'Run iglo.memory from inside the Git worktree or the notes folder you want (run iglo.memory init there first). A bare Git repository has no notes.',
     retryable: false,
   },
   CONFIG_INVALID: {
@@ -181,7 +188,7 @@ const specs = {
     message:
       'A source folder that held notes when the vectors were prepared is missing; nothing was deleted.',
     action:
-      'Restore .agent/knowledge or .agent/decisions. If its notes were removed on purpose, run iglo.memory init to recreate the folder, then prepare.',
+      'Restore the source folders listed in paths. If their notes were removed on purpose, create the folder again (iglo.memory init does it for configured sources), then run prepare.',
     retryable: false,
   },
   PASSAGE_NOT_FOUND: {

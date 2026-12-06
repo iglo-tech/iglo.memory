@@ -1,5 +1,14 @@
 import { AppError, describeError, type Stage } from '@/src/errors';
-import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, EXPANSION_ENABLED, type Config } from '@/src/config';
+import {
+  DEFAULT_MODEL,
+  DEFAULT_RERANK_MODEL,
+  EXPANSION_ENABLED,
+  JUDGE_MODEL,
+  judgeModel,
+  rerankModel,
+  sourcesOf,
+  type Config,
+} from '@/src/config';
 import { compareUtf8, formattedInput, scanSources, sourceWalk } from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
@@ -624,20 +633,13 @@ export async function search(
     const original =
       early || !mayHoldVectors(root, config.embedding.model) ? undefined : embedQuery();
     original?.catch(() => {});
+    // No lock: search only reads, and every file prepare and gc write appears
+    // whole (temporary file, then rename) or vanishes, which reads as absent
+    // (docs/decisions.md, "Search and status read without the lock").
     let built: Built;
     try {
-      const endLock = begin('lock');
-      built = await withIndexLock(
-        root,
-        () => {
-          endLock();
-          checkSearchDeadline(deadline);
-          const built = timed('index', () => buildIndex(root, config));
-          checkSearchDeadline(deadline);
-          return built;
-        },
-        Math.min(5000, deadline - performance.now()),
-      );
+      checkSearchDeadline(deadline);
+      built = timed('index', () => buildIndex(root, config));
       checkSearchDeadline(deadline);
     } catch (error) {
       controller.abort();
@@ -686,7 +688,16 @@ export async function search(
     const filling = observe(() =>
       fillVectors(built, config, meter, embedding, key!, request, capUsd, transport),
     );
-    const queryEmbedding = observe(async () => (await (original ?? embedQuery()))[0]!);
+    // With no vector at all, committed or filled, there is nothing to compare
+    // the question with: search is lexical only, and its embedding is never
+    // requested (or paid for).
+    const queryEmbedding = observe(async (): Promise<number[]> => {
+      if (!original && !vectors.size) {
+        await filling;
+        if (!vectors.size) return [];
+      }
+      return (await (original ?? embedQuery()))[0]!;
+    });
     const stage =
       options.expansion !== undefined ? options.expansion : EXPANSION_ENABLED ? expand : null;
     const generated = observe(async () => {
@@ -775,6 +786,12 @@ export async function search(
         results: [],
       };
     const degraded: Degradation[] = [];
+    // A configured model replaces a pinned one (src/config.ts): the cutoffs and
+    // the abstention rule are on the pinned reranker's scale, so they are off,
+    // and what the replaced model decides is reported `unrated`.
+    const reranker = rerankModel(config);
+    const customRerank = reranker !== DEFAULT_RERANK_MODEL;
+    const customJudge = judgeModel(config) !== JUDGE_MODEL;
     let scores: { index: number; score: number }[];
     try {
       scores = await timedAsync('rerank', () =>
@@ -783,9 +800,13 @@ export async function search(
           candidates.map(({ chunk }) =>
             formattedInput(config.project, chunk, config.embedding.model),
           ),
-          config.retrieval?.model ?? DEFAULT_RERANK_MODEL,
+          reranker,
           key!,
-          { deadline: deadline - RERANK_RESERVE_MS },
+          {
+            deadline: deadline - RERANK_RESERVE_MS,
+            // Any listed model ID, checked as an evaluation variant's is.
+            ...(customRerank ? { variant: true } : {}),
+          },
           request,
         ),
       );
@@ -836,7 +857,7 @@ export async function search(
     }
     // Development-selected cutoff; scores are not calibrated probabilities.
     // See docs/retrieval-v2-design.md for sensitivity and rollout limits.
-    const minimumScore = options.minimumScore ?? MINIMUM_SCORE;
+    const minimumScore = options.minimumScore ?? (customRerank ? -Infinity : MINIMUM_SCORE);
     // The rule was calibrated with every passage in the vector list: while some
     // are missing, the top cosine it compares with is not the real one.
     const abstention =
@@ -844,7 +865,7 @@ export async function search(
         ? null
         : options.abstention !== undefined
           ? options.abstention
-          : config.embedding.model === DEFAULT_MODEL
+          : config.embedding.model === DEFAULT_MODEL && !customRerank
             ? ABSTENTION
             : null;
     // Abstention reads passage scores only. An item scored alone rises above its
@@ -879,6 +900,7 @@ export async function search(
                   ),
                 },
                 request,
+                judgeModel(config),
               ),
             )
           : { answering: [] };
@@ -945,8 +967,13 @@ export async function search(
       judge: judgement,
       cost: cost(),
       found: true,
-      // A judged answer is below the rule: the reader should check it.
-      confidence: abstained ? ('low' as const) : confidence(topRerank, topCosine, abstention),
+      // A judged answer is below the rule: the reader should check it. A
+      // replaced judge was never calibrated: its answer is unrated.
+      confidence: abstained
+        ? customJudge
+          ? ('unrated' as const)
+          : ('low' as const)
+        : confidence(topRerank, topCosine, abstention),
       degraded: degraded.length ? degraded : undefined,
       results,
     };
@@ -965,7 +992,8 @@ export async function status(
   config: Config,
   credentials: () => ReturnType<typeof credentialStatus> = credentialStatus,
 ) {
-  const built = await withIndexLock(root, () => buildIndex(root, config));
+  // No lock, as in search: status only reads.
+  const built = buildIndex(root, config);
   return {
     responseVersion: RESPONSE_VERSION,
     project: config.project,
@@ -991,7 +1019,9 @@ export async function gc(root: string, config: Config, allProfiles = false) {
   return withIndexLock(root, () => {
     const model = config.embedding.model;
     const profile = activeProfile(model);
-    const scanned = timed('scan', () => scanSources(root, config.project, model));
+    const scanned = timed('scan', () =>
+      scanSources(root, config.project, model, undefined, sourcesOf(config)),
+    );
     checkRoots(root, profile, scanned.missing);
     const keys = new Set(
       [...scanned.chunks, ...scanned.items].map((unit) => vectorKey(profile, unit.chunkHash)),

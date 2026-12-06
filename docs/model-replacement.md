@@ -20,6 +20,31 @@ covered here: a new embedding model needs a new index and its own abstention
 calibration. The [U20 results](evaluation/model-replacement-results.md) are a
 worked example of every step below.
 
+## Override in the configuration
+
+When OpenRouter retires or renames the reranker or the judge before a release
+replaces it, a user does not need to wait: set the model in
+`.agent/memory.json`, any exact OpenRouter model ID.
+
+```json
+{
+  "project": "my-app",
+  "embedding": { "model": "qwen/qwen3-embedding-8b" },
+  "retrieval": { "model": "cohere/rerank-v3.5" },
+  "judge": { "model": "openai/gpt-6-luna" }
+}
+```
+
+Nothing is evaluated for an override, so search treats it as uncalibrated.
+Another `retrieval.model` turns off the score cutoff and the abstention rule
+(on the pinned reranker's scale) and with them the judge: search returns the
+reranker's best passages with `confidence: "unrated"`. Another `judge.model`
+keeps the rule, and an answer kept only because that judge said so is
+`unrated`, not `low`; when it says no passage answers, search abstains, as with
+the pinned judge. Paid-cache keys carry the model ID. Remove the setting to
+go back to the pinned default. The replacement in code, below, remains the way
+to change a default for everyone.
+
 ## 1. Screen expansion candidates
 
 Send the production expansion request (prompt, strict schema, parameters) for

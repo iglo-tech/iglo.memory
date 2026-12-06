@@ -27,6 +27,14 @@
 - To rerun the retrieval evaluation on v0.1 evaluation roots, run the new
   `prepare` on each root first: it migrates `.agent/memory-index/` into the
   v1 store with no provider call, so cached captures stay at $0.
+- Source folders come from `.agent/memory.json` `sources`: read them with
+  `sourcesOf(config)` (src/config.ts) and never hardcode `.agent/knowledge` or
+  `.agent/decisions` in a command path. Root markers are named by
+  `markerName` (src/vectors.ts).
+- `search`, `status` and `get` take no lock; only `prepare` and `gc` do. Keep
+  every store write whole (`atomicWrite`: temporary file, then rename) and
+  every reader tolerant of a file that vanishes (`ENOENT` is absent, never
+  invalid), or concurrent searches break.
 - Keep durable decisions and reproduction instructions in `docs/`. Keep run
   logs and task state outside tracked project files; do not commit `.ai/work`.
 

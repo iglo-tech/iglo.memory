@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import {
+  chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -60,16 +62,44 @@ test('the .gitattributes line is appended to an existing file', async () => {
   );
 });
 
-test.skipIf(process.platform === 'darwin')('init --no-credentials is all or nothing', async () => {
+const root0 = process.getuid?.() === 0;
+test.skipIf(process.platform === 'darwin' || root0)(
+  'init --no-credentials is all or nothing',
+  async () => {
+    // A .gitattributes init may not read fails it after it created .agent.
+    const root = repository();
+    writeFileSync(join(root, '.gitattributes'), 'theirs\n');
+    chmodSync(join(root, '.gitattributes'), 0o000);
+    const result = await cli(root, fixture(), ['init', '--no-credentials']);
+    chmodSync(join(root, '.gitattributes'), 0o644);
+    expect(result.exit).toBe(1);
+    expect(result.value.error.code).toBe('CONFIG_INVALID');
+    // Nothing it created is left; what was there stays as it was.
+    expect(existsSync(join(root, '.agent'))).toBe(false);
+    expect(readFileSync(join(root, '.gitattributes'), 'utf8')).toBe('theirs\n');
+    const kept = repository();
+    mkdirSync(join(kept, '.agent/knowledge'), { recursive: true });
+    writeFileSync(join(kept, '.agent/knowledge/note.md'), '# Note\n');
+    writeFileSync(join(kept, '.gitattributes'), '');
+    chmodSync(join(kept, '.gitattributes'), 0o000);
+    expect((await cli(kept, fixture(), ['init', '--no-credentials'])).exit).toBe(1);
+    chmodSync(join(kept, '.gitattributes'), 0o644);
+    expect(readdirSync(join(kept, '.agent'))).toEqual(['knowledge']);
+    expect(readdirSync(join(kept, '.agent/knowledge'))).toEqual(['note.md']);
+  },
+);
+
+test('init and prepare leave a symlinked or non-file .gitattributes alone, and succeed', async () => {
   for (const block of [
-    // A symlinked .gitattributes is never followed.
     (root: string) => {
       const target = join(fixture(), 'elsewhere');
       writeFileSync(target, 'theirs\n');
       symlinkSync(target, join(root, '.gitattributes'));
-      return () => expect(readFileSync(target, 'utf8')).toBe('theirs\n');
+      return () => {
+        expect(lstatSync(join(root, '.gitattributes')).isSymbolicLink()).toBe(true);
+        expect(readFileSync(target, 'utf8')).toBe('theirs\n');
+      };
     },
-    // A folder named .gitattributes.
     (root: string) => {
       mkdirSync(join(root, '.gitattributes'));
       return () => expect(readdirSync(join(root, '.gitattributes'))).toEqual([]);
@@ -78,20 +108,58 @@ test.skipIf(process.platform === 'darwin')('init --no-credentials is all or noth
     const root = repository();
     const check = block(root);
     const result = await cli(root, fixture(), ['init', '--no-credentials']);
-    expect(result.exit).toBe(1);
-    expect(result.value.error.code).toBe('CONFIG_INVALID');
-    // Nothing it created is left.
-    expect(existsSync(join(root, '.agent'))).toBe(false);
+    expect(result.exit).toBe(0);
+    expect(result.stderr).toContain('.gitattributes is a symlink or not a regular file');
+    expect(existsSync(join(root, '.agent/memory.json'))).toBe(true);
+    check();
+    // prepare (no notes: no provider call, no key) leaves it alone too.
+    const prepared = await cli(root, fixture(), ['prepare']);
+    expect(prepared.exit).toBe(0);
     check();
   }
-  // What was there before stays as it was.
+});
+
+test('init in a plain folder outside Git writes no .gitattributes or .gitkeep', async () => {
+  const root = fixture();
+  const result = await cli(root, fixture(), ['init', '--no-credentials']);
+  expect(result.exit).toBe(0);
+  expect(existsSync(join(root, '.gitattributes'))).toBe(false);
+  for (const name of ['knowledge', 'decisions']) {
+    expect(readdirSync(join(root, '.agent', name))).toEqual([]);
+  }
+  expect(readdirSync(join(root, '.agent/memory-vectors/v1'))).toEqual([]);
+  // Every other command finds the folder from below it.
+  mkdirSync(join(root, '.agent/knowledge/sub'));
+  writeFileSync(join(root, '.agent/knowledge/sub/note.md'), '# Note\nPlain folders work.\n');
+  const status = await cli(join(root, '.agent/knowledge/sub'), fixture(), ['status']);
+  expect(status.exit).toBe(0);
+  expect(status.value.documents).toBe(1);
+  // prepare (no notes: no provider call, no key) never writes .gitattributes
+  // there either.
+  const empty = fixture();
+  expect((await cli(empty, fixture(), ['init', '--no-credentials'])).exit).toBe(0);
+  expect((await cli(empty, fixture(), ['prepare'])).exit).toBe(0);
+  expect(existsSync(join(empty, '.gitattributes'))).toBe(false);
+  expect(readdirSync(join(empty, '.agent/memory-vectors/v1')).length).toBe(1);
+  // A plain folder without .agent/memory.json above it is still refused.
+  const elsewhere = await cli(fixture(), fixture(), ['status']);
+  expect(elsewhere.value.error.code).toBe('REPOSITORY_INVALID');
+});
+
+test('init creates configured source folders, with .gitkeep only in folders it created', async () => {
   const root = repository();
-  mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
-  writeFileSync(join(root, '.agent/knowledge/note.md'), '# Note\n');
-  mkdirSync(join(root, '.gitattributes'));
-  expect((await cli(root, fixture(), ['init', '--no-credentials'])).exit).toBe(1);
-  expect(readdirSync(join(root, '.agent'))).toEqual(['knowledge']);
-  expect(readdirSync(join(root, '.agent/knowledge'))).toEqual(['note.md']);
+  mkdirSync(join(root, '.agent'));
+  mkdirSync(join(root, 'docs'));
+  writeFileSync(join(root, 'docs/readme.md'), '# Docs\n');
+  writeFileSync(
+    join(root, '.agent/memory.json'),
+    JSON.stringify({ project: 'p', embedding: { model: 'm/x' }, sources: ['docs', 'notes/adr'] }),
+  );
+  expect((await cli(root, fixture(), ['init', '--no-credentials'])).exit).toBe(0);
+  expect(readdirSync(join(root, 'docs'))).toEqual(['readme.md']);
+  expect(readdirSync(join(root, 'notes/adr'))).toEqual(['.gitkeep']);
+  expect(existsSync(join(root, '.agent/knowledge'))).toBe(false);
+  expect(existsSync(join(root, '.agent/inbox'))).toBe(true);
 });
 
 test('--no-credentials does not combine with --reset-credentials', async () => {
