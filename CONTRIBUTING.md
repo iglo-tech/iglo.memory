@@ -129,8 +129,12 @@ plus clean-machine, benchmark and live-provider checks.
 
 ## Documentation
 
-- The [README](README.md) is for end users: keep it short and free of
-  internals.
+- The [README](README.md) is the product page for a developer seeing the
+  project for the first time: benefits, an honest comparison, the quick start,
+  short configuration. Keep it short and free of internals (field-by-field
+  output, error tables, upgrade steps): those go in
+  [how it works](docs/how-it-works.md), [troubleshooting](docs/troubleshooting.md)
+  and [installing](docs/installing.md).
 - [How it works](docs/how-it-works.md) holds the detailed behavior reference.
 - Durable decisions go in [design decisions](docs/decisions.md); retrieval
   details in the [retrieval design](docs/retrieval-v2-design.md) and

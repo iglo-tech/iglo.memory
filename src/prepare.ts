@@ -2,7 +2,7 @@ import type { Config } from '@/src/config';
 import { compareUtf8, scanSources, formattedInput, type Chunk, type Item } from '@/src/chunks';
 import { embed, validVector } from '@/src/embedding';
 import { budgetFor } from '@/src/token-budget';
-import { DEFAULT_MODEL } from '@/src/config';
+import { DEFAULT_MODEL, sourcesOf as configuredSources } from '@/src/config';
 import { requireCredential } from '@/src/credentials';
 import { AppError } from '@/src/errors';
 import { withIndexLock } from '@/src/lock';
@@ -18,13 +18,11 @@ import {
   ensureGitattributes,
   ensureProfile,
   readStore,
-  SOURCE_ROOTS,
   vectorKey,
   writeRootMarkers,
   writeSkip,
   writeVector,
   type SkipReason,
-  type SourceRoot,
 } from '@/src/vectors';
 
 export type Progress = (message: string) => void;
@@ -36,6 +34,8 @@ export type PrepareOptions = {
   fetch?: typeof fetch;
   /** Most the uncached remainder may be estimated to cost, in USD. */
   capUsd?: number;
+  /** Whether `root` is a Git worktree; outside Git `.gitattributes` is not touched. Default true. */
+  git?: boolean;
 };
 /**
  * Statuses that mean the provider refused the input itself, not the request.
@@ -70,15 +70,18 @@ export async function prepare(
   return withIndexLock(root, async () => {
     const model = config.embedding.model;
     const profile = activeProfile(model);
-    const sources = timed('scan', () => scanSources(root, config.project, model));
+    const roots = configuredSources(config);
+    const sources = timed('scan', () => scanSources(root, config.project, model, undefined, roots));
     // Git does not keep empty folders, so a missing root is often just empty. It is an
     // error only when the store recorded notes in it (their vectors would be deleted).
     checkRoots(root, profile, sources.missing);
     // Before the first migration there are no root markers: the v0.1.19 snapshot's
     // documents guard its roots, or migration would delete their only vectors.
     const published = sources.missing.length ? legacySources(root) : [];
-    if (sources.missing.some((dir) => published.some((path) => path.startsWith(dir + '/'))))
-      throw new AppError('SOURCE_MISSING');
+    const lost = sources.missing.filter((dir) =>
+      published.some((path) => path.startsWith(dir + '/')),
+    );
+    if (lost.length) throw new AppError('SOURCE_MISSING', { paths: lost });
     ensureProfile(root, profile);
     const units = [...sources.chunks, ...sources.items];
     const keyOf = (unit: Chunk | Item) => vectorKey(profile, unit.chunkHash);
@@ -259,20 +262,18 @@ export async function prepare(
     for (const input of rejected) skip(keyOf(unitOf(input)), 'provider_rejected');
     for (const [key, reason] of newSkips) writeSkip(root, profile, key, reason);
     const kept = <T extends { source: string }>(unit: T) => !skipped.has(unit.source);
-    const perRoot = Object.fromEntries(SOURCE_ROOTS.map((name) => [name, 0])) as Record<
-      SourceRoot,
-      number
-    >;
+    const perRoot = new Map(roots.map((path) => [path, 0]));
     for (const unit of units) {
-      const name = unit.source.split('/')[1] as SourceRoot;
-      if (name in perRoot) perRoot[name]++;
+      const path = roots.find((path) => unit.source.startsWith(path + '/'));
+      if (path !== undefined) perRoot.set(path, perRoot.get(path)! + 1);
     }
     writeRootMarkers(root, profile, perRoot, sources.missing);
-    try {
-      ensureGitattributes(root);
-    } catch {
-      /* Only a convenience for diffs: init reports it when it fails. */
-    }
+    if (options.git ?? true)
+      try {
+        ensureGitattributes(root, progress);
+      } catch {
+        /* Only a convenience for diffs: init reports it when it fails. */
+      }
     const { removed } = timed('gc', () => collect(root, profile, new Set(wanted.keys())));
     if (legacy.present && removeLegacyIndex(root))
       progress(

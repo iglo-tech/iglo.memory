@@ -1,7 +1,7 @@
 import { parseArguments, usage } from '@/src/arguments';
 import { errorResponse } from '@/src/errors';
 import { nameRejectedKey } from '@/src/credentials';
-import { resolveWorktree } from '@/src/repository';
+import { resolveRoot } from '@/src/repository';
 import { initialize } from '@/src/init';
 import { readConfig } from '@/src/config';
 import { prepare, terminalProgress } from '@/src/prepare';
@@ -22,12 +22,14 @@ try {
   let result: unknown;
   if (command.name === 'help') result = usage;
   else if (command.name === 'version') result = { version };
-  else if (command.name === 'init')
-    result = await initialize(resolveWorktree(process.cwd()), command.resetCredentials, {
+  else if (command.name === 'init') {
+    const { root, git } = resolveRoot(process.cwd(), 'init');
+    result = await initialize(root, command.resetCredentials, {
       credentials: command.credentials,
+      git,
     });
-  else {
-    const root = timed('worktree', () => resolveWorktree(process.cwd()));
+  } else {
+    const { root, git } = timed('worktree', () => resolveRoot(process.cwd(), 'use'));
     const config = timed('config', () => readConfig(root));
     switch (command.name) {
       case 'prepare':
@@ -37,7 +39,7 @@ try {
           undefined,
           undefined,
           terminalProgress(process.stderr),
-          { cache: new PaidCache(cacheDirectory()), capUsd: prepareCap() },
+          { cache: new PaidCache(cacheDirectory()), capUsd: prepareCap(), git },
         );
         break;
       case 'search':

@@ -9,6 +9,7 @@ import {
   type BigIntStats,
 } from 'node:fs';
 import { join } from 'node:path';
+import { DEFAULT_SOURCES } from '@/src/config';
 import { AppError } from '@/src/errors';
 import { parseFrontmatter, type Metadata } from '@/src/frontmatter';
 import { missing, readBytes, readBytesWithStat } from '@/src/files';
@@ -21,7 +22,6 @@ import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
  * unchanged files keep their old passages.
  */
 export const CHUNKER = 'markdown-lossless-v3';
-const SOURCE_ROOTS = ['.agent/knowledge', '.agent/decisions'] as const;
 // The static form skips a hasher object per call: about twice as fast for short inputs.
 export const sha256 = (value: string | Uint8Array): string =>
   Bun.CryptoHasher.hash('sha256', value, 'hex');
@@ -661,17 +661,20 @@ export type WalkOptions = {
   listing?: (relative: string) => void;
 };
 /**
- * Visits every indexed Markdown file under the source roots in a fixed order,
+ * Visits every indexed Markdown file under the source roots (`sources`, in
+ * their order; `.agent/memory.json` names them, src/config.ts) in a fixed order,
  * with its repository-relative path and a path that opens it, valid during the
- * call only. Returns the roots that are missing. Any other problem, in the walk
+ * call only. Returns the roots that are missing, a root under a missing folder
+ * included. Any other problem, in the walk
  * or in `visit`, is SOURCE_INVALID naming the offending repository-relative
  * paths with a fixed `reason` (docs/decisions.md, "Name the offending file in
  * SOURCE_INVALID"). The walk goes on past an offending path so one error lists
  * them all; after the first, files are only read and decoded, not visited.
  *
  * On Linux the walk goes by file descriptor (docs/decisions.md, "Walk source
- * folders by file descriptor"): `.agent` is opened by path, and each folder and
- * note below it relative to its parent's descriptor, through
+ * folders by file descriptor"): a root's first folder (`.agent` for the
+ * default roots) is opened by path, and each folder and note below it, the
+ * rest of the root's own path included, relative to its parent's descriptor, through
  * `/proc/self/fd/<parent>/<name>`, never following a symlink in the last part.
  * A parent folder swapped for a symlink mid-scan is then never followed, and is
  * named when its walk ends. At most one folder descriptor per depth is open.
@@ -682,6 +685,7 @@ export function walkSources(
   root: string,
   visit: (source: string, path: string) => void,
   options: WalkOptions = {},
+  sources: readonly string[] = DEFAULT_SOURCES,
 ): string[] {
   const excluded = new Set(['.git', 'node_modules', 'dist', 'build', '.env']);
   const files: { path: string; reason: SourceProblem }[] = [];
@@ -776,35 +780,75 @@ export function walkSources(
     }
   }
   // A missing root is reported, not skipped: prepare decides whether that would lose
-  // documents. A missing .agent is both roots missing.
+  // documents. A root under a missing folder is missing too.
   const missingRoots: string[] = [];
-  let at = '.agent';
-  let agent: Folder | undefined;
-  try {
-    const path = join(root, at);
-    if (presentDirectory(path)) {
-      if (proc !== undefined) {
-        const fd = openFolder(path);
-        agent = { path: `${proc}/${fd}`, fd, at: path };
-        byDescriptor = procResolves(proc, fd);
-        if (!byDescriptor) {
-          closeSync(fd);
-          agent = undefined;
+  // Folders that failed on the way to a root: the roots below them are skipped.
+  const failed: string[] = [];
+  // The folders above the current root, outermost first, kept open for the
+  // next root under the same folder (both default roots are under `.agent`).
+  const above: { relative: string; folder: Folder }[] = [];
+  let decided = false;
+  /**
+   * Opens a root's first folder (`.agent` for the default roots) by path; the
+   * first one opened decides whether the walk goes by descriptor.
+   */
+  function openTop(relative: string): Folder {
+    const path = join(root, relative);
+    if (proc !== undefined && (byDescriptor || !decided)) {
+      const fd = openFolder(path);
+      if (byDescriptor || procResolves(proc, fd)) {
+        decided = byDescriptor = true;
+        return { path: `${proc}/${fd}`, fd, at: path };
+      }
+      closeSync(fd);
+    }
+    decided = true;
+    // By path, as checked just now.
+    checkDirectory(path);
+    return { path, at: path };
+  }
+  const under = (path: string, folder: string) => path === folder || path.startsWith(folder + '/');
+  for (const source of sources) {
+    while (above.length && !source.startsWith(above.at(-1)!.relative + '/')) {
+      const { folder, relative } = above.pop()!;
+      leave(folder, relative);
+    }
+    if (failed.some((folder) => under(source, folder))) continue;
+    const segments = source.split('/');
+    let at = source;
+    try {
+      let parent = above.at(-1)?.folder;
+      let present = true;
+      for (let depth = above.length; depth < segments.length - 1; depth++) {
+        at = segments.slice(0, depth + 1).join('/');
+        const path = parent ? parent.path + '/' + segments[depth] : join(root, at);
+        if (!presentDirectory(path)) {
+          present = false;
+          break;
+        }
+        parent = parent ? enter(path) : openTop(at);
+        above.push({ relative: at, folder: parent });
+      }
+      at = source;
+      const path = parent ? parent.path + '/' + segments.at(-1) : join(root, source);
+      if (!present || !presentDirectory(path)) missingRoots.push(source);
+      else if (parent) scan(source, path);
+      else {
+        const folder = openTop(source);
+        try {
+          list(source, folder);
+        } finally {
+          leave(folder, source);
         }
       }
-      // By path, as checked just now.
-      agent ??= { path, at: path };
+    } catch (error) {
+      fail(at, error);
+      failed.push(at);
     }
-    for (const relative of SOURCE_ROOTS) {
-      at = relative;
-      const path = agent && agent.path + relative.slice('.agent'.length);
-      if (path && presentDirectory(path)) scan(relative, path);
-      else missingRoots.push(relative);
-    }
-  } catch (error) {
-    fail(at, error);
-  } finally {
-    if (agent) leave(agent, '.agent');
+  }
+  while (above.length) {
+    const { folder, relative } = above.pop()!;
+    leave(folder, relative);
   }
   if (fileCount)
     throw new AppError('SOURCE_INVALID', { reason: files[0]!.reason, files, fileCount });
@@ -856,6 +900,7 @@ export function scanSources(
   project: string,
   model = QWEN_MODEL,
   reuse: ScanReuse = { previous: new Map(), racyAfter: racyAfterNow() },
+  roots: readonly string[] = DEFAULT_SOURCES,
 ): {
   documents: number;
   sources: SourceDocument[];
@@ -869,24 +914,29 @@ export function scanSources(
   const chunks: Chunk[] = [];
   const items: Item[] = [];
   let reused = 0;
-  const missingRoots = walkSources(root, (source, path) => {
-    const stored = reuse.previous.get(source);
-    if (stored && unchanged(path, stored.document.stat)) {
-      sources.push(stored.document);
-      chunks.push(...stored.chunks);
-      items.push(...stored.items);
-      reused++;
-      return;
-    }
-    const { bytes, stat, stable } = readSource(path, readBytesWithStat);
-    const parsed = chunkSource(project, source, decode(bytes), model);
-    // Any doubt leaves the stat out, and the next scan reads the file again.
-    if (stable && stat.mtimeNs < reuse.racyAfter && stat.ctimeNs < reuse.racyAfter)
-      parsed.document.stat = fileStat(stat);
-    sources.push(parsed.document);
-    chunks.push(...parsed.chunks);
-    for (const chunk of parsed.chunks) items.push(...chunkItems(project, chunk, model));
-  });
+  const missingRoots = walkSources(
+    root,
+    (source, path) => {
+      const stored = reuse.previous.get(source);
+      if (stored && unchanged(path, stored.document.stat)) {
+        sources.push(stored.document);
+        chunks.push(...stored.chunks);
+        items.push(...stored.items);
+        reused++;
+        return;
+      }
+      const { bytes, stat, stable } = readSource(path, readBytesWithStat);
+      const parsed = chunkSource(project, source, decode(bytes), model);
+      // Any doubt leaves the stat out, and the next scan reads the file again.
+      if (stable && stat.mtimeNs < reuse.racyAfter && stat.ctimeNs < reuse.racyAfter)
+        parsed.document.stat = fileStat(stat);
+      sources.push(parsed.document);
+      chunks.push(...parsed.chunks);
+      for (const chunk of parsed.chunks) items.push(...chunkItems(project, chunk, model));
+    },
+    {},
+    roots,
+  );
   return {
     documents: sources.length,
     sources,
@@ -903,17 +953,23 @@ export function scanSources(
 export function sourceHashes(
   root: string,
   indexed: readonly SourceDocument[] = [],
+  sources: readonly string[] = DEFAULT_SOURCES,
 ): Map<string, string> {
   const known = new Map(indexed.map((document) => [document.source, document]));
   const hashes = new Map<string, string>();
-  walkSources(root, (source, path) => {
-    const stored = known.get(source);
-    if (stored && unchanged(path, stored.stat)) {
-      hashes.set(source, stored.sourceHash);
-      return;
-    }
-    const text = decode(readSource(path, readBytes));
-    hashes.set(source, 'sha256:' + sha256(text.replace(/\r\n?/g, '\n')));
-  });
+  walkSources(
+    root,
+    (source, path) => {
+      const stored = known.get(source);
+      if (stored && unchanged(path, stored.stat)) {
+        hashes.set(source, stored.sourceHash);
+        return;
+      }
+      const text = decode(readSource(path, readBytes));
+      hashes.set(source, 'sha256:' + sha256(text.replace(/\r\n?/g, '\n')));
+    },
+    {},
+    sources,
+  );
   return hashes;
 }

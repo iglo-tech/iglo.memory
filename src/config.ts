@@ -29,12 +29,26 @@ export const JUDGE_EFFORT = 'none';
  * until v0.1.5, is an unlisted legacy alias of it: same model, same scores.
  */
 export const DEFAULT_RERANK_MODEL = 'mongodb/rerank-2.5';
-/** Earlier IDs of DEFAULT_RERANK_MODEL that `retrieval.model` still accepts. */
+/** Earlier IDs of DEFAULT_RERANK_MODEL, read as DEFAULT_RERANK_MODEL. */
 export const LEGACY_RERANK_MODELS: readonly string[] = ['voyageai/rerank-2.5'];
+/** The folders indexed when `.agent/memory.json` names no `sources`. */
+export const DEFAULT_SOURCES: readonly string[] = ['.agent/knowledge', '.agent/decisions'];
 export type Config = {
   project: string;
   embedding: { model: string };
+  /**
+   * `retrieval.model` and `judge.model` replace the pinned rerank and judge
+   * models, a way out when OpenRouter renames or retires one before a release
+   * follows. Search then reports `confidence: "unrated"` for what the
+   * replaced model decided (docs/model-replacement.md, "Override in the configuration").
+   */
   retrieval?: { model: string };
+  judge?: { model: string };
+  /**
+   * Repository-relative folders to index (`validSources`); default
+   * DEFAULT_SOURCES. Read through `sourcesOf`.
+   */
+  sources?: string[];
   /** `search.autoEmbedCapUsd`: see src/pricing.ts, `autoEmbedCap`. */
   search?: { autoEmbedCapUsd: number };
 };
@@ -50,6 +64,41 @@ function validText(value: unknown): value is string {
   );
 }
 
+/**
+ * Folders that `sources` may not name or lie in: the vector store and Git's
+ * own folder. The walk skips them anyway; naming one is a mistake to report.
+ */
+const RESERVED_SOURCES = ['.agent/memory-vectors', '.agent/memory-index', '.git'];
+/**
+ * A valid `sources`: a non-empty array of distinct repository-relative folder
+ * paths, `/` separated, each segment non-empty and neither `.` nor `..`, no
+ * leading or trailing `/`, no backslash, none inside another, and none at or
+ * inside a reserved folder (RESERVED_SOURCES).
+ */
+export function validSources(value: unknown): value is string[] {
+  if (!Array.isArray(value) || !value.length) return false;
+  const inside = (path: string, folder: string) => path === folder || path.startsWith(folder + '/');
+  for (const path of value) {
+    if (!validText(path) || path !== path.trim() || path.includes('\\')) return false;
+    const segments = path.split('/');
+    if (segments.some((segment) => !segment || segment === '.' || segment === '..')) return false;
+    if (RESERVED_SOURCES.some((folder) => inside(path, folder) || inside(folder, path)))
+      return false;
+  }
+  return value.every((path, index) =>
+    value.every((other, at) => at === index || !inside(path, other)),
+  );
+}
+/** The folders `config` indexes. */
+export const sourcesOf = (config: Pick<Config, 'sources'>): readonly string[] =>
+  config.sources ?? DEFAULT_SOURCES;
+/** The rerank model search uses: the pinned one unless `retrieval.model` replaces it. */
+export const rerankModel = (config: Pick<Config, 'retrieval'>): string =>
+  config.retrieval?.model ?? DEFAULT_RERANK_MODEL;
+/** The judge model search uses: the pinned one unless `judge.model` replaces it. */
+export const judgeModel = (config: Pick<Config, 'judge'>): string =>
+  config.judge?.model ?? JUDGE_MODEL;
+
 export function validateConfig(value: unknown): Config {
   if (
     !record(value) ||
@@ -59,14 +108,11 @@ export function validateConfig(value: unknown): Config {
   ) {
     throw new AppError('CONFIG_INVALID');
   }
-  // Only one reranker is supported (under its current or an earlier ID);
-  // reject any other value before search reaches it.
-  if (
-    value.retrieval !== undefined &&
-    (!record(value.retrieval) ||
-      (value.retrieval.model !== DEFAULT_RERANK_MODEL &&
-        !LEGACY_RERANK_MODELS.includes(value.retrieval.model as string)))
-  )
+  // A model override is one exact OpenRouter model ID, like embedding.model.
+  for (const section of [value.retrieval, value.judge])
+    if (section !== undefined && (!record(section) || !validText(section.model)))
+      throw new AppError('CONFIG_INVALID');
+  if (value.sources !== undefined && !validSources(value.sources))
     throw new AppError('CONFIG_INVALID');
   if (
     value.search !== undefined &&
@@ -83,7 +129,19 @@ export function validateConfig(value: unknown): Config {
   return {
     project: value.project,
     embedding: { model: value.embedding.model },
-    ...(record(value.retrieval) ? { retrieval: { model: DEFAULT_RERANK_MODEL } } : {}),
+    ...(record(value.retrieval) && typeof value.retrieval.model === 'string'
+      ? {
+          retrieval: {
+            model: LEGACY_RERANK_MODELS.includes(value.retrieval.model)
+              ? DEFAULT_RERANK_MODEL
+              : value.retrieval.model,
+          },
+        }
+      : {}),
+    ...(record(value.judge) && typeof value.judge.model === 'string'
+      ? { judge: { model: value.judge.model } }
+      : {}),
+    ...(value.sources !== undefined ? { sources: [...(value.sources as string[])] } : {}),
     ...(record(value.search) && typeof value.search.autoEmbedCapUsd === 'number'
       ? { search: { autoEmbedCapUsd: value.search.autoEmbedCapUsd } }
       : {}),

@@ -8,6 +8,7 @@ import {
   rmSync,
   renameSync,
   symlinkSync,
+  lstatSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { prepare, terminalProgress } from '@/src/prepare';
@@ -318,21 +319,13 @@ test('init --no-credentials never asks for a key, and writes all of its files or
   // Without a key, plain init fails after its files; --no-credentials succeeds.
   const plain = repository();
   expect((await cli(plain, home, ['init'])).value.error.code).toBe('API_KEY_MISSING');
-  // A .gitattributes that cannot be written (a symlink) leaves nothing behind.
-  const blocked = repository();
-  symlinkSync(join(fixture(), 'elsewhere'), join(blocked, '.gitattributes'));
-  const failed = await cli(blocked, home, ['init', '--no-credentials']);
-  expect(failed.exit).toBe(1);
-  expect(failed.value.error.code).toBe('CONFIG_INVALID');
-  expect(existsSync(join(blocked, '.agent'))).toBe(false);
-  // Existing files stay; only what init created is undone.
-  const existing = repository();
-  mkdirSync(join(existing, '.agent/knowledge'), { recursive: true });
-  writeFileSync(join(existing, '.agent/knowledge/a.md'), '# A');
-  symlinkSync(join(fixture(), 'elsewhere'), join(existing, '.gitattributes'));
-  expect((await cli(existing, home, ['init', '--no-credentials'])).exit).toBe(1);
-  expect(readdirSync(join(existing, '.agent')).sort()).toEqual(['knowledge']);
-  expect(readdirSync(join(existing, '.agent/knowledge'))).toEqual(['a.md']);
+  // A symlinked .gitattributes is never followed or written, and init still
+  // succeeds (test/init.test.ts covers the rollback on a real failure).
+  const linked = repository();
+  symlinkSync(join(fixture(), 'elsewhere'), join(linked, '.gitattributes'));
+  expect((await cli(linked, home, ['init', '--no-credentials'])).exit).toBe(0);
+  expect(lstatSync(join(linked, '.gitattributes')).isSymbolicLink()).toBe(true);
+  expect(existsSync(join(linked, '.agent/memory.json'))).toBe(true);
 });
 
 test('gc deletes unused, invalid and duplicate files of the active profile only', async () => {

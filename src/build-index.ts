@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Config } from '@/src/config';
+import { sourcesOf, type Config } from '@/src/config';
 import { compareUtf8, scanSources } from '@/src/chunks';
 import { buildLexical, itemLexicalView } from '@/src/lexical';
 import { timed } from '@/src/timings';
@@ -11,6 +11,7 @@ import {
   profileShort,
   readStore,
   vectorKey,
+  type ReadOptions,
   type SkipReason,
 } from '@/src/vectors';
 
@@ -52,11 +53,13 @@ export type Built = {
  * of the resulting units (src/vectors.ts), leaves out documents with a skip
  * marker, and builds both BM25 indexes. Reads only; writes nothing.
  */
-export function buildIndex(root: string, config: Config): Built {
+export function buildIndex(root: string, config: Config, options: ReadOptions = {}): Built {
   const started = performance.now();
   const model = config.embedding.model;
   const profile = activeProfile(model);
-  const scanned = timed('scan', () => scanSources(root, config.project, model));
+  const scanned = timed('scan', () =>
+    scanSources(root, config.project, model, undefined, sourcesOf(config)),
+  );
   const keyed = <T extends { chunkHash: string }>(unit: T) => ({
     ...unit,
     vector: vectorKey(profile, unit.chunkHash),
@@ -69,6 +72,7 @@ export function buildIndex(root: string, config: Config): Built {
       root,
       profile,
       units.map((unit) => unit.vector),
+      options,
     ),
   );
   // A unit the provider cannot embed leaves out its whole document, as prepare does.

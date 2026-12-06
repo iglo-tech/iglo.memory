@@ -8,7 +8,12 @@ and provider limits are in the [retrieval design](retrieval-v2-design.md) and
 ## Command contract
 
 Run commands from anywhere inside the target Git worktree. A missing Git
-executable does not prevent worktree discovery. Every command writes one JSON
+executable does not prevent worktree discovery. Outside any Git repository (a
+plain notes folder, such as an Obsidian vault), `init` sets up the current
+folder, and every other command works in the nearest folder from the current
+one up that holds `.agent/memory.json`. Inside a Git worktree the worktree's
+root always wins. A bare repository, or a folder with neither, is
+`REPOSITORY_INVALID`. Every command writes one JSON
 object to stdout. `--help` (also `-h` or `help`) prints a usage object and exits 0. Prompts and progress use stderr. For `search` only, `--` ends options, so
 `search -- "<query>"` accepts a query that starts with `-`; `search` also takes
 `--path <prefix>` and `-n <k>` ([scope and count](#scope-and-result-count)).
@@ -21,13 +26,17 @@ when a retry may help and fixed-vocabulary details such as `stage` and
 [Errors](#errors) lists every code. Error messages never include arbitrary
 exception text, provider bodies, source text or keys.
 
-`init` creates `.agent/memory.json` (only if it is absent) and the
-`.agent/knowledge`, `.agent/decisions`, `.agent/inbox` and
-`.agent/memory-vectors/v1` directories, and adds
-`.agent/memory-vectors/** binary -diff` to `.gitattributes` unless a line
-already says it (creating the file, never through a symlink). It adds an
-empty `.gitkeep` to `.agent/knowledge` and `.agent/decisions` when absent, so
-Git keeps them in new clones. It preserves existing configuration and
+`init` creates `.agent/memory.json` (only if it is absent), the source folders
+it names (`.agent/knowledge` and `.agent/decisions` by default, see
+[Configuration](#configuration)), `.agent/inbox` and
+`.agent/memory-vectors/v1`, and adds `.agent/memory-vectors/** binary -diff`
+to `.gitattributes` unless a line already says it (creating the file). A
+`.gitattributes` that is a symlink or not a regular file is never followed or
+written, by `init` or `prepare`: both leave it alone, say so on stderr, and
+succeed. It adds an empty `.gitkeep` to `.agent/knowledge` and
+`.agent/decisions` when absent, and to any configured source folder it had to
+create, so Git keeps them in new clones. Outside Git it writes neither
+`.gitattributes` nor `.gitkeep`. It preserves existing configuration and
 Markdown. It does not call OpenRouter or embed anything. This file setup is
 all or nothing: if a step fails, what `init` created is removed and
 `.gitattributes` restored. Then it sets up the key (below).
@@ -37,13 +46,16 @@ repository without a terminal.
 
 ## Sources
 
-Only `.agent/knowledge/**/*.md` and `.agent/decisions/**/*.md` are indexed.
+Only Markdown files under the source folders are indexed:
+`.agent/knowledge/**/*.md` and `.agent/decisions/**/*.md` by default, or the
+folders `sources` in `.agent/memory.json` names ([Configuration](#configuration)).
 `.agent/inbox` (unverified notes), the index itself and entries named `.git`,
 `node_modules`, `dist`, `build`, `.env` or `.env.*` are excluded. Source symlinks
 are rejected, and no symlink is followed in the last part of a path: notes are
 opened with `O_NOFOLLOW`, folders are checked right before they are listed.
-On Linux the walk goes by file descriptor: `.agent` is opened by path, and
-every folder and note below it through its parent's open descriptor
+On Linux the walk goes by file descriptor: a source folder's first path
+segment (`.agent` for the defaults, `docs` for `docs/adr`) is opened by path,
+and every folder and note below it through its parent's open descriptor
 (`/proc/self/fd/<parent>/<name>`). A parent folder swapped for a symlink
 mid-scan is then never followed, so nothing outside the repository is read
 through it, and the swapped path fails the scan with `SOURCE_INVALID`
@@ -64,7 +76,9 @@ the first offending path, later files are only read and decoded, not chunked,
 so a later file that cannot be chunked is not listed and `fileCount` is a
 lower bound for `unprocessable`. If a source folder is missing while the
 vector store's root marker says it held notes at the last `prepare`,
-`prepare` and `gc` fail with `SOURCE_MISSING` and delete nothing. A missing `.agent` is not
+`prepare` and `gc` fail with `SOURCE_MISSING`, naming it in `paths`, and
+delete nothing. A source folder under a missing folder is missing too. A
+missing `.agent` is not
 such a case: it holds `memory.json`, so every command fails first with
 `CONFIG_INVALID`. A missing folder without a marker counts as empty, because Git does not
 keep empty folders. An existing empty folder adds no documents, so recreating a
@@ -98,14 +112,16 @@ ranks its passage and moves the passage's snippet to it
 There is no stored index to keep in sync. Every `search` and `status` builds
 the index in memory at startup from two things in the repository:
 
-- **The notes.** It walks `.agent/knowledge` and `.agent/decisions`, chunks
+- **The notes.** It walks the source folders ([Sources](#sources)), chunks
   every Markdown file into passages and items, and builds both BM25 indexes.
 - **The committed vectors.** Each passage's and item's embedding is one file
   in `.agent/memory-vectors/` (below). For each unit it computes the file's
   key and reads it; only the buckets those keys fall in are listed.
 
-`get` only scans and chunks. None of the three writes to the repository; only
-`prepare` (and `gc`) write `.agent/memory-vectors/`.
+`get` only scans and chunks. None of the three writes to the repository or
+takes a lock; only `prepare` (and `gc`) write `.agent/memory-vectors/`. A
+vector file, skip marker or bucket folder that `gc` deletes while a search
+reads it counts as absent (the unit is unembedded), never as invalid.
 
 ### The vector store
 
@@ -114,6 +130,7 @@ the index in memory at startup from two things in the repository:
 .agent/memory-vectors/v1/<profileShort>/<key[0:2]>/<key>.skip
 .agent/memory-vectors/v1/<profileShort>/roots/knowledge
 .agent/memory-vectors/v1/<profileShort>/roots/decisions
+.agent/memory-vectors/v1/<profileShort>/roots/source-<sha256(path)[0:16]>
 ```
 
 - `key` is the SHA-256 of the embedding profile, the chunker version and the
@@ -135,11 +152,15 @@ the index in memory at startup from two things in the repository:
   provider cannot embed this unit. Its document is left out of the index, as
   `prepare` left it out, and listed in `skippedDocuments`. No command
   retries it; delete the marker to make `prepare` try again.
-- `roots/knowledge` and `roots/decisions` are empty markers: that root held
-  notes at the last `prepare`. They protect against a missing folder (Git
-  drops empty ones) deleting every vector: see `SOURCE_MISSING` below.
+- `roots/` holds one empty marker per source folder that held notes at the
+  last `prepare`: `knowledge` and `decisions` for the default folders (as
+  v0.2.0 wrote them), `source-` and the first 16 hex digits of the SHA-256 of
+  the folder's repository-relative path for any other configured folder.
+  They protect against a missing folder (Git drops empty ones) deleting every
+  vector: see `SOURCE_MISSING` below. A marker of a folder no longer
+  configured guards nothing and is left alone.
 
-`init` and `prepare` add `.agent/memory-vectors/** binary -diff` to
+In a Git worktree, `init` and `prepare` add `.agent/memory-vectors/** binary -diff` to
 `.gitattributes`, so Git never shows or merges vector bytes as text.
 
 Every vector file is checked when read: its bytes must match `vh8`, their
@@ -276,8 +297,10 @@ not unembedded: its document is left out, as `prepare` left it out.
 "invalid", "buildMs", "profile" }` (see [status](#status-and-gc)), and
 `stale` is `true` when `unembedded` or `autoEmbedded` is nonzero: the
 committed store lacks vectors of these notes, so run `prepare` and commit
-before relying on other clones having them. Without any vector, the question
-is still embedded but its length is not checked.
+before relying on other clones having them. Without any vector, committed or
+filled on the fly (a repository never prepared, or `autoEmbedCapUsd: 0`),
+there is nothing to compare the question with: it is not embedded at all (no
+request, no cost), and search ranks by BM25 alone before the rerank.
 
 For a non-empty index, search:
 
@@ -377,7 +400,7 @@ Each `degraded` entry is the error as a failed command would report it
 `reason`, and `keySource` for a rejected key) plus its `effect`: `unreranked` or `abstained`. The key is absent
 when nothing degraded. Evaluation scripts run search with `strict: true`, so
 a failed rerank fails them instead. One 30-second deadline covers
-lock wait, loading, all provider calls and output. Each provider request is
+loading, all provider calls and output. Each provider request is
 limited to ten seconds and the remaining time. Each stage sends at most two
 requests. When a query embedding has not answered after 750 ms (about 4 of 5
 searches), search sends one identical backup request and uses whichever
@@ -422,7 +445,7 @@ is not a second mode ([decision](decisions.md#scope-search-to-a-path-prefix-2026
   as before.
 
 With `IGLO_MEMORY_TIMINGS=1`, any command also prints one JSON line to stderr:
-each stage's start and duration in milliseconds (startup, config, lock,
+each stage's start and duration in milliseconds (startup, config,
 index with its scan, vectors and lexical parts, auto embedding, each provider
 request's headers and body, the candidate stages, fusion, rerank, judge,
 excerpts, output; for `prepare`, scan, vectors, legacy and gc). It holds no query or note
@@ -662,13 +685,15 @@ note adds only the files of its changed passages, and `gc` deletes the files
 of passages no note has any more, so history grows with what changed, not
 with the size of the index.
 
-`prepare`, `search` and `status` (while they build the index) and `gc` take an
-exclusive OS lock on the worktree directory and wait up to five seconds for
-it before failing with `INDEX_BUSY`. `prepare` holds the lock while it embeds,
-so a long preparation can make a concurrent search fail with `INDEX_BUSY`.
-Search sends its question's embedding request, then takes the lock to build
-the index and releases it before its other provider calls. `get` takes no
-lock. A stopped process releases its lock through the OS.
+Only the writers, `prepare` and `gc`, take an exclusive OS lock on the
+worktree directory; they wait up to five seconds for it before failing with
+`INDEX_BUSY`. `search`, `status` and `get` only read, and take no lock: any
+number of them run at once, and alongside a long `prepare`. They can read
+because every file `prepare` writes appears whole (written to a temporary
+file, then renamed) and every file `gc` deletes simply vanishes, which a
+reader counts as absent. A search during a `prepare` sees the vectors written
+so far and embeds or word-matches the rest, as for any stale note. A stopped
+process releases its lock through the OS.
 
 ## Configuration
 
@@ -681,8 +706,7 @@ lock. A stopped process releases its lock through the OS.
 }
 ```
 
-`project` defaults to the worktree directory name. Only the OpenRouter embedding
-model is configurable; the endpoint and source roots are fixed. The default Qwen
+`project` defaults to the worktree directory name. The endpoint is fixed. The default Qwen
 profile has 4096 dimensions. Explicitly configured OpenAI embedding models keep
 their known token-counting profile; other models use one-input requests and a
 conservative size policy (see [provider contracts](retrieval-contracts.md)).
@@ -700,9 +724,28 @@ turns it off). It must be a non-negative number, or the config is
 `CONFIG_INVALID`. `IGLO_MEMORY_AUTO_EMBED_CAP_USD` overrides it; an invalid
 value there is `SETTING_INVALID`.
 
-`retrieval.model` is optional and must be `mongodb/rerank-2.5`, or
-`voyageai/rerank-2.5`, the same model's ID until v0.1.5; any other value fails
-with `CONFIG_INVALID`.
+`sources` is optional: the folders to index, as a non-empty list of distinct
+repository-relative paths, such as `["docs", "adr"]`. Paths use `/`, with no
+leading or trailing `/`, no empty, `.` or `..` segment, and no backslash; no
+path may lie inside another, and none may be or lie in `.agent`'s
+`memory-vectors` or `memory-index`, or `.git`. An invalid list is
+`CONFIG_INVALID`. Without it, `.agent/knowledge` and `.agent/decisions` are
+indexed, as before. Changing `sources` changes only which notes are indexed: a
+note keeps its vectors as long as its path does not change.
+
+`retrieval.model` and `judge.model` are optional: each replaces a pinned
+model (`mongodb/rerank-2.5` for ordering, `openai/gpt-6-luna` for the answer
+judge) with another OpenRouter model ID, a single non-empty line like
+`embedding.model`. They are a way out when OpenRouter renames or retires a
+model before a new release follows; remove them to use the pinned defaults
+again. `voyageai/rerank-2.5`, the reranker's ID until v0.1.5, reads as
+`mongodb/rerank-2.5`. The score cutoff and the abstention rule are calibrated
+for the pinned reranker, so with another `retrieval.model` both are off:
+search returns the reranker's top results with `confidence: "unrated"` and
+never asks the judge. With another `judge.model`, an answer search keeps only
+because that judge said so is `confidence: "unrated"` instead of `"low"`.
+Cached replies are keyed by model ID, so a replaced model never reuses the
+default's answers. See [model replacement](model-replacement.md).
 
 ## Credentials
 
@@ -791,38 +834,38 @@ exception text. The only paths an error names are the repository-relative note p
 `INDEX_INVALID` and the normalized `--path` prefixes of `PATH_NOT_FOUND`;
 never an absolute path.
 
-| Code                                                | Meaning                                                                                                                                                                                                                                                                                                                   | Next step                                                                                                   | Retry helps                  |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `NETWORK_UNAVAILABLE`                               | OpenRouter unreachable. `reason`: `dns`, `connection` (refused or reset), `offline`, `network`                                                                                                                                                                                                                            | Check the connection, DNS and `HTTPS_PROXY`                                                                 | Yes, 30 s                    |
-| `TLS_FAILED`                                        | The certificate check failed                                                                                                                                                                                                                                                                                              | Check the clock and CA certificates; behind an inspecting proxy set `NODE_EXTRA_CA_CERTS`                   | No                           |
-| `PROVIDER_TIMEOUT`                                  | A request got no answer in time (per-request limit, or HTTP 408)                                                                                                                                                                                                                                                          | Retry; check the network and status.openrouter.ai if it persists                                            | Yes, 5 s                     |
-| `PROVIDER_UNAVAILABLE`                              | HTTP 5xx: OpenRouter or the model's provider is down, or no provider is available                                                                                                                                                                                                                                         | Retry later; check status.openrouter.ai                                                                     | Yes, `Retry-After` or 30 s   |
-| `RATE_LIMITED`                                      | HTTP 429                                                                                                                                                                                                                                                                                                                  | Wait `retryAfterSeconds`; run fewer commands at once                                                        | Yes, `Retry-After` or 10 s   |
-| `CREDITS_EXHAUSTED`                                 | HTTP 402: the account or key is out of credits                                                                                                                                                                                                                                                                            | Add credits at openrouter.ai/settings/credits or raise the key's limit                                      | No                           |
-| `API_KEY_REJECTED`                                  | HTTP 401 (`unauthorized`) or 403 (`forbidden`): the key is invalid, disabled or not permitted                                                                                                                                                                                                                             | `keySource: environment`: fix or unset `OPENROUTER_API_KEY`; otherwise `init --reset-credentials`           | No                           |
-| `MODEL_UNAVAILABLE`                                 | HTTP 404, or (in `prepare` only) a 400 saying the model is unknown or retired; `model` names it                                                                                                                                                                                                                           | `embedding`: change `embedding.model` and run `prepare`; other stages use pinned models: update iglo.memory | No                           |
-| `EMBEDDING_FAILED`                                  | The provider refused the request (`reason: provider`, `input_flagged`, `provider_rejected`) or sent an invalid reply (`invalid_response`); `budget`: input over a size limit                                                                                                                                              | `invalid_response`: retry; otherwise check `embedding.model` and the listed `sources`                       | Only `invalid_response`, 5 s |
-| `RERANK_FAILED`, `EXPANSION_FAILED`, `JUDGE_FAILED` | As above, for that stage. A rerank or judge failure degrades search instead of failing it                                                                                                                                                                                                                                 | `invalid_response`: retry; otherwise update iglo.memory                                                     | Only `invalid_response`, 5 s |
-| `SEARCH_TIMEOUT`                                    | Search passed its 30-second deadline                                                                                                                                                                                                                                                                                      | Retry                                                                                                       | Yes, 1 s                     |
-| `API_KEY_MISSING`                                   | No key in `OPENROUTER_API_KEY` or the credentials file                                                                                                                                                                                                                                                                    | `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`                                               | No                           |
-| `CREDENTIALS_INVALID`                               | The credentials file or folder is unsafe, unreadable, empty or malformed; `location` says which                                                                                                                                                                                                                           | `current`: fix permissions or delete and `init`; `legacy`: `init --reset-credentials`                       | No                           |
-| `CREDENTIALS_SAVE_FAILED`                           | The key could not be saved                                                                                                                                                                                                                                                                                                | Check disk space and `~/.config/iglo.memory` permissions                                                    | No                           |
-| `SETUP_REQUIRES_TTY`                                | `init --reset-credentials` without a terminal                                                                                                                                                                                                                                                                             | Run it in a terminal, or set `OPENROUTER_API_KEY`                                                           | No                           |
-| `SETUP_CANCELLED`                                   | The key prompt was cancelled; nothing changed                                                                                                                                                                                                                                                                             | Run `init` again                                                                                            | No                           |
-| `INDEX_INVALID`                                     | The vector store is unusable. `reason`: `not_directory` (a folder of `.agent/memory-vectors` is a symlink or a file) or `dimension_mismatch` (two valid vector files of one profile differ in length); `files` names the paths. A single damaged vector file is not an error: it is ignored and listed in `index.invalid` | Do what `action` says, then `prepare`                                                                       | No                           |
-| `INDEX_WRITE_FAILED`                                | `prepare` or `gc` could not write the vector store; vectors already written are kept                                                                                                                                                                                                                                      | Check permissions and disk space of `.agent/memory-vectors`                                                 | No                           |
-| `INDEX_BUSY`                                        | Another process holds the index lock for over five seconds                                                                                                                                                                                                                                                                | Retry; a long `prepare` can hold it for minutes                                                             | Yes, 5 s                     |
-| `SOURCE_INVALID`                                    | A note or folder cannot be read. `files` lists the offending paths (repository-relative, first 20; `fileCount` is the total), each with a `reason`: `symlink`, `not_directory`, `not_regular_file`, `unreadable`, `invalid_filename`, `invalid_utf8`, `unprocessable`                                                     | Fix each listed path as `action` says, then `prepare`                                                       | No                           |
-| `SOURCE_MISSING`                                    | `prepare` or `gc`: a source folder that held notes at the last `prepare` (its root marker, or before the first migration the v0.1.19 snapshot) is missing; nothing was deleted                                                                                                                                            | Restore it (from Git). If its notes were removed on purpose, `init` to recreate it, then `prepare`          | No                           |
-| `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                                                                                                                                                         | Ask a shorter question                                                                                      | No                           |
-| `PATH_NOT_FOUND`                                    | `search --path`: no indexed passage is at or under one or more of the prefixes, listed in `paths`                                                                                                                                                                                                                         | Check the prefix (repository-relative, case-sensitive), or search without `--path`                          | No                           |
-| `PASSAGE_NOT_FOUND`                                 | `get`: an ID is not in the notes (`unknown_id`, listed in `passageIds`) or is not a passage ID (`malformed_id`)                                                                                                                                                                                                           | Search again and use its `passageId`s; IDs change when a note is edited and vanish when it is deleted       | No                           |
-| `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                                                                                                                                                                 | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                | No                           |
-| `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid (`IGLO_MEMORY_CACHE`, `IGLO_MEMORY_CACHE_DIR`, `IGLO_MEMORY_PREPARE_MAX_USD`, `IGLO_MEMORY_AUTO_EMBED_CAP_USD`)                                                                                                                                                                    | Fix the variable                                                                                            | No                           |
-| `CONFIG_INVALID`                                    | `.agent/memory.json` is missing or invalid                                                                                                                                                                                                                                                                                | `init`, or repair the file                                                                                  | No                           |
-| `REPOSITORY_INVALID`                                | Not inside a Git worktree                                                                                                                                                                                                                                                                                                 | Run from the worktree                                                                                       | No                           |
-| `ARGUMENT_INVALID`                                  | Bad command line                                                                                                                                                                                                                                                                                                          | See `--help`                                                                                                | No                           |
-| `INTERNAL_ERROR`                                    | An unexpected failure                                                                                                                                                                                                                                                                                                     | Retry once; report it if it repeats                                                                         | No                           |
+| Code                                                | Meaning                                                                                                                                                                                                                                                                                                                   | Next step                                                                                                                     | Retry helps                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `NETWORK_UNAVAILABLE`                               | OpenRouter unreachable. `reason`: `dns`, `connection` (refused or reset), `offline`, `network`                                                                                                                                                                                                                            | Check the connection, DNS and `HTTPS_PROXY`                                                                                   | Yes, 30 s                    |
+| `TLS_FAILED`                                        | The certificate check failed                                                                                                                                                                                                                                                                                              | Check the clock and CA certificates; behind an inspecting proxy set `NODE_EXTRA_CA_CERTS`                                     | No                           |
+| `PROVIDER_TIMEOUT`                                  | A request got no answer in time (per-request limit, or HTTP 408)                                                                                                                                                                                                                                                          | Retry; check the network and status.openrouter.ai if it persists                                                              | Yes, 5 s                     |
+| `PROVIDER_UNAVAILABLE`                              | HTTP 5xx: OpenRouter or the model's provider is down, or no provider is available                                                                                                                                                                                                                                         | Retry later; check status.openrouter.ai                                                                                       | Yes, `Retry-After` or 30 s   |
+| `RATE_LIMITED`                                      | HTTP 429                                                                                                                                                                                                                                                                                                                  | Wait `retryAfterSeconds`; run fewer commands at once                                                                          | Yes, `Retry-After` or 10 s   |
+| `CREDITS_EXHAUSTED`                                 | HTTP 402: the account or key is out of credits                                                                                                                                                                                                                                                                            | Add credits at openrouter.ai/settings/credits or raise the key's limit                                                        | No                           |
+| `API_KEY_REJECTED`                                  | HTTP 401 (`unauthorized`) or 403 (`forbidden`): the key is invalid, disabled or not permitted                                                                                                                                                                                                                             | `keySource: environment`: fix or unset `OPENROUTER_API_KEY`; otherwise `init --reset-credentials`                             | No                           |
+| `MODEL_UNAVAILABLE`                                 | HTTP 404, or (in `prepare` only) a 400 saying the model is unknown or retired; `model` names it                                                                                                                                                                                                                           | `embedding`: change `embedding.model` and run `prepare`; `rerank`, `judge`: update, or set `retrieval.model` or `judge.model` | No                           |
+| `EMBEDDING_FAILED`                                  | The provider refused the request (`reason: provider`, `input_flagged`, `provider_rejected`) or sent an invalid reply (`invalid_response`); `budget`: input over a size limit                                                                                                                                              | `invalid_response`: retry; otherwise check `embedding.model` and the listed `sources`                                         | Only `invalid_response`, 5 s |
+| `RERANK_FAILED`, `EXPANSION_FAILED`, `JUDGE_FAILED` | As above, for that stage. A rerank or judge failure degrades search instead of failing it                                                                                                                                                                                                                                 | `invalid_response`: retry; otherwise update iglo.memory                                                                       | Only `invalid_response`, 5 s |
+| `SEARCH_TIMEOUT`                                    | Search passed its 30-second deadline                                                                                                                                                                                                                                                                                      | Retry                                                                                                                         | Yes, 1 s                     |
+| `API_KEY_MISSING`                                   | No key in `OPENROUTER_API_KEY` or the credentials file                                                                                                                                                                                                                                                                    | `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`                                                                 | No                           |
+| `CREDENTIALS_INVALID`                               | The credentials file or folder is unsafe, unreadable, empty or malformed; `location` says which                                                                                                                                                                                                                           | `current`: fix permissions or delete and `init`; `legacy`: `init --reset-credentials`                                         | No                           |
+| `CREDENTIALS_SAVE_FAILED`                           | The key could not be saved                                                                                                                                                                                                                                                                                                | Check disk space and `~/.config/iglo.memory` permissions                                                                      | No                           |
+| `SETUP_REQUIRES_TTY`                                | `init --reset-credentials` without a terminal                                                                                                                                                                                                                                                                             | Run it in a terminal, or set `OPENROUTER_API_KEY`                                                                             | No                           |
+| `SETUP_CANCELLED`                                   | The key prompt was cancelled; nothing changed                                                                                                                                                                                                                                                                             | Run `init` again                                                                                                              | No                           |
+| `INDEX_INVALID`                                     | The vector store is unusable. `reason`: `not_directory` (a folder of `.agent/memory-vectors` is a symlink or a file) or `dimension_mismatch` (two valid vector files of one profile differ in length); `files` names the paths. A single damaged vector file is not an error: it is ignored and listed in `index.invalid` | Do what `action` says, then `prepare`                                                                                         | No                           |
+| `INDEX_WRITE_FAILED`                                | `prepare` or `gc` could not write the vector store; vectors already written are kept                                                                                                                                                                                                                                      | Check permissions and disk space of `.agent/memory-vectors`                                                                   | No                           |
+| `INDEX_BUSY`                                        | `prepare` or `gc`: another `prepare` or `gc` holds the index lock for over five seconds (`search`, `status` and `get` take no lock)                                                                                                                                                                                       | Retry; a long `prepare` can hold it for minutes                                                                               | Yes, 5 s                     |
+| `SOURCE_INVALID`                                    | A note or folder cannot be read. `files` lists the offending paths (repository-relative, first 20; `fileCount` is the total), each with a `reason`: `symlink`, `not_directory`, `not_regular_file`, `unreadable`, `invalid_filename`, `invalid_utf8`, `unprocessable`                                                     | Fix each listed path as `action` says, then `prepare`                                                                         | No                           |
+| `SOURCE_MISSING`                                    | `prepare` or `gc`: a source folder that held notes at the last `prepare` (its root marker, or before the first migration the v0.1.19 snapshot) is missing; `paths` names it; nothing was deleted                                                                                                                          | Restore it (from Git). If its notes were removed on purpose, `init` to recreate it, then `prepare`                            | No                           |
+| `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                                                                                                                                                         | Ask a shorter question                                                                                                        | No                           |
+| `PATH_NOT_FOUND`                                    | `search --path`: no indexed passage is at or under one or more of the prefixes, listed in `paths`                                                                                                                                                                                                                         | Check the prefix (repository-relative, case-sensitive), or search without `--path`                                            | No                           |
+| `PASSAGE_NOT_FOUND`                                 | `get`: an ID is not in the notes (`unknown_id`, listed in `passageIds`) or is not a passage ID (`malformed_id`)                                                                                                                                                                                                           | Search again and use its `passageId`s; IDs change when a note is edited and vanish when it is deleted                         | No                           |
+| `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                                                                                                                                                                 | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                                  | No                           |
+| `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid (`IGLO_MEMORY_CACHE`, `IGLO_MEMORY_CACHE_DIR`, `IGLO_MEMORY_PREPARE_MAX_USD`, `IGLO_MEMORY_AUTO_EMBED_CAP_USD`)                                                                                                                                                                    | Fix the variable                                                                                                              | No                           |
+| `CONFIG_INVALID`                                    | `.agent/memory.json` is missing or invalid                                                                                                                                                                                                                                                                                | `init`, or repair the file                                                                                                    | No                           |
+| `REPOSITORY_INVALID`                                | Not inside a Git worktree, nor (outside Git) a folder with `.agent/memory.json`; or a bare repository                                                                                                                                                                                                                     | Run from the worktree or notes folder; `init` there first                                                                     | No                           |
+| `ARGUMENT_INVALID`                                  | Bad command line                                                                                                                                                                                                                                                                                                          | See `--help`                                                                                                                  | No                           |
+| `INTERNAL_ERROR`                                    | An unexpected failure                                                                                                                                                                                                                                                                                                     | Retry once; report it if it repeats                                                                                           | No                           |
 
 Search retries a transient failure once per stage (or sends one backup
 request); `prepare` retries each embedding request up to four times. An error

@@ -9,8 +9,16 @@ import {
   readFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { resolveWorktree } from '@/src/repository';
-import { readConfig, validateConfig } from '@/src/config';
+import { resolveRoot, resolveWorktree } from '@/src/repository';
+import {
+  DEFAULT_RERANK_MODEL,
+  JUDGE_MODEL,
+  judgeModel,
+  readConfig,
+  rerankModel,
+  sourcesOf,
+  validateConfig,
+} from '@/src/config';
 
 const fixtures: string[] = [];
 function fixture() {
@@ -81,6 +89,44 @@ test('bare, absent, malformed and symlink markers fail', () => {
   expect(() => resolveWorktree(linked)).toThrow();
 });
 
+test('outside Git, init works in cwd and other commands in the nearest notes folder', () => {
+  const plain = fixture();
+  const nested = join(plain, 'a', 'b');
+  mkdirSync(nested, { recursive: true });
+  expect(resolveRoot(nested, 'init')).toEqual({ root: nested, git: false });
+  // No .agent/memory.json above: refused, as before.
+  expect(() => resolveRoot(nested, 'use')).toThrow('valid Git worktree');
+  mkdirSync(join(plain, '.agent'));
+  expect(() => resolveRoot(nested, 'use')).toThrow('valid Git worktree');
+  writeFileSync(join(plain, '.agent', 'memory.json'), '{}');
+  expect(resolveRoot(nested, 'use')).toEqual({ root: plain, git: false });
+  mkdirSync(join(plain, 'a', '.agent'));
+  writeFileSync(join(plain, 'a', '.agent', 'memory.json'), '{}');
+  expect(resolveRoot(nested, 'use')).toEqual({ root: join(plain, 'a'), git: false });
+  // Inside Git the worktree wins, as always, even over a nearer notes folder.
+  const root = repo();
+  const inner = join(root, 'pkg');
+  mkdirSync(join(inner, '.agent'), { recursive: true });
+  writeFileSync(join(inner, '.agent', 'memory.json'), '{}');
+  for (const command of ['init', 'use'] as const)
+    expect(resolveRoot(inner, command)).toEqual({ root, git: true });
+});
+
+test('a bare repository and an invalid marker stay refused outside a worktree', () => {
+  const bare = fixture();
+  admin(bare);
+  mkdirSync(join(bare, '.agent'));
+  writeFileSync(join(bare, '.agent', 'memory.json'), '{}');
+  for (const command of ['init', 'use'] as const) {
+    expect(() => resolveRoot(bare, command)).toThrow('valid Git worktree');
+    expect(() => resolveRoot(join(bare, 'refs'), command)).toThrow('valid Git worktree');
+  }
+  const broken = fixture();
+  writeFileSync(join(broken, '.git'), 'gitdir: /missing\n');
+  for (const command of ['init', 'use'] as const)
+    expect(() => resolveRoot(broken, command)).toThrow('valid Git worktree');
+});
+
 test('configuration read preserves bytes and ignores unsupported fields', () => {
   const root = repo();
   mkdirSync(join(root, '.agent'));
@@ -103,6 +149,39 @@ test('the supported reranker is accepted under its current and its earlier ID', 
     });
 });
 
+test('rerank and judge models can be replaced; the legacy rerank ID reads as the default', () => {
+  expect(
+    validateConfig({
+      project: 'p',
+      embedding: { model: 'm' },
+      retrieval: { model: 'cohere/rerank-v3.5' },
+      judge: { model: 'openai/gpt-7' },
+    }),
+  ).toEqual({
+    project: 'p',
+    embedding: { model: 'm' },
+    retrieval: { model: 'cohere/rerank-v3.5' },
+    judge: { model: 'openai/gpt-7' },
+  });
+  const config = validateConfig({ project: 'p', embedding: { model: 'm' } });
+  expect([rerankModel(config), judgeModel(config)]).toEqual([DEFAULT_RERANK_MODEL, JUDGE_MODEL]);
+});
+
+test('sources: valid folder lists are kept in order; none means the defaults', () => {
+  for (const sources of [
+    ['docs', 'adr'],
+    ['.agent/knowledge'],
+    ['notes/a b', 'notes/ä'],
+    ['.agent/inbox', 'gitx'],
+  ])
+    expect(validateConfig({ project: 'p', embedding: { model: 'm' }, sources }).sources).toEqual(
+      sources,
+    );
+  const config = validateConfig({ project: 'p', embedding: { model: 'm' } });
+  expect(config.sources).toBeUndefined();
+  expect(sourcesOf(config)).toEqual(['.agent/knowledge', '.agent/decisions']);
+});
+
 test('invalid configuration values fail', () => {
   for (const value of [
     null,
@@ -115,9 +194,38 @@ test('invalid configuration values fail', () => {
     { project: 'p', embedding: { model: 'm\0' } },
     { project: 'p', embedding: { model: 'm' }, retrieval: null },
     { project: 'p', embedding: { model: 'm' }, retrieval: {} },
-    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'cohere/rerank-v3.5' } },
-    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'voyageai/rerank-2.5 ' } },
-    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'mongodb/rerank-2.5-lite' } },
+    { project: 'p', embedding: { model: 'm' }, retrieval: { model: '' } },
+    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'a\nb' } },
+    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 3 } },
+    { project: 'p', embedding: { model: 'm' }, judge: null },
+    { project: 'p', embedding: { model: 'm' }, judge: {} },
+    { project: 'p', embedding: { model: 'm' }, judge: { model: ' ' } },
+    { project: 'p', embedding: { model: 'm' }, judge: { model: 'x\0' } },
+    ...[
+      null,
+      'docs',
+      [],
+      [''],
+      ['/docs'],
+      ['docs/'],
+      ['./docs'],
+      ['docs/./adr'],
+      ['docs//adr'],
+      ['../docs'],
+      ['docs/../adr'],
+      ['docs\\adr'],
+      [' docs'],
+      ['.'],
+      ['docs', 'docs'],
+      ['docs', 'docs/adr'],
+      ['docs/adr', 'docs'],
+      ['.agent'],
+      ['.agent/memory-vectors'],
+      ['.agent/memory-vectors/v1'],
+      ['.git'],
+      ['.git/hooks'],
+      [1],
+    ].map((sources) => ({ project: 'p', embedding: { model: 'm' }, sources })),
   ]) {
     expect(() => validateConfig(value)).toThrow('configuration');
   }

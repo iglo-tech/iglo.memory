@@ -3,6 +3,7 @@ import {
   constants,
   fstatSync,
   ftruncateSync,
+  lstatSync,
   openSync,
   readdirSync,
   readFileSync,
@@ -16,7 +17,7 @@ import { endianness } from 'node:os';
 import { DEFAULT_MODEL } from '@/src/config';
 import { CHUNKER, sha256 } from '@/src/chunks';
 import { AppError } from '@/src/errors';
-import { atomicWrite, directory, exists, missing, readBytes } from '@/src/files';
+import { atomicWrite, directory, missing, readBytes } from '@/src/files';
 import { checkedNorm, floatBytes, profileFor, type Profile } from '@/src/store';
 
 /**
@@ -33,8 +34,8 @@ import { checkedNorm, floatBytes, profileFor, type Profile } from '@/src/store';
  * branches that embed the same passage add two names, never one name twice, so
  * Git merges them without a conflict; readers take the lexicographically first
  * valid file. Beside the vectors, `<key>.skip` records a passage the provider
- * cannot embed (`SkipReason`), and `roots/knowledge` and `roots/decisions` that
- * a source root held notes when the store was last prepared.
+ * cannot embed (`SkipReason`), and a file in `roots/` (`markerName`) that a
+ * source root held notes when the store was last prepared.
  */
 export const LAYOUT = 'v1';
 export const VECTORS_DIRECTORY = '.agent/memory-vectors';
@@ -42,8 +43,6 @@ export const VECTORS_DIRECTORY = '.agent/memory-vectors';
 export const GITATTRIBUTES_LINE = '.agent/memory-vectors/** binary -diff';
 export type SkipReason = 'input_too_large' | 'provider_rejected';
 const SKIP_REASONS: readonly SkipReason[] = ['input_too_large', 'provider_rejected'];
-export const SOURCE_ROOTS = ['knowledge', 'decisions'] as const;
-export type SourceRoot = (typeof SOURCE_ROOTS)[number];
 
 const VECTOR_FILE = /^([a-f0-9]{64})\.([a-f0-9]{8})\.f32$/;
 const SKIP_FILE = /^([a-f0-9]{64})\.skip$/;
@@ -92,6 +91,8 @@ function list(path: string, shown: string): string[] | null {
     return readdirSync(path);
   } catch (error) {
     if (error instanceof AppError) throw error;
+    // Removed since it was opened (search reads while gc may delete): absent.
+    if (missing(error)) return null;
     invalidDirectory(shown);
   } finally {
     closeSync(fd);
@@ -194,14 +195,26 @@ export type VectorStore = {
   /** The vector length: fixed by the profile, else that of the valid files. */
   dimensions: number | null;
 };
+/** Options of `readStore`, for tests. */
+export type ReadOptions = {
+  /** Called with a bucket's name right after it is listed, before its files are read. */
+  listed?: (bucket: string) => void;
+};
 /**
  * Reads the stored vectors and skip markers of `keys`, listing only the
  * buckets they fall in. Each file is checked in name order (see
  * `readVectorFile`); invalid ones are reported, and the first valid one of a
  * key wins. Two valid files of different lengths, possible only when the
- * profile does not fix the length, fail with INDEX_INVALID naming both.
+ * profile does not fix the length, fail with INDEX_INVALID naming both. It
+ * takes no lock: a file or folder that vanishes while it reads (`gc` deleted
+ * it) reads as absent, never as invalid.
  */
-export function readStore(root: string, profile: Profile, keys: Iterable<string>): VectorStore {
+export function readStore(
+  root: string,
+  profile: Profile,
+  keys: Iterable<string>,
+  options: ReadOptions = {},
+): VectorStore {
   const store: VectorStore = {
     vectors: new Map(),
     skips: new Map(),
@@ -216,6 +229,7 @@ export function readStore(root: string, profile: Profile, keys: Iterable<string>
   for (const [bucket, wanted] of [...buckets].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const names = list(join(folder, bucket), relative(profile, bucket));
     if (!names) continue;
+    options.listed?.(bucket);
     const keySet = new Set(wanted);
     const files = new Map<string, string[]>();
     for (const name of names) {
@@ -312,11 +326,25 @@ export function writeSkip(root: string, profile: Profile, key: string, reason: S
   }
 }
 
-/** The source roots the store records as holding notes under `profile`. */
-export function rootMarkers(root: string, profile: Profile): Set<SourceRoot> {
+/**
+ * The name of a source root's marker in `roots/`: `knowledge` and `decisions`
+ * for the default roots (as v0.2.0 wrote them), otherwise `source-` and the
+ * first 16 hex digits of the SHA-256 of the root's repository-relative path,
+ * so any configured path makes one flat, portable file name.
+ */
+export function markerName(source: string): string {
+  const name = source.startsWith('.agent/') ? source.slice('.agent/'.length) : '';
+  return (DEFAULT_ROOT_MARKERS as readonly string[]).includes(name)
+    ? name
+    : 'source-' + sha256(source).slice(0, 16);
+}
+const DEFAULT_ROOT_MARKERS = ['knowledge', 'decisions'] as const;
+const MARKER = /^(?:knowledge|decisions|source-[a-f0-9]{16})$/;
+/** The marker names the store records as holding notes under `profile`. */
+export function rootMarkers(root: string, profile: Profile): Set<string> {
   const folder = profileFolder(root, profile);
-  const names = folder && list(join(folder, 'roots'), relative(profile, 'roots'));
-  return new Set(SOURCE_ROOTS.filter((name) => names?.includes(name)));
+  const names = folder ? list(join(folder, 'roots'), relative(profile, 'roots')) : null;
+  return new Set((names ?? []).filter((name) => MARKER.test(name)));
 }
 /**
  * Fails with SOURCE_MISSING, before anything is deleted, when a source root
@@ -325,26 +353,27 @@ export function rootMarkers(root: string, profile: Profile): Set<SourceRoot> {
  */
 export function checkRoots(root: string, profile: Profile, missingRoots: readonly string[]) {
   const markers = rootMarkers(root, profile);
-  if (missingRoots.some((path) => markers.has(path.slice('.agent/'.length) as SourceRoot)))
-    throw new AppError('SOURCE_MISSING');
+  const lost = missingRoots.filter((path) => markers.has(markerName(path)));
+  if (lost.length) throw new AppError('SOURCE_MISSING', { paths: lost });
 }
 /**
- * Records which roots hold notes: a marker for a present root with at least one
- * unit, none for a present root without; a missing root keeps its marker.
+ * Records which roots hold notes: a marker for a present root with at least
+ * one unit, none for a present root without; a missing root keeps its marker.
+ * Markers of roots no longer configured are left alone: they guard nothing.
  */
 export function writeRootMarkers(
   root: string,
   profile: Profile,
-  units: Record<SourceRoot, number>,
+  units: ReadonlyMap<string, number>,
   missingRoots: readonly string[],
 ) {
   const folder = join(ensureProfile(root, profile), 'roots');
   try {
     directory(folder, true);
-    for (const name of SOURCE_ROOTS) {
-      if (missingRoots.includes(`.agent/${name}`)) continue;
-      const path = join(folder, name);
-      if (units[name] > 0) atomicWrite(path, '');
+    for (const [source, count] of units) {
+      if (missingRoots.includes(source)) continue;
+      const path = join(folder, markerName(source));
+      if (count > 0) atomicWrite(path, '');
       else
         try {
           unlinkSync(path);
@@ -436,20 +465,49 @@ export function collect(
 
 /**
  * Adds `GITATTRIBUTES_LINE` to the repository's `.gitattributes` unless a line
- * already says it, creating the file if needed (never through a symlink).
- * Returns a function that undoes the change, or null when nothing changed.
+ * already says it, creating the file if needed. A `.gitattributes` that is a
+ * symlink or not a regular file is never followed or written: it is left as
+ * it is, `warn` is told, and nothing changes (`init` and `prepare` alike; the
+ * line only keeps vector files out of diffs). Returns a function that undoes
+ * the change, or null when nothing changed. Other I/O errors throw.
  */
-export function ensureGitattributes(root: string): (() => void) | null {
+export function ensureGitattributes(
+  root: string,
+  warn: (message: string) => void = () => {},
+): (() => void) | null {
   const path = join(root, '.gitattributes');
-  const existed = exists(path);
-  const fd = openSync(
-    path,
-    constants.O_RDWR | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW,
-    0o644,
-  );
+  const skip = () => {
+    warn(
+      `.gitattributes is a symlink or not a regular file, so iglo.memory left it alone. Add the line "${GITATTRIBUTES_LINE}" where it points, if you want vector files out of diffs.`,
+    );
+    return null;
+  };
+  let existed = true;
+  try {
+    if (!lstatSync(path).isFile()) return skip();
+  } catch (error) {
+    if (!missing(error)) throw error;
+    existed = false;
+  }
+  let fd: number;
+  try {
+    fd = openSync(
+      path,
+      constants.O_RDWR |
+        constants.O_CREAT |
+        constants.O_APPEND |
+        constants.O_NOFOLLOW |
+        constants.O_NONBLOCK,
+      0o644,
+    );
+  } catch (error) {
+    // Swapped for a symlink since the check: still never followed.
+    if (error instanceof Error && 'code' in error && error.code === 'ELOOP') return skip();
+    throw error;
+  }
   try {
     const stat = fstatSync(fd);
-    if (!stat.isFile()) throw new Error('Invalid .gitattributes');
+    if (!stat.isFile()) return skip();
     const text = readFileSync(fd, 'utf8');
     if (text.split(/\r?\n/).some((line) => line.trim() === GITATTRIBUTES_LINE)) return null;
     writeSync(fd, (text && !text.endsWith('\n') ? '\n' : '') + GITATTRIBUTES_LINE + '\n');

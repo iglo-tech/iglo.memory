@@ -1,34 +1,39 @@
 ---
 name: iglo-memory
-description: Search and maintain this repository's project memory with the iglo.memory CLI. Use before answering questions about how the project works or why it was built this way, and after adding or changing notes in .agent/knowledge or .agent/decisions.
+description: Search and maintain this repository's project memory with the iglo.memory CLI. Use before answering questions about how the project works or why it was built this way, and after adding or changing notes in the indexed folders (.agent/knowledge and .agent/decisions unless .agent/memory.json lists other sources).
 ---
 
 # iglo.memory
 
-`iglo.memory` searches the Markdown notes in `.agent/` of the current Git
-worktree. Every command prints one JSON object on stdout and exits 0 on
-success, 1 on error. Progress and prompts go to stderr; ignore them.
+`iglo.memory` searches the Markdown notes of the current Git worktree, or,
+outside Git, of the nearest folder up that holds `.agent/memory.json` (a plain
+notes folder works too). Every command prints one JSON object on stdout and
+exits 0 on success, 1 on error. Progress and prompts go to stderr; ignore them.
 
 ## Folders
 
 - `.agent/knowledge/`: verified, canonical facts about the project. Indexed.
 - `.agent/decisions/`: decisions and their reasons. Indexed.
+- When `.agent/memory.json` has `sources` (for example `["docs", "adr"]`),
+  those folders are indexed instead of the two above. Write notes where
+  `sources` points; `--path` prefixes and `source` fields use those paths.
 - `.agent/inbox/`: unverified notes. Never indexed. Write a note here when you
   are not sure it is true; a human (or you, once it is confirmed) moves it to
   `knowledge/` or `decisions/`, then runs `prepare`.
 - `.agent/memory-vectors/`: one vector file per passage, written by
   `prepare`. Commit it with the notes; never edit it by hand.
-- `.agent/memory.json`: configuration. Do not edit it unless asked.
+- `.agent/memory.json`: configuration (`sources`, models). Do not edit it
+  unless asked.
 
 ## Commands
 
 - `iglo.memory init --no-credentials`: once per repository, without a
-  terminal. Creates the folders, config and `.gitattributes` line; never
-  asks for a key. (`iglo.memory init` without the flag also sets up a key,
+  terminal. Creates the folders, config and (in Git) the `.gitattributes`
+  line; never asks for a key. Outside Git it sets up the current folder. (`iglo.memory init` without the flag also sets up a key,
   interactively; leave that to the person.) Search and `prepare` need a key:
   `OPENROUTER_API_KEY` or a saved one.
-- `iglo.memory prepare`: after you add, change or remove notes in `knowledge/`
-  or `decisions/`. Embeds only what changed and writes it to
+- `iglo.memory prepare`: after you add, change or remove notes in the indexed
+  folders. Embeds only what changed and writes it to
   `.agent/memory-vectors/`; commit that folder with the notes. Check
   `skippedDocuments` (notes it could not index). `migratedFromV4` > 0 means
   it moved an old v0.1 index: commit `.agent/memory-vectors` and
@@ -52,7 +57,8 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
   cut off (`…`) or you need the rest of the passage. No key, no network. A
   passage edited or deleted since the search is `PASSAGE_NOT_FOUND`: search
   again.
-- `iglo.memory status`: what is indexed. `stale: true` means some notes have
+- `iglo.memory status`: what is indexed. Like `search` and `get`, it only
+  reads and runs fine alongside a `prepare` (no `INDEX_BUSY`). `stale: true` means some notes have
   no committed vector (`index.unembedded`): run `prepare` and commit.
   `credentials.source` says whether a key is available (`missing` or
   `invalid` means provider calls will fail).
@@ -75,8 +81,9 @@ success, 1 on error. Progress and prompts go to stderr; ignore them.
 - `confidence`: `high` means the best passage clearly answers. `low` means it
   only just passed, or a model judged it to answer: read the passages before
   relying on them. `unrated` means no calibrated check ran (another embedding
-  model, some notes without vectors, or a degraded search): treat the results
-  as candidates.
+  model, a `retrieval.model` or `judge.model` set in `.agent/memory.json`,
+  some notes without vectors, or a degraded search): treat the results as
+  candidates.
 - `found: false`, `reason: "no_relevant_passages"`: the notes do not answer
   the question. Say so; do not guess from near misses. `reason:
 "empty_index"`: there are no notes yet.
@@ -108,7 +115,8 @@ times. If it is false, retrying will fail the same way: take the action or
 tell the person. Never print or ask for the key in chat.
 
 - Wait and retry: `RATE_LIMITED`, `PROVIDER_UNAVAILABLE`, `PROVIDER_TIMEOUT`,
-  `NETWORK_UNAVAILABLE`, `SEARCH_TIMEOUT`, `INDEX_BUSY`, and
+  `NETWORK_UNAVAILABLE`, `SEARCH_TIMEOUT`, `INDEX_BUSY` (only `prepare` and
+  `gc`: another one is running), and
   `EMBEDDING_FAILED`, `RERANK_FAILED`, `EXPANSION_FAILED` or `JUDGE_FAILED`
   when `retryable` is true (an invalid reply).
 - Follow `action`, then `iglo.memory prepare`, then retry: `INDEX_INVALID`
@@ -123,9 +131,11 @@ tell the person. Never print or ask for the key in chat.
 - Fix the input or the notes: `QUERY_TOO_LARGE` (shorter question),
   `SOURCE_INVALID` (a symlink, unreadable or non-UTF-8 note or file name: `files` lists
   each path with its `reason`; fix those, then `prepare`), `SOURCE_MISSING`
-  (`prepare` or `gc`: a notes folder that had notes is gone; nothing was
-  deleted), `CONFIG_INVALID` (run `init`),
-  `REPOSITORY_INVALID` (run inside the worktree), `ARGUMENT_INVALID` (also a
+  (`prepare` or `gc`: a notes folder that had notes is gone, named in
+  `paths`; nothing was deleted), `CONFIG_INVALID` (run `init`, or fix
+  `.agent/memory.json`, such as an invalid `sources` list),
+  `REPOSITORY_INVALID` (run inside the worktree, or outside Git inside a
+  folder set up with `init`), `ARGUMENT_INVALID` (also a
   `--path` that is absolute or has `..`, or `-n` outside 1 to 8),
   `PATH_NOT_FOUND` (no indexed note under a `--path` prefix, listed in
   `paths`: fix it, or search without `--path`).
