@@ -1,7 +1,6 @@
 // `get` returns the stored passage behind a search result's passageId: the
 // whole text, which a 400-code-point snippet can cut, and its coordinates. It
-// reads the snapshot only (docs/decisions.md, "get <passageId> returns the
-// stored passage").
+// scans the notes as they are now: no vector, no key, no provider call.
 import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +9,7 @@ import { describeError } from '@/src/errors';
 import { get } from '@/src/get';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
-import { readSnapshot } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
 import { cleanup, cli, fixture, repository } from '@/test/helpers';
 
 afterEach(cleanup);
@@ -39,16 +38,16 @@ async function prepared(note = NOTE) {
   await prepare(root, config, embedding, noCredential);
   return root;
 }
-async function failure(operation: Promise<unknown>) {
+async function failure(operation: () => unknown) {
   try {
-    await operation;
+    await operation();
   } catch (error) {
     return describeError(error);
   }
   throw new Error('unexpected success');
 }
 const passageWith = (root: string, text: string) =>
-  readSnapshot(root, config).chunks.find((chunk) => chunk.text.includes(text))!;
+  buildIndex(root, config).index.chunks.find((chunk) => chunk.text.includes(text))!;
 
 test('get returns the whole stored passage behind a cut search snippet', async () => {
   const root = await prepared();
@@ -63,9 +62,9 @@ test('get returns the whole stored passage behind a cut search snippet', async (
   const [top] = searched.results;
   expect(top!.heading).toBe('Rotacja');
   expect(top!.snippet).not.toContain('Warunek końcowy');
-  const result = await get(root, config, [top!.passageId]);
-  const snapshot = readSnapshot(root, config);
-  expect(result.preparedAt).toBe(snapshot.preparedAt);
+  const result = get(root, config, [top!.passageId]);
+  expect(result.responseVersion).toBe(3);
+  expect(result).not.toHaveProperty('preparedAt');
   expect(result.passages).toHaveLength(1);
   const [passage] = result.passages;
   expect(passage).toMatchObject({
@@ -87,13 +86,13 @@ test('get returns the whole stored passage behind a cut search snippet', async (
 test('a passage of list items comes back whole; item IDs are not passage IDs', async () => {
   const root = await prepared();
   const list = passageWith(root, 'drugi punkt');
-  const [passage] = (await get(root, config, [list.passageId])).passages;
+  const [passage] = get(root, config, [list.passageId]).passages;
   for (const item of ['pierwszy punkt', 'drugi punkt', 'trzeci punkt'])
     expect(passage!.text).toContain(item);
   // Search folds an item into its passage, so it never returns an item's ID.
-  const item = readSnapshot(root, config).items.find((unit) => unit.parent === list.passageId)!;
+  const item = buildIndex(root, config).index.items.find((unit) => unit.parent === list.passageId)!;
   expect(item).toBeDefined();
-  expect(await failure(get(root, config, [item.passageId]))).toMatchObject({
+  expect(await failure(() => get(root, config, [item.passageId]))).toMatchObject({
     code: 'PASSAGE_NOT_FOUND',
     reason: 'unknown_id',
     passageIds: [item.passageId],
@@ -105,10 +104,10 @@ test('several IDs: in the order asked, each once; one unknown ID fails the call'
   const root = await prepared();
   const rotation = passageWith(root, 'rotujemy').passageId;
   const coffee = passageWith(root, 'V60').passageId;
-  const result = await get(root, config, [coffee, rotation, coffee]);
+  const result = get(root, config, [coffee, rotation, coffee]);
   expect(result.passages.map((passage) => passage.passageId)).toEqual([coffee, rotation]);
   const unknown = 'sha256:' + '0'.repeat(64);
-  const error = await failure(get(root, config, [rotation, unknown]));
+  const error = await failure(() => get(root, config, [rotation, unknown]));
   expect(error).toMatchObject({
     code: 'PASSAGE_NOT_FOUND',
     reason: 'unknown_id',
@@ -120,47 +119,52 @@ test('several IDs: in the order asked, each once; one unknown ID fails the call'
 test('a malformed ID is rejected without being echoed', async () => {
   const root = await prepared();
   for (const id of ['DUMMY_SECRET', 'sha256:ABC', 'sha256:' + 'a'.repeat(63), '']) {
-    const error = await failure(get(root, config, [id]));
+    const error = await failure(() => get(root, config, [id]));
     expect(error).toMatchObject({ code: 'PASSAGE_NOT_FOUND', reason: 'malformed_id' });
     expect(error).not.toHaveProperty('passageIds');
     expect(JSON.stringify(error)).not.toContain('DUMMY_SECRET');
   }
 });
 
-test('an ID from before a re-prepare of a changed note is not found', async () => {
+test('an ID of a passage edited since search returned it is not found', async () => {
   const root = await prepared();
   const before = passageWith(root, 'rotujemy').passageId;
+  // No prepare needed: get reads the notes as they are now.
   writeFileSync(
     join(root, '.agent/knowledge/auth.md'),
     NOTE.replace('Warunek końcowy', 'Nowy warunek'),
   );
-  await prepare(root, config, embedding, noCredential);
-  expect(await failure(get(root, config, [before]))).toMatchObject({
+  expect(await failure(() => get(root, config, [before]))).toMatchObject({
     code: 'PASSAGE_NOT_FOUND',
     reason: 'unknown_id',
   });
   const after = passageWith(root, 'rotujemy').passageId;
   expect(after).not.toBe(before);
-  expect((await get(root, config, [after])).passages[0]!.text).toContain('Nowy warunek');
+  expect(get(root, config, [after]).passages[0]!.text).toContain('Nowy warunek');
 });
 
-test('no index, or an empty one, is a structured error', async () => {
+test('without notes, or before any prepare, an ID is simply not found', async () => {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
   mkdirSync(join(root, '.agent/decisions'));
   const id = 'sha256:' + 'a'.repeat(64);
-  expect(await failure(get(root, config, [id]))).toMatchObject({ code: 'INDEX_NOT_READY' });
-  await prepare(root, config, embedding, noCredential);
-  expect(await failure(get(root, config, [id]))).toMatchObject({ code: 'PASSAGE_NOT_FOUND' });
+  expect(await failure(() => get(root, config, [id]))).toMatchObject({
+    code: 'PASSAGE_NOT_FOUND',
+  });
+  // An unprepared note is found: get needs no vectors.
+  writeFileSync(join(root, '.agent/knowledge/auth.md'), NOTE);
+  const rotation = passageWith(root, 'rotujemy').passageId;
+  expect(get(root, config, [rotation]).passages[0]!.text).toContain(ROTATION);
 });
 
-test('the CLI reads only the snapshot: no key, no network, no source file', async () => {
+test('the CLI reads only the notes: no key, no network, no vector', async () => {
   const root = await prepared();
   const id = passageWith(root, 'rotujemy').passageId;
-  // The note is gone and no key exists; a provider request would also fail.
-  rmSync(join(root, '.agent/knowledge/auth.md'));
+  // The vectors are gone and no key exists; a provider request would also fail.
+  rmSync(join(root, '.agent/memory-vectors'), { recursive: true });
   const result = await cli(root, fixture(), ['get', id]);
   expect(result.exit).toBe(0);
+  expect(result.value.responseVersion).toBe(3);
   expect(result.value.passages[0].text).toContain(ROTATION);
   // And in process: a fetch that throws is never reached.
   const fetch = globalThis.fetch;
@@ -173,7 +177,7 @@ test('the CLI reads only the snapshot: no key, no network, no source file', asyn
     { preconnect: () => {} },
   );
   try {
-    expect((await get(root, config, [id])).passages[0]!.text).toContain(ROTATION);
+    expect(get(root, config, [id]).passages[0]!.text).toContain(ROTATION);
   } finally {
     globalThis.fetch = fetch;
   }
@@ -181,4 +185,8 @@ test('the CLI reads only the snapshot: no key, no network, no source file', asyn
   const unknown = await cli(root, fixture(), ['get', 'sha256:' + 'b'.repeat(64)]);
   expect(unknown.exit).toBe(1);
   expect(unknown.value.error.code).toBe('PASSAGE_NOT_FOUND');
+  // A deleted note's passages are gone with it.
+  rmSync(join(root, '.agent/knowledge/auth.md'));
+  const deleted = await cli(root, fixture(), ['get', id]);
+  expect(deleted.value.error).toMatchObject({ code: 'PASSAGE_NOT_FOUND', reason: 'unknown_id' });
 });

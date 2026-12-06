@@ -20,6 +20,13 @@
   heuristic (a `performance.now() + N` deadline, a short `Bun.sleep` or
   `setTimeout`, an elapsed-time `toBeLessThan`); mark the file serial, or end
   that line with `// check.sh: parallel-ok <reason>` if it cannot race.
+- The index is built in memory at startup from the notes and the committed
+  vectors in `.agent/memory-vectors/v1/` (docs/how-it-works.md, "Index");
+  only `prepare` and `gc` write there. Search outputs carry `index.buildMs`,
+  a time: zero it before comparing two outputs in a test.
+- To rerun the retrieval evaluation on v0.1 evaluation roots, run the new
+  `prepare` on each root first: it migrates `.agent/memory-index/` into the
+  v1 store with no provider call, so cached captures stay at $0.
 - Keep durable decisions and reproduction instructions in `docs/`. Keep run
   logs and task state outside tracked project files; do not commit `.ai/work`.
 

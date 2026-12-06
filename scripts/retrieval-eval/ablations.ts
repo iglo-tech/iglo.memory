@@ -7,7 +7,7 @@ import { expansionRequest, parseExpansion } from '@/src/expansion';
 import { excerpt } from '@/src/presentation';
 import { parseRerank, rerankRequest } from '@/src/rerank';
 import { fuseCandidates, originalCandidates } from '@/src/search';
-import type { Snapshot, StoredChunk } from '@/src/store';
+import type { Index, StoredChunk } from '@/src/store';
 import { budgetFor } from '@/src/token-budget';
 
 type Candidate = { chunk: StoredChunk; score: number };
@@ -19,7 +19,7 @@ const norm = (values: ArrayLike<number>) =>
 
 /** Pinned baseline scoring on shared v2 passages/Qwen inputs; not native baseline. */
 export function adaptedBaseline(
-  snapshot: Snapshot,
+  snapshot: Index,
   vectors: ReadonlyMap<string, ArrayLike<number>>,
   query: string,
   queryVector: number[],
@@ -65,10 +65,9 @@ export function adaptedBaseline(
     .slice(0, 8);
 }
 
-export function presentAblation(snapshot: Snapshot, query: string, candidates: Candidate[]) {
+export function presentAblation(snapshot: Index, query: string, candidates: Candidate[]) {
   return {
     query,
-    preparedAt: snapshot.preparedAt,
     responseVersion: 2,
     scoreKind: 'ordinal',
     retrievalRevision: 'qwen-luna-voyage-v2',
@@ -100,7 +99,7 @@ function canonical(value: unknown): string {
 
 /** Admit only exact saved payloads; all current production parsers remain authoritative. */
 export async function controlledInputs(
-  snapshot: Snapshot,
+  snapshot: Index,
   config: Config,
   query: string,
   requests: unknown,
@@ -127,7 +126,7 @@ export async function controlledInputs(
       input,
       config.embedding.model,
       'offline',
-      snapshot.profile.dimensions!,
+      snapshot.profile.dimensions ?? undefined,
       Object.assign(
         async (_url: RequestInfo | URL, init?: RequestInit) =>
           Response.json(take('embeddings', JSON.parse(String(init?.body)))),
@@ -162,7 +161,7 @@ export async function controlledInputs(
 }
 
 export function controlledCandidates(
-  snapshot: Snapshot,
+  snapshot: Index,
   vectors: ReadonlyMap<string, ArrayLike<number>>,
   query: string,
   inputs: Awaited<ReturnType<typeof controlledInputs>>,
@@ -190,7 +189,7 @@ export function ablationDocuments(config: Config, candidates: Candidate[]) {
 }
 
 export function rerankedAblation(
-  snapshot: Snapshot,
+  snapshot: Index,
   query: string,
   candidates: Candidate[],
   scores: { index: number; score: number }[],

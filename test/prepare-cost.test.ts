@@ -1,16 +1,28 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formattedInput } from '@/src/chunks';
 import { readConfig } from '@/src/config';
 import { AppError } from '@/src/errors';
 import { PaidCache } from '@/src/paid-cache';
 import { prepare } from '@/src/prepare';
-import { indexPath, readSnapshot } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
+import { status } from '@/src/search';
 import { budgetFor } from '@/src/token-budget';
 import { cleanup, fixture, repository } from '@/test/helpers';
 
 afterEach(cleanup);
+
+/** Every file of the committed store, by path under .agent/memory-vectors. */
+function storeFiles(root: string, suffix = '') {
+  try {
+    return (readdirSync(join(root, '.agent/memory-vectors'), { recursive: true }) as string[])
+      .filter((path) => path.endsWith(suffix) && /\.(f32|skip)$/.test(path))
+      .sort();
+  } catch {
+    return [];
+  }
+}
 
 function project(files: Record<string, string>) {
   const root = repository();
@@ -79,7 +91,7 @@ test('preflight rejects an over-cap prepare before any request or credential', a
   expect((failure as AppError).details).toMatchObject({ capUsd: 0, inputs: 52 });
   expect(upstream.sent).toHaveLength(0);
   expect(asked).toBe(false);
-  expect(existsSync(join(indexPath(root), 'snapshot.json'))).toBe(false);
+  expect(storeFiles(root)).toEqual([]);
 });
 
 test('fresh storage reuses cached vectors, and an edit re-pays only its own passages', async () => {
@@ -89,7 +101,7 @@ test('fresh storage reuses cached vectors, and an edit re-pays only its own pass
   expect(first).toMatchObject({ chunks: 52, embeddedVectors: 52, cachedVectors: 0 });
   expect(first.cost).toMatchObject({ spentUsd: 0.000052, requests: 2, unknownCostRequests: 0 });
   expect(upstream.inputs()).toHaveLength(52);
-  // A second worktree with its own empty index: nothing is paid again.
+  // A second worktree without the committed store: nothing is paid again.
   const second = await run(project(FILES), new PaidCache(directory), upstream.fetch);
   expect(second).toMatchObject({ embeddedVectors: 0, cachedVectors: 52 });
   expect(second.cost).toMatchObject({ estimatedUsd: 0, spentUsd: 0, requests: 0 });
@@ -99,7 +111,7 @@ test('fresh storage reuses cached vectors, and an edit re-pays only its own pass
   const root = project(edited);
   const third = await run(root, new PaidCache(directory), upstream.fetch);
   expect(third).toMatchObject({ embeddedVectors: 1, cachedVectors: 51 });
-  const changed = readSnapshot(root, readConfig(root)).chunks.filter((chunk) =>
+  const changed = buildIndex(root, readConfig(root)).index.chunks.filter((chunk) =>
     chunk.text.includes('Changed.'),
   );
   expect(upstream.sent.at(-1)).toEqual([formattedInput('cost', changed[0]!)]);
@@ -121,7 +133,7 @@ test('an aborted prepare resumes in fresh storage without paying twice', async (
   expect(resumed.inputs().toSorted()).toEqual(failing.sent[1]!.toSorted());
 });
 
-test('a document the provider rejects is skipped and reported; the rest publish', async () => {
+test('a document the provider rejects is skipped, reported and marked; the rest are written', async () => {
   const files = { ...FILES, 'bad.md': '# Bad\n\nPOISON passage.\n' };
   const upstream = provider((inputs) =>
     inputs.some((input) => input.includes('POISON')) ? 400 : undefined,
@@ -131,19 +143,38 @@ test('a document the provider rejects is skipped and reported; the rest publish'
   expect(result.skippedDocuments).toEqual([
     { source: '.agent/knowledge/bad.md', reason: 'provider_rejected' },
   ]);
-  expect(result).toMatchObject({ documents: 2, chunks: 52, embeddedVectors: 52 });
-  const snapshot = readSnapshot(root, readConfig(root));
-  expect(snapshot.sources.map((source) => source.source)).toEqual([
+  expect(result).toMatchObject({ documents: 2, chunks: 52, embeddedVectors: 52, written: 52 });
+  const index = buildIndex(root, readConfig(root)).index;
+  expect(index.sources.map((source) => source.source)).toEqual([
     '.agent/knowledge/a.md',
     '.agent/knowledge/b.md',
   ]);
+  // The rejected passage has a skip marker with its reason, in a fixed form.
+  const skips = storeFiles(root, '.skip');
+  expect(skips).toHaveLength(1);
+  expect(readFileSync(join(root, '.agent/memory-vectors', skips[0]!), 'utf8')).toBe(
+    'provider_rejected\n',
+  );
+  // status reports it, and the index is not stale for it.
+  expect(await status(root, readConfig(root), () => ({ source: 'missing' }))).toMatchObject({
+    stale: false,
+    index: { unembedded: 0, skipped: 1 },
+    skippedDocuments: [{ source: '.agent/knowledge/bad.md', reason: 'provider_rejected' }],
+  });
+  // Another prepare honors the marker: nothing is sent, the document stays skipped.
+  const again = provider(() => 400);
+  const rerun = await run(root, new PaidCache(join(fixture(), 'cache')), again.fetch);
+  expect(again.sent).toHaveLength(0);
+  expect(rerun).toMatchObject({ embeddedVectors: 0, written: 0, removed: 0 });
+  expect(rerun.skippedDocuments).toEqual(result.skippedDocuments);
+  expect(storeFiles(root, '.skip')).toEqual(skips);
 });
 
-test('a provider that rejects everything fails prepare and keeps the published snapshot', async () => {
+test('a provider that rejects everything fails prepare, deletes nothing and marks nothing', async () => {
   const root = project(FILES);
   const cache = new PaidCache(join(fixture(), 'cache'));
   await run(root, cache, provider().fetch);
-  const before = readSnapshot(root, readConfig(root));
+  const before = storeFiles(root);
   writeFileSync(join(root, '.agent/knowledge/a.md'), sections('gamma', 30));
   writeFileSync(join(root, '.agent/knowledge/c.md'), '# Single\n\nOne passage.\n');
   // A model or request problem looks like invalid input; nothing is ever accepted.
@@ -151,7 +182,7 @@ test('a provider that rejects everything fails prepare and keeps the published s
   const error = await run(root, cache, upstream.fetch).catch((e: unknown) => e);
   expect(error).toBeInstanceOf(AppError);
   expect((error as AppError).code).toBe('EMBEDDING_FAILED');
-  expect(readSnapshot(root, readConfig(root))).toEqual(before);
+  expect(storeFiles(root)).toEqual(before);
   // Isolation stops after three rejected inputs instead of bisecting every batch.
   expect(upstream.sent.filter((batch) => batch.length === 1)).toHaveLength(3);
 });
@@ -170,7 +201,7 @@ test('a lone rejected input cannot be told from a provider failure', async () =>
     reason: 'provider_rejected',
     sources: ['.agent/knowledge/only.md'],
   });
-  expect(existsSync(join(indexPath(root), 'snapshot.json'))).toBe(false);
+  expect(storeFiles(root)).toEqual([]);
 });
 
 test('an oversized document is split into passages that each fit the model', async () => {

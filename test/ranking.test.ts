@@ -1,16 +1,15 @@
 import { expect, test } from 'bun:test';
 import { chunkSource, compareUtf8 } from '@/src/chunks';
-import { profileFor, vectorName, type Snapshot } from '@/src/store';
+import { profileFor, type Index } from '@/src/store';
+import { vectorKey } from '@/src/vectors';
 import { originalCandidates, fuseCandidates } from '@/src/search';
 import { buildLexical } from '@/src/lexical';
 
 test('original hybrid keeps identifiers and multiple passages with deterministic ties', () => {
   const profile = profileFor('fixture', 2);
-  const snapshot: Snapshot = {
-    schemaVersion: 4,
+  const snapshot: Index = {
     project: 'p',
     profile,
-    preparedAt: new Date().toISOString(),
     documents: 12,
     chunks: [],
     sources: [],
@@ -30,13 +29,13 @@ test('original hybrid keeps identifiers and multiple passages with deterministic
     );
     snapshot.sources.push(parsed.document);
     for (const chunk of parsed.chunks) {
-      const vector = vectorName(profile, chunk.chunkHash);
-      snapshot.chunks.push({ ...chunk, vector, vectorHash: 'sha256:' + 'a'.repeat(64) });
+      const vector = vectorKey(profile, chunk.chunkHash);
+      snapshot.chunks.push({ ...chunk, vector });
       vectors.set(vector, [1, 0]);
     }
   }
   snapshot.lexical = buildLexical(snapshot.chunks);
-  const top = (input: Snapshot) =>
+  const top = (input: Index) =>
     fuseCandidates(originalCandidates(input, vectors, 'refresh_token', [1, 0]))
       .slice(0, 8)
       .map(({ chunk }) => chunk);
@@ -62,7 +61,6 @@ test('protected fusion preserves original top eights and fills with soft file di
       end: i * 4 + 4,
       passageId: `p${i}`,
       vector: '',
-      vectorHash: '',
     },
     score: 100 - i,
   });

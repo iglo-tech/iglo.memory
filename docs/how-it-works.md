@@ -12,7 +12,9 @@ executable does not prevent worktree discovery. Every command writes one JSON
 object to stdout. `--help` (also `-h` or `help`) prints a usage object and exits 0. Prompts and progress use stderr. For `search` only, `--` ends options, so
 `search -- "<query>"` accepts a query that starts with `-`; `search` also takes
 `--path <prefix>` and `-n <k>` ([scope and count](#scope-and-result-count)).
-Unknown options are rejected. Errors are JSON objects of the form
+Unknown options are rejected. Every successful command's object carries
+`responseVersion: 3` (version 3 replaced the stored snapshot with the
+committed vector store in v0.2.0; `search` carried version 2 before). Errors are JSON objects of the form
 `{"error":{"code","message","action","retryable"}}`, with `retryAfterSeconds`
 when a retry may help and fixed-vocabulary details such as `stage` and
 `reason`, and exit with status 1. Success, including `found: false`, exits 0.
@@ -20,11 +22,18 @@ when a retry may help and fixed-vocabulary details such as `stage` and
 exception text, provider bodies, source text or keys.
 
 `init` creates `.agent/memory.json` (only if it is absent) and the
-`.agent/knowledge`, `.agent/decisions`, `.agent/inbox` and `.agent/memory-index`
-directories. It adds an empty `.gitkeep` to `.agent/knowledge` and
-`.agent/decisions` when absent, so Git keeps them in new clones. It preserves
-existing configuration and Markdown. It does not call
-OpenRouter or build an index.
+`.agent/knowledge`, `.agent/decisions`, `.agent/inbox` and
+`.agent/memory-vectors/v1` directories, and adds
+`.agent/memory-vectors/** binary -diff` to `.gitattributes` unless a line
+already says it (creating the file, never through a symlink). It adds an
+empty `.gitkeep` to `.agent/knowledge` and `.agent/decisions` when absent, so
+Git keeps them in new clones. It preserves existing configuration and
+Markdown. It does not call OpenRouter or embed anything. This file setup is
+all or nothing: if a step fails, what `init` created is removed and
+`.gitattributes` restored. Then it sets up the key (below).
+`init --no-credentials` stops there: it never prompts, never needs a key,
+and reports `credentialSource` as `status` would, for tools that set up a
+repository without a terminal.
 
 ## Sources
 
@@ -54,10 +63,10 @@ same as a real name beside it; neither is indexed until it is renamed. After
 the first offending path, later files are only read and decoded, not chunked,
 so a later file that cannot be chunked is not listed and `fileCount` is a
 lower bound for `unprocessable`. If a source folder is missing while the
-published snapshot holds documents from it, preparation fails with
-`SOURCE_MISSING` and the snapshot stays published. A missing `.agent` is not
+vector store's root marker says it held notes at the last `prepare`,
+`prepare` and `gc` fail with `SOURCE_MISSING` and delete nothing. A missing `.agent` is not
 such a case: it holds `memory.json`, so every command fails first with
-`CONFIG_INVALID`. A missing folder with no indexed documents counts as empty, because Git does not
+`CONFIG_INVALID`. A missing folder without a marker counts as empty, because Git does not
 keep empty folders. An existing empty folder adds no documents, so recreating a
 folder empty drops its notes on purpose. Markdown is never modified.
 
@@ -84,17 +93,96 @@ keyword statistics, but they are never returned on their own: a matching item
 ranks its passage and moves the passage's snippet to it
 ([decision](decisions.md#index-list-items-and-table-rows-2026-12-04)).
 
+## Index
+
+There is no stored index to keep in sync. Every `search` and `status` builds
+the index in memory at startup from two things in the repository:
+
+- **The notes.** It walks `.agent/knowledge` and `.agent/decisions`, chunks
+  every Markdown file into passages and items, and builds both BM25 indexes.
+- **The committed vectors.** Each passage's and item's embedding is one file
+  in `.agent/memory-vectors/` (below). For each unit it computes the file's
+  key and reads it; only the buckets those keys fall in are listed.
+
+`get` only scans and chunks. None of the three writes to the repository; only
+`prepare` (and `gc`) write `.agent/memory-vectors/`.
+
+### The vector store
+
+```text
+.agent/memory-vectors/v1/<profileShort>/<key[0:2]>/<key>.<vh8>.f32
+.agent/memory-vectors/v1/<profileShort>/<key[0:2]>/<key>.skip
+.agent/memory-vectors/v1/<profileShort>/roots/knowledge
+.agent/memory-vectors/v1/<profileShort>/roots/decisions
+```
+
+- `key` is the SHA-256 of the embedding profile, the chunker version and the
+  unit's `chunkHash` (the hash of exactly the text sent for embedding), as 64
+  hex digits. An unchanged passage keeps its key, so its file is reused
+  across edits elsewhere, branches and clones.
+- `profileShort` is the first 12 hex digits of the profile: base URL, model,
+  the dimension count asked for (4096 for the default Qwen model, otherwise
+  none, so the model's own), input and query formatting, chunker, tokenizer.
+  Changing any of them starts a new folder; the old one stays until
+  `gc --all-profiles`.
+- `vh8` is the first 8 hex digits of the SHA-256 of the file's bytes: the
+  vector as little-endian float32 values, nothing else. Two branches that
+  embed the same new passage (vectors differ in the last bits between calls)
+  add two files with different names, so Git merges them without a
+  conflict. Readers take the lexicographically first valid file of a key, so
+  every machine picks the same one; `gc` deletes the other.
+- `.skip` holds one line, `input_too_large` or `provider_rejected`: the
+  provider cannot embed this unit. Its document is left out of the index, as
+  `prepare` left it out, and listed in `skippedDocuments`. No command
+  retries it; delete the marker to make `prepare` try again.
+- `roots/knowledge` and `roots/decisions` are empty markers: that root held
+  notes at the last `prepare`. They protect against a missing folder (Git
+  drops empty ones) deleting every vector: see `SOURCE_MISSING` below.
+
+`init` and `prepare` add `.agent/memory-vectors/** binary -diff` to
+`.gitattributes`, so Git never shows or merges vector bytes as text.
+
+Every vector file is checked when read: its bytes must match `vh8`, their
+length must be a nonzero multiple of 4 (exactly 4 × 4096 for the default
+model), and every value must be finite and not all zero. A file that fails is
+ignored and listed, by repository-relative path, in `index.invalid` (at most
+20); its unit counts as unembedded unless another file of its key is valid.
+For a model without a fixed dimension count, the count is taken from the
+files: two valid files of different lengths fail the command with
+`INDEX_INVALID` (`reason: "dimension_mismatch"`, `files` names both). Every
+folder is opened without following symlinks; a folder that is a symlink or a
+file is `INDEX_INVALID` (`reason: "not_directory"`). A symlinked vector file
+is ignored like a damaged one.
+
+### Startup time and limits
+
+The build reads every note and every vector file on each run. Measured on
+2026-12-06 (AMD Ryzen 5 5600, NVMe, Bun 1.4.5; [decision](decisions.md#committed-vectors-built-in-memory-2026-12-06)):
+
+| Corpus                         | Vectors | Cold build | Warm build |
+| ------------------------------ | ------- | ---------- | ---------- |
+| Private notes, 61 files        | 917     | 0.52 s     | 0.42 s     |
+| Benchmark fixture, 1,461 files | 28,989  | 6.7 s      | 3.9 s      |
+
+v1 is meant for up to about 3,000 vectors (about 500 files) to stay under a
+second; larger corpora work, but every search pays the build. `index.buildMs`
+in `search` and `status` reports it. The question's embedding is sent before
+the build starts whenever the store has a folder for this model, so the two
+overlap.
+
 ## Prepare
 
-`prepare` scans the sources, builds the keyword (BM25) statistics and embeds
-missing or changed passages through OpenRouter. With the default Qwen model a
-request holds at most 32 inputs and 32,768 input tokens. Unchanged valid vectors
-are reused, so an unchanged rerun embeds nothing. Vectors the index lacks come
-from the [paid-call cache](#paid-call-cache) when it has them, so a new worktree
-or a rebuilt index pays only for passages no earlier run embedded.
+`prepare` scans the sources and brings the vector store up to date. For each
+unit (passage or item) of a document it takes, in order: a valid file already
+in the store; a vector of the v0.1.x index in `.agent/memory-index/` (see
+below); the [paid-call cache](#paid-call-cache); the provider. Each new vector
+is written as its own file at once (a temporary file renamed into place, then
+read back and checked), so an interrupted run keeps what it paid for. With
+the default Qwen model a request holds at most 32 inputs and 32,768 input
+tokens. An unchanged rerun reads, checks and embeds nothing new.
 
 Before it sends anything, `prepare` runs a preflight. It counts the tokens of
-every passage that is neither in the index nor in the cache, checks each against
+every unit that is neither in the store nor in the cache, checks each against
 the model's input limit and estimates the cost from the highest price OpenRouter
 lists for the model (`src/pricing.ts`; an unlisted model is priced at
 $1 per million tokens). When the estimate exceeds the cap, it fails with
@@ -107,36 +195,33 @@ One bad document never stops a run partway. A document with a passage over the
 model's input limit is skipped before anything is sent. When the provider
 rejects a request as invalid input (HTTP 400, 413 or 422), `prepare` splits the
 batch until the rejected passage is isolated, skips that passage's document and
-embeds the rest. Skipped documents are left out of the published snapshot and
-listed in `skippedDocuments`; the next `prepare` tries them again. Skipping
-needs the provider to accept other inputs in the same run. If it has accepted
-none, a rejection looks like a model or request problem rather than a bad
-document. Then, after at most three isolated rejections or once every input
-was rejected, `prepare` fails with `EMBEDDING_FAILED` and the previous snapshot
-stays published. The error's `sources` lists the documents whose passages were
-rejected. A response is cached only when the product's own parser accepts it,
-so a malformed expansion or rerank reply is fetched again on the next search.
+embeds the rest. The unit that could not be embedded gets a `.skip` marker
+with the reason, so later runs and `search` leave its document out without
+asking the provider again; skipped documents are listed in
+`skippedDocuments`. Skipping needs the provider to accept other inputs in the
+same run. If it has accepted none, a rejection looks like a model or request
+problem rather than a bad document. Then, after at most three isolated
+rejections or once every input was rejected, `prepare` fails with
+`EMBEDDING_FAILED` and writes no skip marker (vectors it already wrote stay).
+The error's `sources` lists the documents whose passages were rejected. A
+response is cached only when the product's own parser accepts it, so a
+malformed expansion or rerank reply is fetched again on the next search.
 
-The published snapshot lives at `.agent/memory-index/snapshot.json`. Its
-vectors are in one packed file next to it, `vectors-<checksum>.pack`: every
-distinct vector once, as little-endian float32, in the order the snapshot's
-passages and then items first use them. The snapshot records the pack's XXH3-64
-checksum and vector count. Search reads the pack in one read, compares the
-checksum and checks that every vector is finite and nonzero. Each vector's
-SHA-256 is checked when the pack is written. Each passage's context prefix is
-checked on load through the passage hash: when the complete prefix matches, its
-256-token limit is not counted again, so a snapshot edited consistently with an
-over-long prefix would load. Prepare never writes one. The pack is written first;
-replacing the snapshot is the single publication step. A failed preparation
-does not publish partial results and leaves the previous snapshot searchable.
-New vectors are staged as one file each in `.agent/memory-index/vectors/` while
-`prepare` runs. Compatible, valid vectors left over from a failed preparation
-("orphans") stay there and can be reused by the next run. After publishing,
-`prepare` removes the staged copies of packed vectors and older packs.
+Then `prepare` writes the root markers (a marker for each present root with
+at least one unit, none for a present root without), adds the
+`.gitattributes` line if missing, and runs [`gc`](#status-and-gc). Commit
+`.agent/memory-vectors/` with the notes.
 
-An index written before schema 4 (one file per vector) fails with
-`INDEX_INCOMPATIBLE`. The next `prepare` rebuilds it into a pack and reuses
-every vector it can read, with no provider calls for unchanged notes.
+**Migration from v0.1.x.** When `.agent/memory-index/snapshot.json` (index
+schema 4, written by v0.1.19 and earlier) is present, `prepare` reads its pack
+and any vectors an interrupted run staged in `.agent/memory-index/vectors/`,
+writes every vector the notes still use under its new key, for any model, with
+no provider call, checks each file, and only after the whole run succeeded
+deletes `.agent/memory-index/`. `migratedFromV4` counts the vectors moved. A
+damaged or incompatible old index (another model or project, or an older
+schema) is not an error: its vectors are not used and `prepare` embeds as
+usual (the paid-call cache usually has them). `search`, `get`, `status` and
+`gc` never read or delete the old folder.
 
 Embedding requests retry temporary network failures, timeouts, HTTP 408, 429
 and 5xx. They honor `Retry-After` and are bounded to four attempts and a
@@ -146,21 +231,14 @@ rejected key, no credits, an unknown model, a certificate failure) do not
 retry. An HTTP 400 whose reply says the model is unknown or retired fails at
 once with `MODEL_UNAVAILABLE` instead of isolating inputs.
 
-A note whose size, modification time, change time and inode all match what
-the snapshot recorded is not read again: its stored passages and items are
-reused. A file changed within 2 s of the scan's start, or while it was read,
-is not recorded, so the next run reads it again. Records from another version
-are not trusted. `status` uses the same records for `freshness`.
-
 When stderr is a terminal, `prepare` prints scan and per-batch progress there.
 Without a terminal (agents, cron) it prints no progress.
 
-Output: `project`, `preparedAt`, `documents`, `chunks`, `items` (list items
-and table rows indexed next to their passages), `rebuilt` (`null`, or why the
-previous index could not be reused as it was: `invalid` when its snapshot or
-vector pack was damaged or missing, `incompatible` when it used other
-settings or an older format), `reusedVectors` (taken
-from the index), `cachedVectors` (taken from the paid-call cache),
+Output: `responseVersion` (3), `project`, `documents`, `chunks`, `items`
+(list items and table rows indexed next to their passages; skipped documents
+excluded), `written` (vector files written: migrated, from the cache or
+embedded), `removed` (files `gc` deleted), `migratedFromV4`, `reusedVectors`
+(already in the store), `cachedVectors` (taken from the paid-call cache),
 `embeddedVectors` (sent to the provider), `skippedDocuments` (each with
 `source` and `reason`: `input_too_large` or `provider_rejected`) and `cost`:
 `{ "estimatedUsd", "capUsd", "spentUsd", "requests", "unknownCostRequests" }`.
@@ -170,14 +248,37 @@ or interrupted request), which `spentUsd` therefore leaves out.
 
 ## Search
 
-`search` reads prepared data only. It does not read Markdown, check freshness,
-refresh or repair the index. Results describe the content as it was prepared
-and can be stale. Search keeps working after source files are removed or made
-unreadable.
+`search` builds the [index](#index) from the notes as they are now, so its
+results always describe the current Markdown. It never writes to the
+repository.
 
-For a non-empty snapshot, search:
+**Units without a committed vector.** A passage or item whose key has no valid
+file in the store (a note edited or added since the last `prepare`, or a
+repository still on the v0.1.x index) is _unembedded_. Search first looks for
+its vector in the [paid-call cache](#paid-call-cache). What is still missing
+is embedded on the fly, into the cache only, when the token estimate of all of
+it costs at most `search.autoEmbedCapUsd` (default $0.01; `0` turns it off;
+[configuration](#configuration)). These requests run beside the question's
+embedding, without a backup request (a hedge would bill a whole batch twice),
+and get at most 10 seconds, ending at least 8 seconds before the search
+deadline. A rejected key, exhausted credits or an unavailable model fail the
+search with their usual codes; any other failure (5xx, 429, a timeout, a
+refused input) leaves those units unembedded and the search goes on. An
+unembedded unit is still matched by BM25 but not by vector. While any is left,
+the abstention rule (step 4) is off, because the best cosine it compares with
+may be missing, and `confidence` is `unrated`. A unit with a skip marker is
+not unembedded: its document is left out, as `prepare` left it out.
 
-1. embeds the original question and scores it against the prepared vectors and
+`index` reports `{ "vectors", "unembedded", "autoEmbedded", "skipped",
+"invalid", "buildMs", "profile" }` (see [status](#status-and-gc)), and
+`stale` is `true` when `unembedded` or `autoEmbedded` is nonzero: the
+committed store lacks vectors of these notes, so run `prepare` and commit
+before relying on other clones having them. Without any vector, the question
+is still embedded but its length is not checked.
+
+For a non-empty index, search:
+
+1. embeds the original question and scores it against the vectors and
    BM25 statistics, of passages and of items separately. The BM25 query drops words that frame a question rather
    than name its topic (czy, mogę, jak, się, how, can, the…), but keeps words
    in backticks and command-line flags. Each remaining word matches as
@@ -185,8 +286,7 @@ For a non-empty snapshot, search:
    finds `deploy` and `Paragonu` finds `Paragon`. A word that matches nothing
    either way falls back to vocabulary words that share most of its character
    trigrams (the first four such words, and never an identifier with a digit,
-   `_` or `.`). The stems and trigrams come from the stored statistics, so an
-   index prepared by an earlier version needs no rebuild
+   `_` or `.`)
    ([decision](decisions.md#polish-aware-lexical-search-2026-12-03));
 2. fuses both passage lists with reciprocal-rank fusion (constant 60) into at
    most 40 candidates, and both item lists the same way;
@@ -279,8 +379,10 @@ limited to ten seconds and the remaining time. Each stage sends at most two
 requests. When a query embedding has not answered after 750 ms (about 4 of 5
 searches), search sends one identical backup request and uses whichever
 answers first. Otherwise
-a transient failure gets one retry. An empty snapshot returns no results without
-a key or network.
+a transient failure gets one retry. A repository without notes returns no
+results without a key or network. When neither list finds any candidate (no
+vectors, and no word of the question in the notes), search returns
+`found: false` with `reason: "no_relevant_passages"` without a rerank.
 
 ### Scope and result count
 
@@ -318,9 +420,9 @@ is not a second mode ([decision](decisions.md#scope-search-to-a-path-prefix-2026
 
 With `IGLO_MEMORY_TIMINGS=1`, any command also prints one JSON line to stderr:
 each stage's start and duration in milliseconds (startup, config, lock,
-snapshot, vectors, each provider request's headers and body, the candidate
-stages, fusion, rerank, judge, excerpts, output; for `prepare`, scan, lexical,
-publish and settle). It holds no query or note
+index with its scan, vectors and lexical parts, auto embedding, each provider
+request's headers and body, the candidate stages, fusion, rerank, judge,
+excerpts, output; for `prepare`, scan, vectors, legacy and gc). It holds no query or note
 text. `scripts/search-timings.ts` and `scripts/benchmark.ts` use it.
 
 Each result has `score` (the ordinal rank `1`, `0.5`, `0.333333`…, not a
@@ -333,9 +435,9 @@ text cut before or after it. When an item of the passage scored better than the
 passage, the snippet is the best such window that holds the whole item (or lies
 inside an item longer than 400 code points). `snippetSpan` gives the snippet's code-point
 offsets in the source and its start and end line and column. The response also
-carries `query`, `paths` (scoped searches only), `preparedAt`, `responseVersion`, `scoreKind`,
-`retrievalRevision` (`qwen-voyage-v8`) and `found`, and, for a non-empty
-snapshot, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
+carries `query`, `paths` (scoped searches only), `responseVersion` (3), `scoreKind`,
+`retrievalRevision` (`qwen-voyage-v8`), `index`, `stale` and `found`, and, for a non-empty
+index, `expansion`: `{ "status", "variants", "dropped" }`. With expansion
 off, `status` is `off` and both counts are 0. When it is on, `status` is
 `complete` when no generated variant was dropped, `partial` when some were
 dropped and others used, and `skipped` when all were dropped and only the
@@ -351,18 +453,19 @@ call failed and search abstained. `found` is
 `unrated`. `low` means the best passage only just cleared the abstention check:
 in calibration about a third of those questions were not answered by the notes,
 so read the passages before relying on them. `unrated` means the embedding model
-has no calibrated check, or that the rerank failed and the results are
-unreranked (see `degraded`). Otherwise `found` is `false`, and `reason` is
-`no_relevant_passages` (search ran and abstained, or no passage passed the
-cutoff) or `empty_index` (the snapshot has no passages; nothing was sent to a
-provider, unless a stale pack left beside it started the question's embedding,
-which is then aborted and counted in `cost`). `cost` reports this search's provider use: `spentUsd` (billed cost
+has no calibrated check, that some units are unembedded (see `index`), or that
+the rerank failed and the results are unreranked (see `degraded`). Otherwise `found` is `false`, and `reason` is
+`no_relevant_passages` (search ran and abstained, no passage passed the
+cutoff, or no candidate was found) or `empty_index` (the notes have no
+passages; nothing was sent to a provider, unless vectors of deleted notes left
+in the store started the question's embedding, which is then aborted and
+counted in `cost`). `cost` reports this search's provider use: `spentUsd` (billed cost
 from provider responses), `unknownCostRequests`, and per call type
 (`embedding`, `expansion`, `rerank`, `judge`) the calls served from the cache
 (`cached`), the calls sent (`paid`; embeddings count inputs), the HTTP
 `requests` made, backup and retry requests included, and their `spentUsd`.
 On a cold search `unknownCostRequests` is often 1. Search sends the question's
-embedding request before it loads the index, so the two overlap; index errors
+embedding request before it builds the index, so the two overlap; index errors
 are still reported first and abort the request. When the question's embedding
 takes over 750 ms, search sends one identical backup request and aborts
 whichever loses. In live measurements that happened on about 4 of 5 searches,
@@ -373,15 +476,14 @@ question). In 277 measured searches, every unknown cost was such a request.
 ## Get
 
 `get <passageId> [<passageId>...]` prints passages that search returned, in
-full, as they are stored in the published snapshot. Use it when a `snippet`
-is cut off (`…`) or the answer needs the rest of the passage. It takes the
-index lock and reads `snapshot.json` only: no note, no vector pack, no
-credential and no provider request, so it works offline, without a key and
-after a note was deleted. It returns the stored text as is, like search.
+full. Use it when a `snippet` is cut off (`…`) or the answer needs the rest
+of the passage. It scans and chunks the notes as search does, and reads no
+vector, no credential and sends no provider request, so it works offline and
+without a key. It returns the passage's text as is, like search.
 
 ```json
 {
-  "preparedAt": "2026-09-05T07:00:00.000Z",
+  "responseVersion": 3,
   "passages": [
     {
       "passageId": "sha256:<passage hash>",
@@ -415,7 +517,8 @@ all its items. An ID is a hash of the path, span and text, so it changes when
 `prepare` reads a changed note. One unknown ID fails the call with
 `PASSAGE_NOT_FOUND` (`reason: "unknown_id"`, `passageIds` lists every unknown
 ID): search again. A malformed ID has `reason: "malformed_id"` and is not
-echoed. No snapshot is `INDEX_NOT_READY`.
+echoed. Since `get` reads the notes as they are now, a passage edited or
+deleted after the search that returned it is not found either.
 
 ## Frontmatter metadata
 
@@ -458,12 +561,8 @@ gives `"metadata": { "status": "superseded", "date": "2026-11-30", "tags": ["aut
 - **Omitted when empty.** A note without frontmatter, or with none of it
   kept, has no `metadata` field.
 
-`prepare` stores the metadata with each document in the snapshot (no schema
-change). Stored metadata that is not valid is dropped when the snapshot is
-read, rather than failing it, and the next `prepare` reads that note again.
-An index prepared by v0.1.14 or earlier still works and returns no
-metadata until the next `prepare`, which reads every note once and reuses
-every stored vector: no embedding request when the passages are unchanged
+Metadata is read from the note each time the index is built, so it is always
+current, as is the note
 ([decision](decisions.md#frontmatter-metadata-2026-12-04)).
 
 ## Paid-call cache
@@ -503,20 +602,22 @@ it like the index. Nothing removes old entries yet.
 
 ## Status and gc
 
-`status` reports the project, `preparedAt`, document, chunk, item and vector counts,
-`missingVectors`, the snapshot `schemaVersion`, the keyword (`lexicalProfile`)
-and embedding (`profile`) identities, `freshness`, `sourceWalk` and
-`credentials`. It does
-not call OpenRouter. Corrupt index data that is present is an error.
+`status` builds the [index](#index) as search would, without any provider
+call, and reports: `responseVersion` (3), `project`, `layout` (`v1`),
+`documents`, `chunks`, `items`, `index`, `stale`, `skippedDocuments`,
+`lexicalProfile`, `sourceWalk` and `credentials`.
 
-`freshness` compares the notes with the snapshot by content hash (line endings
-normalized, as `prepare` does; a file whose recorded status still matches is
-not read): `{ "status": "fresh" | "stale", "changed",
-"added", "removed" }`. `added` counts files the snapshot lacks, which includes
-documents `prepare` skipped. When the notes cannot be read it is
-`{ "status": "unknown", "code" }`; for `SOURCE_INVALID` it adds the `reason`,
-`files`, `fileCount` and `action` that `prepare` would report. Run `prepare`
-when it is `stale`.
+`index` is `{ "vectors", "unembedded", "autoEmbedded", "skipped", "invalid",
+"buildMs", "profile" }`. The counts are of distinct vector keys: `vectors`
+have a valid committed file, `unembedded` units of indexed documents have
+none (`status` never embeds, so `autoEmbedded` is 0), `skipped` counts the
+documents left out by a skip marker. `invalid` lists, by repository-relative
+path, up to 20 vector files or markers that failed their checks (`gc` deletes
+them). `buildMs` is the startup build time, and `profile` the embedding
+profile's digest. `stale` is `true` when `unembedded` is nonzero: run
+`prepare` and commit. `skippedDocuments` lists each skipped document with its
+`reason`, as `prepare` reported it. Notes that cannot be read fail with
+`SOURCE_INVALID`, as in `prepare`.
 
 `sourceWalk` is `descriptor` when the notes are walked through open folder
 descriptors (Linux with `/proc`), and `path` otherwise (macOS, or Linux
@@ -529,29 +630,39 @@ swapped for a symlink mid-scan (see [Sources](#sources)).
 `{ "source": "invalid", "code", "location" }` when the saved file fails its
 checks.
 
-`gc` removes recognized index files that the current snapshot does not
-reference: staged vector files, including orphans, and packs other than the
-current one. It requires valid metadata and a valid pack before deleting
-anything. It decides from the published snapshot, not from current Markdown.
+`gc` scans the notes and deletes, in the active profile's folder only: vector
+files and skip markers of keys no current unit has, files that fail their
+checks, the duplicate files of a key other than its winner, skip markers of
+keys that now have a vector, and leftover temporary files. Unknown file names
+are left alone. `gc --all-profiles` also deletes the folders of every other
+profile (another model or setting). Before deleting anything it checks the
+root markers: when a source root is missing but held notes at the last
+`prepare`, it fails with `SOURCE_MISSING` and deletes nothing. `prepare` ends
+with the same `gc`. Output: `responseVersion`, `project`, `removed` (files
+deleted), `retainedVectors` and `removedProfiles`.
 
 ## Freshness, worktrees and locking
 
-Run `prepare` after edits, or when a new worktree needs a fresh snapshot. A
-valid committed snapshot can also be searched as-is. Each worktree has its own
-index; sibling worktrees are not combined. If you commit the index, budget for
-its size: with the default model, each passage's and each item's vector takes
-about 16 KiB. Items made two to three times as many vectors in the corpora
-measured, most of them notes kept as lists. The vectors are one pack file, and a
-`prepare` that changes any note writes a new pack, so each committed change
-adds a whole pack to the history.
+Commit `.agent/memory-vectors/` with the notes: a clone or a new worktree then
+searches at once, paying only for the question's embedding. A note changed
+since the last `prepare` is still searched (see [Search](#search)), and
+`stale` says so. Run `prepare` before committing note changes so other clones
+get their vectors.
 
-Preparation, snapshot loading (`search` and `get`), `status` and `gc` take an exclusive OS lock on
-the worktree directory and wait up to five seconds for it before failing with
-`INDEX_BUSY`. `prepare` holds the lock while it embeds, so a long preparation
-can make a concurrent search fail with `INDEX_BUSY`. Search sends its
-question's embedding request, then takes the lock to load the index and
-releases it before its other provider calls. A stopped process releases its lock
-through the OS.
+Budget for the folder's size: with the default model each passage's and each
+item's vector is a 16 KiB file. Items made two to three times as many vectors
+in the corpora measured, most of them notes kept as lists. A change to one
+note adds only the files of its changed passages, and `gc` deletes the files
+of passages no note has any more, so history grows with what changed, not
+with the size of the index.
+
+`prepare`, `search` and `status` (while they build the index) and `gc` take an
+exclusive OS lock on the worktree directory and wait up to five seconds for
+it before failing with `INDEX_BUSY`. `prepare` holds the lock while it embeds,
+so a long preparation can make a concurrent search fail with `INDEX_BUSY`.
+Search sends its question's embedding request, then takes the lock to build
+the index and releases it before its other provider calls. `get` takes no
+lock. A stopped process releases its lock through the OS.
 
 ## Configuration
 
@@ -570,14 +681,18 @@ profile has 4096 dimensions. Explicitly configured OpenAI embedding models keep
 their known token-counting profile; other models use one-input requests and a
 conservative size policy (see [provider contracts](retrieval-contracts.md)).
 
-Changing the model, the project name or the chunking rules makes the existing
-snapshot incompatible (`INDEX_INCOMPATIBLE`) until `prepare` runs again. So
-does an index written in an older format: an index from before list items
-existed (snapshot schema 2) makes `search` and `status` fail with
-`INDEX_INCOMPATIBLE`. The next `prepare` says it is rebuilding the index and
-reuses every stored vector whose passage is unchanged, so only the new items
-are embedded.
-Rotating the key does not require re-embedding.
+Changing the model or the chunking rules starts a new profile folder in
+`.agent/memory-vectors/v1/`: until `prepare` runs, every unit is unembedded
+(search embeds them within its cap, or matches by words only, and reports
+`stale`). Changing the project name changes every passage's embedded text,
+so every key, with the same effect. Rotating the key does not require
+re-embedding.
+
+`search.autoEmbedCapUsd` is optional: the most one search may be estimated
+to spend embedding units the committed store lacks (default `0.01`, `0`
+turns it off). It must be a non-negative number, or the config is
+`CONFIG_INVALID`. `IGLO_MEMORY_AUTO_EMBED_CAP_USD` overrides it; an invalid
+value there is `SETTING_INVALID`.
 
 `retrieval.model` is optional and must be `mongodb/rerank-2.5`, or
 `voyageai/rerank-2.5`, the same model's ID until v0.1.5; any other value fails
@@ -606,8 +721,8 @@ running as your OS user; it is not a secret vault. Keep your home and
 credentials directory outside Git repositories.
 
 `prepare` and `search` never prompt. They need a key only when making a provider
-request, so an empty prepared snapshot can be searched without a key or network,
-and a `prepare` whose passages are all cached needs no key.
+request, so a repository without notes can be searched without a key or network,
+and a `prepare` whose passages are all stored or cached needs no key.
 
 ### Moving a key saved by iglo.mem
 
@@ -661,47 +776,47 @@ taken. Provider failures add `stage` (`embedding`, `rerank`, `expansion` or
 provider would not serve), `keySource` (`environment`, `saved` or `legacy`:
 which key was rejected), `location` (`current` or `legacy` credentials file),
 `sources` (documents the provider refused), `passageIds` (IDs `get` did not
-find), `files` and `fileCount` (the paths `SOURCE_INVALID` names), `paths`
+find), `files` and `fileCount` (the paths `SOURCE_INVALID` names; `files` also
+the vector store paths `INDEX_INVALID` names), `paths`
 (the `--path` prefixes `PATH_NOT_FOUND` found nothing under), and the cost
 cap fields. No error carries the key, a provider's reply text, note text or
 exception text. The only paths an error names are the repository-relative note paths of
-`SOURCE_INVALID` and the normalized `--path` prefixes of `PATH_NOT_FOUND`;
+`SOURCE_INVALID`, the repository-relative vector store paths of
+`INDEX_INVALID` and the normalized `--path` prefixes of `PATH_NOT_FOUND`;
 never an absolute path.
 
-| Code                                                | Meaning                                                                                                                                                                                                                                                               | Next step                                                                                                   | Retry helps                  |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `NETWORK_UNAVAILABLE`                               | OpenRouter unreachable. `reason`: `dns`, `connection` (refused or reset), `offline`, `network`                                                                                                                                                                        | Check the connection, DNS and `HTTPS_PROXY`                                                                 | Yes, 30 s                    |
-| `TLS_FAILED`                                        | The certificate check failed                                                                                                                                                                                                                                          | Check the clock and CA certificates; behind an inspecting proxy set `NODE_EXTRA_CA_CERTS`                   | No                           |
-| `PROVIDER_TIMEOUT`                                  | A request got no answer in time (per-request limit, or HTTP 408)                                                                                                                                                                                                      | Retry; check the network and status.openrouter.ai if it persists                                            | Yes, 5 s                     |
-| `PROVIDER_UNAVAILABLE`                              | HTTP 5xx: OpenRouter or the model's provider is down, or no provider is available                                                                                                                                                                                     | Retry later; check status.openrouter.ai                                                                     | Yes, `Retry-After` or 30 s   |
-| `RATE_LIMITED`                                      | HTTP 429                                                                                                                                                                                                                                                              | Wait `retryAfterSeconds`; run fewer commands at once                                                        | Yes, `Retry-After` or 10 s   |
-| `CREDITS_EXHAUSTED`                                 | HTTP 402: the account or key is out of credits                                                                                                                                                                                                                        | Add credits at openrouter.ai/settings/credits or raise the key's limit                                      | No                           |
-| `API_KEY_REJECTED`                                  | HTTP 401 (`unauthorized`) or 403 (`forbidden`): the key is invalid, disabled or not permitted                                                                                                                                                                         | `keySource: environment`: fix or unset `OPENROUTER_API_KEY`; otherwise `init --reset-credentials`           | No                           |
-| `MODEL_UNAVAILABLE`                                 | HTTP 404, or (in `prepare` only) a 400 saying the model is unknown or retired; `model` names it                                                                                                                                                                       | `embedding`: change `embedding.model` and run `prepare`; other stages use pinned models: update iglo.memory | No                           |
-| `EMBEDDING_FAILED`                                  | The provider refused the request (`reason: provider`, `input_flagged`, `provider_rejected`) or sent an invalid reply (`invalid_response`); `budget`: input over a size limit                                                                                          | `invalid_response`: retry; otherwise check `embedding.model` and the listed `sources`                       | Only `invalid_response`, 5 s |
-| `RERANK_FAILED`, `EXPANSION_FAILED`, `JUDGE_FAILED` | As above, for that stage. A rerank or judge failure degrades search instead of failing it                                                                                                                                                                             | `invalid_response`: retry; otherwise update iglo.memory                                                     | Only `invalid_response`, 5 s |
-| `SEARCH_TIMEOUT`                                    | Search passed its 30-second deadline                                                                                                                                                                                                                                  | Retry                                                                                                       | Yes, 1 s                     |
-| `API_KEY_MISSING`                                   | No key in `OPENROUTER_API_KEY` or the credentials file                                                                                                                                                                                                                | `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`                                               | No                           |
-| `CREDENTIALS_INVALID`                               | The credentials file or folder is unsafe, unreadable, empty or malformed; `location` says which                                                                                                                                                                       | `current`: fix permissions or delete and `init`; `legacy`: `init --reset-credentials`                       | No                           |
-| `CREDENTIALS_SAVE_FAILED`                           | The key could not be saved                                                                                                                                                                                                                                            | Check disk space and `~/.config/iglo.memory` permissions                                                    | No                           |
-| `SETUP_REQUIRES_TTY`                                | `init --reset-credentials` without a terminal                                                                                                                                                                                                                         | Run it in a terminal, or set `OPENROUTER_API_KEY`                                                           | No                           |
-| `SETUP_CANCELLED`                                   | The key prompt was cancelled; nothing changed                                                                                                                                                                                                                         | Run `init` again                                                                                            | No                           |
-| `INDEX_NOT_READY`                                   | No snapshot in this worktree                                                                                                                                                                                                                                          | `prepare`                                                                                                   | No                           |
-| `INDEX_INVALID`                                     | The index is damaged. `reason`: `pack_checksum`, `pack_size` (truncated), `pack_missing`, `pack_unreadable`, `snapshot_malformed`, `snapshot_unreadable`, or none (failed validation)                                                                                 | `prepare`: it rebuilds (`rebuilt: "invalid"`) and reuses what it can verify                                 | No                           |
-| `INDEX_INCOMPATIBLE`                                | Other settings or an older index format                                                                                                                                                                                                                               | `prepare`                                                                                                   | No                           |
-| `INDEX_WRITE_FAILED`                                | `prepare` or `gc` could not write; the previous index is kept                                                                                                                                                                                                         | Check permissions and disk space of `.agent/memory-index`                                                   | No                           |
-| `INDEX_BUSY`                                        | Another process holds the index lock for over five seconds                                                                                                                                                                                                            | Retry; a long `prepare` can hold it for minutes                                                             | Yes, 5 s                     |
-| `SOURCE_INVALID`                                    | A note or folder cannot be read. `files` lists the offending paths (repository-relative, first 20; `fileCount` is the total), each with a `reason`: `symlink`, `not_directory`, `not_regular_file`, `unreadable`, `invalid_filename`, `invalid_utf8`, `unprocessable` | Fix each listed path as `action` says, then `prepare`                                                       | No                           |
-| `SOURCE_MISSING`                                    | A source folder with indexed notes is missing                                                                                                                                                                                                                         | Restore it, or `init` to recreate it                                                                        | No                           |
-| `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                                                                                                     | Ask a shorter question                                                                                      | No                           |
-| `PATH_NOT_FOUND`                                    | `search --path`: no indexed passage is at or under one or more of the prefixes, listed in `paths`                                                                                                                                                                     | Check the prefix (repository-relative, case-sensitive), `prepare` new notes, or search without `--path`     | No                           |
-| `PASSAGE_NOT_FOUND`                                 | `get`: an ID is not in the snapshot (`unknown_id`, listed in `passageIds`) or is not a passage ID (`malformed_id`)                                                                                                                                                    | Search again and use its `passageId`s; IDs change when `prepare` reads a changed note                       | No                           |
-| `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                                                                                                             | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                | No                           |
-| `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid                                                                                                                                                                                                                                | Fix the variable                                                                                            | No                           |
-| `CONFIG_INVALID`                                    | `.agent/memory.json` is missing or invalid                                                                                                                                                                                                                            | `init`, or repair the file                                                                                  | No                           |
-| `REPOSITORY_INVALID`                                | Not inside a Git worktree                                                                                                                                                                                                                                             | Run from the worktree                                                                                       | No                           |
-| `ARGUMENT_INVALID`                                  | Bad command line                                                                                                                                                                                                                                                      | See `--help`                                                                                                | No                           |
-| `INTERNAL_ERROR`                                    | An unexpected failure                                                                                                                                                                                                                                                 | Retry once; report it if it repeats                                                                         | No                           |
+| Code                                                | Meaning                                                                                                                                                                                                                                                                                                                   | Next step                                                                                                   | Retry helps                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `NETWORK_UNAVAILABLE`                               | OpenRouter unreachable. `reason`: `dns`, `connection` (refused or reset), `offline`, `network`                                                                                                                                                                                                                            | Check the connection, DNS and `HTTPS_PROXY`                                                                 | Yes, 30 s                    |
+| `TLS_FAILED`                                        | The certificate check failed                                                                                                                                                                                                                                                                                              | Check the clock and CA certificates; behind an inspecting proxy set `NODE_EXTRA_CA_CERTS`                   | No                           |
+| `PROVIDER_TIMEOUT`                                  | A request got no answer in time (per-request limit, or HTTP 408)                                                                                                                                                                                                                                                          | Retry; check the network and status.openrouter.ai if it persists                                            | Yes, 5 s                     |
+| `PROVIDER_UNAVAILABLE`                              | HTTP 5xx: OpenRouter or the model's provider is down, or no provider is available                                                                                                                                                                                                                                         | Retry later; check status.openrouter.ai                                                                     | Yes, `Retry-After` or 30 s   |
+| `RATE_LIMITED`                                      | HTTP 429                                                                                                                                                                                                                                                                                                                  | Wait `retryAfterSeconds`; run fewer commands at once                                                        | Yes, `Retry-After` or 10 s   |
+| `CREDITS_EXHAUSTED`                                 | HTTP 402: the account or key is out of credits                                                                                                                                                                                                                                                                            | Add credits at openrouter.ai/settings/credits or raise the key's limit                                      | No                           |
+| `API_KEY_REJECTED`                                  | HTTP 401 (`unauthorized`) or 403 (`forbidden`): the key is invalid, disabled or not permitted                                                                                                                                                                                                                             | `keySource: environment`: fix or unset `OPENROUTER_API_KEY`; otherwise `init --reset-credentials`           | No                           |
+| `MODEL_UNAVAILABLE`                                 | HTTP 404, or (in `prepare` only) a 400 saying the model is unknown or retired; `model` names it                                                                                                                                                                                                                           | `embedding`: change `embedding.model` and run `prepare`; other stages use pinned models: update iglo.memory | No                           |
+| `EMBEDDING_FAILED`                                  | The provider refused the request (`reason: provider`, `input_flagged`, `provider_rejected`) or sent an invalid reply (`invalid_response`); `budget`: input over a size limit                                                                                                                                              | `invalid_response`: retry; otherwise check `embedding.model` and the listed `sources`                       | Only `invalid_response`, 5 s |
+| `RERANK_FAILED`, `EXPANSION_FAILED`, `JUDGE_FAILED` | As above, for that stage. A rerank or judge failure degrades search instead of failing it                                                                                                                                                                                                                                 | `invalid_response`: retry; otherwise update iglo.memory                                                     | Only `invalid_response`, 5 s |
+| `SEARCH_TIMEOUT`                                    | Search passed its 30-second deadline                                                                                                                                                                                                                                                                                      | Retry                                                                                                       | Yes, 1 s                     |
+| `API_KEY_MISSING`                                   | No key in `OPENROUTER_API_KEY` or the credentials file                                                                                                                                                                                                                                                                    | `iglo.memory init` in a terminal, or set `OPENROUTER_API_KEY`                                               | No                           |
+| `CREDENTIALS_INVALID`                               | The credentials file or folder is unsafe, unreadable, empty or malformed; `location` says which                                                                                                                                                                                                                           | `current`: fix permissions or delete and `init`; `legacy`: `init --reset-credentials`                       | No                           |
+| `CREDENTIALS_SAVE_FAILED`                           | The key could not be saved                                                                                                                                                                                                                                                                                                | Check disk space and `~/.config/iglo.memory` permissions                                                    | No                           |
+| `SETUP_REQUIRES_TTY`                                | `init --reset-credentials` without a terminal                                                                                                                                                                                                                                                                             | Run it in a terminal, or set `OPENROUTER_API_KEY`                                                           | No                           |
+| `SETUP_CANCELLED`                                   | The key prompt was cancelled; nothing changed                                                                                                                                                                                                                                                                             | Run `init` again                                                                                            | No                           |
+| `INDEX_INVALID`                                     | The vector store is unusable. `reason`: `not_directory` (a folder of `.agent/memory-vectors` is a symlink or a file) or `dimension_mismatch` (two valid vector files of one profile differ in length); `files` names the paths. A single damaged vector file is not an error: it is ignored and listed in `index.invalid` | Do what `action` says, then `prepare`                                                                       | No                           |
+| `INDEX_WRITE_FAILED`                                | `prepare` or `gc` could not write the vector store; vectors already written are kept                                                                                                                                                                                                                                      | Check permissions and disk space of `.agent/memory-vectors`                                                 | No                           |
+| `INDEX_BUSY`                                        | Another process holds the index lock for over five seconds                                                                                                                                                                                                                                                                | Retry; a long `prepare` can hold it for minutes                                                             | Yes, 5 s                     |
+| `SOURCE_INVALID`                                    | A note or folder cannot be read. `files` lists the offending paths (repository-relative, first 20; `fileCount` is the total), each with a `reason`: `symlink`, `not_directory`, `not_regular_file`, `unreadable`, `invalid_filename`, `invalid_utf8`, `unprocessable`                                                     | Fix each listed path as `action` says, then `prepare`                                                       | No                           |
+| `SOURCE_MISSING`                                    | `prepare` or `gc`: a source folder that held notes at the last `prepare` (its root marker) is missing; nothing was deleted                                                                                                                                                                                                | Restore it, or `init` to recreate it, then `prepare`                                                        | No                           |
+| `QUERY_TOO_LARGE`                                   | The question is empty or too long                                                                                                                                                                                                                                                                                         | Ask a shorter question                                                                                      | No                           |
+| `PATH_NOT_FOUND`                                    | `search --path`: no indexed passage is at or under one or more of the prefixes, listed in `paths`                                                                                                                                                                                                                         | Check the prefix (repository-relative, case-sensitive), or search without `--path`                          | No                           |
+| `PASSAGE_NOT_FOUND`                                 | `get`: an ID is not in the notes (`unknown_id`, listed in `passageIds`) or is not a passage ID (`malformed_id`)                                                                                                                                                                                                           | Search again and use its `passageId`s; IDs change when a note is edited and vanish when it is deleted       | No                           |
+| `COST_CAP_EXCEEDED`                                 | `prepare` would exceed its spending cap; nothing was sent                                                                                                                                                                                                                                                                 | Raise `IGLO_MEMORY_PREPARE_MAX_USD` or prepare fewer changes                                                | No                           |
+| `SETTING_INVALID`                                   | An `IGLO_MEMORY_*` variable is invalid (`IGLO_MEMORY_CACHE`, `IGLO_MEMORY_CACHE_DIR`, `IGLO_MEMORY_PREPARE_MAX_USD`, `IGLO_MEMORY_AUTO_EMBED_CAP_USD`)                                                                                                                                                                    | Fix the variable                                                                                            | No                           |
+| `CONFIG_INVALID`                                    | `.agent/memory.json` is missing or invalid                                                                                                                                                                                                                                                                                | `init`, or repair the file                                                                                  | No                           |
+| `REPOSITORY_INVALID`                                | Not inside a Git worktree                                                                                                                                                                                                                                                                                                 | Run from the worktree                                                                                       | No                           |
+| `ARGUMENT_INVALID`                                  | Bad command line                                                                                                                                                                                                                                                                                                          | See `--help`                                                                                                | No                           |
+| `INTERNAL_ERROR`                                    | An unexpected failure                                                                                                                                                                                                                                                                                                     | Retry once; report it if it repeats                                                                         | No                           |
 
 Search retries a transient failure once per stage (or sends one backup
 request); `prepare` retries each embedding request up to four times. An error
@@ -711,9 +826,9 @@ process never leaves a stale lock, and `INDEX_BUSY` always means a live
 process holds it.
 
 What is not an error: `found: false` with `reason: "no_relevant_passages"` or
-`"empty_index"`; a search with `degraded` (see [Search](#search)); a `prepare`
-with `skippedDocuments` or `rebuilt`; `status` with `freshness.status` `stale`
-or `unknown`.
+`"empty_index"`; a search with `degraded` or `stale` (see [Search](#search));
+vector files listed in `index.invalid`; a `prepare` with `skippedDocuments`;
+`status` with `stale: true`.
 
 ## What providers receive
 
@@ -723,6 +838,7 @@ OpenRouter and the provider serving each model receive:
 | --------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `prepare` | embedding model (`qwen/qwen3-embedding-8b`)                                | new or changed passages, each with project name, path and headings                                 |
 | `search`  | embedding model                                                            | the question                                                                                       |
+| `search`  | embedding model, only within `search.autoEmbedCapUsd`                      | passages changed since the last `prepare` and not in the cache, as `prepare` would send them       |
 | `search`  | reranker (`mongodb/rerank-2.5`)                                            | the question and up to 40 complete candidate passages with their context                           |
 | `search`  | answer judge (`openai/gpt-6-luna`), only in the grey zone below abstention | the question and the 5 best passages, each with path, headings and up to 2,000 code points of text |
 
@@ -741,3 +857,6 @@ For cron, configure your own working directory and use the saved key:
 ```cron
 0 * * * * cd /absolute/path/to/worktree && /absolute/path/to/iglo.memory prepare
 ```
+
+Then commit `.agent/memory-vectors/` with the notes, or let a teammate's
+`prepare` do it; until then, searches report `stale: true`.

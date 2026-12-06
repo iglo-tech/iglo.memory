@@ -1,14 +1,15 @@
 // List items and table rows as passages of their own (docs/decisions.md, "Index
 // list items and table rows"). All notes here are synthetic.
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { chunkItems, chunkSource, formattedInput } from '@/src/chunks';
 import { prepare } from '@/src/prepare';
 import { excerpt } from '@/src/presentation';
 import { ABSTENTION, fuseCandidates, guaranteedPassages, rerankPool, search } from '@/src/search';
-import { indexPath, readSnapshot } from '@/src/store';
-import { cleanup, repository, schema3Index } from '@/test/helpers';
+import { buildIndex } from '@/src/build-index';
+import { indexPath } from '@/src/legacy-index';
+import { cleanup, legacyIndex, repository } from '@/test/helpers';
 
 afterEach(cleanup);
 
@@ -74,59 +75,30 @@ async function notes(markdown: string) {
   return { root, config, embedding, embedded };
 }
 
-test('prepare stores items; an older index fails search clearly until prepare rebuilds it', async () => {
+test('prepare stores a vector per item; a v0.1.19 index migrates them without embedding', async () => {
   const { root, config, embedding, embedded } = await notes(
     '# Deploy\n- Deploy po merge\n- Rollback ręcznie\n\n# Inne\nProza.\n',
   );
   const first = await prepare(root, config, embedding, () => 'fixture');
-  expect(first).toMatchObject({ chunks: 2, items: 2, embeddedVectors: 4 });
-  const snapshot = readSnapshot(root, config);
-  expect(snapshot.schemaVersion).toBe(4);
-  expect(snapshot.items.map((item) => item.text)).toEqual([
+  expect(first).toMatchObject({ chunks: 2, items: 2, embeddedVectors: 4, written: 4 });
+  const built = buildIndex(root, config);
+  expect(built.index.items.map((item) => item.text)).toEqual([
     '- Deploy po merge',
     '- Rollback ręcznie',
   ]);
-  // On disk an item keeps only what its passage cannot give back.
-  const path = join(indexPath(root), 'snapshot.json');
-  const stored = JSON.parse(readFileSync(path, 'utf8'));
-  expect(Object.keys(stored.items[0]).sort()).toEqual(['passageId', 'vector', 'vectorHash']);
-  // A tampered item is invalid, not silently used.
-  writeFileSync(path, JSON.stringify({ ...stored, items: [stored.items[1], stored.items[0]] }));
-  expect(() => readSnapshot(root, config)).toThrow('invalid');
-  // An older index is incompatible: search says to prepare. A schema-3 index
-  // (v0.1.10 and earlier) keeps each vector in its own file, with a receipt.
-  writeFileSync(path, JSON.stringify(stored));
-  schema3Index(root, config);
-  await expect(
-    search(root, config, 'deploy', embedding, () => 'fixture', {
-      reranking: async () => [],
-    }),
-  ).rejects.toMatchObject({ code: 'INDEX_INCOMPATIBLE' });
-  // So is a schema-2 snapshot (before items).
-  const { items: _items, itemLexical: _lexical, ...older } = JSON.parse(readFileSync(path, 'utf8'));
-  writeFileSync(path, JSON.stringify({ ...older, schemaVersion: 2 }));
-  await expect(
-    search(root, config, 'deploy', embedding, () => 'fixture', {
-      reranking: async () => [],
-    }),
-  ).rejects.toMatchObject({ code: 'INDEX_INCOMPATIBLE' });
-  // prepare rebuilds it and reuses every stored vector: nothing is embedded.
+  // Every item has its own committed vector file.
+  expect(built.stats).toMatchObject({ vectors: 4, unembedded: 0 });
+  for (const item of built.index.items) expect(built.vectors.has(item.vector)).toBe(true);
+  // The index v0.1.19 kept in .agent/memory-index: prepare moves its vectors,
+  // items included, into the store without a provider call, then deletes it.
+  rmSync(join(root, '.agent/memory-vectors'), { recursive: true });
+  legacyIndex(root, config, () => [1, 0]);
   embedded.length = 0;
-  const progress: string[] = [];
-  const rebuilt = await prepare(
-    root,
-    config,
-    embedding,
-    () => 'fixture',
-    (m) => progress.push(m),
-  );
-  expect(rebuilt).toMatchObject({ items: 2, reusedVectors: 4, embeddedVectors: 0 });
+  const migrated = await prepare(root, config, embedding, () => 'fixture');
+  expect(migrated).toMatchObject({ items: 2, migratedFromV4: 4, written: 4, embeddedVectors: 0 });
   expect(embedded).toEqual([]);
-  expect(progress[0]).toContain('rebuilding');
-  expect(readSnapshot(root, config).items).toHaveLength(2);
-  // The rebuilt index packs every vector; their staged files are gone.
-  expect(readdirSync(join(indexPath(root), 'vectors'))).toEqual([]);
-  expect(readdirSync(indexPath(root)).filter((name) => name.endsWith('.pack'))).toHaveLength(1);
+  expect(existsSync(indexPath(root))).toBe(false);
+  expect(buildIndex(root, config).stats).toMatchObject({ vectors: 4, unembedded: 0 });
 });
 
 test('an item and its passage are one result whose excerpt shows the item', async () => {
@@ -137,7 +109,7 @@ test('an item and its passage are one result whose excerpt shows the item', asyn
   const markdown = `# Zasady\n${filler}\n- Deploy po merge do main robi CI\n${filler}\n`;
   const { root, config, embedding } = await notes(markdown);
   await prepare(root, config, embedding, () => 'fixture');
-  const snapshot = readSnapshot(root, config);
+  const snapshot = buildIndex(root, config).index;
   expect(snapshot.chunks.length).toBeGreaterThan(0);
   let sent: string[] = [];
   // No word of the question is in the note, so only the item can move the

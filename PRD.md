@@ -42,6 +42,18 @@ iglo.memory search "How does authentication work?"
 > **Amendment 2026-12-03 (A1).** Originally: "`search` only embeds the query".
 > Retrieval v2 added query expansion and reranking; see §10 and §14.
 
+> **Amendment 2026-12-06 (A13).** There is no prepared snapshot. `prepare`
+> writes each vector as its own content-addressed file in the committed
+> `.agent/memory-vectors/v1/` (§8), and `search` and `status` scan and chunk
+> the Markdown at startup and build BM25 and the vector table in memory, so
+> search always reflects the current notes. Search may embed units that have
+> no committed vector, into the user's paid-call cache only and within
+> `search.autoEmbedCapUsd` (default $0.01), and reports `stale`; it never
+> writes to the repository. `get` scans the notes. Every command's output
+> carries `responseVersion: 3`. See `docs/decisions.md`, "Committed vectors,
+> built in memory", which supersedes the snapshot sections below (§8, §9,
+> §11 `status`/`gc`, §12).
+
 ## 2. Core Principles
 
 1. Markdown files are the source of truth.
@@ -49,8 +61,8 @@ iglo.memory search "How does authentication work?"
 3. The tool has one search workflow.
 4. The tool has one default configuration.
 5. The tool returns one response format.
-6. Search operates only on the current worktree's prepared snapshot.
-7. Only preparation sends missing or changed document chunks to the embedding API (search also sends stored passages to the reranker; amendment A1, see §14).
+6. Search operates only on the current worktree's notes and committed vectors (A13).
+7. Only preparation writes document embeddings to the repository; search may embed chunks the repository lacks into the user cache, within a small cap (A13; search also sends passages to the reranker, A1, see §14).
 8. The executable has no runtime dependencies.
 9. API keys are never stored in the repository.
 10. The tool never modifies Markdown source files.
@@ -286,6 +298,10 @@ Each chunk has:
 ```
 
 ## 8. Index Storage
+
+> **Amendment 2026-12-06 (A13).** Superseded: vectors are committed files
+> `.agent/memory-vectors/v1/<profileShort>/<key[0:2]>/<key>.<vh8>.f32`, and
+> nothing else is stored; see `docs/how-it-works.md`, "Index".
 
 The generated index is stored inside the repository:
 
@@ -852,3 +868,4 @@ Each amendment has a dated note in its main section; other sections it changes c
 | A11 | 2026-12-04 | §11                    | An answer judge decides searches just below the abstention rule; responses carry `judge` (`status`, and `reason` on failure). |
 | A12 | 2026-12-04 | §8                     | Published vectors are one immutable packed file per snapshot; per-vector files only stage new and orphaned vectors.    |
 | M4  | 2026-12-04 | §10, §12               | `search --path <prefix>` scopes every candidate list to a path; `-n <k>` returns at most k of the 8 results.            |
+| A13 | 2026-12-06 | §1, §2, §8, §9, §11, §12 | Committed per-vector files replace the snapshot; search builds the index at startup, may embed into the user cache, never writes the repository; `responseVersion: 3`. |

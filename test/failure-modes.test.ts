@@ -9,7 +9,6 @@ import { AppError, ERROR_CODES, errorResponse } from '@/src/errors';
 import { withIndexLock } from '@/src/lock';
 import { prepare } from '@/src/prepare';
 import { search, status } from '@/src/search';
-import { indexPath } from '@/src/store';
 import { cleanup, fixture, repository } from '@/test/helpers';
 afterEach(cleanup);
 
@@ -382,14 +381,63 @@ test('prepare: an unknown model fails at once instead of isolating every input',
   ]);
 });
 
-test('corrupt, truncated or missing index files name the damage; prepare rebuilds and says so', async () => {
+test('corrupt or truncated vector files are ignored and named; prepare repairs them', async () => {
   const root = await prepared();
-  const index = indexPath(root);
-  const pack = join(
-    index,
-    readdirSync(index).find((name) => name.endsWith('.pack'))!,
+  const store = join(root, '.agent/memory-vectors');
+  const relative = (readdirSync(store, { recursive: true }) as string[]).find((path) =>
+    path.endsWith('.f32'),
+  )!;
+  const file = join(store, relative);
+  const shown = '.agent/memory-vectors/' + relative;
+  const original = readFileSync(file);
+  const searched = () =>
+    search(root, config, 'merge', undefined, () => KEY, {
+      ...quiet,
+      fetch: provider().request,
+      autoEmbedCapUsd: 0,
+    });
+  const flipped = Buffer.from(original);
+  flipped[0]! ^= 1;
+  for (const damage of [
+    () => writeFileSync(file, flipped),
+    () => truncateSync(file, original.length - 4),
+  ]) {
+    damage();
+    // The damaged file is not used: its passage is searched by BM25 only.
+    const result = await searched();
+    expect(result).toMatchObject({
+      found: true,
+      stale: true,
+      confidence: 'unrated',
+      index: { vectors: 0, unembedded: 1, invalid: [shown] },
+    });
+  }
+  expect(await status(root, config)).toMatchObject({
+    stale: true,
+    index: { vectors: 0, unembedded: 1, invalid: [shown] },
+  });
+  const repaired = await prepare(
+    root,
+    config,
+    async (inputs) => inputs.map(() => [1, 0]),
+    () => KEY,
   );
-  const original = readFileSync(pack);
+  // The vector is written again under the name of its bytes, which replaces the
+  // damaged file of the same name.
+  expect(repaired).toMatchObject({ embeddedVectors: 1, written: 1, removed: 0 });
+  expect(await status(root, config)).toMatchObject({
+    stale: false,
+    index: { vectors: 1, unembedded: 0, invalid: [] },
+  });
+  expect(readFileSync(file)).toEqual(original);
+});
+
+test('a store folder that is not a folder, or vectors of two lengths, fail with the paths', async () => {
+  const root = await prepared();
+  const store = join(root, '.agent/memory-vectors');
+  const relative = (readdirSync(store, { recursive: true }) as string[]).find((path) =>
+    path.endsWith('.f32'),
+  )!;
   const searchError = () =>
     search(root, config, 'merge', undefined, () => KEY, {
       ...quiet,
@@ -400,41 +448,39 @@ test('corrupt, truncated or missing index files name the damage; prepare rebuild
       },
       (error: unknown) => checkDescription(error),
     );
-  const flipped = Buffer.from(original);
-  flipped[0]! ^= 1;
-  writeFileSync(pack, flipped);
+  // Two valid files of one key whose lengths differ (the model fixes no length).
+  const key = relative.split('/').at(-1)!.slice(0, 64);
+  const bytes = Buffer.from(new Float32Array([1, 0, 0]).buffer);
+  const vh8 = new Bun.CryptoHasher('sha256').update(bytes).digest('hex').slice(0, 8);
+  const other = relative.replace(/[^/]+$/, `${key}.${vh8}.f32`);
+  writeFileSync(join(store, other), bytes);
+  const mismatch = await searchError();
+  expect(mismatch).toMatchObject({ code: 'INDEX_INVALID', reason: 'dimension_mismatch' });
+  expect(mismatch.files!.map((file) => file.path).sort()).toEqual(
+    ['.agent/memory-vectors/' + relative, '.agent/memory-vectors/' + other].sort(),
+  );
+  expect(mismatch.action).toContain('iglo.memory prepare');
+  // prepare cannot tell which is right: it fails the same way and deletes nothing.
+  await expect(
+    prepare(
+      root,
+      config,
+      async (inputs) => inputs.map(() => [1, 0]),
+      () => KEY,
+    ),
+  ).rejects.toMatchObject({ code: 'INDEX_INVALID' });
+  rmSync(join(store, other));
+  // A bucket folder replaced by a file.
+  const bucket = relative.split('/').slice(0, -1).join('/');
+  rmSync(join(store, bucket), { recursive: true });
+  writeFileSync(join(store, bucket), '');
   expect(await searchError()).toMatchObject({
     code: 'INDEX_INVALID',
-    reason: 'pack_checksum',
-    retryable: false,
+    reason: 'not_directory',
+    files: [{ path: '.agent/memory-vectors/' + bucket, reason: 'not_directory' }],
   });
-  expect((await searchError()).action).toContain('iglo.memory prepare');
-  truncateSync(pack, original.length - 4);
-  expect(await searchError()).toMatchObject({ code: 'INDEX_INVALID', reason: 'pack_size' });
-  rmSync(pack);
-  expect(await searchError()).toMatchObject({ code: 'INDEX_INVALID', reason: 'pack_missing' });
-  // status reports a missing pack as missing vectors, and prepare re-embeds them.
-  expect((await status(root, config)).missingVectors).toBe(1);
-  const repaired = await prepare(
-    root,
-    config,
-    async (inputs) => inputs.map(() => [1, 0]),
-    () => KEY,
-  );
-  expect(repaired).toMatchObject({ rebuilt: 'invalid', embeddedVectors: 1 });
-  writeFileSync(join(index, 'snapshot.json'), '{');
-  expect(await searchError()).toMatchObject({
-    code: 'INDEX_INVALID',
-    reason: 'snapshot_malformed',
-  });
-  const again = await prepare(
-    root,
-    config,
-    async (inputs) => inputs.map(() => [1, 0]),
-    () => KEY,
-  );
-  expect(again.rebuilt).toBe('invalid');
-  expect((await prepare(root, config, undefined, () => KEY)).rebuilt).toBeNull();
+  const text = JSON.stringify(await searchError());
+  expect(text).not.toContain(root);
 });
 
 test('a held lock is INDEX_BUSY and retryable; a dead holder leaves no lock', async () => {
@@ -467,22 +513,30 @@ test('a held lock is INDEX_BUSY and retryable; a dead holder leaves no lock', as
   expect(await withIndexLock(root, () => 'acquired', 1000)).toBe('acquired');
 });
 
-test('status reports freshness against the notes and where the key comes from', async () => {
+test('status reports what prepare would add and where the key comes from', async () => {
   const root = await prepared({ 'a.md': '# A\nOne.', 'b.md': '# B\nTwo.' });
   const home = fixture();
   let environment: string | undefined;
   const check = () => status(root, config, () => credentialStatus(home, environment));
   const fresh = await check();
-  expect(fresh.freshness).toEqual({ status: 'fresh', changed: 0, added: 0, removed: 0 });
+  expect(fresh).toMatchObject({
+    responseVersion: 3,
+    layout: 'v1',
+    documents: 2,
+    stale: false,
+    index: { vectors: 2, unembedded: 0, autoEmbedded: 0, skipped: 0, invalid: [] },
+    skippedDocuments: [],
+  });
+  expect(fresh).not.toHaveProperty('preparedAt');
   expect(fresh.credentials).toEqual({ source: 'missing' });
   writeFileSync(join(root, '.agent/knowledge/a.md'), '# A\nChanged.');
   writeFileSync(join(root, '.agent/knowledge/c.md'), '# C\nNew.');
   rmSync(join(root, '.agent/knowledge/b.md'));
-  expect((await check()).freshness).toEqual({
-    status: 'stale',
-    changed: 1,
-    added: 1,
-    removed: 1,
+  // The changed and the new note lack vectors; the removed one is simply gone.
+  expect(await check()).toMatchObject({
+    documents: 2,
+    stale: true,
+    index: { vectors: 0, unembedded: 2 },
   });
   await prepare(
     root,
@@ -490,21 +544,23 @@ test('status reports freshness against the notes and where the key comes from', 
     async (inputs) => inputs.map(() => [1, 0]),
     () => KEY,
   );
-  expect((await check()).freshness.status).toBe('fresh');
+  expect((await check()).stale).toBe(false);
   // CRLF line endings alone do not make a note stale.
   writeFileSync(join(root, '.agent/knowledge/a.md'), '# A\r\nChanged.');
-  expect((await check()).freshness.status).toBe('fresh');
-  // Unreadable notes leave freshness unknown, naming them as prepare would; status still answers.
+  expect((await check()).stale).toBe(false);
+  // Unreadable notes fail status, naming them as prepare would.
   mkdirSync(join(root, '.agent/knowledge/sub'));
   writeFileSync(join(root, '.agent/knowledge/sub/bad.md'), Buffer.from([0xff, 0xfe]));
-  expect((await check()).freshness).toEqual({
-    status: 'unknown',
-    code: 'SOURCE_INVALID',
-    reason: 'invalid_utf8',
-    files: [{ path: '.agent/knowledge/sub/bad.md', reason: 'invalid_utf8' }],
-    fileCount: 1,
-    action: 'Re-save each listed file as UTF-8. Then run iglo.memory prepare.',
-  });
+  expect(checkDescription(await check().catch((error: unknown) => error))).toEqual(
+    expect.objectContaining({
+      code: 'SOURCE_INVALID',
+      reason: 'invalid_utf8',
+      files: [{ path: '.agent/knowledge/sub/bad.md', reason: 'invalid_utf8' }],
+      fileCount: 1,
+      action: 'Re-save each listed file as UTF-8. Then run iglo.memory prepare.',
+    }),
+  );
+  rmSync(join(root, '.agent/knowledge/sub'), { recursive: true });
   environment = KEY;
   expect((await check()).credentials).toEqual({ source: 'environment' });
   environment = undefined;

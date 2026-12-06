@@ -3,15 +3,27 @@ import { parseArguments } from '@/src/arguments';
 import { AppError, errorResponse } from '@/src/errors';
 
 describe('command contract', () => {
-  test('only the six commands and explicit reset are accepted', () => {
-    expect(parseArguments(['init'])).toEqual({ name: 'init', resetCredentials: false });
+  test('only the six commands and their explicit flags are accepted', () => {
+    expect(parseArguments(['init'])).toEqual({
+      name: 'init',
+      resetCredentials: false,
+      credentials: true,
+    });
     expect(parseArguments(['init', '--reset-credentials'])).toEqual({
       name: 'init',
       resetCredentials: true,
+      credentials: true,
+    });
+    expect(parseArguments(['init', '--no-credentials'])).toEqual({
+      name: 'init',
+      resetCredentials: false,
+      credentials: false,
     });
     expect(parseArguments(['--version'])).toEqual({ name: 'version' });
-    for (const name of ['prepare', 'status', 'gc'] as const)
+    for (const name of ['prepare', 'status'] as const)
       expect(parseArguments([name])).toEqual({ name });
+    expect(parseArguments(['gc'])).toEqual({ name: 'gc', allProfiles: false });
+    expect(parseArguments(['gc', '--all-profiles'])).toEqual({ name: 'gc', allProfiles: true });
     expect(parseArguments(['search', '  auth tokens  '])).toEqual({
       name: 'search',
       query: '  auth tokens  ',
@@ -92,6 +104,12 @@ describe('command contract', () => {
       ['--version', 'extra'],
       ['init', '--api-key', 'DUMMY_SECRET'],
       ['prepare', '--reset-credentials'],
+      ['init', '--no-credentials', '--reset-credentials'],
+      ['init', '--reset-credentials', '--no-credentials'],
+      ['prepare', '--no-credentials'],
+      ['gc', '--all-profiles', 'x'],
+      ['gc', '--all'],
+      ['status', '--all-profiles'],
       ['search'],
       ['search', '  '],
       ['search', '--api-key'],

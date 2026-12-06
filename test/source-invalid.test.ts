@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 import { scanSources, sourceHashes, type ScanReuse, type StoredSource } from '@/src/chunks';
 import { AppError, errorResponse } from '@/src/errors';
-import { freshness } from '@/src/search';
+import { buildIndex } from '@/src/build-index';
 import { cleanup, cli, fixture, repository } from '@/test/helpers';
 afterEach(cleanup);
 
@@ -168,15 +168,16 @@ test('a folder swapped for a symlink before it is listed is named, not followed'
 
 test('a missing .agent is both roots missing, not unreadable', () => {
   const root = notes({ '.agent/knowledge/a.md': 'one' });
-  const indexed = scanSources(root, 'p').sources;
   rmSync(join(root, '.agent'), { recursive: true });
   expect(scanSources(root, 'p')).toMatchObject({
     documents: 0,
     missing: ['.agent/knowledge', '.agent/decisions'],
   });
   expect(sourceHashes(root).size).toBe(0);
-  // status sees the notes removed, as for a missing root.
-  expect(freshness(root, indexed)).toEqual({ status: 'stale', changed: 0, added: 0, removed: 1 });
+  // status and search build an empty index, as for a missing root.
+  const built = buildIndex(root, { project: 'p', embedding: { model: 'qwen/qwen3-embedding-8b' } });
+  expect(built.index.documents).toBe(0);
+  expect(built.stats).toMatchObject({ vectors: 0, unembedded: 0 });
 });
 
 // APFS and HFS+ refuse names that are not UTF-8 (EILSEQ), so this cannot run on macOS.
@@ -314,4 +315,8 @@ test('prepare reports the offending files through the CLI', async () => {
     action: 'Re-save each listed file as UTF-8. Then run iglo.memory prepare.',
   });
   expect(prepared.stdout).not.toContain(root);
+  // status builds the index from the same walk, so it names the same file.
+  const status = await cli(root, home, ['status']);
+  expect(status.exit).toBe(1);
+  expect(status.value.error).toEqual(prepared.value.error);
 });

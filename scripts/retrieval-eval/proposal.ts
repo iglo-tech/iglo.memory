@@ -5,7 +5,7 @@ import { embed } from '@/src/embedding';
 import { expand } from '@/src/expansion';
 import { rerank } from '@/src/rerank';
 import { RETRIEVAL_REVISION, search } from '@/src/search';
-import { sourcePosition, type Snapshot } from '@/src/store';
+import { sourcePosition, type Index } from '@/src/store';
 
 /**
  * Revisions a proposal response may report: the pinned v2 build of the frozen
@@ -16,7 +16,7 @@ const PROPOSAL_REVISIONS = ['qwen-luna-voyage-v2', RETRIEVAL_REVISION];
 /** Validate source-owned v2 evidence. Presentation markers never become evidence. */
 export function proposalExcerpts(
   value: unknown,
-  snapshot: Snapshot,
+  snapshot: Index,
   sources: Map<string, string>,
 ): Excerpt[] {
   const root = object(value);

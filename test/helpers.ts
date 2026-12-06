@@ -1,16 +1,10 @@
-import {
-  mkdtempSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-  rmSync,
-  unlinkSync,
-} from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Config } from '@/src/config';
-import { indexPath, loadVectors, readSnapshot, saveVector } from '@/src/store';
+import { formattedInput, scanSources, sha256, type Chunk } from '@/src/chunks';
+import { buildLexical, encodeLexical, itemLexicalView } from '@/src/lexical';
+import { indexPath, packOrder, vectorName } from '@/src/legacy-index';
+import { floatBytes, profileFor } from '@/src/store';
 const fixtures: string[] = [];
 export function fixture() {
   // Physical path: macOS /tmp is a symlink, and credential storage rejects symlinked ancestors.
@@ -40,6 +34,7 @@ export async function cli(root: string, home: string, args: string[], key?: stri
     IGLO_MEMORY_CACHE_DIR: undefined,
     IGLO_MEMORY_CACHE: undefined,
     IGLO_MEMORY_PREPARE_MAX_USD: undefined,
+    IGLO_MEMORY_AUTO_EMBED_CAP_USD: undefined,
   };
   const child = Bun.spawn(
     [
@@ -60,28 +55,52 @@ export async function cli(root: string, home: string, args: string[], key?: stri
   return { value: JSON.parse(stdout), stdout, stderr, exit };
 }
 /**
- * Turns a published index into the layout v0.1.10 and earlier wrote (schema
- * 3): every vector a file in `vectors/` with its receipt, the lexical indexes
- * keyed by passage ID, and no pack. For migration tests.
+ * Writes the index v0.1.19 published (`.agent/memory-index/`, snapshot schema
+ * 4 with one packed vector file) for the notes as they are now, with
+ * `vectorFor` as the embedding of each unit's input; `dimensions` is the
+ * snapshot profile's. For migration tests: nothing else writes that format.
  */
-export function schema3Index(root: string, config: Config) {
-  const snapshot = readSnapshot(root, config);
-  const { vectors } = loadVectors(root, snapshot);
-  for (const unit of [...snapshot.chunks, ...snapshot.items])
-    saveVector(root, snapshot.profile, unit.chunkHash, vectors.get(unit.vector)!);
-  const path = join(indexPath(root), 'snapshot.json');
-  const stored = JSON.parse(readFileSync(path, 'utf8'));
-  const { vectorPack: _pack, ...rest } = stored;
+export function legacyIndex(
+  root: string,
+  config: Config,
+  vectorFor: (input: string) => number[],
+  dimensions?: number,
+) {
+  const model = config.embedding.model;
+  const sources = scanSources(root, config.project, model);
+  const vectors = new Map<string, Float32Array>();
+  const length = dimensions ?? vectorFor('probe').length;
+  const profile = profileFor(model, length);
+  const stored = <T extends Chunk>(unit: T) => {
+    const values = Float32Array.from(vectorFor(formattedInput(config.project, unit, model)));
+    const vector = vectorName(profile, unit.chunkHash);
+    vectors.set(vector, values);
+    return { ...unit, vector, vectorHash: 'sha256:' + sha256(floatBytes(values)) };
+  };
+  const chunks = sources.chunks.map(stored);
+  const items = sources.items.map(stored);
+  const names = packOrder({ chunks, items });
+  const pack = new Float32Array(names.length * length);
+  names.forEach((name, slot) => pack.set(vectors.get(name)!, slot * length));
+  const bytes = floatBytes(pack);
+  const checksum = Bun.hash.xxHash3(bytes).toString(16).padStart(16, '0');
+  mkdirSync(join(indexPath(root), 'vectors'), { recursive: true });
+  writeFileSync(join(indexPath(root), `vectors-${checksum}.pack`), bytes);
   writeFileSync(
-    path,
+    join(indexPath(root), 'snapshot.json'),
     JSON.stringify({
-      ...rest,
-      schemaVersion: 3,
-      lexical: JSON.parse(JSON.stringify(snapshot.lexical)),
-      itemLexical: JSON.parse(JSON.stringify(snapshot.itemLexical)),
-    }),
+      schemaVersion: 4,
+      project: config.project,
+      preparedAt: '2026-12-01T12:00:00.000Z',
+      profile,
+      documents: sources.sources.length,
+      chunks,
+      items: items.map(({ passageId, vector, vectorHash }) => ({ passageId, vector, vectorHash })),
+      sources: sources.sources,
+      lexical: encodeLexical(buildLexical(sources.chunks), sources.chunks),
+      itemLexical: encodeLexical(buildLexical(sources.items.map(itemLexicalView)), sources.items),
+      vectorPack: { checksum: 'xxh3:' + checksum, count: names.length },
+    }) + '\n',
   );
-  for (const name of readdirSync(indexPath(root)))
-    if (name.endsWith('.pack')) unlinkSync(join(indexPath(root), name));
-  return stored;
+  return { chunks, items };
 }

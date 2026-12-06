@@ -57,7 +57,8 @@ export async function embed(
       {
         hedgeAfter: SEARCH_EMBEDDING_HEDGE_MS,
         ...options,
-        maxBytes: 512 * 1024,
+        // Like the paid-call cache's limit: a batch of inputs needs more room.
+        maxBytes: Math.max(512 * 1024, inputs.length * 128 * 1024),
         code: 'EMBEDDING_FAILED',
         model,
       },

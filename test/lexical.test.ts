@@ -158,7 +158,9 @@ describe('prepared BM25', () => {
     for (const mutate of mutations) {
       const value = structuredClone(buildLexical(chunks));
       mutate(value);
-      expect(() => validateLexical(value, chunks)).toThrow('The prepared index is invalid');
+      expect(() => validateLexical(value, chunks)).toThrow(
+        expect.objectContaining({ code: 'INDEX_INVALID' }),
+      );
     }
   });
 });
