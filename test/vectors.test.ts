@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import {
+  chmodSync,
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -125,6 +127,26 @@ test('invalid files are ignored, listed, and leave their units unembedded', asyn
   // Paths are repository-relative.
   for (const path of report.index.invalid) expect(path.startsWith('.agent/')).toBe(true);
 });
+
+test.skipIf(process.platform === 'darwin' || process.getuid?.() === 0)(
+  'a vector file that cannot be read is skipped, never listed invalid or deleted',
+  async () => {
+    const root = await prepared();
+    const { key: unreadable } = keysOf(root)[0]!;
+    const bucket = join(profileFolder(root), unreadable.slice(0, 2));
+    const name = readdirSync(bucket).find((file) => file.startsWith(unreadable))!;
+    chmodSync(join(bucket, name), 0o000);
+    try {
+      const report = await status(root, QWEN, missingKey);
+      expect(report.index.invalid).toEqual([]);
+      expect(report.index.unembedded).toBe(1);
+      await gc(root, QWEN);
+      expect(existsSync(join(bucket, name))).toBe(true);
+    } finally {
+      chmodSync(join(bucket, name), 0o644);
+    }
+  },
+);
 
 test('of several files of one key, the first valid one by name wins', async () => {
   const root = await prepared();
@@ -320,9 +342,21 @@ test('gc deletes unused files of the active profile only; --all-profiles the oth
   writeFileSync(join(folder, 'ff', `${unused.slice(0, 63)}e.skip`), 'input_too_large\n');
   writeFileSync(join(folder, 'ff', `.iglo-${crypto.randomUUID()}.tmp`), 'x');
   writeFileSync(join(folder, 'ff', 'README'), 'mine');
+  // A used vector's copy in a bucket that does not match its key, and leftover
+  // temporary files beside the buckets and among the root markers.
+  const { key: used } = keysOf(root).find(({ key }) => !key.startsWith('ff'))!;
+  const usedName = readdirSync(join(folder, used.slice(0, 2))).find((name) =>
+    name.startsWith(used),
+  )!;
+  copyFileSync(join(folder, used.slice(0, 2), usedName), join(folder, 'ff', usedName));
+  writeFileSync(join(folder, `.iglo-${crypto.randomUUID()}.tmp`), 'x');
+  writeFileSync(join(folder, 'roots', `.iglo-${crypto.randomUUID()}.tmp`), 'x');
   const kept = storeFiles(root).filter((path) => path.startsWith(relativeProfile() + '/'));
   const result = await gc(root, QWEN);
-  expect(result).toMatchObject({ responseVersion: 3, removed: 3, removedProfiles: 0 });
+  expect(result).toMatchObject({ responseVersion: 3, removed: 6, removedProfiles: 0 });
+  expect(readdirSync(join(folder, 'roots')).some((name) => name.endsWith('.tmp'))).toBe(false);
+  expect(readdirSync(folder).some((name) => name.endsWith('.tmp'))).toBe(false);
+  expect(existsSync(join(folder, used.slice(0, 2), usedName))).toBe(true);
   expect(readdirSync(join(folder, 'ff'))).toEqual(['README']);
   expect(existsSync(otherProfile)).toBe(true);
   expect(result.retainedVectors).toBe(

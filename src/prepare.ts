@@ -9,7 +9,7 @@ import { withIndexLock } from '@/src/lock';
 import { costSince, PaidCache, usd } from '@/src/paid-cache';
 import { DEFAULT_PREPARE_CAP_USD, embeddingTokenPrice } from '@/src/pricing';
 import { timed } from '@/src/timings';
-import { legacyVectors, removeLegacyIndex } from '@/src/legacy-index';
+import { legacySources, legacyVectors, removeLegacyIndex } from '@/src/legacy-index';
 import { RESPONSE_VERSION } from '@/src/store';
 import {
   activeProfile,
@@ -74,6 +74,11 @@ export async function prepare(
     // Git does not keep empty folders, so a missing root is often just empty. It is an
     // error only when the store recorded notes in it (their vectors would be deleted).
     checkRoots(root, profile, sources.missing);
+    // Before the first migration there are no root markers: the v0.1.19 snapshot's
+    // documents guard its roots, or migration would delete their only vectors.
+    const published = sources.missing.length ? legacySources(root) : [];
+    if (sources.missing.some((dir) => published.some((path) => path.startsWith(dir + '/'))))
+      throw new AppError('SOURCE_MISSING');
     ensureProfile(root, profile);
     const units = [...sources.chunks, ...sources.items];
     const keyOf = (unit: Chunk | Item) => vectorKey(profile, unit.chunkHash);

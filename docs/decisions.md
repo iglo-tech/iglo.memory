@@ -2549,7 +2549,9 @@ named by content; everything else is rebuilt from the notes at startup.
 - **Migration.** `prepare` reads a v0.1.19 index (schema 4: snapshot and
   pack, plus staged vectors of an interrupted run), writes every vector the
   notes still use under its v1 key, for any model, with no provider call,
-  checks each, and deletes `.agent/memory-index/` after the run succeeded. A
+  checks each, and deletes `.agent/memory-index/` after the run succeeded.
+  Until then the old snapshot's documents guard the source roots, as root
+  markers do afterwards. A
   damaged or incompatible old index is ignored and `prepare` embeds as usual.
 - **`init --no-credentials`** sets up `.agent/`, the store folder and the
   `.gitattributes` line all or nothing and never asks for a key, so a tool

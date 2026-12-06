@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { codePointLength, formattedInput, type Chunk } from '@/src/chunks';
 import type { Config } from '@/src/config';
@@ -126,6 +126,21 @@ test('an invalid or incompatible old index falls back to a normal prepare', asyn
     expect(upstream.sent.flat()).toHaveLength(keys.size);
     expect(existsSync(indexPath(root))).toBe(false);
   }
+});
+
+test('a source root missing during the move is SOURCE_MISSING; the old index is kept', async () => {
+  const root = notes(NOTES);
+  legacyIndex(root, QWEN, (input) => vectorFor(input));
+  rmSync(join(root, '.agent/knowledge'), { recursive: true });
+  const before = treeState(root);
+  const upstream = provider();
+  const error = await prepare(root, QWEN, noEmbedding, key, undefined, {
+    fetch: upstream.fetch,
+  }).catch((caught: unknown) => caught);
+  expect(error).toMatchObject({ code: 'SOURCE_MISSING' });
+  expect(upstream.sent).toEqual([]);
+  expect(treeState(root)).toEqual(before);
+  expect(existsSync(join(indexPath(root), 'snapshot.json'))).toBe(true);
 });
 
 test('search on a repository with only the old index reads it never and deletes nothing', async () => {

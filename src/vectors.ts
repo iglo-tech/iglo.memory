@@ -111,10 +111,10 @@ function profileFolder(root: string, profile: Profile): string | null {
 /** A validated vector: the values (float32, host order) and their norm. */
 export type StoredVector = { values: Float32Array; norm: number };
 /**
- * Reads one vector file. Null when it is not valid: its bytes do not match
- * `vh8`, their length is not a nonzero multiple of 4 or not `dimensions`
- * values when the profile fixes them, or a value is not finite or all are zero.
- * Undefined when it vanished.
+ * Reads one vector file. Null when it is not valid: a symlink or not a regular
+ * file, its bytes do not match `vh8`, their length is not a nonzero multiple
+ * of 4 or not `dimensions` values when the profile fixes them, or a value is
+ * not finite or all are zero. Undefined when it vanished or cannot be read.
  */
 function readVectorFile(
   path: string,
@@ -125,7 +125,7 @@ function readVectorFile(
   try {
     fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   } catch (error) {
-    return missing(error) ? undefined : null;
+    return linked(error) ? null : undefined;
   }
   let values: Float32Array;
   try {
@@ -150,7 +150,8 @@ function readVectorFile(
       for (let i = 0; i < values.length; i++) values[i] = view.getFloat32(i * 4, true);
     }
   } catch {
-    return null;
+    // A read error says nothing about the bytes: skip the file, never delete it.
+    return undefined;
   } finally {
     closeSync(fd);
   }
@@ -165,8 +166,20 @@ function readSkip(path: string): SkipReason | null | undefined {
     const text = readBytes(path).toString('utf8');
     return SKIP_REASONS.find((reason) => text === reason + '\n') ?? null;
   } catch (error) {
-    return missing(error) ? undefined : null;
+    return linked(error) || !(error instanceof Error && 'code' in error) ? null : undefined;
   }
+}
+/**
+ * Whether an open with O_NOFOLLOW failed because the path is a symlink: the
+ * file is invalid. Any other failure (vanished, permission, I/O) says nothing
+ * about the content, so the file is skipped as if absent and never deleted.
+ */
+function linked(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    (error.code === 'ELOOP' || error.code === 'EMLINK' || error.code === 'EFTYPE')
+  );
 }
 
 export type VectorStore = {
@@ -355,8 +368,9 @@ export type Collected = {
 /**
  * Deletes from the active profile's folder: the vector files and skip markers
  * of keys not in `keys`, invalid files, duplicates that lost to their key's
- * winner, skip markers of keys that now have a vector, and leftover temporary
- * files. Unknown names are left alone. With `allProfiles`, every other profile
+ * winner, skip markers of keys that now have a vector, files in a bucket that
+ * does not match their key, and leftover temporary files (also beside the
+ * buckets and in `roots/`). Unknown names are left alone. With `allProfiles`, every other profile
  * folder goes too. The caller holds the lock and has checked the roots.
  */
 export function collect(
@@ -382,6 +396,7 @@ export function collect(
             TEMPORARY.test(name) ||
             (key !== undefined &&
               (!keys.has(key) ||
+                key.slice(0, 2) !== bucket ||
                 doomed.has(`${shown}/${name}`) ||
                 (skip !== null && store.vectors.has(key))));
           if (!unused) {
@@ -390,6 +405,16 @@ export function collect(
           }
           // unlink never follows a symlink in the last part.
           unlinkSync(join(folder, bucket, name));
+          result.removed++;
+        }
+      }
+    // Temporary files an interrupted write left beside the buckets or root markers.
+    if (folder)
+      for (const sub of [[], ['roots']]) {
+        const path = join(folder, ...sub);
+        for (const name of list(path, relative(profile, ...sub)) ?? []) {
+          if (!TEMPORARY.test(name)) continue;
+          unlinkSync(join(path, name));
           result.removed++;
         }
       }

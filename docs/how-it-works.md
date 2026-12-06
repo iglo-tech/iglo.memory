@@ -221,7 +221,10 @@ deletes `.agent/memory-index/`. `migratedFromV4` counts the vectors moved. A
 damaged or incompatible old index (another model or project, or an older
 schema) is not an error: its vectors are not used and `prepare` embeds as
 usual (the paid-call cache usually has them). `search`, `get`, `status` and
-`gc` never read or delete the old folder.
+`gc` never read or delete the old folder. There are no root markers before the
+first migration, so the old snapshot's documents guard the source roots
+instead: a root missing while the snapshot holds documents from it is
+`SOURCE_MISSING`, and nothing is moved or deleted.
 
 Embedding requests retry temporary network failures, timeouts, HTTP 408, 429
 and 5xx. They honor `Retry-After` and are bounded to four attempts and a
@@ -633,8 +636,11 @@ checks.
 `gc` scans the notes and deletes, in the active profile's folder only: vector
 files and skip markers of keys no current unit has, files that fail their
 checks, the duplicate files of a key other than its winner, skip markers of
-keys that now have a vector, and leftover temporary files. Unknown file names
-are left alone. `gc --all-profiles` also deletes the folders of every other
+keys that now have a vector, files in a bucket that does not match their
+key, and leftover temporary files (in the buckets, beside them and in
+`roots/`). Unknown file names are left alone. A vector file that cannot be
+read (permissions, I/O) is not invalid: it is skipped as if absent, never
+deleted. `gc --all-profiles` also deletes the folders of every other
 profile (another model or setting). Before deleting anything it checks the
 root markers: when a source root is missing but held notes at the last
 `prepare`, it fails with `SOURCE_MISSING` and deletes nothing. `prepare` ends

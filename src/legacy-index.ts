@@ -541,6 +541,28 @@ export function legacyVectors(root: string, config: Config, profile: Profile) {
   }
   return { present: true, vectors };
 }
+/**
+ * Source paths of the v0.1.19 snapshot, read leniently: a snapshot another
+ * profile or project wrote still shows which documents it held, so a source
+ * root missing during migration is caught before the old index is deleted.
+ */
+export function legacySources(root: string): string[] {
+  try {
+    const value: unknown = JSON.parse(
+      readBytes(join(indexPath(root), 'snapshot.json')).toString('utf8'),
+    );
+    if (!record(value)) return [];
+    return [value.sources, value.chunks].flatMap((list) =>
+      Array.isArray(list)
+        ? list.flatMap((item) =>
+            record(item) && typeof item.source === 'string' ? [item.source] : [],
+          )
+        : [],
+    );
+  } catch {
+    return [];
+  }
+}
 /** Deletes the v0.1.19 index folder once its vectors are in the committed store. */
 export function removeLegacyIndex(root: string): boolean {
   try {
