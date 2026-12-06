@@ -2668,3 +2668,91 @@ A repository never prepared (or with `search.autoEmbedCapUsd: 0`) has no
 vector to compare a question with, yet search paid for the question's
 embedding. When the store holds none and auto-embed adds none, search now
 skips the request and ranks by BM25 alone before the rerank.
+
+## Derived index cache (2026-12-06)
+
+**Context.** Since v0.2.0 every `search` and `status` builds the index from
+the notes and the committed vectors: about 0.5 s on 61 notes (mostly loading
+the tokenizer to chunk) and 4 to 7 s on the 1,461-file benchmark fixture
+(chunking, opening 29,000 vector files, BM25). Worktrees of one repository
+hold the same notes and vectors and rebuilt the same index each.
+
+**Decision.** `search` and `status` keep the built index in a local derived
+cache outside every repository (`src/index-cache.ts`, `<cache dir>/index/v1/`,
+next to the paid-call cache and switched by the same settings). The committed
+store keeps its format; nothing is written in the repository; no lock is
+added.
+
+- **Key: content and settings only.** The iglo.memory version, chunker, frontmatter
+  parser, BM25 profile, byte order, the whole validated config, the embedding profile, every
+  note's path and raw bytes in walk order, and the names of the profile's
+  vector files and skip markers. Never the worktree path, file times or
+  inodes, so worktrees and clones on the same content share one entry. The
+  whole config is in the key: `sources` (v0.3.0) and any setting added later
+  invalidate entries without code here. The fingerprint walks the configured
+  sources, as the scan does.
+- **Per-worktree stamp for in-place damage.** A vector name carries 8 hex
+  digits of its bytes' SHA-256, but a file damaged in place keeps its name.
+  Each worktree records the status (mode, size, mtime, ctime, inode, device)
+  of every store file when it last checked the entry. While it matches, a hit
+  opens no vector file; otherwise the store is read exactly as an uncached
+  build reads it and compared with the entry (vectors, norms, skips, invalid
+  list, dimensions). A mismatch builds uncached and never replaces the shared
+  entry. No stamp is written while any store file's mtime or ctime is within
+  the 2 s racy window (`RACY_WINDOW_NS`): a same-size rewrite within one
+  timestamp tick keeps its status, so such a worktree checks the files again
+  on its next run. File times in the key, the simpler option, would give each
+  worktree its own entry, since every checkout writes new times.
+- **Written only when the build read what the key says.** The key comes from
+  a walk before the build; the entry is saved only if the bytes the scan
+  itself read and a fresh listing of the store give the same key and stamp. A
+  build that skipped a vector file it could not read (vanished, I/O error) is
+  not saved either: the next read may find it.
+- **One file per entry.** A JSON header (sources, all passages and items,
+  the store's answer, both BM25 indexes in their compact position form), then
+  float64 norms and float32 vectors in one aligned pack, and an xxHash3 of the
+  whole file. A hit reads one file and checks the hash; any damage, a short
+  file or another key is a miss. Writes are a synced temporary file renamed
+  into place; readers need no lock, and eviction (the 8 most recently used
+  entries, at most 2 GiB together, the newest always kept) only unlinks, which
+  never disturbs a reader that already opened the file.
+- **Opt-in below the CLI.** `buildIndex`, `search` and `status` take the
+  cache folder as an argument (default none); only `src/cli.ts` passes
+  `indexCacheDirectory()`. Tests and evaluation scripts never touch the
+  user's cache.
+- `readStore` now takes each bucket's files in name order instead of the
+  folder's listing order, so every copy of a store reports `index.invalid` in
+  the same order (needed to compare stores, and an output fix in itself).
+
+**Measured.** AMD Ryzen 5 5600, NVMe, Bun 1.4.5, compiled CLI, p50. Cold means
+the notes, the store, the cache folder and the executable evicted from the page
+cache with `posix_fadvise(DONTNEED)`. The private real-world Polish notes
+corpus is a read-only copy, 9 `status` runs per row; the fixture uses
+`scripts/benchmark.ts` with `IGLO_BENCH_CLI=1` (search, 3 to 5 samples).
+Uncached is the same build with `IGLO_MEMORY_CACHE=off`, the v0.2.0 path.
+
+| Corpus                  | Vectors | Mode | Uncached process / build | Cached process / build |
+| ----------------------- | ------- | ---- | ------------------------ | ---------------------- |
+| Private notes, 61 files | 917     | warm | 487 / 447 ms             | 58 / 35 ms             |
+| Private notes, 61 files | 917     | cold | 609 / 531 ms             | 110 / 50 ms            |
+| Fixture, 1,461 files    | 28,989  | warm | 4,228 / 3,974 ms         | 939 / 575 ms           |
+| Fixture, 1,461 files    | 28,989  | cold | 7,235 / 6,891 ms         | 1,136 / 733 ms         |
+
+On the fixture a warm hit spends 160 ms reading and hashing the notes and
+listing 29,000 store files, 340 ms reading and checking the 515 MB entry, and
+70 ms decoding BM25. Peak RSS of a hit equals an uncached build's (2.0 GB at
+4096 dimensions, the vectors themselves). A miss pays the uncached build plus
+writing the entry (about 0.9 s on the fixture, 2.6 GB peak while it encodes;
+70 ms on the private corpus). The first run in a new worktree reads the store
+once to check the entry: 0.6 s more than a hit warm, or about 3.4 s right
+after copying 29,000 files, when even an uncached build reads them that slowly.
+Later runs there are hits.
+
+**Parity.** Tests build each case with and without the cache and require the
+same `Built` (`toStrictEqual`, `buildMs` zeroed), and the same `search` and
+`status` JSON; the fixture's 28,989-vector `Built` matched the same way.
+
+Reproduce: `IGLO_BENCH_FIXTURE=$TMPDIR/fixture IGLO_BENCH_CLI=1
+IGLO_BENCH_INDEX_CACHE=$TMPDIR/bench-cache scripts/benchmark.ts 4096 5` (add
+`IGLO_BENCH_COLD=1` for cold), and the same without
+`IGLO_BENCH_INDEX_CACHE` for the uncached numbers.

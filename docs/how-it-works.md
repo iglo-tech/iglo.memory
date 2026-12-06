@@ -122,6 +122,8 @@ the index in memory at startup from two things in the repository:
 takes a lock; only `prepare` (and `gc`) write `.agent/memory-vectors/`. A
 vector file, skip marker or bucket folder that `gc` deletes while a search
 reads it counts as absent (the unit is unembedded), never as invalid.
+A build `search` or `status` already made, in any worktree, is read from the
+[derived index cache](#derived-index-cache) outside the repository instead.
 
 ### The vector store
 
@@ -177,19 +179,58 @@ is ignored like a damaged one.
 
 ### Startup time and limits
 
-The build reads every note and every vector file on each run. Measured on
-2026-12-06 (AMD Ryzen 5 5600, NVMe, Bun 1.4.5; [decision](decisions.md#committed-vectors-built-in-memory-2026-12-06)):
+Without the cache, the build reads every note and every vector file on each
+run. Measured on 2026-12-06 (AMD Ryzen 5 5600, NVMe, Bun 1.4.5; whole
+`status` or `search` process, p50; [decision](decisions.md#derived-index-cache-2026-12-06)):
 
-| Corpus                         | Vectors | Cold build | Warm build |
-| ------------------------------ | ------- | ---------- | ---------- |
-| Private notes, 61 files        | 917     | 0.52 s     | 0.42 s     |
-| Benchmark fixture, 1,461 files | 28,989  | 6.7 s      | 3.9 s      |
+| Corpus                         | Vectors | Cold, uncached | Warm, uncached | Cold, cached | Warm, cached |
+| ------------------------------ | ------- | -------------- | -------------- | ------------ | ------------ |
+| Private notes, 61 files        | 917     | 0.61 s         | 0.49 s         | 0.11 s       | 0.06 s       |
+| Benchmark fixture, 1,461 files | 28,989  | 7.2 s          | 4.2 s          | 1.1 s        | 0.94 s       |
 
-v1 is meant for up to about 3,000 vectors (about 500 files) to stay under a
-second; larger corpora work, but every search pays the build. `index.buildMs`
-in `search` and `status` reports it. The question's embedding is sent before
-the build starts whenever the store has a folder for this model, so the two
-overlap.
+`index.buildMs` in `search` and `status` reports the build alone. The
+question's embedding is sent before the build starts whenever the store has a
+folder for this model, so the two overlap.
+
+### Derived index cache
+
+`search` and `status` keep what a build read and computed in a local cache,
+never in the repository: every source, passage and item, both BM25 indexes,
+and every vector with its norm in one binary pack. A later run with the same
+content reads that one file instead of chunking every note and opening every
+vector file. The result is the same as an uncached build, `buildMs` apart.
+
+An entry's key is a digest of content and settings only, never of the
+worktree's path: the iglo.memory version, the chunker, frontmatter and BM25
+profiles, the
+byte order, `.agent/memory.json`, the embedding profile, the path and raw
+bytes of every note, and the name of every vector file and skip marker in the
+active profile. Vector file names carry a digest of their bytes, so worktrees
+and clones with the same notes and store share one entry. Every run still
+reads and hashes every note and lists the store (0.16 s on the fixture); a
+change to any note, config setting, vector file or skip marker is a new key.
+
+A vector file damaged in place keeps its name, so each worktree also keeps a
+stamp: the status (size, times, inode) of every store file when the entry was
+last checked against them. While the stamp matches, a hit reads no vector
+file. Otherwise, as on a worktree's first use, the store is read as an
+uncached build reads it, and the entry is used only if the result is the
+same; a worktree whose store differs never replaces the shared entry. A
+store file changed in the last two seconds gets no stamp, since a rewrite
+within the same timestamp would keep its status (the same rule as the
+"racy" window of the note scan), and a build that could not read a vector
+file is not saved.
+
+Entries live in `index/v1/` under the [paid-call cache](#paid-call-cache)
+folder, with the same 0700 folders and 0600 files; `IGLO_MEMORY_CACHE=off`
+turns both off and `IGLO_MEMORY_CACHE_DIR` moves both. An entry is written to
+a temporary file, synced and renamed into place, so concurrent runs never see
+a partial one and need no lock. An entry that fails its checksum, an
+unreadable folder or a failed write means an uncached build, never a failed
+command. The eight most recently used entries are kept, up to 2 GiB together
+(the newest always stays). An entry is about the size of the vector store
+plus the notes (515 MB on the fixture, 17 MB for 61 notes). It holds the notes'
+full text, so treat the folder like the repository.
 
 ## Prepare
 
@@ -619,12 +660,13 @@ checksum or key check is ignored and fetched again. If the cache cannot be
 written, commands still work; they just do not cache.
 
 The cache is at `$XDG_CACHE_HOME/iglo.memory`, else `~/.cache/iglo.memory`
-(`~/Library/Caches/iglo.memory` on macOS), with 0700 directories and 0600
-files. `IGLO_MEMORY_CACHE_DIR` (an absolute path) moves it.
+(`~/Library/Caches/iglo.memory` on macOS, `%LOCALAPPDATA%\iglo.memory` on
+Windows), with 0700 directories and 0600 files. Its `index` folder is the
+[derived index cache](#derived-index-cache). `IGLO_MEMORY_CACHE_DIR` (an absolute path) moves it.
 `IGLO_MEMORY_CACHE=off` turns it off; calls are then still metered for `cost`.
 Deleting the folder is always safe. It holds vectors, expansion responses
 (which restate questions) and rerank responses (which quote passages), so treat
-it like the index. Nothing removes old entries yet.
+it like the index. Nothing removes old paid-call entries yet.
 
 ## Status and gc
 

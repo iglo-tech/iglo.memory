@@ -901,6 +901,8 @@ export function scanSources(
   model = QWEN_MODEL,
   reuse: ScanReuse = { previous: new Map(), racyAfter: racyAfterNow() },
   roots: readonly string[] = DEFAULT_SOURCES,
+  /** Called with each file's bytes as read, before it is chunked (src/index-cache.ts). */
+  observe?: (source: string, bytes: Uint8Array) => void,
 ): {
   documents: number;
   sources: SourceDocument[];
@@ -926,6 +928,7 @@ export function scanSources(
         return;
       }
       const { bytes, stat, stable } = readSource(path, readBytesWithStat);
+      observe?.(source, bytes);
       const parsed = chunkSource(project, source, decode(bytes), model);
       // Any doubt leaves the stat out, and the next scan reads the file again.
       if (stable && stat.mtimeNs < reuse.racyAfter && stat.ctimeNs < reuse.racyAfter)

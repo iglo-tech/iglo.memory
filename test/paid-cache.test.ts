@@ -302,6 +302,9 @@ test('cache location and spending cap come from the environment', () => {
   expect(cacheDirectory({}, '/home/u', 'linux')).toBe('/home/u/.cache/iglo.memory');
   expect(cacheDirectory({}, '/Users/u', 'darwin')).toBe('/Users/u/Library/Caches/iglo.memory');
   expect(cacheDirectory({ XDG_CACHE_HOME: '/x' }, '/home/u', 'linux')).toBe('/x/iglo.memory');
+  // Windows: the local application data folder, from the environment when set.
+  expect(cacheDirectory({ LOCALAPPDATA: '/l' }, '/h', 'win32')).toBe('/l/iglo.memory');
+  expect(cacheDirectory({}, '/h', 'win32')).toBe('/h/AppData/Local/iglo.memory');
   expect(cacheDirectory({ XDG_CACHE_HOME: 'relative' }, '/home/u', 'linux')).toBe(
     '/home/u/.cache/iglo.memory',
   );

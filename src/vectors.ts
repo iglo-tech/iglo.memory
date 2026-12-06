@@ -11,6 +11,7 @@ import {
   rmSync,
   unlinkSync,
   writeSync,
+  type BigIntStats,
 } from 'node:fs';
 import { join } from 'node:path';
 import { endianness } from 'node:os';
@@ -192,6 +193,11 @@ export type VectorStore = {
   invalid: string[];
   /** Repository-relative paths of valid files that lost to another of their key. */
   duplicates: string[];
+  /**
+   * Files skipped because they vanished or could not be read (not invalid):
+   * the next read may differ, so the derived index cache does not save it.
+   */
+  unreadable: number;
   /** The vector length: fixed by the profile, else that of the valid files. */
   dimensions: number | null;
 };
@@ -220,6 +226,7 @@ export function readStore(
     skips: new Map(),
     invalid: [],
     duplicates: [],
+    unreadable: 0,
     dimensions: profile.dimensions,
   };
   const folder = profileFolder(root, profile);
@@ -232,7 +239,9 @@ export function readStore(
     options.listed?.(bucket);
     const keySet = new Set(wanted);
     const files = new Map<string, string[]>();
-    for (const name of names) {
+    // In name order, not the folder's listing order, so that every copy of
+    // the store reports the same `invalid` list in the same order.
+    for (const name of names.sort()) {
       const key = name.slice(0, 64);
       if (!keySet.has(key) || !(VECTOR_FILE.test(name) || SKIP_FILE.test(name))) continue;
       const known = files.get(key);
@@ -247,10 +256,14 @@ export function readStore(
           const reason = readSkip(path);
           if (reason) store.skips.set(key, reason);
           else if (reason === null) store.invalid.push(shown);
+          else store.unreadable++;
           continue;
         }
         const vector = readVectorFile(path, name.slice(65, 73), profile.dimensions);
-        if (vector === undefined) continue;
+        if (vector === undefined) {
+          store.unreadable++;
+          continue;
+        }
         if (vector === null) {
           store.invalid.push(shown);
           continue;
@@ -269,6 +282,35 @@ export function readStore(
     }
   }
   return store;
+}
+
+/**
+ * Every vector file and skip marker in the profile's buckets, as
+ * `<bucket>/<name>` with the file's own status (never following a symlink),
+ * buckets and names in byte order; null when the profile folder is missing.
+ * Read without the lock, for the derived index cache (src/index-cache.ts):
+ * any folder that is not a real folder throws.
+ */
+export function storeFiles(
+  root: string,
+  profile: Profile,
+): { name: string; stat: BigIntStats }[] | null {
+  const folder = profileFolder(root, profile);
+  if (!folder) return null;
+  const files: { name: string; stat: BigIntStats }[] = [];
+  for (const bucket of readdirSync(folder)
+    .filter((name) => BUCKET.test(name))
+    .sort()) {
+    const path = join(folder, bucket);
+    if (!lstatSync(path).isDirectory()) throw new Error('Invalid bucket');
+    for (const name of readdirSync(path).sort())
+      if (VECTOR_FILE.test(name) || SKIP_FILE.test(name))
+        files.push({
+          name: `${bucket}/${name}`,
+          stat: lstatSync(join(path, name), { bigint: true }),
+        });
+  }
+  return files;
 }
 
 /** Creates the profile's folder (and those above it); INDEX_WRITE_FAILED if it cannot. */
