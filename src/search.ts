@@ -1,31 +1,27 @@
 import { AppError, describeError, type Stage } from '@/src/errors';
 import { DEFAULT_MODEL, DEFAULT_RERANK_MODEL, EXPANSION_ENABLED, type Config } from '@/src/config';
-import {
-  compareUtf8,
-  formattedInput,
-  sourceHashes,
-  sourceWalk,
-  type SourceDocument,
-} from '@/src/chunks';
+import { compareUtf8, formattedInput, scanSources, sourceWalk } from '@/src/chunks';
 import { rerank } from '@/src/rerank';
 import { excerpt } from '@/src/presentation';
-import { embed } from '@/src/embedding';
+import { embed, validVector } from '@/src/embedding';
 import { expand, summarizeExpansion, type Expansion } from '@/src/expansion';
 import { budgetFor } from '@/src/token-budget';
 import { scoreLexical } from '@/src/lexical';
-import type { StoredChunk, StoredItem } from '@/src/store';
 import { credentialStatus, nameRejectedKey, requireCredential } from '@/src/credentials';
 import { withIndexLock } from '@/src/lock';
 import { questionKind, type QuestionKind } from '@/src/question';
 import {
-  collect,
-  loadVectors,
-  mayHoldVectors,
+  checkedNorm,
   metadataFields,
-  readSnapshot,
-  type Snapshot,
+  RESPONSE_VERSION,
+  type Index,
+  type StoredChunk,
+  type StoredItem,
 } from '@/src/store';
-import { costSince, PaidCache } from '@/src/paid-cache';
+import { buildIndex, mayHoldVectors, type Built } from '@/src/build-index';
+import { activeProfile, checkRoots, collect, LAYOUT, vectorKey } from '@/src/vectors';
+import { costSince, PaidCache, usd } from '@/src/paid-cache';
+import { autoEmbedCap, embeddingTokenPrice } from '@/src/pricing';
 import { begin, timed, timedAsync } from '@/src/timings';
 import { judge, JUDGE_PASSAGE_CHARACTERS, JUDGE_PASSAGES, type JudgePassage } from '@/src/judge';
 import { MAX_RESULTS, type SearchOptions } from '@/src/arguments';
@@ -68,7 +64,9 @@ function vectorCandidates<T extends Unit>(
   // accumulator in index order keeps every score bit-identical.
   const query = Float64Array.from(queryVector);
   const queryNorm = norm(query);
-  return (scope ? units.filter((unit) => scope(unit.source)) : units)
+  // A unit without a vector (not embedded yet) is in the BM25 lists only.
+  return units
+    .filter((unit) => vectors.has(unit.vector) && (!scope || scope(unit.source)))
     .map((chunk) => {
       const values = vectors.get(chunk.vector)!;
       const length = values.length;
@@ -80,7 +78,7 @@ function vectorCandidates<T extends Unit>(
     .slice(0, 40);
 }
 function lexicalCandidates<T extends Unit>(
-  index: Snapshot['lexical'],
+  index: Index['lexical'],
   byId: ReadonlyMap<string, T>,
   query: string,
   scope?: Scope,
@@ -95,7 +93,7 @@ function lexicalCandidates<T extends Unit>(
     .slice(0, 40);
 }
 export function originalCandidates(
-  snapshot: Snapshot,
+  snapshot: Index,
   vectors: ReadonlyMap<string, ArrayLike<number>>,
   query: string,
   queryVector: number[],
@@ -109,7 +107,7 @@ export function originalCandidates(
 }
 /** The item lists of the original question: vector and BM25, top 40 each. */
 export function itemCandidates(
-  snapshot: Snapshot,
+  snapshot: Index,
   vectors: ReadonlyMap<string, ArrayLike<number>>,
   query: string,
   queryVector: number[],
@@ -349,7 +347,7 @@ export function judged(
  * best-scored item when there is one.
  */
 export function judgePassages(
-  snapshot: Snapshot,
+  snapshot: Index,
   ranked: { chunk: StoredChunk; focus?: StoredItem; score: number }[],
   query: string,
 ): JudgePassage[] {
@@ -435,6 +433,105 @@ const EXPANSION_OFF = { status: 'off', variants: 0, dropped: 0 } as const;
 export function checkSearchDeadline(deadline: number) {
   if (performance.now() >= deadline) throw new AppError('SEARCH_TIMEOUT');
 }
+/** The longest a search spends embedding units the committed store lacks. */
+export const AUTO_EMBED_MS = 10_000;
+/** Time kept after that for the question, rerank and judge. */
+const AUTO_EMBED_RESERVE_MS = 8_000;
+/** Auto-embed failures that fail the search: a retry or `prepare` would fail the same way. */
+const FATAL_AUTO_EMBED = new Set(['API_KEY_REJECTED', 'CREDITS_EXHAUSTED', 'MODEL_UNAVAILABLE']);
+/**
+ * Fills `built.vectors` for units the committed store lacks (`built.pending`):
+ * first from the paid-call cache, then, when the token estimate of the rest is
+ * within `capUsd`, from the provider, into the cache only. The repository is
+ * never written. Returns how many keys it filled. A rejected key, exhausted
+ * credits or an unavailable model fail the search; any other failure, or the
+ * time limit, leaves the units unembedded.
+ */
+async function fillVectors(
+  built: Built,
+  config: Config,
+  meter: PaidCache,
+  embedding: typeof embed,
+  key: string,
+  request: typeof fetch,
+  capUsd: number,
+  transport: { deadline: number; signal: AbortSignal },
+): Promise<number> {
+  if (!built.pending.size) return 0;
+  const model = config.embedding.model;
+  const budget = budgetFor(model);
+  const inputs = new Map<string, string[]>();
+  for (const [vectorKey, unit] of built.pending) {
+    const input = formattedInput(config.project, unit, model);
+    inputs.set(input, [...(inputs.get(input) ?? []), vectorKey]);
+  }
+  let filled = 0;
+  const add = (input: string, vector: number[]) => {
+    const values = Float32Array.from(validVector(vector, built.dimensions ?? undefined));
+    built.dimensions ??= values.length;
+    for (const vectorKey of inputs.get(input)!) {
+      built.vectors.set(vectorKey, values);
+      built.norms.set(vectorKey, checkedNorm(values));
+      built.pending.delete(vectorKey);
+      filled++;
+    }
+    inputs.delete(input);
+  };
+  let cached = 0;
+  for (const input of inputs.keys()) {
+    const vector = meter.readVector(model, null, input, built.dimensions ?? undefined);
+    if (!vector) continue;
+    add(input, vector);
+    cached++;
+  }
+  meter.stats.embedding.cached += cached;
+  if (!inputs.size || capUsd <= 0) return filled;
+  // Inputs over the model's limit are left for prepare, which marks them skipped.
+  const paid: string[] = [];
+  let tokens = 0;
+  for (const input of inputs.keys()) {
+    const count = budget.count(input);
+    if (count > budget.limit) continue;
+    tokens += count;
+    paid.push(input);
+  }
+  if (!paid.length || usd(tokens * embeddingTokenPrice(model)) > capUsd) return filled;
+  const deadline = Math.min(
+    performance.now() + AUTO_EMBED_MS,
+    transport.deadline - AUTO_EMBED_RESERVE_MS,
+  );
+  if (deadline <= performance.now()) return filled;
+  const batches = budget.batches(paid);
+  const results = await timedAsync('auto embedding', () =>
+    Promise.allSettled(
+      batches.map((batch) =>
+        // No backup request: it would bill a whole batch twice.
+        embedding(batch, model, key, undefined, request, undefined, {
+          deadline,
+          signal: transport.signal,
+          hedgeAfter: Infinity,
+        }),
+      ),
+    ),
+  );
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      const error = result.reason;
+      if (error instanceof AppError && FATAL_AUTO_EMBED.has(error.code)) throw error;
+      return;
+    }
+    const batch = batches[index]!;
+    if (result.value.length !== batch.length) return;
+    batch.forEach((input, position) => {
+      try {
+        add(input, result.value[position]!);
+      } catch {
+        /* An invalid vector leaves its unit unembedded. */
+      }
+    });
+  });
+  return filled;
+}
 export async function search(
   root: string,
   config: Config,
@@ -467,6 +564,8 @@ export async function search(
     strict?: boolean;
     /** Where the key came from, named in a degraded API_KEY_REJECTED; tests replace it. */
     keySource?: () => ReturnType<typeof credentialStatus>['source'];
+    /** Most the units the store lacks may cost to embed; default `autoEmbedCap(config)`. */
+    autoEmbedCapUsd?: number;
   } & SearchOptions = {},
 ) {
   const deadline = options.deadline ?? performance.now() + 30_000;
@@ -477,11 +576,13 @@ export async function search(
   try {
     checkSearchDeadline(deadline);
     const budget = budgetFor(config.embedding.model);
-    // The query embedding starts before the index loads, so the local work runs
-    // while the provider answers (docs/decisions.md, "Overlap index loading with
-    // the query embedding"). A problem with the query or the credential only
-    // keeps it from starting: errors are still reported in the old order, index
-    // first, and an index that turns out empty, missing or invalid aborts it.
+    const capUsd = options.autoEmbedCapUsd ?? autoEmbedCap(config);
+    // The query embedding starts before the index is built, so the local work
+    // runs while the provider answers (docs/decisions.md, "Overlap index
+    // loading with the query embedding"). A problem with the query or the
+    // credential only keeps it from starting: errors are still reported in the
+    // old order, index first, and an index that turns out empty or invalid
+    // aborts it.
     let input: string | undefined, key: string | undefined;
     let early: { error: unknown } | undefined;
     try {
@@ -503,8 +604,8 @@ export async function search(
         throw error;
       }
     };
-    // Dimensions come from the snapshot, which is not loaded yet: the vector's
-    // length is checked against it below. The request body never carried them.
+    // The vector length is checked once the index is built. The request body
+    // never carries it.
     const embedQuery = () =>
       observe(() =>
         timedAsync('embedding', () =>
@@ -519,22 +620,21 @@ export async function search(
           ),
         ),
       );
-    // Nothing is sent without a snapshot, nor for an empty index (no vectors).
-    const original = early || !mayHoldVectors(root) ? undefined : embedQuery();
+    // Sent early only when the store may hold vectors of this model.
+    const original =
+      early || !mayHoldVectors(root, config.embedding.model) ? undefined : embedQuery();
     original?.catch(() => {});
-    let loaded;
+    let built: Built;
     try {
       const endLock = begin('lock');
-      loaded = await withIndexLock(
+      built = await withIndexLock(
         root,
         () => {
           endLock();
           checkSearchDeadline(deadline);
-          const snapshot = timed('snapshot', () => readSnapshot(root, config));
+          const built = timed('index', () => buildIndex(root, config));
           checkSearchDeadline(deadline);
-          const loaded = { snapshot, ...timed('vectors', () => loadVectors(root, snapshot)) };
-          checkSearchDeadline(deadline);
-          return loaded;
+          return built;
         },
         Math.min(5000, deadline - performance.now()),
       );
@@ -543,18 +643,23 @@ export async function search(
       controller.abort();
       throw error;
     }
-    const { snapshot, vectors, norms } = loaded;
-    if (!snapshot.chunks.length) {
-      // Only a stale pack beside an empty snapshot gets here with a request
-      // out. It is aborted and settled first, so that `cost` counts it.
+    const corpus = built.index;
+    const { vectors, norms } = built;
+    const stats = built.stats;
+    // `stale`: the committed store lacks vectors of these notes; run prepare.
+    const stale = () => stats.unembedded > 0 || stats.autoEmbedded > 0;
+    if (!corpus.chunks.length) {
+      // An empty index with a request out (the store held vectors of deleted
+      // notes): it is aborted and settled first, so that `cost` counts it.
       controller.abort();
       await original?.catch(() => {});
       return {
         query,
-        preparedAt: snapshot.preparedAt,
-        responseVersion: 2,
+        responseVersion: RESPONSE_VERSION,
         scoreKind: 'ordinal',
         retrievalRevision: RETRIEVAL_REVISION,
+        index: stats,
+        stale: stale(),
         found: false,
         reason: 'empty_index',
         cost: cost(),
@@ -568,7 +673,7 @@ export async function search(
     const paths = scope ? options.paths : undefined;
     const unmatched = (paths ?? []).filter((path) => {
       const one = scopeOf([path])!;
-      return !snapshot.chunks.some(({ source }) => one(source));
+      return !corpus.chunks.some(({ source }) => one(source));
     });
     if (unmatched.length) {
       controller.abort();
@@ -578,13 +683,10 @@ export async function search(
     if (early) throw early.error;
     checkSearchDeadline(deadline);
     const limit = options.limit ?? MAX_RESULTS;
-    const dimensions = snapshot.profile.dimensions!;
-    const queryEmbedding = observe(async () => {
-      const [vector] = await (original ?? embedQuery());
-      if (vector!.length !== dimensions)
-        throw new AppError('EMBEDDING_FAILED', { stage: 'embedding', reason: 'invalid_response' });
-      return vector!;
-    });
+    const filling = observe(() =>
+      fillVectors(built, config, meter, embedding, key!, request, capUsd, transport),
+    );
+    const queryEmbedding = observe(async () => (await (original ?? embedQuery()))[0]!);
     const stage =
       options.expansion !== undefined ? options.expansion : EXPANSION_ENABLED ? expand : null;
     const generated = observe(async () => {
@@ -608,7 +710,7 @@ export async function search(
             batch,
             config.embedding.model,
             key!,
-            snapshot.profile.dimensions!,
+            built.dimensions ?? undefined,
             request,
             undefined,
             transport,
@@ -617,37 +719,61 @@ export async function search(
       }
       return { expansion, generatedVectors };
     });
-    await Promise.allSettled([queryEmbedding, generated]);
+    await Promise.allSettled([queryEmbedding, generated, filling]);
     checkSearchDeadline(deadline);
     if (firstFailure) throw firstFailure.error;
+    stats.autoEmbedded = await filling;
+    stats.unembedded = built.pending.size;
     const queryVector = await queryEmbedding;
+    // Without any vector there is nothing to compare the question's length with.
+    if (vectors.size && queryVector.length !== built.dimensions)
+      throw new AppError('EMBEDDING_FAILED', { stage: 'embedding', reason: 'invalid_response' });
     const { expansion, generatedVectors } = await generated;
-    const byId = new Map(snapshot.chunks.map((chunk) => [chunk.passageId, chunk]));
+    const byId = new Map(corpus.chunks.map((chunk) => [chunk.passageId, chunk]));
     // Informational only: nothing below ranks, filters or hides on it.
-    const metadata = metadataFields(snapshot);
+    const metadata = metadataFields(corpus);
     const lists = {
       vector: timed('vector candidates', () =>
-        vectorCandidates(snapshot.chunks, vectors, queryVector!, norms, scope),
+        vectorCandidates(corpus.chunks, vectors, queryVector, norms, scope),
       ),
       lexical: timed('lexical candidates', () =>
-        lexicalCandidates(snapshot.lexical, byId, query, scope),
+        lexicalCandidates(corpus.lexical, byId, query, scope),
       ),
     };
     const expanded: Candidate[][] = [];
     for (const variant of expansion?.lex ?? []) {
       checkSearchDeadline(deadline);
-      expanded.push(lexicalCandidates(snapshot.lexical, byId, variant, scope));
+      expanded.push(lexicalCandidates(corpus.lexical, byId, variant, scope));
     }
     for (const vector of generatedVectors) {
       checkSearchDeadline(deadline);
-      expanded.push(vectorCandidates(snapshot.chunks, vectors, vector, norms, scope));
+      expanded.push(vectorCandidates(corpus.chunks, vectors, vector, norms, scope));
     }
     const items = timed('item candidates', () =>
-      fuseItems(itemCandidates(snapshot, vectors, query, queryVector!, norms, scope)),
+      fuseItems(itemCandidates(corpus, vectors, query, queryVector, norms, scope)),
     );
     const fused = timed('fusion', () => fuseCandidates(lists, expanded));
     const candidates = rerankPool(fused, items, guaranteedPassages(lists));
     checkSearchDeadline(deadline);
+    // Neither list found anything (no vectors, and no term of the question in
+    // the notes): nothing to rerank.
+    if (!candidates.length)
+      return {
+        query,
+        paths,
+        responseVersion: RESPONSE_VERSION,
+        scoreKind: 'ordinal',
+        retrievalRevision: RETRIEVAL_REVISION,
+        index: stats,
+        stale: stale(),
+        expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
+        judge: { status: 'not_run' } as JudgeOutcome,
+        cost: cost(),
+        found: false,
+        reason: 'no_relevant_passages',
+        degraded: undefined,
+        results: [],
+      };
     const degraded: Degradation[] = [];
     let scores: { index: number; score: number }[];
     try {
@@ -687,17 +813,18 @@ export async function search(
         heading: chunk.heading,
         startLine: chunk.startLine,
         endLine: chunk.endLine,
-        ...excerpt(snapshot, chunk, query),
+        ...excerpt(corpus, chunk, query),
       }));
       endExcerpts();
       checkSearchDeadline(deadline);
       return {
         query,
         paths,
-        responseVersion: 2,
+        responseVersion: RESPONSE_VERSION,
         scoreKind: 'ordinal',
         retrievalRevision: RETRIEVAL_REVISION,
-        preparedAt: snapshot.preparedAt,
+        index: stats,
+        stale: stale(),
         expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
         judge: { status: 'not_run' } as JudgeOutcome,
         cost: cost(),
@@ -710,12 +837,16 @@ export async function search(
     // Development-selected cutoff; scores are not calibrated probabilities.
     // See docs/retrieval-v2-design.md for sensitivity and rollout limits.
     const minimumScore = options.minimumScore ?? MINIMUM_SCORE;
+    // The rule was calibrated with every passage in the vector list: while some
+    // are missing, the top cosine it compares with is not the real one.
     const abstention =
-      options.abstention !== undefined
-        ? options.abstention
-        : config.embedding.model === DEFAULT_MODEL
-          ? ABSTENTION
-          : null;
+      stats.unembedded > 0
+        ? null
+        : options.abstention !== undefined
+          ? options.abstention
+          : config.embedding.model === DEFAULT_MODEL
+            ? ABSTENTION
+            : null;
     // Abstention reads passage scores only. An item scored alone rises above its
     // passage for near misses as often as for answers, so item scores rank and
     // place excerpts but do not decide whether to answer (docs/decisions.md,
@@ -734,7 +865,7 @@ export async function search(
     const judging = options.judging !== undefined ? options.judging : judge;
     if (judging && judged(topRerank, topCosine, abstention, kind)) {
       try {
-        const passages = judgePassages(snapshot, ranked, query);
+        const passages = judgePassages(corpus, ranked, query);
         const { answering } = passages.length
           ? await timedAsync('judge', () =>
               judging(
@@ -780,7 +911,7 @@ export async function search(
         heading: chunk.heading,
         startLine: chunk.startLine,
         endLine: chunk.endLine,
-        ...excerpt(snapshot, chunk, query, focus),
+        ...excerpt(corpus, chunk, query, focus),
       }));
     endExcerpts();
     checkSearchDeadline(deadline);
@@ -789,10 +920,11 @@ export async function search(
       return {
         query,
         paths,
-        responseVersion: 2,
+        responseVersion: RESPONSE_VERSION,
         scoreKind: 'ordinal',
         retrievalRevision: RETRIEVAL_REVISION,
-        preparedAt: snapshot.preparedAt,
+        index: stats,
+        stale: stale(),
         expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
         judge: judgement,
         cost: cost(),
@@ -804,10 +936,11 @@ export async function search(
     return {
       query,
       paths,
-      responseVersion: 2,
+      responseVersion: RESPONSE_VERSION,
       scoreKind: 'ordinal',
       retrievalRevision: RETRIEVAL_REVISION,
-      preparedAt: snapshot.preparedAt,
+      index: stats,
+      stale: stale(),
       expansion: expansion ? summarizeExpansion(expansion) : EXPANSION_OFF,
       judge: judgement,
       cost: cost(),
@@ -823,70 +956,50 @@ export async function search(
   }
 }
 /**
- * Whether the published snapshot still matches the Markdown sources, by
- * content hash; a file whose recorded status still matches is not read. `added` counts files the snapshot lacks: new ones, and ones
- * `prepare` skipped. `unknown`: the sources could not be read (`code`; for
- * SOURCE_INVALID also its `reason`, `files`, `fileCount` and `action`).
+ * The index as `search` would build it now, without a provider call: how
+ * many units have a committed vector, which do not (`stale`: run prepare and
+ * commit `.agent/memory-vectors`), and which documents are skipped.
  */
-export function freshness(root: string, indexed: readonly SourceDocument[]) {
-  try {
-    const current = sourceHashes(root, indexed);
-    const prepared = new Map(indexed.map((document) => [document.source, document.sourceHash]));
-    let changed = 0,
-      added = 0,
-      removed = 0;
-    for (const [source, hash] of current) {
-      const before = prepared.get(source);
-      if (before === undefined) added++;
-      else if (before !== hash) changed++;
-    }
-    for (const source of prepared.keys()) if (!current.has(source)) removed++;
-    return {
-      status: changed + added + removed ? ('stale' as const) : ('fresh' as const),
-      changed,
-      added,
-      removed,
-    };
-  } catch (error) {
-    // The same offending paths and reasons as prepare's SOURCE_INVALID.
-    const { code, action, reason, files, fileCount } = describeError(error);
-    return {
-      status: 'unknown' as const,
-      code,
-      ...(files ? { reason, files, fileCount, action } : {}),
-    };
-  }
-}
 export async function status(
   root: string,
   config: Config,
   credentials: () => ReturnType<typeof credentialStatus> = credentialStatus,
 ) {
-  const index = await withIndexLock(root, () => {
-    const snapshot = readSnapshot(root, config);
-    const loaded = loadVectors(root, snapshot, true);
-    return {
-      sources: snapshot.sources,
-      project: config.project,
-      preparedAt: snapshot.preparedAt,
-      documents: snapshot.documents,
-      chunks: snapshot.chunks.length,
-      items: snapshot.items.length,
-      vectors: loaded.vectors.size,
-      missingVectors: loaded.missingVectors,
-      schemaVersion: snapshot.schemaVersion,
-      lexicalProfile: snapshot.lexical.profile,
-      profile: snapshot.profile.profile,
-    };
-  });
-  const { sources, ...counts } = index;
+  const built = await withIndexLock(root, () => buildIndex(root, config));
   return {
-    ...counts,
-    freshness: freshness(root, sources),
+    responseVersion: RESPONSE_VERSION,
+    project: config.project,
+    layout: LAYOUT,
+    documents: built.index.documents,
+    chunks: built.index.chunks.length,
+    items: built.index.items.length,
+    index: built.stats,
+    stale: built.stats.unembedded > 0,
+    skippedDocuments: built.skippedDocuments,
+    lexicalProfile: built.index.lexical.profile,
     sourceWalk: sourceWalk(root),
     credentials: credentials(),
   };
 }
-export async function gc(root: string, config: Config) {
-  return withIndexLock(root, () => collect(root, readSnapshot(root, config)));
+/**
+ * Deletes what the active profile's store does not need for the notes as
+ * they are now (src/vectors.ts, `collect`); with `allProfiles`, every other
+ * profile's folder too. Nothing is deleted while a source root that held
+ * notes is missing (SOURCE_MISSING).
+ */
+export async function gc(root: string, config: Config, allProfiles = false) {
+  return withIndexLock(root, () => {
+    const model = config.embedding.model;
+    const profile = activeProfile(model);
+    const scanned = timed('scan', () => scanSources(root, config.project, model));
+    checkRoots(root, profile, scanned.missing);
+    const keys = new Set(
+      [...scanned.chunks, ...scanned.items].map((unit) => vectorKey(profile, unit.chunkHash)),
+    );
+    return {
+      responseVersion: RESPONSE_VERSION,
+      project: config.project,
+      ...collect(root, profile, keys, allProfiles),
+    };
+  });
 }

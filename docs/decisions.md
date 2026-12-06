@@ -80,6 +80,8 @@ Changing chunking changes embedding inputs and requires preparation again.
 
 ## Explicit snapshots and worktree-local coordination
 
+> **Superseded (2026-12-06)** by [Committed vectors, built in memory](#committed-vectors-built-in-memory-2026-12-06): there is no snapshot any more. Kept for the record.
+
 Preparation owns source scanning, change detection and document embedding.
 Search owns query-side retrieval (embedding, expansion and reranking) over the
 last published snapshot. It never checks source freshness, repairs data or falls
@@ -1517,6 +1519,8 @@ The captures billed $0.264 (`usage.cost`).
 
 ## Faster search: overlap, earlier hedge, packed index (2026-12-04)
 
+> **Superseded (2026-12-06)** by [Committed vectors, built in memory](#committed-vectors-built-in-memory-2026-12-06): there is no snapshot any more. Kept for the record.
+
 Roadmap U16. **Problem.** U14 left cold search at about 1.4 s on 10,000
 stand-in passages. Since then items were added (U18): a corpus of notes now has
 two to three vectors per passage. Stage timers (`IGLO_MEMORY_TIMINGS=1`) on the
@@ -1802,6 +1806,8 @@ $0.
 
 ## Skip re-reading unchanged files (2026-12-04)
 
+> **Superseded (2026-12-06)** by [Committed vectors, built in memory](#committed-vectors-built-in-memory-2026-12-06): there is no snapshot any more. Kept for the record.
+
 Roadmap A3. **Problem.** Every `prepare`, including a cron run with no edits,
 read, decoded, chunked and token-counted every note. Content hashes already
 kept such a run free of provider calls; the cost was local time. Measured
@@ -1896,6 +1902,8 @@ Other platforms can return later by restoring their matrix rows, the
 `package.sh` cases and the `install.sh` allow list.
 
 ## `get` returns the stored passage (2026-12-04)
+
+> **Superseded (2026-12-06)** by [Committed vectors, built in memory](#committed-vectors-built-in-memory-2026-12-06): there is no snapshot any more. Kept for the record.
 
 A search snippet is at most 400 code points, and a decisive condition can fall
 outside it. Opening the note instead can show text that changed after
@@ -2473,3 +2481,122 @@ prototype diff and capture scripts are kept outside the repository; the
 measurement is reproducible with `scripts/retrieval-eval/abstention-capture.ts`
 by prepending the description in its `reranking` wrapper and in
 `judgeCapture`.
+
+## Committed vectors, built in memory (2026-12-06)
+
+**Problem.** A fresh clone or worktree could not search until it ran
+`prepare`: the index lived in git-ignored `.agent/memory-index/`. Committing
+it was possible but bad: every `prepare` that changed a note rewrote the
+whole 15 MB vector pack (one new pack in history per change) and the
+snapshot JSON, and two branches that changed notes always conflicted on
+both. Built-in Memory in iglo.code needs a repository to be searchable the
+moment it is cloned, with no call but the question's embedding.
+
+**Decision.** No snapshot. Vectors are committed, one file per vector,
+named by content; everything else is rebuilt from the notes at startup.
+
+- **Store.** `.agent/memory-vectors/v1/<profileShort>/<key[0:2]>/<key>.<vh8>.f32`
+  holds raw float32 little-endian values and nothing else. `key` is the
+  SHA-256 of `[profile, CHUNKER, chunkHash]` (the v0.1 vector name without
+  its prefix and suffix); `profileShort` is 12 hex digits of the profile, so
+  a model, dimension, chunker or tokenizer change starts a fresh subtree; the
+  layout version is the `v1` folder, not a field. `vh8` (8 hex digits of the
+  bytes' SHA-256) makes two branches that embed the same passage add two
+  names instead of one name with different bytes, so Git never reports
+  "both added". Readers check `vh8`, length (a nonzero multiple of 4; 4096
+  values for the default model), finiteness and a nonzero norm; a failing
+  file is ignored and listed, and the lexicographically first valid file of a
+  key wins on every machine. `.gitattributes` gets
+  `.agent/memory-vectors/** binary -diff`.
+- **The profile never depends on a returned length.** It uses the requested
+  dimension count, 4096 for the default model and none otherwise (as the
+  paid-call cache key does), so the path is known before any vector is read.
+  Other models' length is taken from the files; two valid files of different
+  lengths are `INDEX_INVALID` naming both, never blamed on the question.
+- **Build at startup.** `search` and `status` scan and chunk the notes,
+  compute every unit's key, list only the buckets those keys fall in, read
+  the files, and build both BM25 indexes in memory. `get` only scans. None
+  of them writes to the repository; only `prepare` and `gc` do. Search
+  still overlaps the question's embedding with the build when the profile
+  folder exists.
+- **Unembedded units.** A unit without a valid file (an edit since the last
+  `prepare`, or a repository still on v0.1) is looked up in the paid-call
+  cache, then embedded on the fly into the cache only when the token
+  estimate is at most `search.autoEmbedCapUsd` ($0.01 by default,
+  `IGLO_MEMORY_AUTO_EMBED_CAP_USD` overrides, `0` disables), within 10 s and
+  8 s before the deadline, without a backup request (a hedge would bill a
+  32-input batch twice) and with a response limit that grows with the
+  batch. A rejected key, no credits or a retired model fail the search;
+  other failures leave the units to BM25. While any unit is unembedded the
+  lift rule is off (`confidence: "unrated"`): its top cosine may be missing.
+  `stale` is set when anything was unembedded or auto-embedded, so even a
+  repository whose vectors all came from the cache says it needs `prepare`
+  before commit.
+- **Skip markers.** A unit the provider cannot embed (`input_too_large`,
+  `provider_rejected`) gets `<key>.skip` with that reason, written only after
+  the provider-failure check, so a broken model never marks notes skipped.
+  Later runs and `search` honor it: the document is left out as before, it
+  is not unembedded, does not set `stale` or disable abstention, and is never
+  retried. `gc` removes unreferenced markers.
+- **Root markers** replace "documents of the published snapshot" as the
+  guard against a missing source folder: `roots/knowledge` and
+  `roots/decisions` per profile, written when the root has units, removed
+  when it exists empty. `prepare` and `gc` fail with `SOURCE_MISSING`, and
+  delete nothing, iff a root is missing and has a marker.
+- **gc** deletes, in the active profile only, unreferenced vectors and
+  markers, invalid files and duplicate losers; other profiles only with
+  `gc --all-profiles`. `prepare` ends with it.
+- **Migration.** `prepare` reads a v0.1.19 index (schema 4: snapshot and
+  pack, plus staged vectors of an interrupted run), writes every vector the
+  notes still use under its v1 key, for any model, with no provider call,
+  checks each, and deletes `.agent/memory-index/` after the run succeeded.
+  Until then the old snapshot's documents guard the source roots, as root
+  markers do afterwards. A damaged or incompatible old index is ignored and
+  `prepare` embeds as usual.
+- **`init --no-credentials`** sets up `.agent/`, the store folder and the
+  `.gitattributes` line all or nothing and never asks for a key, so a tool
+  can initialize a repository without a terminal.
+- **Output** is `responseVersion: 3` for every command: `preparedAt`,
+  `freshness` and `schemaVersion` are gone; `search` and `status` carry
+  `index` (`vectors`, `unembedded`, `autoEmbedded`, `skipped`, `invalid`,
+  `buildMs`, `profile`) and `stale`; `prepare` carries `written`, `removed`
+  and `migratedFromV4`.
+
+**Measured before building (step 0).** A throwaway script ran the existing
+`scanSources`, chunking, `buildLexical` and a per-file read with the `vh8`
+and norm checks over the v1 layout, filled from the existing packs. AMD
+Ryzen 5 5600, NVMe, Bun 1.4.5; cold means every note and vector file evicted
+from the page cache with `posix_fadvise(DONTNEED)` first (no root for
+`drop_caches`); nine runs per row on the private corpus, five on the fixture:
+
+| Corpus                         | Files | Vectors | Cold p50 (build / process) | Warm p50 (build / process) |
+| ------------------------------ | ----- | ------- | -------------------------- | -------------------------- |
+| Private notes (read-only copy) | 61    | 917     | 520 / 675 ms               | 422 / 575 ms               |
+| `scripts/benchmark.ts` fixture | 1,461 | 28,989  | 6,711 / 6,901 ms           | 3,900 / 4,092 ms           |
+
+On the private corpus the scan and chunking take 350 ms (mostly loading the
+tokenizer), the vector reads 95 ms cold and 30 ms warm, BM25 55 ms. The gate
+was a cold p50 under 1 s there, and it passed. The fixture is 30 times larger
+and spends 2 s scanning, 3.4 s reading 29,000 files cold and 1.3 s on BM25.
+
+**Scale limit.** v1 targets up to about 3,000 vectors (about 500 files) for a
+sub-second startup. Larger repositories work, but every search pays the
+build; `index.buildMs` shows it. Past that, a derived local cache of the
+built index (never committed) is the next step.
+
+**Retrieval evaluation.** Unchanged. The ten evaluation corpora's v0.1.19
+indexes were migrated by the new `prepare` with zero provider requests (143
+to 1,581 vectors each), then every cached capture was rerun: 570 questions
+over six sets (private real-world Polish notes corpus, 119 queries; the
+migration set, 143 with the 25 controls; two fixed public sets of 50; two
+notes sets of 104). Billed cost $0.000000, and every result list, excerpt
+and confidence is identical to v0.1.19 apart from timing fields. Controls
+hit@3 25/25; the abstention variant report is unchanged (private corpus
+0/93 answerable abstained, 0/26 unanswerable; migration set 0/117 and 2/26).
+
+**What it costs.** `prepare` reads every note again on every run (the
+stat-based skip of unchanged files needed a stored snapshot); on the private
+corpus that is a few hundred milliseconds. `get` of a passage edited or
+deleted since the search is `PASSAGE_NOT_FOUND`. The committed folder is
+16 KiB per vector with the default model; a note change adds only the files
+of its changed units, and `gc` removes the dropped ones.

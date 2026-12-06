@@ -37,17 +37,15 @@ test('saved transport never falls back or silently drops observations', async ()
 import { proposalExcerpts } from '@/scripts/retrieval-eval/proposal';
 import { chunkSource } from '@/src/chunks';
 import { buildLexical } from '@/src/lexical';
-import { profileFor, type Snapshot } from '@/src/store';
+import { profileFor, type Index } from '@/src/store';
 import { excerpt } from '@/src/presentation';
 
 test('proposal evidence preserves Unicode source coordinates and rejects invented markers or ownership', () => {
   const body = '😀 '.repeat(230) + '\nżółw refreshToken…';
   const parsed = chunkSource('fixture', 'doc.md', body);
-  const chunks = parsed.chunks.map((chunk) => ({ ...chunk, vector: '', vectorHash: '' }));
-  const snapshot: Snapshot = {
-    schemaVersion: 4,
+  const chunks = parsed.chunks.map((chunk) => ({ ...chunk, vector: '' }));
+  const snapshot: Index = {
     project: 'fixture',
-    preparedAt: '',
     profile: profileFor('fixture', 2),
     documents: 1,
     chunks,

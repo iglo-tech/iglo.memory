@@ -8,8 +8,9 @@ export type SearchOptions = {
   limit?: number;
 };
 export type Command =
-  | { name: 'init'; resetCredentials: boolean }
-  | { name: 'prepare' | 'status' | 'gc' | 'version' | 'help' }
+  | { name: 'init'; resetCredentials: boolean; credentials: boolean }
+  | { name: 'gc'; allProfiles: boolean }
+  | { name: 'prepare' | 'status' | 'version' | 'help' }
   | ({ name: 'search'; query: string } & SearchOptions)
   | { name: 'get'; passageIds: string[] };
 
@@ -22,8 +23,15 @@ export const usage = {
       command: 'iglo.memory init --reset-credentials',
       description: 'Replace the saved OpenRouter key.',
     },
-    { command: 'iglo.memory prepare', description: 'Index the Markdown notes.' },
-    { command: 'iglo.memory search "<query>"', description: 'Search the prepared index.' },
+    {
+      command: 'iglo.memory init --no-credentials',
+      description: 'Create .agent/ without asking for a key (non-interactive).',
+    },
+    {
+      command: 'iglo.memory prepare',
+      description: 'Embed new or changed notes into .agent/memory-vectors (commit it).',
+    },
+    { command: 'iglo.memory search "<query>"', description: 'Search the notes.' },
     {
       command: 'iglo.memory search -- "<query>"',
       description: 'Search for a query that starts with -.',
@@ -41,8 +49,15 @@ export const usage = {
       command: 'iglo.memory get <passageId> [<passageId>...]',
       description: 'Print the full stored text of passages that search returned.',
     },
-    { command: 'iglo.memory status', description: 'Describe the prepared index.' },
-    { command: 'iglo.memory gc', description: 'Delete unused index files.' },
+    {
+      command: 'iglo.memory status',
+      description: 'Describe the index and what prepare would add.',
+    },
+    { command: 'iglo.memory gc', description: 'Delete vector files the notes no longer use.' },
+    {
+      command: 'iglo.memory gc --all-profiles',
+      description: 'Also delete the vectors of other embedding models or settings.',
+    },
     { command: 'iglo.memory --version', description: 'Print the installed version.' },
     { command: 'iglo.memory --help', description: 'Print this usage.' },
   ],
@@ -117,11 +132,18 @@ export function parseArguments(args: readonly string[]): Command {
   if (name === '--version' && args.length === 1) return { name: 'version' };
   if (
     name === 'init' &&
-    (args.length === 1 || (args.length === 2 && value === '--reset-credentials'))
+    (args.length === 1 ||
+      (args.length === 2 && (value === '--reset-credentials' || value === '--no-credentials')))
   ) {
-    return { name, resetCredentials: args.length === 2 };
+    return {
+      name,
+      resetCredentials: value === '--reset-credentials',
+      credentials: value !== '--no-credentials',
+    };
   }
-  if ((name === 'prepare' || name === 'status' || name === 'gc') && args.length === 1) {
+  if (name === 'gc' && (args.length === 1 || (args.length === 2 && value === '--all-profiles')))
+    return { name, allProfiles: args.length === 2 };
+  if ((name === 'prepare' || name === 'status') && args.length === 1) {
     return { name };
   }
   if (name === 'search') {

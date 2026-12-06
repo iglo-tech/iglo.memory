@@ -3,7 +3,7 @@
 // requests see the same bytes. The golden file (test/fixtures/replay.json) was
 // written by `legacyReplay` on v0.1.2 (cf29a2e), before the paid-call cache
 // existed; its searches were rewritten when the lexical leg changed.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setSystemTime } from 'bun:test';
 import { readConfig } from '@/src/config';
@@ -12,7 +12,6 @@ import { expand } from '@/src/expansion';
 import { prepare } from '@/src/prepare';
 import { rerank } from '@/src/rerank';
 import { search } from '@/src/search';
-import { indexPath, SCANNER } from '@/src/store';
 
 export const REPLAY_QUERIES = [
   'How are refresh tokens rotated?',
@@ -129,20 +128,19 @@ export function replayProvider(): ReplayProvider {
 }
 
 /**
- * The SHA-256 of the published snapshot as an earlier build would have written
- * it: without `scanner` and the sources' file statuses, which vary with the
- * version and the machine (docs/decisions.md, "Skip re-reading unchanged
- * files"). The rest of the bytes are compared as written.
+ * The SHA-256 of the committed vector store: every file's path and bytes, in
+ * path order. Vectors are pure functions of the replayed inputs, so the store
+ * is the same on every run and machine.
  */
-export function snapshotDigest(root: string) {
-  const text = readFileSync(join(indexPath(root), 'snapshot.json'), 'utf8');
-  const { scanner, ...snapshot } = JSON.parse(text) as Record<string, unknown> & {
-    sources: Record<string, unknown>[];
-  };
-  if (scanner !== SCANNER) throw new Error('Unexpected scanner');
-  snapshot.sources = snapshot.sources.map(({ stat: _stat, ...source }) => source);
-  const stored = JSON.stringify(snapshot) + '\n';
-  return new Bun.CryptoHasher('sha256').update(stored).digest('hex');
+export function storeDigest(root: string) {
+  const store = join(root, '.agent', 'memory-vectors');
+  const hasher = new Bun.CryptoHasher('sha256');
+  for (const name of (readdirSync(store, { recursive: true }) as string[]).sort()) {
+    const path = join(store, name);
+    hasher.update(name + '\n');
+    if (statSync(path).isFile()) hasher.update(readFileSync(path));
+  }
+  return hasher.digest('hex');
 }
 
 export const REPLAY_TIME = new Date('2026-12-01T12:00:00.000Z');
@@ -177,7 +175,7 @@ export async function legacyReplay(root: string, provider: ReplayProvider) {
     }
     return {
       prepare: JSON.stringify(prepared),
-      snapshot: snapshotDigest(root),
+      store: storeDigest(root),
       searches,
     };
   } finally {

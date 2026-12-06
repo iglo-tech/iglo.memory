@@ -73,7 +73,8 @@ import {
 import { requireCredential } from '@/src/credentials';
 import { AppError } from '@/src/errors';
 import { prepare } from '@/src/prepare';
-import { readSnapshot } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
+import { indexFingerprint } from '@/scripts/retrieval-eval/index-fingerprint';
 import { costSince, PaidCache, type Attempt } from '@/src/paid-cache';
 
 export type FreshConfig = {
@@ -328,7 +329,7 @@ export type SetupEvidence = {
   failure: string | null;
   elapsedMs: number;
   result: unknown;
-  snapshotSha256: string | null;
+  indexSha256: string | null;
   charge: Charge;
   chargeRule: string;
   /** Cached and paid calls, and billed dollars; absent before the paid-call cache. */
@@ -525,10 +526,7 @@ async function setup(
           failure: outcome.failure,
           elapsedMs: performance.now() - started,
           result: outcome.result,
-          snapshotSha256:
-            outcome.failure === null
-              ? hash(await Bun.file(join(directory, '.agent/memory-index/snapshot.json')).bytes())
-              : null,
+          indexSha256: outcome.failure === null ? indexFingerprint(directory) : null,
           charge: outcome.charge,
           chargeRule:
             system === 'baseline' && !paid.proxy
@@ -650,7 +648,7 @@ function excerptsFor(
       failed: false,
       excerpts: proposalExcerpts(
         output.result,
-        readSnapshot(directory, readConfig(directory)),
+        buildIndex(directory, readConfig(directory)).index,
         loaded.sources,
       ),
     };

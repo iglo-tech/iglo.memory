@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepare } from '@/src/prepare';
 import {
@@ -11,11 +11,11 @@ import {
   type Abstention,
 } from '@/src/search';
 import { AppError } from '@/src/errors';
-import { readSnapshot } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
 import { cleanup, repository } from '@/test/helpers';
 
 afterEach(cleanup);
-test('reranking uses original question and complete candidates, returning exact snapshot excerpts or empty', async () => {
+test('reranking uses original question and complete candidates, returning exact source excerpts or empty', async () => {
   const root = repository();
   const directory = join(root, '.agent/knowledge');
   mkdirSync(directory, { recursive: true });
@@ -28,8 +28,7 @@ test('reranking uses original question and complete candidates, returning exact 
   const config = { project: 'fixture', embedding: { model: 'openai/text-embedding-3-small' } };
   const embedding = async (inputs: string[]) => inputs.map(() => [1, 0]);
   await prepare(root, config, embedding, () => 'fixture');
-  const snapshot = readSnapshot(root, config);
-  rmSync(directory, { recursive: true });
+  const snapshot = buildIndex(root, config).index;
   const options = {
     expansion: async () => ({ lex: ['detail'], vec: [], hyde: [] }),
     minimumScore: 0.5,

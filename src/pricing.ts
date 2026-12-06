@@ -1,3 +1,4 @@
+import type { Config } from '@/src/config';
 import { AppError } from '@/src/errors';
 
 /**
@@ -17,11 +18,31 @@ export const DEFAULT_PREPARE_CAP_USD = 1;
 export const embeddingTokenPrice = (model: string) =>
   EMBEDDING_TOKEN_USD[model] ?? UNKNOWN_TOKEN_USD;
 
+export const DEFAULT_AUTO_EMBED_CAP_USD = 0.01;
+
+function usdSetting(value: string): number {
+  const cap = /^\d+(\.\d+)?$/.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isFinite(cap) || cap < 0) throw new AppError('SETTING_INVALID');
+  return cap;
+}
+/**
+ * The most one search may be estimated to spend embedding the passages the
+ * committed store lacks (docs/how-it-works.md, "Search"): the
+ * `IGLO_MEMORY_AUTO_EMBED_CAP_USD` environment variable, else
+ * `search.autoEmbedCapUsd` in `.agent/memory.json`, else $0.01. Zero turns it off.
+ */
+export function autoEmbedCap(
+  config: Config,
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const value = env.IGLO_MEMORY_AUTO_EMBED_CAP_USD;
+  if (value !== undefined && value !== '') return usdSetting(value);
+  return config.search?.autoEmbedCapUsd ?? DEFAULT_AUTO_EMBED_CAP_USD;
+}
+
 /** `IGLO_MEMORY_PREPARE_MAX_USD`: the most one prepare may be estimated to spend. */
 export function prepareCap(env: Record<string, string | undefined> = process.env): number {
   const value = env.IGLO_MEMORY_PREPARE_MAX_USD;
   if (value === undefined || value === '') return DEFAULT_PREPARE_CAP_USD;
-  const cap = /^\d+(\.\d+)?$/.test(value) ? Number(value) : Number.NaN;
-  if (!Number.isFinite(cap) || cap < 0) throw new AppError('SETTING_INVALID');
-  return cap;
+  return usdSetting(value);
 }

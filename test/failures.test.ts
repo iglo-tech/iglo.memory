@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { activeProfile, profileShort } from '@/src/vectors';
 import { join } from 'node:path';
 import { saveCredential } from '@/src/credentials';
 import { prepare } from '@/src/prepare';
@@ -23,7 +24,7 @@ test('failed credential save retains old bytes and leaves no temporary file', ()
   }
 });
 
-test('failed snapshot publication preserves previous bytes and orphan data can be reused', async () => {
+test('a prepare that cannot write the store fails and keeps every stored vector', async () => {
   const root = repository();
   mkdirSync(join(root, '.agent/knowledge'), { recursive: true });
   mkdirSync(join(root, '.agent/decisions'));
@@ -32,19 +33,22 @@ test('failed snapshot publication preserves previous bytes and orphan data can b
   const config: Config = { project: 'p', embedding: { model: 'test' } };
   const embed = async (inputs: string[]) => inputs.map(() => [1, 0]);
   await prepare(root, config, embed, () => 'dummy');
-  const index = join(root, '.agent/memory-index');
-  const snapshot = join(index, 'snapshot.json');
-  const old = readFileSync(snapshot);
+  const profile = join(root, '.agent/memory-vectors/v1', profileShort(activeProfile('test')));
+  const folders = [profile, ...readdirSync(profile).map((name) => join(profile, name))];
+  const listing = () => readdirSync(profile, { recursive: true }).sort();
+  const before = listing();
   writeFileSync(path, 'changed');
-  chmodSync(index, 0o555);
+  for (const folder of folders) chmodSync(folder, 0o555);
   try {
     await expect(prepare(root, config, embed, () => 'dummy')).rejects.toThrow(
-      'Could not update the index',
+      'Could not write the vector store',
     );
-    expect(readFileSync(snapshot)).toEqual(old);
+    expect(listing()).toEqual(before);
   } finally {
-    chmodSync(index, 0o755);
+    for (const folder of folders) chmodSync(folder, 0o755);
   }
+  // The original note's vector is still there: nothing is embedded again.
+  writeFileSync(path, 'original');
   expect(
     (
       await prepare(root, config, embed, () => {

@@ -1,6 +1,6 @@
 import { AppError } from '@/src/errors';
 import { tokenize, tokenOccurrences } from '@/src/lexical';
-import { sourcePosition, type Snapshot, type StoredChunk } from '@/src/store';
+import { sourcePosition, type Index, type StoredChunk } from '@/src/store';
 
 /**
  * Up to 400 characters of the passage, placed where the question's rarest terms
@@ -10,7 +10,7 @@ import { sourcePosition, type Snapshot, type StoredChunk } from '@/src/store';
  * among equally good placements the one that centres the item wins.
  */
 export function excerpt(
-  snapshot: Snapshot,
+  snapshot: Pick<Index, 'lexical' | 'sources'>,
   chunk: StoredChunk,
   originalQuery: string,
   focus?: { start: number; end: number },

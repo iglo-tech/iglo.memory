@@ -50,7 +50,7 @@ its legacy alias `voyageai/rerank-2.5`, which scores identically), the unchanged
 `query`, complete `documents` and `top_n` equal to document count (1–40).
 Require all unique input indices, finite scores, exact echoed document text and
 the requested model or observed alias `rerank-2.5`. Order by score descending,
-then input index. Evidence always comes from the local snapshot. Missing results
+then input index. Evidence always comes from the local index. Missing results
 are errors, not a valid empty selection. Unsupported custom routes fail explicitly.
 
 The Voyage counter reuses the licensed Qwen vocabulary with a ByteLevel

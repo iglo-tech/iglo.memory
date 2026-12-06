@@ -54,8 +54,10 @@ async function prepared() {
 test('no variant is the product search itself', async () => {
   const { run } = await prepared();
   const plain = await prepared();
-  const { preparedAt: _a, ...variant } = await run({});
-  const { preparedAt: _b, ...product } = await plain.run({});
+  // Only the index build time may differ between the two repositories.
+  const variant = await run({});
+  const product = await plain.run({});
+  variant.index.buildMs = product.index.buildMs = 0;
   expect(JSON.stringify(variant)).toBe(JSON.stringify(product));
 }, 60_000);
 

@@ -10,6 +10,7 @@ import {
   materialize,
 } from '@/scripts/retrieval-eval/corpus';
 import { validateLabels } from '@/scripts/retrieval-eval/labels';
+import { indexFingerprint } from '@/scripts/retrieval-eval/index-fingerprint';
 import { capture, runUnit, publishOnce } from '@/scripts/retrieval-eval/records';
 import { summarize } from '@/scripts/retrieval-eval/report';
 import { baselineExcerpts, qmdExcerpts, score } from '@/scripts/retrieval-eval/scoring';
@@ -103,14 +104,10 @@ export async function main(args: string[]) {
   );
   check(typeof config.preparationEvidence === 'string', 'Preparation evidence file required');
   const preparationHash = hash(await Bun.file(config.preparationEvidence).bytes());
-  const snapshots: Record<string, string> = {};
+  const indexes: Record<string, string> = {};
   if (config.system === 'baseline') {
     for (const project of corpus.projects)
-      snapshots[project.id] = hash(
-        await Bun.file(
-          join(config.corpusRoot, project.id, '.agent/memory-index/snapshot.json'),
-        ).bytes(),
-      );
+      indexes[project.id] = indexFingerprint(join(config.corpusRoot, project.id));
   }
   const qmdEnvironment =
     config.system === 'qmd' ? qmdProcessEnvironment(config.qmdEnvironment) : undefined;
@@ -121,7 +118,7 @@ export async function main(args: string[]) {
     labelsHash: hash(labelBytes),
     preparationHash,
     qmdEnvironment,
-    snapshots,
+    indexes,
     harnessHash: hash(
       (
         await Promise.all(

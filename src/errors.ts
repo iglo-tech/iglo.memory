@@ -3,7 +3,7 @@ export type Stage = 'embedding' | 'rerank' | 'expansion' | 'judge';
 
 /**
  * Structured details. Only fixed values, counts, settings and, for
- * SOURCE_INVALID, repository-relative note paths (for PATH_NOT_FOUND, the
+ * SOURCE_INVALID and INDEX_INVALID, repository-relative paths (for PATH_NOT_FOUND, the
  * normalized prefixes the caller gave): never exception text,
  * absolute paths, provider bodies, note text or keys.
  */
@@ -26,13 +26,15 @@ export type ErrorDetails = {
   tokens?: number;
   /** EMBEDDING_FAILED with reason provider_rejected: documents whose passages were refused. */
   sources?: string[];
-  /** PASSAGE_NOT_FOUND with reason unknown_id: the well-formed IDs the snapshot lacks. */
+  /** PASSAGE_NOT_FOUND with reason unknown_id: the well-formed IDs the notes lack. */
   passageIds?: string[];
   /** PATH_NOT_FOUND: the normalized search --path prefixes no indexed passage lies under. */
   paths?: string[];
   /**
    * SOURCE_INVALID: the offending paths, relative to the repository root, in walk
-   * order, each with a reason from a fixed vocabulary; at most 20.
+   * order, each with a reason from a fixed vocabulary; at most 20. INDEX_INVALID:
+   * the vector store paths at fault (a folder that is not one, or the two
+   * vector files whose lengths differ).
    */
   files?: { path: string; reason: string }[];
   /** SOURCE_INVALID: how many paths offend, listed or not. */
@@ -104,7 +106,7 @@ const specs = {
   ARGUMENT_INVALID: {
     message: 'The command line is invalid.',
     action:
-      'Use iglo.memory init [--reset-credentials], prepare, search [--path <prefix>]... [-n <1-8>] [--] "<query>", get <passageId>..., status, gc, --version, or --help. A --path prefix is relative to the repository root, with no .. segment.',
+      'Use iglo.memory init [--reset-credentials | --no-credentials], prepare, search [--path <prefix>]... [-n <1-8>] [--] "<query>", get <passageId>..., status, gc [--all-profiles], --version, or --help. A --path prefix is relative to the repository root, with no .. segment.',
     retryable: false,
   },
   REPOSITORY_INVALID: {
@@ -146,27 +148,21 @@ const specs = {
     action: 'Run iglo.memory init again when ready.',
     retryable: false,
   },
-  INDEX_NOT_READY: {
-    message: 'No prepared index found in this worktree.',
-    action: 'Run iglo.memory prepare in this worktree.',
-    retryable: false,
-  },
   INDEX_INVALID: {
-    message: 'The prepared index is invalid or incomplete (damaged, truncated or edited).',
-    action:
-      'Run iglo.memory prepare: it rebuilds the index and reuses every stored vector it can still verify.',
-    retryable: false,
-  },
-  INDEX_INCOMPATIBLE: {
-    message: 'The prepared index is incompatible: it uses other settings or an older index format.',
-    action:
-      'Run iglo.memory prepare to rebuild it; unchanged passages are not embedded again unless the model changed.',
+    message:
+      'The index is unusable: a folder of the committed vector store (.agent/memory-vectors) is not a real folder, two of its vector files of one profile differ in length, or a lock or index structure is inconsistent.',
+    action: (details) =>
+      details.reason === 'dimension_mismatch'
+        ? 'Delete the listed vector file that does not belong (or the whole profile folder to re-embed), then run iglo.memory prepare.'
+        : details.reason === 'not_directory'
+          ? 'Replace the listed path with a real folder (a symlink is not allowed), or delete it, then run iglo.memory prepare.'
+          : 'Run iglo.memory prepare. If it repeats, report it at https://github.com/iglo-tech/iglo.memory/issues.',
     retryable: false,
   },
   INDEX_WRITE_FAILED: {
-    message: 'Could not update the index; the previous one was kept.',
+    message: 'Could not write the vector store; vectors already written are kept.',
     action:
-      'Check permissions and free disk space of .agent/memory-index, then run iglo.memory prepare.',
+      'Check permissions and free disk space of .agent/memory-vectors, then run iglo.memory prepare.',
     retryable: false,
   },
   INDEX_BUSY: {
@@ -182,23 +178,24 @@ const specs = {
     retryable: false,
   },
   SOURCE_MISSING: {
-    message: 'A source folder that holds indexed notes is missing; the previous index was kept.',
+    message:
+      'A source folder that held notes when the vectors were prepared is missing; nothing was deleted.',
     action:
       'Restore .agent/knowledge or .agent/decisions. If its notes were removed on purpose, run iglo.memory init to recreate the folder, then prepare.',
     retryable: false,
   },
   PASSAGE_NOT_FOUND: {
-    message: 'No passage with that ID is in the prepared index.',
+    message: 'No passage with that ID is in the notes.',
     action: (details) =>
       details.reason === 'malformed_id'
         ? 'Pass each passageId exactly as search returned it (sha256: and 64 hex digits).'
-        : 'Run iglo.memory search again and use a passageId from its results: IDs change when prepare re-reads a changed note.',
+        : 'Run iglo.memory search again and use a passageId from its results: IDs change when a note is edited, and vanish when it is deleted.',
     retryable: false,
   },
   PATH_NOT_FOUND: {
     message: 'No indexed passage is under a search --path prefix; paths lists each such prefix.',
     action:
-      'Give a prefix relative to the repository root, such as .agent/decisions or .agent/knowledge/auth.md (case matters). Run iglo.memory prepare if the notes are new, or search without --path.',
+      'Give a prefix relative to the repository root, such as .agent/decisions or .agent/knowledge/auth.md (case matters), or search without --path.',
     retryable: false,
   },
   QUERY_TOO_LARGE: {
@@ -286,7 +283,7 @@ const specs = {
   SETTING_INVALID: {
     message: 'An iglo.memory environment setting is invalid.',
     action:
-      'IGLO_MEMORY_CACHE must be on or off, IGLO_MEMORY_CACHE_DIR an absolute path, and IGLO_MEMORY_PREPARE_MAX_USD a non-negative number.',
+      'IGLO_MEMORY_CACHE must be on or off, IGLO_MEMORY_CACHE_DIR an absolute path, and IGLO_MEMORY_PREPARE_MAX_USD and IGLO_MEMORY_AUTO_EMBED_CAP_USD non-negative numbers.',
     retryable: false,
   },
   INTERNAL_ERROR: {
@@ -333,9 +330,9 @@ function describe(code: ErrorCode, details: ErrorDetails) {
  * `message`, the `action` to take, whether a plain retry may help and, when it
  * may, after how many seconds. Never serialize an arbitrary exception: it may
  * contain paths, input or secrets. The one exception to "no paths":
- * SOURCE_INVALID names the offending notes by repository-relative path, each
- * with a fixed reason, and PATH_NOT_FOUND echoes the caller's normalized
- * prefixes. Never an absolute path, exception text or file content.
+ * SOURCE_INVALID names the offending notes and INDEX_INVALID the vector
+ * store paths at fault by repository-relative path, each with a fixed reason,
+ * and PATH_NOT_FOUND echoes the caller's normalized prefixes. Never an absolute path, exception text or file content.
  */
 export function describeError(error: unknown) {
   return error instanceof AppError

@@ -12,30 +12,24 @@ import {
   REPLAY_QUERIES,
   REPLAY_TIME,
   replayProvider,
-  snapshotDigest,
+  storeDigest,
   writeReplayRepository,
   type ReplayProvider,
 } from '@/test/replay-fixture';
 
 afterEach(cleanup);
-const V012_PREPARE_FIELDS = [
-  'project',
-  'preparedAt',
-  'documents',
-  'chunks',
-  'reusedVectors',
-  'embeddedVectors',
-];
+const V012_PREPARE_FIELDS = ['project', 'documents', 'chunks', 'reusedVectors', 'embeddedVectors'];
 /**
  * The search output without the fields added after v0.1.2: `cost` and
  * `confidence` (v0.1.3), and with v0.1.2's revision name, which changed when
  * expansion was turned off (these replays turn it on) and with the
  * Polish-aware lexical leg. Ranking and rendering must match the golden
  * searches, recorded after that lexical change; its calls and prepare output
- * are still those of v0.1.2. The snapshot hash changed with schema 3 (list
- * items): this corpus has no lists, so nothing else did. It changed again with
- * schema 4 (packed vectors, lexical postings by position), a storage change.
- * File statuses and `scanner` (added later) are left out of it: `snapshotDigest`.
+ * are still those of v0.1.2, less `preparedAt`. The searches were rewritten
+ * once more for responseVersion 3 (committed vector store: `index` and
+ * `stale` added, `preparedAt` and `responseVersion` 2 gone), with their results
+ * unchanged; `index.buildMs` is a time, set to 0 here. The index's storage is
+ * compared through `storeDigest`.
  */
 const ranking = (output: string) => {
   const {
@@ -46,7 +40,12 @@ const ranking = (output: string) => {
   } = JSON.parse(output) as Record<string, unknown>;
   // No recorded search reaches the answer judge's grey zone (added after v0.1.2).
   expect(judge).toEqual({ status: 'not_run' });
-  return JSON.stringify({ ...rest, retrievalRevision: 'qwen-luna-voyage-v2' });
+  const index = rest.index as Record<string, unknown>;
+  return JSON.stringify({
+    ...rest,
+    retrievalRevision: 'qwen-luna-voyage-v2',
+    index: { ...index, buildMs: 0 },
+  });
 };
 const legacyPrepare = (output: string) => {
   const value = JSON.parse(output) as Record<string, unknown>;
@@ -75,7 +74,7 @@ async function cachedReplay(root: string, cache: PaidCache, provider: ReplayProv
       });
       searches.push({ query, output: JSON.stringify(result) });
     }
-    return { prepare: JSON.stringify(prepared), snapshot: snapshotDigest(root), searches };
+    return { prepare: JSON.stringify(prepared), store: storeDigest(root), searches };
   } finally {
     setSystemTime();
   }
@@ -97,7 +96,7 @@ test('the legacy call shape still reproduces the recorded replay byte for byte',
   const provider = replayProvider();
   const result = await legacyReplay(root, provider);
   expect(provider.calls.length).toBe(golden.calls);
-  expect(result.snapshot).toBe(golden.snapshot);
+  expect(result.store).toBe(golden.store);
   expect(legacyPrepare(result.prepare)).toBe(golden.prepare);
   expect(result.searches.map((s) => ranking(s.output))).toEqual(
     golden.searches.map((s) => s.output),
@@ -112,7 +111,7 @@ test('cold and warm cache runs rank and render byte-identically to the recorded 
   const first = await cachedReplay(cold, cache, provider);
   // Cold: the same provider requests as v0.1.2 and the recording, one for one.
   expect(provider.calls.length).toBe(golden.calls);
-  // Warm: fresh index storage, every paid call answered by the cache.
+  // Warm: a fresh repository, every paid call answered by the cache.
   const warm = repository();
   writeReplayRepository(warm);
   const warmCache = new PaidCache(cache.directory);
@@ -123,7 +122,7 @@ test('cold and warm cache runs rank and render byte-identically to the recorded 
     golden.prepare.replace('"embeddedVectors":128', '"embeddedVectors":0'),
   );
   for (const run of [first, second]) {
-    expect(run.snapshot).toBe(golden.snapshot);
+    expect(run.store).toBe(golden.store);
     expect(run.searches.map((s) => ranking(s.output))).toEqual(
       golden.searches.map((s) => s.output),
     );

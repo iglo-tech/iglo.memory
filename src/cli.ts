@@ -23,7 +23,9 @@ try {
   if (command.name === 'help') result = usage;
   else if (command.name === 'version') result = { version };
   else if (command.name === 'init')
-    result = await initialize(resolveWorktree(process.cwd()), command.resetCredentials);
+    result = await initialize(resolveWorktree(process.cwd()), command.resetCredentials, {
+      credentials: command.credentials,
+    });
   else {
     const root = timed('worktree', () => resolveWorktree(process.cwd()));
     const config = timed('config', () => readConfig(root));
@@ -47,13 +49,13 @@ try {
         });
         break;
       case 'get':
-        result = await get(root, config, command.passageIds);
+        result = timed('get', () => get(root, config, command.passageIds));
         break;
       case 'status':
         result = await status(root, config);
         break;
       case 'gc':
-        result = await gc(root, config);
+        result = await gc(root, config, command.allProfiles);
         break;
     }
   }

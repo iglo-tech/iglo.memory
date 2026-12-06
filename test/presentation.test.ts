@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { excerpt } from '@/src/presentation';
 import { buildLexical, tokenize, tokenOccurrences } from '@/src/lexical';
-import { profileFor, type Snapshot, type StoredChunk } from '@/src/store';
+import { profileFor, type Index, type StoredChunk } from '@/src/store';
 
 function fixture(body: string, prefix = '', otherBodies: string[] = []) {
   const chunk: StoredChunk = {
@@ -16,13 +16,10 @@ function fixture(body: string, prefix = '', otherBodies: string[] = []) {
     chunkHash: '',
     passageId: 'target',
     vector: '',
-    vectorHash: '',
   };
   const sourceText = Array.from(prefix + body);
-  const snapshot: Snapshot = {
-    schemaVersion: 4,
+  const snapshot: Index = {
     project: 'fixture',
-    preparedAt: '',
     profile: profileFor('fixture', 2),
     documents: 1,
     chunks: [chunk],

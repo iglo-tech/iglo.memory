@@ -25,7 +25,7 @@ import {
   judgePassages,
   search,
 } from '@/src/search';
-import { readSnapshot } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
 import { cleanup, fixture, repository } from '@/test/helpers';
 
 afterEach(cleanup);
@@ -271,7 +271,7 @@ test('a judged answer is returned with low confidence; no answer abstains', asyn
   // Quoted passages keep rerank order among themselves, whatever the judge's order.
   const both = await ask(0.7, { judging: async () => ({ answering: [1, 0], unquoted: 0 }) });
   expect(both.results.map((r) => r.heading)).toEqual(['Coolify', 'Kawa']);
-  const snapshot = readSnapshot(root, config);
+  const snapshot = buildIndex(root, config).index;
   expect(judgePassages(snapshot, [], QUESTION)).toEqual([]);
   const none = await ask(0.7, { judging: async () => ({ answering: [], unquoted: 1 }) });
   expect(none).toMatchObject({
@@ -354,7 +354,7 @@ test('a long passage is sent as the window around its best match', async () => {
     async (inputs) => inputs.map(() => [1, 0]),
     () => 'fixture',
   );
-  const snapshot = readSnapshot(root, config);
+  const snapshot = buildIndex(root, config).index;
   const chunk = snapshot.chunks.find((c) => c.text.includes('needle answer'))!;
   const [passage] = judgePassages(snapshot, [{ chunk, score: 0.7 }], 'needle');
   expect(Array.from(chunk.text).length).toBeGreaterThan(JUDGE_PASSAGE_CHARACTERS);

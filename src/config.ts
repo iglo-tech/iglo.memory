@@ -35,6 +35,8 @@ export type Config = {
   project: string;
   embedding: { model: string };
   retrieval?: { model: string };
+  /** `search.autoEmbedCapUsd`: see src/pricing.ts, `autoEmbedCap`. */
+  search?: { autoEmbedCapUsd: number };
 };
 
 function validText(value: unknown): value is string {
@@ -66,11 +68,25 @@ export function validateConfig(value: unknown): Config {
         !LEGACY_RERANK_MODELS.includes(value.retrieval.model as string)))
   )
     throw new AppError('CONFIG_INVALID');
+  if (
+    value.search !== undefined &&
+    (!record(value.search) ||
+      (value.search.autoEmbedCapUsd !== undefined &&
+        !(
+          typeof value.search.autoEmbedCapUsd === 'number' &&
+          Number.isFinite(value.search.autoEmbedCapUsd) &&
+          value.search.autoEmbedCapUsd >= 0
+        )))
+  )
+    throw new AppError('CONFIG_INVALID');
   // Return only supported settings. Reading never rewrites the user-owned bytes.
   return {
     project: value.project,
     embedding: { model: value.embedding.model },
     ...(record(value.retrieval) ? { retrieval: { model: DEFAULT_RERANK_MODEL } } : {}),
+    ...(record(value.search) && typeof value.search.autoEmbedCapUsd === 'number'
+      ? { search: { autoEmbedCapUsd: value.search.autoEmbedCapUsd } }
+      : {}),
   };
 }
 

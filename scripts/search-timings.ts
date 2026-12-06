@@ -66,7 +66,7 @@ const rows: Row[] = [];
 for (const [index, query] of queries.entries()) {
   const order = index % 2 ? arms.toReversed() : arms;
   for (const arm of order) {
-    if (cold) evict([join(arm.root, '.agent/memory-index'), arm.binary]);
+    if (cold) evict([join(arm.root, '.agent/memory-vectors'), arm.binary]);
     const started = performance.now();
     const child = Bun.spawnSync([arm.binary, 'search', query], {
       cwd: arm.root,

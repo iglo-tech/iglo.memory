@@ -13,3 +13,4 @@ dist/
 # Dogfooding state; init and prepare create these in any worktree.
 /.agent/memory.json
 /.agent/memory-index/
+/.agent/memory-vectors/

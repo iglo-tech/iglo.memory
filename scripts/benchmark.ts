@@ -7,6 +7,7 @@ import { search } from '@/src/search';
 import { scoreLexical } from '@/src/lexical';
 import { resolveWorktree } from '@/src/repository';
 import { DEFAULT_MODEL, readConfig } from '@/src/config';
+import { buildIndex } from '@/src/build-index';
 
 const dimensions = Number(process.argv[2] ?? 4096);
 const runs = Number(process.argv[3] ?? 5);
@@ -129,7 +130,7 @@ const config = {
 };
 const vector = vectorFor('query', dimensions);
 try {
-  if (!existsSync(join(root, '.agent/memory-index/snapshot.json'))) {
+  if (!existsSync(join(root, '.agent/memory-vectors'))) {
     mkdirSync(join(root, '.git/objects'), { recursive: true });
     mkdirSync(join(root, '.git/refs'), { recursive: true });
     await Bun.write(join(root, '.git/HEAD'), 'ref: refs/heads/main\n');
@@ -152,14 +153,10 @@ try {
       () => 'fixture',
     );
   }
-  // Read raw: the fixture may be in an older format, searched by an older build.
-  const snapshot = (await Bun.file(join(root, '.agent/memory-index/snapshot.json')).json()) as {
-    documents: number;
-    chunks: unknown[];
-    items: unknown[];
-  };
+  // The corpus's counts, as search builds its index; the store's size on disk.
+  const snapshot = buildIndex(root, readConfig(root)).index;
   const indexBytes = Number(
-    Bun.spawnSync(['du', '-sb', join(root, '.agent/memory-index')])
+    Bun.spawnSync(['du', '-sb', join(root, '.agent/memory-vectors')])
       .stdout.toString()
       .split('\t')[0],
   );

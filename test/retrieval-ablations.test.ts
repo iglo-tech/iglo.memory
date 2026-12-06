@@ -10,17 +10,16 @@ import { BASE_URL } from '@/src/embedding';
 import { EXPANSION_MODEL } from '@/src/config';
 import { expansionRequest } from '@/src/expansion';
 import { buildLexical } from '@/src/lexical';
-import { profileFor, vectorName, type Snapshot } from '@/src/store';
+import { profileFor, type Index } from '@/src/store';
+import { vectorKey } from '@/src/vectors';
 import type { Config } from '@/src/config';
 import { budgetFor } from '@/src/token-budget';
 
 function fixture() {
   const profile = profileFor('fixture', 2);
-  const snapshot: Snapshot = {
-    schemaVersion: 4,
+  const snapshot: Index = {
     project: 'p',
     profile,
-    preparedAt: new Date(0).toISOString(),
     documents: 3,
     chunks: [],
     sources: [],
@@ -37,8 +36,8 @@ function fixture() {
     const parsed = chunkSource('p', source, text, 'fixture');
     snapshot.sources.push(parsed.document);
     for (const chunk of parsed.chunks) {
-      const name = vectorName(profile, chunk.chunkHash);
-      snapshot.chunks.push({ ...chunk, vector: name, vectorHash: 'sha256:' + 'a'.repeat(64) });
+      const name = vectorKey(profile, chunk.chunkHash);
+      snapshot.chunks.push({ ...chunk, vector: name });
       vectors.set(name, [...vector]);
     }
   }

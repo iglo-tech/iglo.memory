@@ -1,6 +1,14 @@
 // Controlled transport fixture through the real CLI entry point. Never installed
 // in the product launcher; the production endpoint remains fixed to OpenRouter.
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { sha256 } from '@/src/chunks';
 // Physical path: macOS /tmp is a symlink, and credential storage rejects symlinked ancestors.
@@ -89,6 +97,20 @@ try {
       throw new Error('CLI result mismatch ' + JSON.stringify({ args, exit, stdout, stderr }));
     return JSON.parse(stdout);
   }
+  const store = join(root, '.agent/memory-vectors');
+  const vectorFiles = () =>
+    (readdirSync(store, { recursive: true }) as string[]).filter((name) => name.endsWith('.f32'));
+  // The committed store's paths and bytes.
+  const storeState = () =>
+    sha256(
+      (readdirSync(store, { recursive: true }) as string[])
+        .sort()
+        .map((name) => {
+          const path = join(store, name);
+          return statSync(path).isFile() ? name + ':' + sha256(readFileSync(path)) : name;
+        })
+        .join('\n'),
+    );
   await run(['init']);
   const file = join(root, '.agent/knowledge/auth.md');
   await Bun.write(file, '# Authentication\nRefresh token rotation.\n\n# Delivery\nDeploy via CI.');
@@ -136,21 +158,31 @@ try {
   const rerankRejected = await run(['search', 'REJECT_RERANK token'], false);
   if (rerankRejected.error?.code !== 'RERANK_FAILED' || rerankRejected.results !== undefined)
     throw new Error('rerank rejection');
-  const snapshot = join(root, '.agent/memory-index/snapshot.json');
-  const prior = sha256(await Bun.file(snapshot).bytes());
+  // Only prepare writes the committed store: a failed search or prepare leaves it as it was.
+  const prior = storeState();
   const failure = await run(['search', 'FAIL_PROVIDER token'], false);
   if (failure.error?.code !== 'EMBEDDING_FAILED' || failure.results !== undefined)
     throw new Error('search failure contract');
-  if (sha256(await Bun.file(snapshot).bytes()) !== prior) throw new Error('search mutation');
+  if (storeState() !== prior) throw new Error('search mutation');
   await Bun.write(file, '# Authentication\nFAIL_PROVIDER token');
   await run(['prepare'], false);
-  if (sha256(await Bun.file(snapshot).bytes()) !== prior) throw new Error('failed publication');
-  rmSync(file);
-  const stored = await run(['search', 'token']);
-  if (!stored.results[0]?.snippet.includes('rotation')) throw new Error('source-only search');
-  // get reads the snapshot only: the note is gone and the log gains no request.
+  if (storeState() !== prior) throw new Error('failed prepare wrote the store');
+  await Bun.write(file, '# Authentication\nRefresh token rotation.\n\n# Delivery\nDeploy via CI.');
+  // A note the store lacks is embedded on the fly into the user cache, never the repository.
+  const added = join(root, '.agent/knowledge/budget.md');
+  await Bun.write(added, '# Budget\nToken budget per month.');
+  const stale = await run(['search', 'token']);
+  if (stale.stale !== true || stale.index?.autoEmbedded !== 1 || stale.index.unembedded !== 0)
+    throw new Error('stale search');
+  if (!stale.results.some((result: { heading: string }) => result.heading === 'Authentication'))
+    throw new Error('stale search results');
+  if (storeState() !== prior) throw new Error('auto-embedding wrote the store');
+  // get scans the notes only: no credential use and no request of any kind.
   const requestsBeforeGet = await Bun.file(log).text();
-  const passage = await run(['get', stored.results[0].passageId], true, offline);
+  const authentication = stale.results.find(
+    (result: { heading: string }) => result.heading === 'Authentication',
+  );
+  const passage = await run(['get', authentication.passageId], true, offline);
   if (passage.passages?.[0]?.text !== '# Authentication\nRefresh token rotation.\n\n')
     throw new Error('get text');
   const missing = await run(['get', 'sha256:' + '0'.repeat(64)], false, offline);
@@ -158,19 +190,25 @@ try {
   if ((await Bun.file(log).text()) !== requestsBeforeGet) throw new Error('get request');
   if ((await Bun.file(fetchLog).text()) !== '') throw new Error('get fetch');
   const status = await run(['status']);
-  if (status.documents !== 1) throw new Error('freshness changed');
-  if (status.freshness?.status !== 'stale' || status.freshness.removed !== 1)
+  if (status.documents !== 2) throw new Error('status documents');
+  if (status.stale !== true || status.index?.unembedded !== 1 || status.index.vectors !== 2)
     throw new Error('stale hint');
-  if (status.schemaVersion !== 4 || status.lexicalProfile !== 'identifier-bm25-v1')
+  if (status.layout !== 'v1' || status.lexicalProfile !== 'identifier-bm25-v1')
     throw new Error('status provenance missing');
   if (status.sourceWalk !== (process.platform === 'linux' ? 'descriptor' : 'path'))
     throw new Error('status source walk');
+  if (storeState() !== prior) throw new Error('status mutation');
   const beforeGc = await run(['gc']);
-  if (beforeGc.removedVectors !== 0) throw new Error('active deletion');
+  if (beforeGc.removed !== 0) throw new Error('active deletion');
+  rmSync(file);
+  rmSync(added);
+  // A deleted passage is gone for get too: it reads the notes as they are now.
+  const deleted = await run(['get', authentication.passageId], false, offline);
+  if (deleted.error?.code !== 'PASSAGE_NOT_FOUND') throw new Error('get deleted passage');
   const empty = await run(['prepare']);
-  if (empty.chunks !== 0) throw new Error('empty refresh');
+  if (empty.chunks !== 0 || empty.removed !== 2) throw new Error('orphan cleanup');
   const garbage = await run(['gc']);
-  if (garbage.removedVectors !== 2) throw new Error('orphan cleanup');
+  if (garbage.removed !== 0) throw new Error('gc after prepare');
   const emptySearch = await run(['search', 'token']);
   if (emptySearch.results.length !== 0) throw new Error('empty search');
   console.log(
@@ -184,10 +222,10 @@ try {
       searchFailureNoPartialResults: 'PASS',
       sourcePreservation: 'PASS',
       failedRefreshPreservation: 'PASS',
-      sourceIndependentSearch: 'PASS',
-      sourceIndependentGet: 'PASS',
+      staleSearchWithoutRepositoryWrites: 'PASS',
+      offlineGet: 'PASS',
       gcAuthority: 'PASS',
-      remainingVectors: readdirSync(join(root, '.agent/memory-index/vectors')).length,
+      remainingVectors: vectorFiles().length,
       cleanup: 'fixtures removed on exit',
     }),
   );

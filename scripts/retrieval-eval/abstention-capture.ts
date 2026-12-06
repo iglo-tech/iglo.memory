@@ -36,7 +36,8 @@ import {
   originalCandidates,
   search,
 } from '@/src/search';
-import { loadVectors, readSnapshot, type StoredChunk, type StoredItem } from '@/src/store';
+import type { Index, StoredChunk, StoredItem } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
 import { budgetFor } from '@/src/token-budget';
 import {
   proposalObserver,
@@ -153,7 +154,7 @@ export function matchedTerms(chunk: Chunk, terms: string[]) {
  * product's). Its time is reported apart from the search's.
  */
 async function judgeCapture(
-  snapshot: ReturnType<typeof readSnapshot>,
+  snapshot: Index,
   query: string,
   candidates: CapturedCandidate[],
   cache: PaidCache,
@@ -247,8 +248,8 @@ export async function captureOne(
   reranker?: typeof rerank,
 ): Promise<Capture> {
   const config = readConfig(root);
-  const snapshot = readSnapshot(root, config);
-  const { vectors, norms } = loadVectors(root, snapshot);
+  // Evaluation corpora are prepared: every unit has a committed vector.
+  const { index: snapshot, vectors, norms } = buildIndex(root, config);
   const units: (Chunk & { parent?: string })[] = [...snapshot.chunks, ...snapshot.items];
   const byInput = new Map(
     units.map((unit) => [formattedInput(config.project, unit, config.embedding.model), unit]),

@@ -172,7 +172,11 @@ test('-n truncates the returned list only: same ranking, abstention and judged p
     const { results, cost: _cost, ...rest } = limited.result;
     const { results: fullResults, cost: _fullCost, ...fullRest } = full.result;
     expect(results).toEqual(fullResults.slice(0, limit));
-    expect(rest).toEqual(fullRest);
+    // `index.buildMs` is a time; everything else must match.
+    expect({ ...rest, index: { ...rest.index, buildMs: 0 } }).toEqual({
+      ...fullRest,
+      index: { ...fullRest.index, buildMs: 0 },
+    });
     expect(limited.stage.seen).toEqual(full.stage.seen);
     expect(limited.judge.seen).toEqual(full.judge.seen);
   }
@@ -205,7 +209,9 @@ test('a scope over every file searches exactly as no scope', async () => {
   expect(everything.stage.seen).toEqual(unscoped.stage.seen);
   const { paths, ...rest } = everything.result as typeof everything.result & { paths?: string[] };
   expect(paths).toEqual(['.agent']);
-  expect(JSON.stringify(rest)).toBe(JSON.stringify(unscoped.result));
+  // `index.buildMs` is a time; everything else must match exactly.
+  const untimed = (result: typeof rest) => ({ ...result, index: { ...result.index, buildMs: 0 } });
+  expect(JSON.stringify(untimed(rest))).toBe(JSON.stringify(untimed(unscoped.result)));
 });
 
 test('a prefix matches whole path segments; one that matches no passage is PATH_NOT_FOUND', async () => {

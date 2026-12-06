@@ -1,6 +1,6 @@
 // check.sh: serial
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Config } from '@/src/config';
 import type { embed } from '@/src/embedding';
@@ -10,7 +10,7 @@ import { expand } from '@/src/expansion';
 import { prepare } from '@/src/prepare';
 import { fuseCandidates, search } from '@/src/search';
 import { requestSearchJson } from '@/src/search-transport';
-import { readSnapshot } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
 import { budgetFor, QWEN_MODEL } from '@/src/token-budget';
 import { cleanup, repository } from '@/test/helpers';
 
@@ -37,7 +37,6 @@ async function prepared() {
     async (inputs) => inputs.map(vector),
     () => 'fixture',
   );
-  rmSync(source, { recursive: true });
   return root;
 }
 
@@ -291,7 +290,7 @@ test('total deadline aborts both inference branches and settles before search re
 
 test('weighted fusion protects original top-eight union against expansion-only votes', async () => {
   const root = await prepared();
-  const base = readSnapshot(root, config).chunks[0]!;
+  const base = buildIndex(root, config).index.chunks[0]!;
   const candidate = (id: number) => ({
     chunk: { ...base, source: `file-${id}.md`, passageId: `passage-${id}` },
     score: 1,

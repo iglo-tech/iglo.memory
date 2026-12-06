@@ -4,17 +4,16 @@
 // search and get return it with each passage. It is informational: nothing
 // ranks, filters or hides on it (docs/decisions.md, "Frontmatter metadata").
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CHUNKER, chunkSource } from '@/src/chunks';
+import { chunkSource } from '@/src/chunks';
 import type { Config } from '@/src/config';
 import { METADATA_LIMITS, parseFrontmatter, validMetadata } from '@/src/frontmatter';
 import { get } from '@/src/get';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
-import { indexPath, parseSnapshot, readSnapshot, SCANNER } from '@/src/store';
+import { buildIndex } from '@/src/build-index';
 import { cleanup, cli, fixture, repository } from '@/test/helpers';
-import { version } from '@/package.json';
 
 afterEach(cleanup);
 
@@ -400,12 +399,10 @@ test('search and get return the note metadata; a superseded note is still return
   // No metadata: the field is omitted, not empty.
   expect('metadata' in bySource.get('.agent/knowledge/plain.md')!).toBe(false);
   expect('metadata' in bySource.get('.agent/knowledge/broken.md')!).toBe(false);
-  const passages = (
-    await get(
-      root,
-      config,
-      results.map((result) => result.passageId),
-    )
+  const passages = get(
+    root,
+    config,
+    results.map((result) => result.passageId),
   ).passages;
   for (const passage of passages)
     if (passage.source === '.agent/decisions/old.md') expect(passage.metadata).toEqual(metadata);
@@ -418,7 +415,7 @@ test('the CLI prints metadata in get output and omits it when there is none', as
     '.agent/knowledge/plain.md': '# Plain\nTokens rotate daily.\n',
   });
   await prepare(root, config, embedding, () => 'fixture');
-  const ids = readSnapshot(root, config).chunks.map((chunk) => chunk.passageId);
+  const ids = buildIndex(root, config).index.chunks.map((chunk) => chunk.passageId);
   const { value, exit } = await cli(root, fixture(), ['get', ...ids]);
   expect(exit).toBe(0);
   const bySource = new Map(
@@ -430,125 +427,49 @@ test('the CLI prints metadata in get output and omits it when there is none', as
   expect(bySource.get('.agent/knowledge/plain.md')).not.toHaveProperty('metadata');
 });
 
-test('after an upgrade, prepare reads every file again once, adds metadata, and pays nothing', async () => {
+test('metadata is read from the notes at each search: an edit shows without prepare', async () => {
   const root = setup({
     '.agent/decisions/old.md': DECISION + '# Old auth\nTokens rotate weekly.\n',
     '.agent/knowledge/plain.md': '# Plain\nTokens rotate daily.\n',
   });
-  let embedded = 0;
-  const counting = async (inputs: string[]) => {
-    embedded += inputs.length;
-    return embedding(inputs);
-  };
-  const messages: string[] = [];
-  const run = () =>
-    prepare(
-      root,
-      config,
-      counting,
-      () => 'fixture',
-      (message) => messages.push(message),
-    );
-  await run();
-  Bun.sleepSync(2100);
-  await run();
-  const current = readSnapshot(root, config);
-  expect(current.scanner).toBe(SCANNER);
-  expect(current.sources.every((document) => document.stat)).toBe(true);
-  // What v0.1.14 published: no metadata, and its own scanner identity.
-  const file = join(indexPath(root), 'snapshot.json');
-  const stored = JSON.parse(readFileSync(file, 'utf8'));
-  const older = {
-    ...stored,
-    scanner: `${CHUNKER}/0.1.14`,
-    sources: stored.sources.map(
-      ({ metadata: _metadata, ...document }: Record<string, unknown>) => document,
-    ),
-  };
-  writeFileSync(file, JSON.stringify(older) + '\n');
-  // It still works: search answers, without metadata.
-  const before = (await searchFor(root)).results;
-  expect(before.length).toBeGreaterThan(0);
-  expect(before.every((result) => !('metadata' in result))).toBe(true);
-  expect(SCANNER).not.toBe(`${CHUNKER}/${version}`);
-  const paid = embedded;
-  messages.length = 0;
-  const upgraded = await run();
-  expect(messages[0]).toStartWith('Scanned 2 documents (0 unchanged, not read again):');
-  // Passage text is unchanged, so every vector is reused: no embedding request.
-  expect(embedded).toBe(paid);
-  expect(upgraded.cost.requests).toBe(0);
-  expect(upgraded.embeddedVectors).toBe(0);
-  const after = readSnapshot(root, config);
-  expect(after.chunks).toEqual(current.chunks);
-  expect(after.items).toEqual(current.items);
-  expect(after.sources.find((source) => source.source.endsWith('old.md'))!.metadata).toEqual({
-    status: 'superseded',
-    date: '2026-11-30',
-    tags: ['auth', 'tokens'],
-  });
-  // Ranking is unchanged; only the metadata field is new.
-  const again = (await searchFor(root)).results;
-  expect(again.map(({ metadata: _metadata, ...result }) => result)).toEqual(before);
-  // Then the files are settled again and not read.
-  messages.length = 0;
-  await run();
-  expect(messages[0]).toStartWith('Scanned 2 documents (2 unchanged, not read again):');
-});
-
-test('malformed stored metadata is dropped, and the note is read again', async () => {
-  const root = setup({ '.agent/decisions/old.md': DECISION + '# Old auth\nTokens rotate.\n' });
   await prepare(root, config, embedding, () => 'fixture');
-  const stored = JSON.parse(readFileSync(join(indexPath(root), 'snapshot.json'), 'utf8'));
-  expect(parseSnapshot(stored, config).sources[0]!.metadata).toEqual({
-    status: 'superseded',
-    date: '2026-11-30',
-    tags: ['auth', 'tokens'],
-  });
-  for (const metadata of [
-    null,
-    {},
-    [],
-    'status',
-    { nested: { a: 1 } },
-    { list: [[1]] },
-    { long: 'x'.repeat(METADATA_LIMITS.valueLength + 1) },
-    { 'bad\nkey': 1 },
-    JSON.parse('{"__proto__": 1}'),
-    Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`k${i}`, i])),
-  ]) {
-    const sources = [{ ...stored.sources[0], metadata }];
-    const [source] = parseSnapshot({ ...stored, sources }, config).sources;
-    // Search still works on the snapshot; only the metadata is gone.
-    expect(source!.metadata).toBeUndefined();
-    // Without its stat, the next prepare reads the note again.
-    expect(source!.stat).toBeUndefined();
-    expect(source!.spans).toEqual(parseSnapshot(stored, config).sources[0]!.spans);
-  }
-  // End to end: a damaged snapshot still answers, and prepare restores the metadata.
-  const file = join(indexPath(root), 'snapshot.json');
-  const damaged = {
-    ...stored,
-    sources: [{ ...stored.sources[0], metadata: { nested: { a: 1 } } }],
-  };
-  writeFileSync(file, JSON.stringify(damaged) + '\n');
-  const results = (await searchFor(root)).results;
-  expect(results.length).toBeGreaterThan(0);
-  expect(results.every((result) => !('metadata' in result))).toBe(true);
+  const before = await searchFor(root);
+  expect(before.stale).toBe(false);
+  writeFileSync(
+    join(root, '.agent/decisions/old.md'),
+    DECISION.replace('superseded', 'accepted') + '# Old auth\nTokens rotate weekly.\n',
+  );
   let embedded = 0;
-  await prepare(
+  const after = await search(
     root,
     config,
-    async (inputs) => {
+    'token rotation',
+    async (inputs: string[]) => {
       embedded += inputs.length;
       return embedding(inputs);
     },
     () => 'fixture',
+    {
+      abstention: null,
+      judging: null,
+      reranking: async (_query, documents) =>
+        documents
+          .map((document, index) => ({ index, score: document.includes('rotate') ? 0.9 : 0.5 }))
+          .sort((a, b) => b.score - a.score || a.index - b.index),
+    },
   );
-  expect(embedded).toBe(0);
-  expect(readSnapshot(root, config).sources[0]!.metadata).toEqual({
-    status: 'superseded',
+  // The edited note's passage is new to the store: search embeds it on the fly,
+  // with the question, and reports the store stale until prepare.
+  expect(embedded).toBe(2);
+  expect(after).toMatchObject({ stale: true, index: { autoEmbedded: 1, unembedded: 0 } });
+  const old = after.results.find((result) => result.source === '.agent/decisions/old.md')!;
+  expect(old.metadata).toEqual({
+    status: 'accepted',
     date: '2026-11-30',
     tags: ['auth', 'tokens'],
   });
+  // Ranking is unchanged.
+  const order = (results: { source: string; heading: string }[]) =>
+    results.map(({ source, heading }) => [source, heading]);
+  expect(order(after.results)).toEqual(order(before.results));
 });

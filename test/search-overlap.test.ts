@@ -1,14 +1,13 @@
 // check.sh: serial
 import { afterEach, expect, test } from 'bun:test';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Config } from '@/src/config';
 import { AppError } from '@/src/errors';
 import { withIndexLock } from '@/src/lock';
 import { prepare } from '@/src/prepare';
 import { search } from '@/src/search';
-import { indexPath } from '@/src/store';
-import { cleanup, repository, schema3Index } from '@/test/helpers';
+import { cleanup, repository } from '@/test/helpers';
 afterEach(cleanup);
 
 const config: Config = {
@@ -66,7 +65,7 @@ test('the query embedding starts before the index loads', async () => {
   await Bun.sleep(50);
   expect(calls).toHaveLength(1);
   expect(calls[0]!.inputs).toEqual(['merge']);
-  // The snapshot is not loaded yet: its dimensions are checked on the answer.
+  // The index is not built yet: its dimensions are checked on the answer.
   expect(calls[0]!.dimensions).toBeUndefined();
   release();
   await holding;
@@ -75,27 +74,31 @@ test('the query embedding starts before the index loads', async () => {
   expect(calls).toHaveLength(1);
 });
 
+/** The profile folder of the store `prepared` wrote (one profile). */
+function profileFolder(root: string) {
+  const layout = join(root, '.agent/memory-vectors/v1');
+  return join(layout, readdirSync(layout)[0]!);
+}
+
 test('index errors still come first, and stop the early request', async () => {
   const root = await prepared();
   const { calls, embedding } = recorder();
-  writeFileSync(join(indexPath(root), 'snapshot.json'), '{');
-  await expect(search(root, config, 'merge', embedding, () => 'key', options)).rejects.toThrow(
-    'index is invalid',
-  );
-  expect(calls).toHaveLength(1);
-  expect(calls[0]!.signal?.aborted).toBe(true);
-  // Without a snapshot nothing is sent.
-  rmSync(join(indexPath(root), 'snapshot.json'));
+  // A bucket folder replaced by a file: the store is invalid.
+  const folder = profileFolder(root);
+  const bucket = readdirSync(folder).find((name) => /^[a-f0-9]{2}$/.test(name))!;
+  rmSync(join(folder, bucket), { recursive: true });
+  writeFileSync(join(folder, bucket), '');
   await expect(
     search(root, config, 'merge', embedding, () => 'key', options),
-  ).rejects.toMatchObject({ code: 'INDEX_NOT_READY' });
+  ).rejects.toMatchObject({ code: 'INDEX_INVALID', details: { reason: 'not_directory' } });
   expect(calls).toHaveLength(1);
-  // Nor with a query or credential problem, which is reported after the index's.
+  expect(calls[0]!.signal?.aborted).toBe(true);
+  // A query or credential problem is reported after the index's, and sends nothing.
   const noKey = () => {
     throw new AppError('API_KEY_MISSING');
   };
   await expect(search(root, config, 'merge', embedding, noKey, options)).rejects.toMatchObject({
-    code: 'INDEX_NOT_READY',
+    code: 'INDEX_INVALID',
   });
   const ready = await prepared();
   await expect(search(ready, config, 'merge', embedding, noKey, options)).rejects.toMatchObject({
@@ -111,7 +114,7 @@ test('an empty index sends nothing and needs no credential', async () => {
   const root = await prepared({});
   const { calls, embedding } = recorder();
   const result = await search(root, config, 'merge', embedding, () => 'key', options);
-  expect(result).toMatchObject({ found: false, reason: 'empty_index' });
+  expect(result).toMatchObject({ found: false, reason: 'empty_index', stale: false });
   expect(calls).toHaveLength(0);
   const noKey = () => {
     throw new AppError('API_KEY_MISSING');
@@ -119,19 +122,18 @@ test('an empty index sends nothing and needs no credential', async () => {
   expect(await search(root, config, 'merge', embedding, noKey, options)).toMatchObject({
     reason: 'empty_index',
   });
-  // The schema-3 layout has no pack: nothing is sent before INDEX_INCOMPATIBLE.
-  const older = await prepared();
-  schema3Index(older, config);
-  await expect(
-    search(older, config, 'merge', embedding, () => 'key', options),
-  ).rejects.toMatchObject({ code: 'INDEX_INCOMPATIBLE' });
+  // Without a store at all nothing is sent early either.
+  rmSync(join(root, '.agent/memory-vectors'), { recursive: true });
+  expect(await search(root, config, 'merge', embedding, () => 'key', options)).toMatchObject({
+    reason: 'empty_index',
+  });
   expect(calls).toHaveLength(0);
 });
 
 test('a request aborted by an empty index is counted in cost', async () => {
-  const root = await prepared({});
-  // A stale nonempty pack left beside the empty snapshot starts the request.
-  writeFileSync(join(indexPath(root), 'vectors-0123456789abcdef.pack'), new Uint8Array(8));
+  const root = await prepared();
+  // The note is deleted after prepare: its vector's bucket still starts the request.
+  rmSync(join(root, '.agent/knowledge/a.md'));
   let sent = 0;
   const hanging = ((_url: unknown, init?: RequestInit) => {
     sent++;
