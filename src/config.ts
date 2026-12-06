@@ -75,8 +75,8 @@ const MODEL_ID = /^[\w.-]+\/[\w.:-]+$/;
 /**
  * A valid `sources`: a non-empty array of distinct repository-relative folder
  * paths, `/` separated, each segment non-empty and neither `.` nor `..`, no
- * leading or trailing `/`, no backslash, none inside another, and none at or
- * inside a reserved folder (RESERVED_SOURCES).
+ * leading or trailing `/`, no backslash, none inside another (without case),
+ * and none at or inside a reserved folder (RESERVED_SOURCES).
  */
 export function validSources(value: unknown): value is string[] {
   if (!Array.isArray(value) || !value.length) return false;
@@ -89,8 +89,10 @@ export function validSources(value: unknown): value is string[] {
     if (RESERVED_SOURCES.some((folder) => inside(folded, folder) || inside(folder, folded)))
       return false;
   }
-  return value.every((path, index) =>
-    value.every((other, at) => at === index || !inside(path, other)),
+  // Without case too: on a case-insensitive disk `Docs` and `docs/api` overlap.
+  const folded = value.map((path) => path.toLowerCase());
+  return folded.every((path, index) =>
+    folded.every((other, at) => at === index || !inside(path, other)),
   );
 }
 /** The folders `config` indexes. */

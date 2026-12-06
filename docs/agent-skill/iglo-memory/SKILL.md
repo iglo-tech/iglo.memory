@@ -88,8 +88,9 @@ exits 0 on success, 1 on error. Progress and prompts go to stderr; ignore them.
   the question. Say so; do not guess from near misses. `reason:
 "empty_index"`: there are no notes yet.
 - `judge.status`: `answered` means a model confirmed a passage answers (and
-  `confidence` is `low`, or `unrated` with a custom `judge.model`); `not_answered` means it found none; `failed` means
-  it could not run, so search abstained (see `degraded`).
+  `confidence` is `low`, or `unrated` with a custom `judge.model`);
+  `not_answered` means it found none; `failed` means it could not run, so
+  search abstained (see `degraded`).
 - `degraded` (present only when a stage failed): always check it. Each entry
   has `stage`, `effect` and the error fields below, including `action` (and
   `keySource` for a rejected key). `effect: "unreranked"`: the reranker had a

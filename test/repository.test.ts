@@ -230,6 +230,8 @@ test('invalid configuration values fail', () => {
       ['.Agent/Memory-Vectors'],
       ['.agent/inbox'],
       ['.agent/inbox/drafts'],
+      ['Docs', 'docs/api'],
+      ['docs', 'DOCS'],
       [1],
     ].map((sources) => ({ project: 'p', embedding: { model: 'm' }, sources })),
   ]) {
