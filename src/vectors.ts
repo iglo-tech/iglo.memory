@@ -149,9 +149,9 @@ function readVectorFile(
       const view = new DataView(bytes.slice().buffer);
       for (let i = 0; i < values.length; i++) values[i] = view.getFloat32(i * 4, true);
     }
-  } catch {
+  } catch (error) {
     // A read error says nothing about the bytes: skip the file, never delete it.
-    return undefined;
+    return error instanceof Error && 'code' in error ? undefined : null;
   } finally {
     closeSync(fd);
   }
@@ -170,15 +170,15 @@ function readSkip(path: string): SkipReason | null | undefined {
   }
 }
 /**
- * Whether an open with O_NOFOLLOW failed because the path is a symlink: the
- * file is invalid. Any other failure (vanished, permission, I/O) says nothing
+ * Whether an open with O_NOFOLLOW failed because the path is a symlink or a
+ * special file (socket, device): the file is invalid. Any other failure (vanished, permission, I/O) says nothing
  * about the content, so the file is skipped as if absent and never deleted.
  */
 function linked(error: unknown): boolean {
   return (
     error instanceof Error &&
     'code' in error &&
-    (error.code === 'ELOOP' || error.code === 'EMLINK' || error.code === 'EFTYPE')
+    ['ELOOP', 'EMLINK', 'EFTYPE', 'ENXIO', 'EOPNOTSUPP'].includes(error.code as string)
   );
 }
 

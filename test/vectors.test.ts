@@ -142,6 +142,14 @@ test.skipIf(process.platform === 'darwin' || process.getuid?.() === 0)(
       expect(report.index.unembedded).toBe(1);
       await gc(root, QWEN);
       expect(existsSync(join(bucket, name))).toBe(true);
+      // prepare embeds it again; the rename replaces the unreadable file.
+      const stub = embedder();
+      const result = await prepare(root, QWEN, stub.embedding, key);
+      expect(result).toMatchObject({ embeddedVectors: 1, written: 1 });
+      expect((await status(root, QWEN, missingKey)).index).toMatchObject({
+        unembedded: 0,
+        invalid: [],
+      });
     } finally {
       chmodSync(join(bucket, name), 0o644);
     }
