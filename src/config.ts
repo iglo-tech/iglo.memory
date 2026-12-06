@@ -65,10 +65,13 @@ function validText(value: unknown): value is string {
 }
 
 /**
- * Folders that `sources` may not name or lie in: the vector store and Git's
- * own folder. The walk skips them anyway; naming one is a mistake to report.
+ * Folders that `sources` may not name or lie in, compared without case (macOS
+ * folders are case-insensitive): the vector store, the drafts folder that is
+ * never indexed, and Git's own folder. Naming one is a mistake to report.
  */
-const RESERVED_SOURCES = ['.agent/memory-vectors', '.agent/memory-index', '.git'];
+const RESERVED_SOURCES = ['.agent/memory-vectors', '.agent/memory-index', '.agent/inbox', '.git'];
+/** An OpenRouter model ID, `vendor/model`, as the rerank request accepts it (src/rerank.ts). */
+const MODEL_ID = /^[\w.-]+\/[\w.:-]+$/;
 /**
  * A valid `sources`: a non-empty array of distinct repository-relative folder
  * paths, `/` separated, each segment non-empty and neither `.` nor `..`, no
@@ -82,7 +85,8 @@ export function validSources(value: unknown): value is string[] {
     if (!validText(path) || path !== path.trim() || path.includes('\\')) return false;
     const segments = path.split('/');
     if (segments.some((segment) => !segment || segment === '.' || segment === '..')) return false;
-    if (RESERVED_SOURCES.some((folder) => inside(path, folder) || inside(folder, path)))
+    const folded = path.toLowerCase();
+    if (RESERVED_SOURCES.some((folder) => inside(folded, folder) || inside(folder, folded)))
       return false;
   }
   return value.every((path, index) =>
@@ -108,9 +112,13 @@ export function validateConfig(value: unknown): Config {
   ) {
     throw new AppError('CONFIG_INVALID');
   }
-  // A model override is one exact OpenRouter model ID, like embedding.model.
+  // A model override is one exact OpenRouter model ID (`vendor/model`), so a
+  // malformed one fails here, not on every search.
   for (const section of [value.retrieval, value.judge])
-    if (section !== undefined && (!record(section) || !validText(section.model)))
+    if (
+      section !== undefined &&
+      (!record(section) || !validText(section.model) || !MODEL_ID.test(section.model))
+    )
       throw new AppError('CONFIG_INVALID');
   if (value.sources !== undefined && !validSources(value.sources))
     throw new AppError('CONFIG_INVALID');

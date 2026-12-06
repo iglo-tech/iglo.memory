@@ -2621,7 +2621,7 @@ Teams keep notes where they already are (`docs/`, `adr/`, a vault), so
 `.agent/memory.json` takes an optional `sources` list of repository-relative
 folders, default `.agent/knowledge` and `.agent/decisions`. Paths are
 validated strictly (no `..`, `.`, empty segment, backslash, overlap, or the
-vector store and `.git`), so a source is always a plain folder under the
+vector store, `.agent/inbox` and `.git`, compared without case), so a source is always a plain folder under the
 root, walked with the same symlink rules. Root markers keep their v0.2.0 names
 for the default folders, so existing stores need no migration; any other
 folder's marker is `source-` and 16 hex digits of the SHA-256 of its path,
@@ -2629,7 +2629,11 @@ one flat file name whatever the path. A marker of a folder no longer
 configured is left alone: it guards nothing, and deleting it would make
 switching `sources` back unsafe. `SOURCE_MISSING` now names the missing
 folders in `paths`. `init` creates configured folders, with a `.gitkeep` only
-in folders it created, never in an existing folder of the user's.
+in folders it created, never in an existing folder of the user's. A v0.2.0
+binary ignores the unknown key, indexes the default folders and would delete
+the configured folders' vectors as unused; it cannot be made to refuse, so the
+release notes, the README and the configuration reference say to upgrade
+everyone who runs `prepare` before adding `sources`.
 
 ## Override the rerank and judge models in the configuration (2026-12-06)
 

@@ -14,6 +14,7 @@ import { get } from '@/src/get';
 import { prepare } from '@/src/prepare';
 import { gc, search, status } from '@/src/search';
 import { activeProfile, layoutPath, markerName, profileShort } from '@/src/vectors';
+import { walkSources } from '@/src/chunks';
 import { cleanup, cli, fixture, repository } from '@/test/helpers';
 afterEach(cleanup);
 
@@ -159,4 +160,31 @@ test('the CLI reads sources from .agent/memory.json and rejects invalid ones', a
   const invalid = await cli(root, fixture(), ['status']);
   expect(invalid.value.error.code).toBe('CONFIG_INVALID');
   expect(existsSync(join(root, '.agent/memory-vectors'))).toBe(false);
+});
+
+test('interleaved and nested sources are walked in their order, every folder closed', () => {
+  const root = setup({
+    '.agent/knowledge/a.md': '# A\nAlpha.',
+    'docs/guide/b.md': '# B\nBeta.',
+    '.agent/decisions/c.md': '# C\nGamma.',
+    'docs/api/d.md': '# D\nDelta.',
+  });
+  const sources = ['.agent/knowledge', 'docs/guide', '.agent/decisions', 'missing/x', 'docs/api'];
+  const open = () => (process.platform === 'linux' ? readdirSync('/proc/self/fd').length : 0);
+  const before = open();
+  const visited: string[] = [];
+  const missing = walkSources(root, (source) => visited.push(source), {}, sources);
+  expect(visited).toEqual([
+    '.agent/knowledge/a.md',
+    'docs/guide/b.md',
+    '.agent/decisions/c.md',
+    'docs/api/d.md',
+  ]);
+  expect(missing).toEqual(['missing/x']);
+  // A leak would add descriptors; another test's may close meanwhile.
+  expect(open()).toBeLessThanOrEqual(before);
+  // The path walk (macOS, no /proc) visits the same notes.
+  const byPath: string[] = [];
+  walkSources(root, (source) => byPath.push(source), { proc: undefined }, sources);
+  expect(byPath).toEqual(visited);
 });

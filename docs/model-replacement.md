@@ -40,7 +40,8 @@ Another `retrieval.model` turns off the score cutoff and the abstention rule
 (on the pinned reranker's scale) and with them the judge: search returns the
 reranker's best passages with `confidence: "unrated"`. Another `judge.model`
 keeps the rule, and an answer kept only because that judge said so is
-`unrated`, not `low`. Paid-cache keys carry the model ID. Remove the setting to
+`unrated`, not `low`; when it says no passage answers, search abstains, as with
+the pinned judge. Paid-cache keys carry the model ID. Remove the setting to
 go back to the pinned default. The replacement in code, below, remains the way
 to change a default for everyone.
 

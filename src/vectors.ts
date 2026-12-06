@@ -501,8 +501,9 @@ export function ensureGitattributes(
       0o644,
     );
   } catch (error) {
-    // Swapped for a symlink since the check: still never followed.
-    if (error instanceof Error && 'code' in error && error.code === 'ELOOP') return skip();
+    // Swapped for a symlink or a folder since the check: still never followed.
+    if (linked(error) || (error instanceof Error && 'code' in error && error.code === 'EISDIR'))
+      return skip();
     throw error;
   }
   try {

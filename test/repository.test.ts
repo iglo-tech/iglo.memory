@@ -172,7 +172,7 @@ test('sources: valid folder lists are kept in order; none means the defaults', (
     ['docs', 'adr'],
     ['.agent/knowledge'],
     ['notes/a b', 'notes/ä'],
-    ['.agent/inbox', 'gitx'],
+    ['.agent/notes', 'gitx'],
   ])
     expect(validateConfig({ project: 'p', embedding: { model: 'm' }, sources }).sources).toEqual(
       sources,
@@ -201,6 +201,8 @@ test('invalid configuration values fail', () => {
     { project: 'p', embedding: { model: 'm' }, judge: {} },
     { project: 'p', embedding: { model: 'm' }, judge: { model: ' ' } },
     { project: 'p', embedding: { model: 'm' }, judge: { model: 'x\0' } },
+    { project: 'p', embedding: { model: 'm' }, retrieval: { model: 'rerank-2.5' } },
+    { project: 'p', embedding: { model: 'm' }, judge: { model: 'openai/gpt 7' } },
     ...[
       null,
       'docs',
@@ -224,6 +226,10 @@ test('invalid configuration values fail', () => {
       ['.agent/memory-vectors/v1'],
       ['.git'],
       ['.git/hooks'],
+      ['.GIT'],
+      ['.Agent/Memory-Vectors'],
+      ['.agent/inbox'],
+      ['.agent/inbox/drafts'],
       [1],
     ].map((sources) => ({ project: 'p', embedding: { model: 'm' }, sources })),
   ]) {

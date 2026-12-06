@@ -728,15 +728,20 @@ value there is `SETTING_INVALID`.
 repository-relative paths, such as `["docs", "adr"]`. Paths use `/`, with no
 leading or trailing `/`, no empty, `.` or `..` segment, and no backslash; no
 path may lie inside another, and none may be or lie in `.agent`'s
-`memory-vectors` or `memory-index`, or `.git`. An invalid list is
+`memory-vectors`, `memory-index` or `inbox`, or `.git` (compared without
+case). An invalid list is
 `CONFIG_INVALID`. Without it, `.agent/knowledge` and `.agent/decisions` are
 indexed, as before. Changing `sources` changes only which notes are indexed: a
-note keeps its vectors as long as its path does not change.
+note keeps its vectors as long as its path does not change. Versions before
+v0.3.0 ignore `sources`: their `prepare` indexes only the default folders and
+deletes the configured folders' vectors as unused. Upgrade everyone who runs
+`prepare` before adding it.
 
 `retrieval.model` and `judge.model` are optional: each replaces a pinned
 model (`mongodb/rerank-2.5` for ordering, `openai/gpt-6-luna` for the answer
 judge) with another OpenRouter model ID, a single non-empty line like
-`embedding.model`. They are a way out when OpenRouter renames or retires a
+`embedding.model`, in the `vendor/model` form OpenRouter uses (anything else
+is `CONFIG_INVALID`). They are a way out when OpenRouter renames or retires a
 model before a new release follows; remove them to use the pinned defaults
 again. `voyageai/rerank-2.5`, the reranker's ID until v0.1.5, reads as
 `mongodb/rerank-2.5`. The score cutoff and the abstention rule are calibrated

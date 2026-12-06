@@ -134,6 +134,13 @@ test('init in a plain folder outside Git writes no .gitattributes or .gitkeep', 
   const status = await cli(join(root, '.agent/knowledge/sub'), fixture(), ['status']);
   expect(status.exit).toBe(0);
   expect(status.value.documents).toBe(1);
+  // prepare (no notes: no provider call, no key) never writes .gitattributes
+  // there either.
+  const empty = fixture();
+  expect((await cli(empty, fixture(), ['init', '--no-credentials'])).exit).toBe(0);
+  expect((await cli(empty, fixture(), ['prepare'])).exit).toBe(0);
+  expect(existsSync(join(empty, '.gitattributes'))).toBe(false);
+  expect(readdirSync(join(empty, '.agent/memory-vectors/v1')).length).toBe(1);
   // A plain folder without .agent/memory.json above it is still refused.
   const elsewhere = await cli(fixture(), fixture(), ['status']);
   expect(elsewhere.value.error.code).toBe('REPOSITORY_INVALID');

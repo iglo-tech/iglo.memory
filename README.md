@@ -162,18 +162,19 @@ beyond `project` and `embedding` is optional:
   "project": "my-app",
   "embedding": { "model": "qwen/qwen3-embedding-8b" },
   "sources": ["docs", "adr"],
-  "retrieval": { "model": "mongodb/rerank-2.5" },
-  "judge": { "model": "openai/gpt-6-luna" },
   "search": { "autoEmbedCapUsd": 0.01 }
 }
 ```
 
 - **`sources`**: the folders to index, if your notes already live somewhere
-  else. Default: `.agent/knowledge` and `.agent/decisions`.
+  else. Default: `.agent/knowledge` and `.agent/decisions`. Make sure everyone
+  on the project runs v0.3.0 or later first: older versions ignore this
+  setting.
 - **`retrieval.model`** and **`judge.model`**: replace the models that rank
-  results and double-check close calls. The defaults are pinned and tested. Use
-  these only if a default is retired before an update arrives; results are
-  then marked `"unrated"`.
+  results and double-check close calls, as
+  `"retrieval": { "model": "vendor/model" }`. The defaults are pinned and
+  tested. Use these only if a default is retired before an update arrives;
+  results are then marked `"unrated"`.
 - **`search.autoEmbedCapUsd`**: the most one search may spend on notes edited
   since the last `prepare`. `0` turns it off.
 
