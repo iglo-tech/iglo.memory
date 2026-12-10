@@ -942,8 +942,8 @@ OpenRouter and the provider serving each model receive:
 Search does not filter or withhold anything: a password, an IP or any other
 value in the indexed Markdown is searched, returned and sent to these
 providers like any other text. An empty result (`found: false`) means only
-that the notes do not contain the answer. Keep in the indexed folders only
-what you accept sending. `init`, `get`, `status` and `gc` make no network
+that the notes do not contain the answer. Instruct agents to keep in the
+indexed folders only what you accept sending. `init`, `get`, `status` and `gc` make no network
 requests.
 
 ## Keeping the index fresh

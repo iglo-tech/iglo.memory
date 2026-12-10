@@ -1,6 +1,6 @@
 ---
 name: iglo-memory
-description: Search and maintain this repository's project memory with the iglo.memory CLI. Use before answering questions about how the project works or why it was built this way, and after adding or changing notes in the indexed folders (.agent/knowledge and .agent/decisions unless .agent/memory.json lists other sources).
+description: Search and write this repository's project memory with the iglo.memory CLI. Use before answering questions about how the project works or why it was built this way, when you learn something worth keeping, and after adding or changing notes in the indexed folders (.agent/knowledge and .agent/decisions unless .agent/memory.json lists other sources).
 ---
 
 # iglo.memory
@@ -10,6 +10,19 @@ outside Git, of the nearest folder up that holds `.agent/memory.json` (a plain
 notes folder works too). Every command prints one JSON object on stdout and
 exits 0 on success, 1 on error. Progress and prompts go to stderr; ignore them.
 
+You write and read this memory. Nobody else writes notes and nothing records
+the conversation for you: what you do not save is lost after the session. You
+decide what to save and when to search. The person installed the tool, ran
+`init` with a key, and may review your notes in a pull request.
+
+## Writing notes
+
+Save a note when you learn something a later session would otherwise have to
+rediscover: a convention, how a part works, a pitfall, a decision and its
+reason. One topic per Markdown file, with a heading that names it. Write plain
+facts, not a log of the session. Update or delete a note that turns out to be
+wrong. Never save secrets: notes are sent to model providers.
+
 ## Folders
 
 - `.agent/knowledge/`: verified, canonical facts about the project. Indexed.
@@ -18,8 +31,8 @@ exits 0 on success, 1 on error. Progress and prompts go to stderr; ignore them.
   those folders are indexed instead of the two above. Write notes where
   `sources` points; `--path` prefixes and `source` fields use those paths.
 - `.agent/inbox/`: unverified notes. Never indexed. Write a note here when you
-  are not sure it is true; a human (or you, once it is confirmed) moves it to
-  `knowledge/` or `decisions/`, then runs `prepare`.
+  are not sure it is true. Once it is confirmed, move it to `knowledge/` or
+  `decisions/` and run `prepare`.
 - `.agent/memory-vectors/`: one vector file per passage, written by
   `prepare`. Commit it with the notes; never edit it by hand.
 - `.agent/memory.json`: configuration (`sources`, models). Do not edit it

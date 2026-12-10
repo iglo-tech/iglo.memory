@@ -1,15 +1,20 @@
 # iglo.memory
 
-Project memory for your coding agent.
+Project memory for coding agents. Agents write it, agents read it.
 
-Your agent starts every session knowing nothing about your project. It
+A coding agent starts every session knowing nothing about your project. It
 rediscovers the same conventions, asks the same questions, and repeats
-mistakes the team already learned from.
+mistakes earlier sessions already learned from.
 
 iglo.memory fixes that with the simplest thing that works: notes in plain
-Markdown, in your repository. Your agent asks a question in plain words and
-gets back the passages that answer it, even when the note uses different
-words. When the notes don't answer, it says so.
+Markdown, in your repository. Nobody writes them by hand. The agent saves what
+it learns as notes and indexes them with `iglo.memory prepare`. Later, an
+agent asks a question in plain words and gets back the passages that answer
+it, even when the note uses different words. When the notes don't answer, it
+says so. The agent decides what to save and when to search.
+
+You install it, run `init` once with your key, and review the notes the agent
+commits, like any other change.
 
 One small binary. No server, no database, no Docker, no local model.
 
@@ -19,12 +24,13 @@ iglo.memory search "How do refresh tokens work?"
 
 ## What you get
 
-- **Notes you own.** Plain Markdown files in your repository. You review them
-  in pull requests, they have history, and they travel with every clone.
+- **Notes in your repository.** The agent writes plain Markdown files next to
+  the code. You can review them in pull requests, they have history, and they
+  travel with every clone.
 - **Search by meaning.** A question finds the passage that answers it, not
   only the one that repeats its words. Exact names and identifiers still match.
-- **An honest "I don't know".** When nothing in your notes answers, search
-  returns no results instead of near misses, so your agent doesn't guess.
+- **An honest "I don't know".** When nothing in the notes answers, search
+  returns no results instead of near misses, so the agent doesn't guess.
 - **Ready in every clone.** The search index is committed next to the notes.
   A fresh clone, a new worktree or a CI job can search at once, with nothing
   to rebuild. Two branches that change notes merge without conflicts.
@@ -38,21 +44,21 @@ iglo.memory search "How do refresh tokens work?"
 
 ## How it compares
 
-|                                         | `AGENTS.md` and `grep` | Local vector database or memory server | Hosted memory service | **iglo.memory** |
-| --------------------------------------- | ---------------------- | -------------------------------------- | --------------------- | --------------- |
-| Search by meaning                       | No                     | Yes                                    | Yes                   | **Yes**         |
-| Knowledge lives in your repository      | Yes                    | Usually not                            | No                    | **Yes**         |
-| Works in a fresh clone or CI, no setup  | Yes                    | No                                     | With an account       | **Yes**         |
-| Nothing running in the background       | Yes                    | Usually a server                       | Yes                   | **Yes**         |
-| Says when the notes don't answer        | No                     | Usually not                            | Varies                | **Yes**         |
-| Works offline                           | Yes                    | Yes, with a local model                | No                    | No              |
-| Note text stays on your machine         | Yes                    | Yes, with a local model                | No                    | No              |
-| Captures memories for you automatically | No                     | Some do                                | Some do               | No              |
+|                                        | `AGENTS.md` and `grep` | Local vector database or memory server | Hosted memory service | **iglo.memory**          |
+| -------------------------------------- | ---------------------- | -------------------------------------- | --------------------- | ------------------------ |
+| Search by meaning                      | No                     | Yes                                    | Yes                   | **Yes**                  |
+| Knowledge lives in your repository     | Yes                    | Usually not                            | No                    | **Yes**                  |
+| Works in a fresh clone or CI, no setup | Yes                    | No                                     | With an account       | **Yes**                  |
+| Nothing running in the background      | Yes                    | Usually a server                       | Yes                   | **Yes**                  |
+| Says when the notes don't answer       | No                     | Usually not                            | Varies                | **Yes**                  |
+| Works offline                          | Yes                    | Yes, with a local model                | No                    | No                       |
+| Note text stays on your machine        | Yes                    | Yes, with a local model                | No                    | No                       |
+| Captures memories in the background    | No                     | Some do                                | Some do               | No, the agent saves them |
 
 An `AGENTS.md` file is a great start, until it grows past what an agent
 reads on every turn. A local vector database keeps everything on your machine,
-but you run it, feed it, and rebuild it on every machine. A hosted service
-does the work for you, and keeps your knowledge in someone else's system.
+but you run it and rebuild it on every machine. A hosted service does the
+work for you, and keeps your knowledge in someone else's system.
 iglo.memory keeps the knowledge in Git and borrows only the models.
 
 The trade-offs, plainly:
@@ -61,9 +67,12 @@ The trade-offs, plainly:
   a network connection to prepare and search.
 - **Your notes are sent to model providers.** `prepare` sends new or changed
   passages for embedding. `search` sends your question and the best matching
-  passages to be ranked. Keep in your notes only what you are happy to send.
-- **You write the notes.** Nothing captures conversations for you. Your agent
-  can write notes too, but you decide what is worth keeping.
+  passages to be ranked. Tell your agent to keep in notes only what you are
+  happy to send.
+- **The agent writes the notes, on purpose.** Nothing records conversations in
+  the background. The agent saves a note when it learns something worth
+  keeping, using its file tools and `prepare`. What it saves depends on the
+  instructions you give it ([teach your agent](#teach-your-agent)).
 
 ## Quick start
 
@@ -85,7 +94,8 @@ It creates `.agent/` and asks for your
 [OpenRouter key](https://openrouter.ai/settings/keys) once, with input hidden.
 It works in a plain notes folder without Git too.
 
-**3. Write a note, prepare, ask.**
+**3. Try it.** This is what the agent does: it writes a note, prepares it,
+and searches.
 
 ```sh
 cat > .agent/knowledge/auth.md <<'EOF'
@@ -115,20 +125,24 @@ iglo.memory search "How do refresh tokens work?"
 ```
 
 Shortened: each result also has a `passageId`, and the answer says how
-confident it is. Commit `.agent/` with your notes, and every clone can search.
+confident it is. Once `.agent/` is committed with the notes, every clone can
+search.
 
 ### Teach your agent
 
-Add this to your `AGENTS.md`, `CLAUDE.md` or rules file:
+The agent decides what to save and when to search. Tell it how, in your
+`AGENTS.md`, `CLAUDE.md` or rules file:
 
 ```markdown
 ## Project memory
 
 - Before answering questions about how this project works or why it was built
   this way, run `iglo.memory search "<question>"` and read `results`.
-- Save lasting knowledge in `.agent/knowledge/` and decisions in
-  `.agent/decisions/`. Run `iglo.memory prepare` after changing them, and
-  commit `.agent/memory-vectors/` with the notes.
+- When you learn something lasting about the project, save it as a Markdown
+  note: facts in `.agent/knowledge/`, decisions and their reasons in
+  `.agent/decisions/`, unconfirmed observations in `.agent/inbox/`. Run
+  `iglo.memory prepare` after changing notes, and commit
+  `.agent/memory-vectors/` with them.
 ```
 
 Agents that load skills can use [the ready-made skill](docs/agent-skill/iglo-memory/SKILL.md) instead: copy
@@ -137,16 +151,16 @@ commands, how to read results, and what to do about each error.
 
 ## Commands
 
-| Command                                | What it does                                         |
-| -------------------------------------- | ---------------------------------------------------- |
-| `iglo.memory init`                     | Sets up `.agent/` and your key.                      |
-| `iglo.memory prepare`                  | Indexes new and changed notes. Run it after editing. |
-| `iglo.memory search "<question>"`      | Finds up to 8 passages that answer.                  |
-| `iglo.memory get <passageId>`          | Prints a whole passage from a search result.         |
-| `iglo.memory status`                   | Shows what is indexed and what `prepare` would add.  |
-| `iglo.memory gc`                       | Deletes index files your notes no longer use.        |
-| `iglo.memory init --reset-credentials` | Replaces your saved key.                             |
-| `iglo.memory --help`                   | Lists every command and option, as JSON.             |
+| Command                                | What it does                                          |
+| -------------------------------------- | ----------------------------------------------------- |
+| `iglo.memory init`                     | Sets up `.agent/` and your key.                       |
+| `iglo.memory prepare`                  | Indexes new and changed notes, after the agent edits. |
+| `iglo.memory search "<question>"`      | Finds up to 8 passages that answer.                   |
+| `iglo.memory get <passageId>`          | Prints a whole passage from a search result.          |
+| `iglo.memory status`                   | Shows what is indexed and what `prepare` would add.   |
+| `iglo.memory gc`                       | Deletes index files the notes no longer use.          |
+| `iglo.memory init --reset-credentials` | Replaces your saved key.                              |
+| `iglo.memory --help`                   | Lists every command and option, as JSON.              |
 
 `search --path <folder>` searches one folder; `-n <k>` returns fewer results.
 Searching never blocks, even while a long `prepare` runs. Every field of
@@ -166,10 +180,10 @@ beyond `project` and `embedding` is optional:
 }
 ```
 
-- **`sources`**: the folders to index, if your notes already live somewhere
-  else. Default: `.agent/knowledge` and `.agent/decisions`. Make sure everyone
-  on the project runs v0.3.0 or later first: older versions ignore this
-  setting.
+- **`sources`**: the folders to index, if the notes should live somewhere
+  else, such as existing `docs`. Default: `.agent/knowledge` and
+  `.agent/decisions`. Make sure everyone on the project runs v0.3.0 or later
+  first: older versions ignore this setting.
 - **`retrieval.model`** and **`judge.model`**: replace the models that rank
   results and double-check close calls, as
   `"retrieval": { "model": "vendor/model" }`. The defaults are pinned and
@@ -184,22 +198,24 @@ Your key is saved in `~/.config/iglo.memory/`, outside the repository.
 
 ## Is it a good fit?
 
-It is, if your agents keep relearning what your team already knows, and you
-want that knowledge in Git, next to the code.
+It is, if your agents keep relearning what earlier sessions already found
+out, and you want them to keep that knowledge in Git, next to the code.
 
 It is fast for the projects it is built for: up to about 500 notes (about
 3,000 passages), the index loads in under a second. Larger collections work,
 but each search takes longer to start.
 
-Look elsewhere if your notes must never leave your machine, if exact text
-matches are all you need (`grep` does that offline), or if you want automatic
-capture, a user interface, or one memory across many repositories.
+Look elsewhere if the notes must never leave your machine, if exact text
+matches are all you need (`grep` does that offline), or if you want memory
+captured in the background without the agent deciding, a user interface, or
+one memory across many repositories.
 
 ## Privacy
 
 Everything goes through [OpenRouter](https://openrouter.ai) to the company
 that runs each model; their data policies apply. Only notes in the indexed
-folders are ever sent. `.agent/inbox/` is for drafts and is never indexed.
+folders are ever sent. `.agent/inbox/` holds the agent's unconfirmed notes
+and is never indexed.
 `init`, `get`, `status` and `gc` make no network calls. Search does not filter
 secrets: a password in a note is sent and returned like any other text.
 [What each provider receives](docs/how-it-works.md#what-providers-receive).
