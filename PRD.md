@@ -21,7 +21,7 @@ Build a standalone CLI called `iglo.memory`.
 
 It indexes Markdown files inside a Git repository, generates embeddings through OpenRouter's embeddings API, persists a searchable snapshot inside the repository, and returns the most relevant Markdown sections for a natural-language query.
 
-The tool is designed for AI coding agents working in Git worktrees.
+The tool is designed for AI coding agents working in Git worktrees. Agents write the notes and search them; a person installs the tool, runs `init` with the key, and may review committed notes like any other change.
 
 Run `iglo.memory init` to set up a repository. On first interactive setup, it asks for an OpenRouter API key if none is available and saves it outside the repository for reuse by all worktrees and repositories belonging to the same OS user.
 
@@ -93,7 +93,7 @@ The application must not:
 - run local embedding models;
 - require QMD, Obsidian, SQLite, a vector database, or a daemon;
 - automatically summarize conversations;
-- automatically decide what should become permanent knowledge;
+- decide on its own what should become permanent knowledge (the agent writing the notes decides);
 - expose multiple search modes;
 - integrate directly with embedding providers other than OpenRouter;
 - scan, synchronize, rebuild, or repair the index during search;
