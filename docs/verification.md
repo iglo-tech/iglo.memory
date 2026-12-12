@@ -54,7 +54,8 @@ python3 scripts/qa-clean.py /absolute/path/to/iglo.memory
 
 The [CI workflow](../.github/workflows/check.yml) runs `scripts/verify --full`:
 tests, builds, terminal and clean-container checks, then packages the executable
-with its permissions.
+with its permissions. A pull request that changes only prose Markdown runs only
+the format check (AGENTS.md, "CI").
 Fixtures use disposable repositories/homes and dummy credentials.
 
 `qa-clean.py` is Linux-only because it needs Docker; the other harnesses also

@@ -66,9 +66,10 @@ reviewer:
    not retrigger in a loop.
 5. Cancel any of your CI runs that are queued or in progress and no longer
    needed.
-6. "Check and build" runs only the format check when a change touches nothing
-   but Markdown at the root or under `docs/` (the `scope` step in
-   `check.yml`). Markdown that tests read stays on the full path:
+6. On a pull request, "Check and build" runs only the format check when the
+   change touches nothing but Markdown at the root or under `docs/` (the
+   `scope` step in `check.yml`); pushes to `main` always run everything, and
+   so does `scripts/verify --full` locally. Markdown that tests read stays on the full path:
    `docs/how-it-works.md`, `docs/agent-skill/**` and `docs/evaluation/**`.
    When a test or script starts reading another Markdown file, add it to that
    list in the same change.

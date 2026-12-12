@@ -83,7 +83,9 @@ pushes to `main`. It restores its download caches and runs `scripts/verify
 --full`: it checks, builds, runs the QA harnesses, packages the executable and
 installs it with `scripts/qa-install.sh`. The run attaches
 `iglo.memory-linux-x64.tar.gz` (executable, license and notices) as an artifact for 14
-days; rerunning the build creates a fresh download.
+days; rerunning the build creates a fresh download. A pull request that changes only
+Markdown at the root or under `docs/` (other than the Markdown tests read) runs only
+the format check and attaches no artifact; pushes to `main` always run everything.
 
 The **Release executables** workflow builds and verifies linux-x64 and
 darwin-arm64, each on a native runner, then writes one `SHA256SUMS`. A `v<version>` tag on `main` publishes a GitHub Release with

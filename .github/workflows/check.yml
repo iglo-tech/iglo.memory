@@ -23,27 +23,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # Prose-only changes (Markdown at the root or under docs/) skip the full verify
-      # and run only the format check, the one step that reads them. Markdown that tests
-      # read stays on the full path: docs/how-it-works.md, docs/agent-skill/** and
-      # docs/evaluation/**. Anything else, a rename (both names are listed), a new
-      # branch or an unknown base runs everything. No branch protection names this
+      # A pull request that changes only prose (Markdown at the root or under docs/)
+      # skips the full verify and runs only the format check, the one step that reads
+      # it. Markdown that tests read stays on the full path: docs/how-it-works.md,
+      # docs/agent-skill/** and docs/evaluation/**. Anything else, a rename (both names
+      # are listed) or an empty diff runs everything. Pushes to main always run
+      # everything: a docs push can cancel the run of the code merge before it, and
+      # main's latest check must cover all of main. No branch protection names this
       # check, and the job still reports, so the fast path stays green or red.
       - id: scope
         name: Choose full or prose-only verification
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
         run: |
           full=true
-          if [ "$EVENT" = pull_request ]; then
-            # The checkout is the merge commit; its first parent is the base tip.
-            base=HEAD^1
-          else
-            base=$BEFORE
-          fi
-          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null &&
-            files=$(git diff --no-renames --name-only "$base" HEAD) && [ -n "$files" ]; then
+          # The pull request checkout is the merge commit; its first parent is the base.
+          if [ "$EVENT" = pull_request ] && git cat-file -e 'HEAD^1^{commit}' 2>/dev/null &&
+            files=$(git diff --no-renames --name-only HEAD^1 HEAD) && [ -n "$files" ]; then
             printf 'Changed files:\n%s\n' "$files"
             other=$(printf '%s\n' "$files" | grep -v -E '^([^/]+|docs/.+)\.md$' || true)
             tested=$(printf '%s\n' "$files" |
@@ -52,9 +48,11 @@ jobs:
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "Full verification: $full"
-      # npx's install of the pinned Bun: every bun call is `npx --yes bun@<version>`, and
-      # package.json's packageManager names that version, so a Bun bump changes the key.
-      # A hit skips the ~75 MB Bun download; npx still resolves the version first.
+      # npx's install of the pinned Bun (every bun call is `npx --yes bun@1.4.2`). The key
+      # follows package.json, whose packageManager names the same version; a bump that
+      # misses it only costs a cache miss. A hit skips the ~75 MB Bun download; npx still
+      # resolves the version. Like the caches below, only main's runs write what main
+      # restores.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm/_npx
@@ -84,7 +82,7 @@ jobs:
         if: steps.scope.outputs.full != 'true'
         run: |
           npx --yes bun@1.4.2 install --frozen-lockfile
-          node_modules/.bin/oxfmt --check .
+          npx --yes bun@1.4.2 run format:check
       - if: steps.scope.outputs.full == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
