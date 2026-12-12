@@ -13,20 +13,62 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      # Runner tweaks: no online TRIM on /, later dirty-page writeback, parallel git
+      # checkout (so it runs before checkout), lighter apt-get update. Docker stays
+      # untouched: qa-clean.py only runs containers, and the hack restarts dockerd.
+      - uses: lockyer-labs/github-actions-hacks@d8c6ba0b4215f5e1ea7df10ac4958cfa3df7c289 # v0.6.0
+        with:
+          docker: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+      # A pull request that changes only prose (Markdown at the root or under docs/)
+      # skips the full verify and runs only the format check, the one step that reads
+      # it. Markdown that tests read stays on the full path: docs/how-it-works.md,
+      # docs/agent-skill/** and docs/evaluation/**. Anything else, a rename (both names
+      # are listed) or an empty diff runs everything. Pushes to main always run
+      # everything: a docs push can cancel the run of the code merge before it, and
+      # main's latest check must cover all of main. No branch protection names this
+      # check, and the job still reports, so the fast path stays green or red.
+      - id: scope
+        name: Choose full or prose-only verification
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          full=true
+          # The pull request checkout is the merge commit; its first parent is the base.
+          if [ "$EVENT" = pull_request ] && git cat-file -e 'HEAD^1^{commit}' 2>/dev/null &&
+            files=$(git diff --no-renames --name-only HEAD^1 HEAD) && [ -n "$files" ]; then
+            printf 'Changed files:\n%s\n' "$files"
+            other=$(printf '%s\n' "$files" | grep -v -E '^([^/]+|docs/.+)\.md$' || true)
+            tested=$(printf '%s\n' "$files" |
+              grep -E '^docs/(how-it-works\.md$|agent-skill/|evaluation/)' || true)
+            if [ -z "$other" ] && [ -z "$tested" ]; then full=false; fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "Full verification: $full"
+      # npx's install of the pinned Bun (every bun call is `npx --yes bun@1.4.2`). The key
+      # follows package.json, whose packageManager names the same version; a bump that
+      # misses it only costs a cache miss. A hit skips the ~75 MB Bun download; npx still
+      # resolves the version. Like the caches below, only main's runs write what main
+      # restores.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm/_npx
+          key: npx-bun-${{ runner.os }}-${{ hashFiles('package.json') }}
       # Generated tokenizer JSON (scripts/tokenizer-assets.ts pins the revision, sizes and
       # hashes). Cached files are re-hashed before use, so a hit only skips the Hugging Face
       # download that check.sh would otherwise make; a miss still retries 429/5xx.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: steps.scope.outputs.full == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: assets/tokenizers/qwen3-embedding/*.json
           key: tokenizers-${{ hashFiles('scripts/tokenizer-assets.ts') }}
       # Verified notice inputs. Every cached file is re-hashed before use, so a stale or
       # partial restore cannot change the notices; it only saves downloads.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: steps.scope.outputs.full == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/third-party-notices
           key: third-party-notices-${{ hashFiles('scripts/bun-runtime-licenses.json', 'scripts/third-party-notices.ts') }}
@@ -34,8 +76,15 @@ jobs:
       # The same entrypoint as local runs (scripts/ci-local.sh): install, lint, format,
       # tests, typecheck, build, CLI/terminal/clean-machine QA, package and install QA.
       - name: Verify (scripts/verify --full)
+        if: steps.scope.outputs.full == 'true'
         run: scripts/verify --full
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - name: Format check (prose-only change)
+        if: steps.scope.outputs.full != 'true'
+        run: |
+          npx --yes bun@1.4.2 install --frozen-lockfile
+          npx --yes bun@1.4.2 run format:check
+      - if: steps.scope.outputs.full == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           path: dist/release/iglo.memory-linux-x64.tar.gz
           archive: false

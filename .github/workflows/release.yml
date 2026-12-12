@@ -66,6 +66,11 @@ jobs:
       EXPECT_VERSION: ${{ needs.version.outputs.version }}
       PLATFORM: ${{ matrix.platform }}
     steps:
+      # Linux runner tweaks (see check.yml); a no-op on macOS, so skipped there.
+      - if: runner.os == 'Linux'
+        uses: lockyer-labs/github-actions-hacks@d8c6ba0b4215f5e1ea7df10ac4958cfa3df7c289 # v0.6.0
+        with:
+          docker: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
