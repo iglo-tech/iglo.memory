@@ -177,7 +177,7 @@ that matches the answer against the reference, not embedding similarity.
 - **Input:** the question, the reference answer and the reader's answer.
   Never the arm, the passages or other answers.
 - **Output:** strict JSON `{ "verdict": "correct" | "incorrect" |
-"abstained" }`. `abstained` is a separate path: it is correct only when the
+  "abstained" }`. `abstained` is a separate path: it is correct only when the
   reference is `NOT IN NOTES`.
 - **Model:** cheap, pinned, from a different family than the reader, through
   the paid-call cache.

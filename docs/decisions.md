@@ -959,7 +959,7 @@ so "jak deployować X" was already open. Permission forms:
 - English: `can`, `may`, `must`, `should` or `shall` followed by `I` or `we`;
   `am I` or `are we` followed by `allowed`, `permitted` or `supposed` and `to`;
   `is it ok/okay/fine/allowed/safe to`; `do I/we need to` and `do I/we have
-to`. Then a verb.
+  to`. Then a verb.
 
 These are specific, not permission questions:
 
@@ -1708,7 +1708,7 @@ sent, so no key is needed).
 **Decision.**
 
 1. **Error shape.** `{"error":{"code","message","action","retryable",
-"retryAfterSeconds"?, …details}}`. `message` is one line on what happened,
+   "retryAfterSeconds"?, …details}}`. `message` is one line on what happened,
    `action` the next step, `retryable` whether the same command may succeed
    unchanged, and `retryAfterSeconds` the wait: the provider's `Retry-After`
    when it sent one, else a per-code default (30 s network or provider, 10 s
@@ -1745,7 +1745,7 @@ sent, so no key is needed).
    fails the search: without it there is no vector leg, and the earlier
    decision against a keyword-only fallback stands. A failed judge was
    already an abstention; it is now listed in `degraded` too (`effect:
-"abstained"`), and `judge` carries its `code`. `degraded` is absent when
+   "abstained"`), and `judge` carries its `code`. `degraded` is absent when
    nothing degraded, so normal responses are byte-identical to before.
    Evaluation scripts pass `strict: true`: a degraded result is not a
    measurement.
@@ -1757,7 +1757,7 @@ sent, so no key is needed).
    recover; `INDEX_BUSY` is retryable after 5 s.
 6. **Freshness in `status`, not `search`.** `status` hashes the notes and
    compares them with the snapshot: `freshness: { status, changed, added,
-removed }`. Search stays on prepared data only; walking and hashing every
+   removed }`. Search stays on prepared data only; walking and hashing every
    note would add to each search what U16 just removed. An agent that edited
    notes runs `status` or simply `prepare`.
 7. **Legacy key.** `init` copies a key from `~/.config/iglo.mem` to
@@ -1929,7 +1929,7 @@ prints the passage as stored in the published snapshot.
   search folds each into its passage and never returns them. `get` accepts the
   IDs search returns and no others; the passage holds every item.
 - **Errors.** A malformed ID is `PASSAGE_NOT_FOUND` with `reason:
-"malformed_id"`, and is not echoed. A well-formed ID the snapshot lacks has
+  "malformed_id"`, and is not echoed. A well-formed ID the snapshot lacks has
   `reason: "unknown_id"`. Passage IDs hash the path, span and text, so an ID
   from before a `prepare` that changed the note or moved the passage is
   unknown; the action is to search again. No snapshot is `INDEX_NOT_READY`,

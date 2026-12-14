@@ -939,7 +939,7 @@ each project's README or docs. None of these tools was run.
 ### U26. Walk source folders by file descriptor, so a swapped parent is refused — P3
 
 - **What:** On Linux, open each source folder with `O_DIRECTORY |
-O_NOFOLLOW` relative to its parent's descriptor, through
+  O_NOFOLLOW` relative to its parent's descriptor, through
   `/proc/self/fd/<parent>/<name>`, list it through `/proc/self/fd/<fd>`, and
   open notes the same way. No path is resolved from the repository root
   after the first open.
