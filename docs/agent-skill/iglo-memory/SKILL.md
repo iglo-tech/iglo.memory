@@ -83,7 +83,7 @@ wrong. Never save secrets: notes are sent to model providers.
 - `found: true`: read `results`. Each has `source` (file), `heading`,
   `startLine`–`endLine`, a `passageId` and a `snippet` of at most 400
   characters. When the snippet is cut off (`…`), run `iglo.memory get
-<passageId>` (several IDs at once work) for the full `text`.
+  <passageId>` (several IDs at once work) for the full `text`.
   `score` is the rank (1, 0.5, 0.33…), not a probability.
 - `metadata` (present only when the note has YAML frontmatter): its flat keys,
   such as `status`, `date` or `tags`; `get` returns it too. Check it before
@@ -99,7 +99,7 @@ wrong. Never save secrets: notes are sent to model providers.
   candidates.
 - `found: false`, `reason: "no_relevant_passages"`: the notes do not answer
   the question. Say so; do not guess from near misses. `reason:
-"empty_index"`: there are no notes yet.
+  "empty_index"`: there are no notes yet.
 - `judge.status`: `answered` means a model confirmed a passage answers (and
   `confidence` is `low`, or `unrated` with a custom `judge.model`);
   `not_answered` means it found none; `failed` means it could not run, so

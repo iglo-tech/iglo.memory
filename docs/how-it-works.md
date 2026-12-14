@@ -432,7 +432,7 @@ judge degrades the search instead, and the response lists it in `degraded`
 - **Judge failed** (any error): it waits at most 3 seconds, and stops half a
   second before the search deadline. When it fails or runs out of time,
   search abstains as it would without it and reports `judge.status:
-"failed"` with a `reason` and `code`. The judge runs only after the
+  "failed"` with a `reason` and `code`. The judge runs only after the
   embedding and rerank succeeded with the same key, so a key or credit
   problem there shows on the next search's embedding.
 
