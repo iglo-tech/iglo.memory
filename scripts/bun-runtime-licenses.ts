@@ -6,7 +6,7 @@
 //
 // Needs git, cargo, an authenticated gh CLI and network access. WORK_DIR receives a
 // shallow Bun checkout; nothing else is written outside the JSON file.
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
   bun,
@@ -207,7 +207,7 @@ components.push(
     repo: 'oven-sh/WebKit',
     ref: bun.webkit,
     license: 'LGPL-2.0 AND BSD-2-Clause AND others listed per file',
-    note: 'License files of code bundled in JavaScriptCore, WTF and bmalloc (disassemblers, Temporal, dtoa, fast_float, simdutf, dragonbox, SIMDe, libc++ and LLVM excerpts, ICU headers, mimalloc).',
+    note: 'License files of code bundled in JavaScriptCore, WTF and bmalloc (disassemblers, Temporal, dtoa, fast_float, simdutf, zmij, SIMDe, libc++ and LLVM excerpts, ICU headers, mimalloc).',
     paths: [
       'Source/JavaScriptCore/disassembler/ARM64/LICENSE-binja.txt',
       'Source/JavaScriptCore/disassembler/zydis/LICENSE-zycore.txt',
@@ -215,7 +215,7 @@ components.push(
       'Source/JavaScriptCore/runtime/temporal/core/LICENSE-icu4x.txt',
       'Source/JavaScriptCore/runtime/temporal/core/LICENSE-temporal_rs.txt',
       'Source/WTF/LICENSE-LLVM.txt',
-      'Source/WTF/LICENSE-dragonbox.txt',
+      'Source/WTF/LICENSE-zmij.txt',
       'Source/WTF/LICENSE-libc++.txt',
       'Source/WTF/LICENSE-simde.txt',
       'Source/WTF/icu/LICENSE',
@@ -228,21 +228,15 @@ components.push(
   }),
 );
 
-// ICU: the Linux WebKit prebuilt bundles the ICU release its Dockerfile downloads.
-const dockerfile = new TextDecoder().decode(
-  await get(`https://raw.githubusercontent.com/oven-sh/WebKit/${bun.webkit}/Dockerfile`),
-);
-const icu = /icu4c-(\d+)\.(\d+)-sources/.exec(dockerfile);
-if (!icu) throw new Error('ICU version not found in the WebKit Dockerfile');
+// Bun credits ICU 79 in LICENSE.md.
 components.push(
   await github({
     id: 'icu',
     name: 'ICU',
     repo: 'unicode-org/icu',
-    ref: `refs/tags/release-${icu[1]}.${icu[2]}`,
-    version: `${icu[1]}.${icu[2]}`,
+    ref: 'refs/tags/release-79.1',
+    version: '79.1',
     license: 'Unicode-3.0 AND others listed in the file',
-    note: 'Linux executables only; macOS executables use the system ICU.',
     // icu4c/LICENSE is a symlink to this file.
     paths: ['LICENSE'],
   }),
@@ -259,12 +253,7 @@ const cDeps: (Omit<GitHubSpec, 'repo' | 'ref'> & { file: string })[] = [
   },
   { file: 'brotli', id: 'brotli', name: 'Brotli', license: 'MIT' },
   { file: 'cares', id: 'c-ares', name: 'c-ares', license: 'MIT' },
-  {
-    file: 'hdrhistogram',
-    id: 'hdrhistogram',
-    name: 'HdrHistogram_c',
-    license: 'BSD-2-Clause OR CC0-1.0',
-  },
+
   { file: 'highway', id: 'highway', name: 'Highway', license: 'Apache-2.0 OR BSD-3-Clause' },
   {
     file: 'libarchive',
@@ -311,8 +300,37 @@ const cDeps: (Omit<GitHubSpec, 'repo' | 'ref'> & { file: string })[] = [
     note: 'Dual-licensed; used here under BSD-3-Clause.',
   },
 ];
-for (const { file, ...spec } of cDeps)
-  components.push(await github({ ...spec, ...(await depPin(file)) }));
+// Bun ported these libraries. Keep the last linked revisions as attribution sources.
+const ports: Record<string, [string, string]> = {
+  brotli: ['google/brotli', 'ed738e842d2fbdf2d6459e39267a633c4a9b2f5d'],
+  'c-ares': ['c-ares/c-ares', 'c7a3138dcfe3bb0eaaf10c0c24c36dc66dc790ab'],
+  libarchive: ['libarchive/libarchive', 'ded82291ab41d5e355831b96b0e1ff49e24d8939'],
+  libdeflate: ['ebiggers/libdeflate', 'c8c56a20f8f621e6a966b716b31f1dedab6a41e3'],
+  'libjpeg-turbo': ['libjpeg-turbo/libjpeg-turbo', 'e352b02f794f701407b39af08576035ba3360d60'],
+  libspng: ['randy408/libspng', 'fb768002d4288590083a476af628e51c3f1d47cd'],
+  libwebp: ['webmproject/libwebp', '4fa21912338357f89e4fd51cf2368325b59e9bd9'],
+  'ls-hpack': ['litespeedtech/ls-hpack', '8905c024b6d052f083a3d11d0a169b3c2735c8a1'],
+  mimalloc: ['oven-sh/mimalloc', '6a64e1ba7f5b2130d4efccb67ec87fd0003f0f6a'],
+  picohttpparser: ['h2o/picohttpparser', '066d2b1e9ab820703db0837a7255d92d30f0c9f5'],
+  'zlib-ng': ['zlib-ng/zlib-ng', '12731092979c6d07f42da27da673a9f6c7b13586'],
+  zstd: ['facebook/zstd', 'f8745da6ff1ad1e7bab384bd1f9d742439278e99'],
+};
+for (const { file, ...spec } of cDeps) {
+  const port = ports[spec.id];
+  components.push(
+    await github(
+      port
+        ? {
+            ...spec,
+            repo: port[0],
+            ref: port[1],
+            pinnedBy: 'iglo.memory',
+            note: 'Bun derives code from this library.',
+          }
+        : { ...spec, ...(await depPin(file)) },
+    ),
+  );
+}
 
 // Rust standard library of the pinned nightly toolchain.
 const channel = /channel = "nightly-(\d{4}-\d{2}-\d{2})"/.exec(
@@ -620,8 +638,8 @@ for (const [spec, entry] of [...npm].sort(([a], [b]) => a.localeCompare(b))) {
 }
 
 // Node.js headers Bun compiles its Node-API and V8 compatibility layers against.
-const nodeVersion = /NODEJS_VERSION = "([^"]+)"/.exec(
-  await read('scripts/build/deps/nodejs-headers.ts'),
+const nodeVersion = /nodejs:\s*\{\s*version: "([^"]+)"/.exec(
+  await read('scripts/build/ci-images/spec.ts'),
 )?.[1];
 if (!nodeVersion) throw new Error('NODEJS_VERSION not found');
 components.push(
@@ -641,12 +659,20 @@ components.push(
 components.push(
   await github({
     id: 'bun-bundled',
-    name: 'Bun bundled code (clap port, uWebSockets fork)',
+    name: 'Bun bundled code and upstream credits (clap, uWebSockets, type checker, lint and format tools)',
     repo: 'oven-sh/bun',
     ref: bun.commit,
     version: bun.tag,
     license: 'MIT AND Apache-2.0',
-    paths: ['src/clap/LICENSE', 'packages/bun-uws/LICENSE'],
+    paths: [
+      'src/clap/LICENSE',
+      'packages/bun-uws/LICENSE',
+      'test/cli/check/typescript-go/LICENSE',
+      'test/cli/check/typescript-go/NOTICE.txt',
+      ...readdirSync(join(source, 'test/cli/lint/conformance/licenses'))
+        .sort()
+        .map((name) => 'test/cli/lint/conformance/licenses/' + name),
+    ],
   }),
   await github({
     id: 'esbuild',

@@ -240,4 +240,10 @@ run OPENROUTER_API_KEY= "$bin" search 'offline empty query' | grep -q '"results"
 run OPENROUTER_API_KEY= "$bin" status | grep -q '"documents":0' || fail 'status'
 run OPENROUTER_API_KEY= "$bin" gc >/dev/null
 if grep -r dummy-installer-key "$repo" >/dev/null 2>&1; then fail 'key copied into repository'; fi
-printf '{"installedSmoke":"PASS","commands":["--version","init","prepare","search","status","gc"]}\n'
+
+# Exercise the compiled tokenizer and index builder without any provider calls.
+mkdir -p "$repo/.agent/knowledge"
+printf '# Offline fixture\n\nOne synthetic note.\n' >"$repo/.agent/knowledge/fixture.md"
+run OPENROUTER_API_KEY= IGLO_MEMORY_CACHE=off "$bin" status | grep -q '"documents":1,"chunks":1' ||
+  fail 'index a local note'
+printf '%s\n' '{"installedSmoke":"PASS","commands":["--version","init","prepare","search","status","gc"]}'

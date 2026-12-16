@@ -4,19 +4,19 @@ Checked and accepted for the listed versions and uses on 2026-09-06. Do not reop
 this review unless a dependency, its license, or our use/distribution changes.
 This is a record of the checked components, not a perpetual blanket clearance.
 
-| Component                  | Checked version / revision                                | License                           | Use                                                                  |
-| -------------------------- | --------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| Qwen tokenizer data        | `1d8ad4ca9b3dd8059ad90a75d4983776a23d44af`                | Apache-2.0                        | Embedded vocabulary, compacted; Voyage postprocessor derived locally |
-| Hugging Face JS tokenizers | 0.1.3                                                     | Apache-2.0                        | Embedded tokenizer implementation                                    |
-| js-tiktoken                | 1.0.21                                                    | MIT                               | Embedded OpenAI-compatible counting                                  |
-| base64-js                  | 1.5.1                                                     | MIT                               | js-tiktoken dependency                                               |
-| Fastify documentation      | `70b14e92c0b55e8201f5530ba2e6bab4e928c784`                | MIT                               | Evaluation corpus only                                               |
-| uv documentation           | `8473ecba11664c70628d776c44f60afefee0b49f`                | MIT OR Apache-2.0                 | Evaluation corpus only                                               |
-| iglo documentation         | `9670f625661e46935ec1523bb70c6dd8b35d48e4`                | No license at pin                 | User-owned local evaluation; not an externally licensed corpus       |
-| Bun runtime                | 1.4.2, `744846f844374847c902b5e7fd59b4342a51ef99`         | MIT                               | Embedded in the executable by `bun build --compile`                  |
-| JavaScriptCore / WebKit    | oven-sh/WebKit `2e2aa2290fac856d6f451ceacb58f7f5b44dd057` | LGPL-2 (some files LGPL-2.1, BSD) | Statically linked into the Bun runtime                               |
-| TinyCC                     | oven-sh/tinycc `05f0fafaa3be31e31d7b4b5c17dc60f62c991171` | LGPL-2.1-or-later                 | Statically linked into the Bun runtime                               |
-| Other libraries Bun links  | `scripts/bun-runtime-licenses.json`                       | Per entry                         | Statically linked into the Bun runtime                               |
+| Component                  | Checked version / revision                                 | License                           | Use                                                                  |
+| -------------------------- | ---------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
+| Qwen tokenizer data        | `1d8ad4ca9b3dd8059ad90a75d4983776a23d44af`                 | Apache-2.0                        | Embedded vocabulary, compacted; Voyage postprocessor derived locally |
+| Hugging Face JS tokenizers | 0.1.3                                                      | Apache-2.0                        | Embedded tokenizer implementation                                    |
+| js-tiktoken                | 1.0.21                                                     | MIT                               | Embedded OpenAI-compatible counting                                  |
+| base64-js                  | 1.5.1                                                      | MIT                               | js-tiktoken dependency                                               |
+| Fastify documentation      | `70b14e92c0b55e8201f5530ba2e6bab4e928c784`                 | MIT                               | Evaluation corpus only                                               |
+| uv documentation           | `8473ecba11664c70628d776c44f60afefee0b49f`                 | MIT OR Apache-2.0                 | Evaluation corpus only                                               |
+| iglo documentation         | `9670f625661e46935ec1523bb70c6dd8b35d48e4`                 | No license at pin                 | User-owned local evaluation; not an externally licensed corpus       |
+| Bun runtime                | 1.5.0-canary.1, `835db4a3fcb81f76d89aacc6e519953a22c5e296` | MIT                               | Embedded in the executable by `bun build --compile --aot`            |
+| JavaScriptCore / WebKit    | oven-sh/WebKit `6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92`  | LGPL-2 (some files LGPL-2.1, BSD) | Statically linked into the Bun runtime                               |
+| TinyCC                     | oven-sh/tinycc `05f0fafaa3be31e31d7b4b5c17dc60f62c991171`  | LGPL-2.1-or-later                 | Statically linked into the Bun runtime                               |
+| Other libraries Bun links  | `scripts/bun-runtime-licenses.json`                        | Per entry                         | Statically linked into the Bun runtime                               |
 
 Full license copies are generated artifacts, not maintained source files.
 `scripts/build.sh` restores the four tokenizer component notices from immutable
@@ -45,7 +45,7 @@ three files to `${XDG_DATA_HOME:-~/.local/share}/iglo.memory/`, and removes
 
 ## Bun runtime section
 
-`bun build --compile` embeds the Bun runtime, so the build appends a "Bun
+`bun build --compile --aot` embeds the Bun runtime, so the build appends a "Bun
 runtime" section to the notices. `scripts/third-party-notices.ts` fetches each
 input from a pinned source, checks it against a recorded size and SHA-256, and
 caches verified copies in ignored `.cache/third-party-notices/`. Later builds
@@ -56,32 +56,33 @@ is only a path (a Git symlink served as its target) is rejected. The section
 contains:
 
 1. Bun's `LICENSE.md` and license documentation page, from the oven-sh/bun
-   commit of tag `bun-v1.4.2`.
+   commit recorded by `npm view bun@1.4.5-canary.20261215.1 gitHead`.
 2. The LGPL source offer and relinking instructions (see below).
 3. The full texts of LGPL-2 (JavaScriptCore `COPYING.LIB`), LGPL-2.1, WebKit's
    Apple BSD notice and Apache-2.0.
 4. The license files of every library linked into the Bun runtime, at the
-   revision Bun 1.4.2 builds. Identical texts are printed once.
+   revision Bun builds or the attribution revision marked in each entry. Identical texts are printed once.
 
-`scripts/bun-runtime-licenses.json` pins the inputs of item 4: 203 components
-and 291 license files. Each entry names a raw file at a Git commit, or a member
+`scripts/bun-runtime-licenses.json` pins the inputs of item 4: 200 components
+and 314 license files. Each entry names a raw file at a Git commit, or a member
 of a crates.io or npm archive whose own SHA-256 is recorded. The entries come
 from:
 
-- the libraries in Bun's `scripts/build/deps/` (BoringSSL, Brotli, c-ares,
-  HdrHistogram, Highway, libarchive, libdeflate, libjpeg-turbo, libspng,
-  libwebp, lol-html, ls-hpack, ls-qpack, lsquic, mimalloc, picohttpparser,
-  rust-argon2, TinyCC, zlib-ng, Zstandard);
+- Bun build dependencies (BoringSSL, Highway, lol-html, ls-qpack, lsquic,
+  rust-argon2 and TinyCC), and attribution for libraries Bun now ports
+  using the previously linked revisions marked `pinnedBy: "iglo.memory"`;
+- the TypeScript Go notices and upstream license files from Bun’s lint
+  conformance suite for its checker, lint and formatting code;
 - the license files of code bundled in JavaScriptCore, WTF and bmalloc at the
-  pinned WebKit commit (simdutf, fast_float, dtoa, dragonbox, SIMDe, Zydis,
+  pinned WebKit commit (simdutf, fast_float, dtoa, zmij, SIMDe, Zydis,
   Temporal, ICU headers, mimalloc);
-- ICU 78.3, which the Linux WebKit build bundles (from WebKit's `Dockerfile`);
+- ICU 79.1 for the ICU 79 data and derived code on Linux;
 - the Rust standard library of Bun's pinned nightly toolchain;
 - the crates.io crates linked into `bun_runtime` and into the Rust standard
   library on any release target, pinned by `Cargo.lock` checksums;
 - the npm packages in Bun's browser polyfills, pinned by
   `src/node-fallbacks/bun.lock` integrity hashes;
-- the Node.js license (Bun compiles against the Node.js 26.3.0 headers);
+- the Node.js license (Bun compiles against the Node.js 26.12.1 headers);
 - code in Bun's repository with its own license, and the credits in Bun's
   `LICENSE.md` that Bun does not pin (esbuild, uucode, libbase64, LLVM
   libc++abi). Bun records the libc++abi tag; the other three are pinned at the
@@ -111,7 +112,7 @@ Exception).
    bun scripts/bun-runtime-licenses.ts "$TMPDIR/bun-licenses"
    ```
 
-   It reads Bun's dependency pins, runs `cargo metadata` for the four release
+   It reads Bun's dependency pins, runs `cargo metadata` for the four metadata
    targets, verifies every archive against Bun's lockfiles, and stops on any
    component without a license file. Review the diff of the JSON file.
 

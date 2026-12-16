@@ -299,7 +299,7 @@ test('no manifest entry is a symlink stub', () => {
   }
   const icu = linked.components.find((component) => component.id === 'icu');
   expect(icu?.files.map((file) => [file.path, file.bytes, file.sha256])).toEqual([
-    ['LICENSE', 27718, 'e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af'],
+    ['LICENSE', 27718, 'e09827667e0bb3c808b2a463548ba814a5e6249b67353234d70c8dfc2bcc417d'],
   ]);
 });
 
@@ -337,5 +337,22 @@ test('pins chosen by iglo.memory are marked', () => {
       .filter((component) => component.pinnedBy === 'iglo.memory')
       .map((component) => component.id)
       .sort(),
-  ).toEqual(['crate:selectors@0.33.0', 'esbuild', 'libbase64', 'uucode']);
+  ).toEqual([
+    'brotli',
+    'c-ares',
+    'crate:selectors@0.33.0',
+    'esbuild',
+    'libarchive',
+    'libbase64',
+    'libdeflate',
+    'libjpeg-turbo',
+    'libspng',
+    'libwebp',
+    'ls-hpack',
+    'mimalloc',
+    'picohttpparser',
+    'uucode',
+    'zlib-ng',
+    'zstd',
+  ]);
 });
