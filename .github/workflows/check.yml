@@ -48,15 +48,11 @@ jobs:
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "Full verification: $full"
-      # npx's install of the pinned Bun (every bun call is `npx --yes bun@1.4.2`). The key
-      # follows package.json, whose packageManager names the same version; a bump that
-      # misses it only costs a cache miss. A hit skips the ~75 MB Bun download; npx still
-      # resolves the version. Like the caches below, only main's runs write what main
-      # restores.
+      # Cache npx installs of both the development and AOT toolchains.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm/_npx
-          key: npx-bun-${{ runner.os }}-${{ hashFiles('package.json') }}
+          key: npx-bun-${{ runner.os }}-${{ hashFiles('package.json', 'scripts/build.sh') }}
       # Generated tokenizer JSON (scripts/tokenizer-assets.ts pins the revision, sizes and
       # hashes). Cached files are re-hashed before use, so a hit only skips the Hugging Face
       # download that check.sh would otherwise make; a miss still retries 429/5xx.

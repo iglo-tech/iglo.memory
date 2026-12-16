@@ -15,16 +15,16 @@ const components = [
   ['base64-js 1.5.1', 'docs/evaluation/licenses/base64-js-LICENSE.txt'],
 ];
 
-// `bun build --compile` embeds the Bun runtime that scripts/build.sh pins (bun@1.4.2).
+// `bun build --compile --aot` embeds the Bun runtime that scripts/build.sh pins (bun@1.4.5-canary.20261215.1).
 // Update these pins, digests and sizes together with that version, then regenerate
 // scripts/bun-runtime-licenses.json with scripts/bun-runtime-licenses.ts.
-// Commit from `git ls-remote https://github.com/oven-sh/bun refs/tags/bun-v1.4.2`.
+// Commit from `npm view bun@1.4.5-canary.20261215.1 gitHead`.
 export const bun = {
-  version: '1.4.2',
-  tag: 'bun-v1.4.2',
-  commit: '744846f844374847c902b5e7fd59b4342a51ef99',
+  version: '1.5.0-canary.1',
+  tag: 'bun@1.4.5-canary.20261215.1',
+  commit: '835db4a3fcb81f76d89aacc6e519953a22c5e296',
   // WEBKIT_VERSION in scripts/build/deps/webkit.ts at the commit above; checked below.
-  webkit: '2e2aa2290fac856d6f451ceacb58f7f5b44dd057',
+  webkit: '6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92',
 } as const;
 export const repository = 'https://github.com/iglo-tech/iglo.memory';
 // The copyright holder named in LICENSE; makes the written source offer below.
@@ -43,18 +43,18 @@ const webkitFile = (path: string, sha256: string, bytes: number): PinnedFile => 
 export const bunSources = {
   license: bunFile(
     'LICENSE.md',
-    'b9caf52728691b4057e371232c221a132883198be2f3d2ddf92c90404c984b1a',
-    5613,
+    '16f24303cf09bbea532339982d76693e126fc8baa86238279419fa86926eb1ff',
+    17205,
   ),
   licensePage: bunFile(
     'docs/project/license.mdx',
-    '1fac2ad9eac5ba9e1e0ef0d2893108e7d7a17fae5afac60f4bb0bd403087f3ec',
-    10827,
+    'c47a1ae067ed7d39c9b51a607c29a0e148093986b6d378eb4f8ec0ae8fee8b41',
+    12787,
   ),
   webkitPin: bunFile(
     'scripts/build/deps/webkit.ts',
-    '21d397951be3ac93def2fea1756c4815e9ace068a6a01a8530c1f0c65ac4b343',
-    21353,
+    '179c55e71c2d307e0c947c605e4acb4241e8ceb006ab294fd489416117342d6e',
+    93863,
   ),
   apache: bunFile(
     'packages/bun-usockets/LICENSE',
@@ -355,12 +355,12 @@ export function bunRuntimeNotice(
   const tree = `https://github.com/oven-sh/bun/tree/${bun.commit}`,
     blob = `https://github.com/oven-sh/bun/blob/${bun.commit}`;
   return [
-    `Bun runtime ${bun.version}
+    `Bun runtime ${bun.version}+${bun.commit.slice(0, 9)}
 
-iglo.memory is a standalone executable produced by \`bun build --compile\`; it
+iglo.memory is a standalone executable produced by \`bun build --compile --aot\`; it
 embeds the Bun ${bun.version} runtime, including the libraries Bun links
 statically. The texts below were fetched from oven-sh/bun at commit
-${bun.commit} (tag ${bun.tag}), from oven-sh/WebKit at commit
+${bun.commit} (npm package ${bun.tag}), from oven-sh/WebKit at commit
 ${bun.webkit}, and from the pinned sources named in section 8. Each matches a
 SHA-256 digest pinned in scripts/third-party-notices.ts or
 scripts/bun-runtime-licenses.json of the iglo.memory repository.
@@ -410,7 +410,7 @@ To relink:
      (see scripts/build/deps/README.md in the Bun source).
   2. In an iglo.memory checkout at tag v${version}, run
        IGLO_MEMORY_BUN=/path/to/your/bun sh scripts/build.sh
-     \`bun build --compile\` embeds the Bun executable that runs it, so
+     \`bun build --compile --aot\` embeds the Bun executable that runs it, so
      dist/iglo.memory then contains your modified runtime.
 
 Written offer (LGPL-2 section 6(b), LGPL-2.1 section 6(c)): ${copyrightHolder},
