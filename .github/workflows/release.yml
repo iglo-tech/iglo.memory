@@ -77,7 +77,7 @@ jobs:
           # Notices are restored from a pinned historical commit.
           fetch-depth: 0
       - name: Install pinned dependencies and Node-API headers
-        run: npx --yes bun@1.4.2 install --frozen-lockfile
+        run: npx --yes bun@1.5.0 install --frozen-lockfile
       # Generated tokenizer JSON (scripts/tokenizer-assets.ts pins the revision, sizes and
       # hashes). Cached files are re-hashed before use, so a hit only skips the Hugging Face
       # download that check.sh would otherwise make; a miss still retries 429/5xx.
@@ -108,7 +108,7 @@ jobs:
           cmp LICENSE "$RUNNER_TEMP/packaged/LICENSE"
           cmp NOTICE "$RUNNER_TEMP/packaged/NOTICE"
       - name: Verify source CLI flows
-        run: npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
+        run: npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
       - name: Verify packaged executable in terminals
         run: python3 scripts/qa-terminal.py "$RUNNER_TEMP/packaged/iglo.memory"
       - name: Verify packaged executable on a clean machine

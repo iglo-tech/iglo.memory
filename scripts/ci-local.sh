@@ -18,13 +18,13 @@ step() {
   fi
 }
 step 'Install pinned dependencies and Node-API headers'
-npx --yes bun@1.4.2 install --frozen-lockfile
+npx --yes bun@1.5.0 install --frozen-lockfile
 step 'Lint, format, test and typecheck'
 sh scripts/check.sh
 step 'Build standalone executable'
 sh scripts/build.sh
 step 'Verify CLI, terminal and clean-machine behavior'
-npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
+npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
 python3 scripts/qa-terminal.py
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   python3 scripts/qa-clean.py
