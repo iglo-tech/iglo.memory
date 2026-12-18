@@ -15,16 +15,16 @@ const components = [
   ['base64-js 1.5.1', 'docs/evaluation/licenses/base64-js-LICENSE.txt'],
 ];
 
-// `bun build --compile --aot` embeds the Bun runtime that scripts/build.sh pins (bun@1.4.5-canary.20261215.1).
+// `bun build --compile --aot` embeds the Bun runtime that scripts/build.sh pins (bun@1.5.0).
 // Update these pins, digests and sizes together with that version, then regenerate
 // scripts/bun-runtime-licenses.json with scripts/bun-runtime-licenses.ts.
-// Commit from `npm view bun@1.4.5-canary.20261215.1 gitHead`.
+// Commit from `npm view bun@1.5.0 gitHead`.
 export const bun = {
-  version: '1.5.0-canary.1',
-  tag: 'bun@1.4.5-canary.20261215.1',
-  commit: '835db4a3fcb81f76d89aacc6e519953a22c5e296',
+  version: '1.5.0',
+  tag: 'bun@1.5.0',
+  commit: '9749a871ac9f4fec0bc51eea60116890314e5e37',
   // WEBKIT_VERSION in scripts/build/deps/webkit.ts at the commit above; checked below.
-  webkit: '6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92',
+  webkit: '98ba5155977261a0fdb17431816ab17b7fff031b',
 } as const;
 export const repository = 'https://github.com/iglo-tech/iglo.memory';
 // The copyright holder named in LICENSE; makes the written source offer below.
@@ -53,8 +53,8 @@ export const bunSources = {
   ),
   webkitPin: bunFile(
     'scripts/build/deps/webkit.ts',
-    '179c55e71c2d307e0c947c605e4acb4241e8ceb006ab294fd489416117342d6e',
-    93863,
+    'cc28f6d107d7097e0a43f3d3e0ced570c7cc86d516f098bd1d3cd10802a2c0fd',
+    95204,
   ),
   apache: bunFile(
     'packages/bun-usockets/LICENSE',
@@ -343,7 +343,7 @@ export function bunRuntimeNotice(
   texts: Record<keyof typeof bunSources, string>,
   libraries: { component: LicensedComponent; texts: Map<LicenseFile, string> }[] = [],
 ) {
-  if (!texts.webkitPin.includes(`export const WEBKIT_VERSION = "${bun.webkit}";`))
+  if (!texts.webkitPin.includes(`export const WEBKIT_VERSION = "autobuild-${bun.webkit}";`))
     throw new Error(`Bun ${bun.version} does not pin WebKit ${bun.webkit}`);
   if (linked.bun.commit !== bun.commit || linked.bun.webkit !== bun.webkit)
     throw new Error('scripts/bun-runtime-licenses.json is for a different Bun; regenerate it');
