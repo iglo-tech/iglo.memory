@@ -77,8 +77,8 @@ jobs:
       - name: Format check (prose-only change)
         if: steps.scope.outputs.full != 'true'
         run: |
-          npx --yes bun@1.4.2 install --frozen-lockfile
-          npx --yes bun@1.4.2 run format:check
+          npx --yes bun@1.5.0 install --frozen-lockfile
+          npx --yes bun@1.5.0 run format:check
       - if: steps.scope.outputs.full == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

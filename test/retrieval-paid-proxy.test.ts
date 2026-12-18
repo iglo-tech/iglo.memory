@@ -34,7 +34,7 @@ try {
   const response = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer k', 'Content-Type': 'application/json' }, body });
   process.stdout.write(JSON.stringify({ status: response.status, body: await response.text() }));
 } catch (error) {
-  process.stdout.write(JSON.stringify({ error: String(error) }));
+  process.stdout.write(JSON.stringify({ code: error.code, error: error.message }));
 }`;
 async function client(
   proxy: PaidProxy,
@@ -52,7 +52,7 @@ async function client(
     stderr: 'pipe',
   });
   const [stdout] = await Promise.all([new Response(run.stdout).text(), run.exited]);
-  return JSON.parse(stdout) as { status?: number; body?: string; error?: string };
+  return JSON.parse(stdout) as { status?: number; body?: string; code?: string; error?: string };
 }
 async function start(cache: string, request: typeof fetch) {
   const directory = join(fixture(), 'proxy');
@@ -97,8 +97,11 @@ proxyTest(
     const provider = upstream();
     const { proxy } = await start(join(fixture(), 'cache'), provider.fetch);
     const elsewhere = await client(proxy, ['x'], 'https://example.com/api/v1/embeddings');
-    // The CONNECT is refused: Bun reports the proxy's 403 as the response.
-    expect(elsewhere).toEqual({ status: 403, body: '' });
+    // Bun 1.5 rejects fetch when CONNECT fails, before any HTTP response from the target.
+    expect(elsewhere).toEqual({
+      code: 'ERR_PROXY_TUNNEL',
+      error: expect.stringContaining('403 Forbidden'),
+    });
     // On the provider, only the metered paid endpoints pass.
     const unmetered = await client(proxy, ['x'], 'https://openrouter.ai/api/v1/auth/keys');
     expect(unmetered).toEqual({ status: 403, body: 'Not proxied' });

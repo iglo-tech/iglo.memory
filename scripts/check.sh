@@ -31,7 +31,7 @@ config_dir=$(mktemp -d "${TMPDIR:-/tmp}/iglo-bun-config.XXXXXX")
 config=$config_dir/bunfig.toml
 : >"$config"
 cd "$root"
-npx --yes bun@1.4.2 --no-env-file --no-install --config="$config" scripts/tokenizer-assets.ts
+npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" scripts/tokenizer-assets.ts
 sh scripts/native.sh
 node_modules/.bin/oxlint --deny-warnings src test scripts
 node_modules/.bin/oxfmt --check .
@@ -76,9 +76,9 @@ run_tests() {
   # The equals form matters: --config PATH does not apply the intended isolation.
   # Slow runners exceed the 5 s default on real CLI process tests.
   if [ -n "$test_tmp" ]; then
-    TMPDIR=$test_tmp npx --yes bun@1.4.2 --no-env-file --no-install --config="$config" test --timeout 30000 "$@"
+    TMPDIR=$test_tmp npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" test --timeout 30000 "$@"
   else
-    npx --yes bun@1.4.2 --no-env-file --no-install --config="$config" test --timeout 30000 "$@"
+    npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" test --timeout 30000 "$@"
   fi
 }
 set --
@@ -91,4 +91,4 @@ if [ -n "$changed" ]; then set -- "--changed=$changed" --pass-with-no-tests; fi
 for file in $serial; do set -- "$@" "./$file"; done
 run_tests "$@"
 
-npx --yes bun@1.4.2 --no-env-file --no-install --config="$config" node_modules/typescript/bin/tsc --project tsconfig.json
+npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" node_modules/typescript/bin/tsc --project tsconfig.json

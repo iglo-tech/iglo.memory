@@ -79,7 +79,7 @@ reviewer:
 - Run `sh scripts/build.sh` natively on Linux x64 (glibc, AVX2) or macOS arm64.
   Both release jobs use this path. Docker QA runs the resulting CLI offline.
   There is no separate container build. Keep the native lock addon embedded.
-- Development stays on Bun 1.4.2. The build pins npm
+- Development stays on Bun 1.5.0. The build pins npm
   `bun@1.4.5-canary.20261215.1` (runtime `1.5.0-canary.1+835db4a3f`) for
   experimental `build --compile --aot`. Older Bun can silently ignore the flag.
   Keep the help check and verify the compiler reports a build ID.

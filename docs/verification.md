@@ -20,7 +20,7 @@ sh scripts/check.sh
 sh scripts/build.sh
 python3 scripts/qa-terminal.py
 python3 scripts/qa-clean.py
-npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
+npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
 ```
 
 `check.sh` builds the native binding, runs the tests and checks TypeScript.
@@ -82,10 +82,10 @@ rerank responses. This fixture is never included in the product build:
 
 ```sh
 sh scripts/native.sh
-npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig scripts/benchmark-cli.ts --outfile dist/benchmark-cli
-npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 100
-IGLO_BENCH_CLI=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 100
-IGLO_BENCH_CLI=1 IGLO_BENCH_COLD=1 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 20
+npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null build --compile --no-compile-autoload-dotenv --no-compile-autoload-bunfig scripts/benchmark-cli.ts --outfile dist/benchmark-cli
+npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 100
+IGLO_BENCH_CLI=1 npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 100
+IGLO_BENCH_CLI=1 IGLO_BENCH_COLD=1 npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 20
 ```
 
 The arguments are the vector dimensions (default 4096, the Qwen default) and
@@ -128,7 +128,7 @@ words (default 1) that no vocabulary word or stem finds, so the trigram
 fallback runs. It reports the samples and the peak RSS:
 
 ```sh
-IGLO_BENCH_LEXICAL=80000 IGLO_BENCH_UNMATCHED=20 npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 7
+IGLO_BENCH_LEXICAL=80000 IGLO_BENCH_UNMATCHED=20 npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/benchmark.ts 4096 7
 ```
 
 With `IGLO_BENCH_CLI=1`, the script runs the compiled production CLI with

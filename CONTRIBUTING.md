@@ -10,7 +10,7 @@ Contributions are accepted under the project's [MIT License](LICENSE).
 ## Set up and check
 
 ```sh
-npx --yes bun@1.4.2 install --frozen-lockfile
+npx --yes bun@1.5.0 install --frozen-lockfile
 scripts/verify --changed   # while iterating
 scripts/verify             # before every push: the full CI gate
 ```
@@ -118,7 +118,7 @@ preload loading. Do not use bare `bun src/cli.ts` from an untrusted repository.
 sh scripts/build.sh
 python3 scripts/qa-terminal.py
 python3 scripts/qa-clean.py
-npx --yes bun@1.4.2 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
+npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/qa-cli.ts
 sh scripts/package.sh dist/release && sh scripts/qa-install.sh dist/release
 ```
 
