@@ -4,19 +4,19 @@ Checked and accepted for the listed versions and uses on 2026-09-06. Do not reop
 this review unless a dependency, its license, or our use/distribution changes.
 This is a record of the checked components, not a perpetual blanket clearance.
 
-| Component                  | Checked version / revision                                 | License                           | Use                                                                  |
-| -------------------------- | ---------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| Qwen tokenizer data        | `1d8ad4ca9b3dd8059ad90a75d4983776a23d44af`                 | Apache-2.0                        | Embedded vocabulary, compacted; Voyage postprocessor derived locally |
-| Hugging Face JS tokenizers | 0.1.3                                                      | Apache-2.0                        | Embedded tokenizer implementation                                    |
-| js-tiktoken                | 1.0.21                                                     | MIT                               | Embedded OpenAI-compatible counting                                  |
-| base64-js                  | 1.5.1                                                      | MIT                               | js-tiktoken dependency                                               |
-| Fastify documentation      | `70b14e92c0b55e8201f5530ba2e6bab4e928c784`                 | MIT                               | Evaluation corpus only                                               |
-| uv documentation           | `8473ecba11664c70628d776c44f60afefee0b49f`                 | MIT OR Apache-2.0                 | Evaluation corpus only                                               |
-| iglo documentation         | `9670f625661e46935ec1523bb70c6dd8b35d48e4`                 | No license at pin                 | User-owned local evaluation; not an externally licensed corpus       |
-| Bun runtime                | 1.5.0-canary.1, `835db4a3fcb81f76d89aacc6e519953a22c5e296` | MIT                               | Embedded in the executable by `bun build --compile --aot`            |
-| JavaScriptCore / WebKit    | oven-sh/WebKit `6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92`  | LGPL-2 (some files LGPL-2.1, BSD) | Statically linked into the Bun runtime                               |
-| TinyCC                     | oven-sh/tinycc `05f0fafaa3be31e31d7b4b5c17dc60f62c991171`  | LGPL-2.1-or-later                 | Statically linked into the Bun runtime                               |
-| Other libraries Bun links  | `scripts/bun-runtime-licenses.json`                        | Per entry                         | Statically linked into the Bun runtime                               |
+| Component                  | Checked version / revision                                | License                           | Use                                                                  |
+| -------------------------- | --------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
+| Qwen tokenizer data        | `1d8ad4ca9b3dd8059ad90a75d4983776a23d44af`                | Apache-2.0                        | Embedded vocabulary, compacted; Voyage postprocessor derived locally |
+| Hugging Face JS tokenizers | 0.1.3                                                     | Apache-2.0                        | Embedded tokenizer implementation                                    |
+| js-tiktoken                | 1.0.21                                                    | MIT                               | Embedded OpenAI-compatible counting                                  |
+| base64-js                  | 1.5.1                                                     | MIT                               | js-tiktoken dependency                                               |
+| Fastify documentation      | `70b14e92c0b55e8201f5530ba2e6bab4e928c784`                | MIT                               | Evaluation corpus only                                               |
+| uv documentation           | `8473ecba11664c70628d776c44f60afefee0b49f`                | MIT OR Apache-2.0                 | Evaluation corpus only                                               |
+| iglo documentation         | `9670f625661e46935ec1523bb70c6dd8b35d48e4`                | No license at pin                 | User-owned local evaluation; not an externally licensed corpus       |
+| Bun runtime                | 1.5.0, `9749a871ac9f4fec0bc51eea60116890314e5e37`         | MIT                               | Embedded in the executable by `bun build --compile --aot`            |
+| JavaScriptCore / WebKit    | oven-sh/WebKit `98ba5155977261a0fdb17431816ab17b7fff031b` | LGPL-2 (some files LGPL-2.1, BSD) | Statically linked into the Bun runtime                               |
+| TinyCC                     | oven-sh/tinycc `05f0fafaa3be31e31d7b4b5c17dc60f62c991171` | LGPL-2.1-or-later                 | Statically linked into the Bun runtime                               |
+| Other libraries Bun links  | `scripts/bun-runtime-licenses.json`                       | Per entry                         | Statically linked into the Bun runtime                               |
 
 Full license copies are generated artifacts, not maintained source files.
 `scripts/build.sh` restores the four tokenizer component notices from immutable
@@ -56,15 +56,15 @@ is only a path (a Git symlink served as its target) is rejected. The section
 contains:
 
 1. Bun's `LICENSE.md` and license documentation page, from the oven-sh/bun
-   commit recorded by `npm view bun@1.4.5-canary.20261215.1 gitHead`.
+   commit recorded by `npm view bun@1.5.0 gitHead`.
 2. The LGPL source offer and relinking instructions (see below).
 3. The full texts of LGPL-2 (JavaScriptCore `COPYING.LIB`), LGPL-2.1, WebKit's
    Apple BSD notice and Apache-2.0.
 4. The license files of every library linked into the Bun runtime, at the
    revision Bun builds or the attribution revision marked in each entry. Identical texts are printed once.
 
-`scripts/bun-runtime-licenses.json` pins the inputs of item 4: 200 components
-and 314 license files. Each entry names a raw file at a Git commit, or a member
+`scripts/bun-runtime-licenses.json` pins the inputs of item 4: 197 components
+and 304 license files. Each entry names a raw file at a Git commit, or a member
 of a crates.io or npm archive whose own SHA-256 is recorded. The entries come
 from:
 

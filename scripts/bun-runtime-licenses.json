@@ -1,105 +1,105 @@
 {
   "bun": {
-    "version": "1.5.0-canary.1",
-    "commit": "835db4a3fcb81f76d89aacc6e519953a22c5e296",
-    "webkit": "6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92"
+    "version": "1.5.0",
+    "commit": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "webkit": "98ba5155977261a0fdb17431816ab17b7fff031b"
   },
   "components": [
     {
       "id": "webkit",
       "name": "WebKit (JavaScriptCore, WTF, bmalloc) bundled code",
-      "version": "oven-sh/WebKit commit 6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92",
+      "version": "oven-sh/WebKit commit 98ba5155977261a0fdb17431816ab17b7fff031b",
       "license": "LGPL-2.0 AND BSD-2-Clause AND others listed per file",
-      "source": "https://github.com/oven-sh/WebKit/tree/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92",
+      "source": "https://github.com/oven-sh/WebKit/tree/98ba5155977261a0fdb17431816ab17b7fff031b",
       "note": "License files of code bundled in JavaScriptCore, WTF and bmalloc (disassemblers, Temporal, dtoa, fast_float, simdutf, zmij, SIMDe, libc++ and LLVM excerpts, ICU headers, mimalloc).",
       "files": [
         {
           "path": "Source/JavaScriptCore/disassembler/ARM64/LICENSE-binja.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/JavaScriptCore/disassembler/ARM64/LICENSE-binja.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/JavaScriptCore/disassembler/ARM64/LICENSE-binja.txt",
           "sha256": "94c095293b051622c4279153e94f8f69e6e9fd41c2d6eef07ad9ea02c30fb4c0",
           "bytes": 556
         },
         {
           "path": "Source/JavaScriptCore/disassembler/zydis/LICENSE-zycore.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/JavaScriptCore/disassembler/zydis/LICENSE-zycore.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/JavaScriptCore/disassembler/zydis/LICENSE-zycore.txt",
           "sha256": "bad974d260b4697edfdf3a126c33d451a512947b5265f6014fb66173f42ccab3",
           "bytes": 1122
         },
         {
           "path": "Source/JavaScriptCore/disassembler/zydis/LICENSE-zydis.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/JavaScriptCore/disassembler/zydis/LICENSE-zydis.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/JavaScriptCore/disassembler/zydis/LICENSE-zydis.txt",
           "sha256": "1218751ea297d1559d768da22dfb95248d6b7c6fdcf3aedecd53a818694b6bf9",
           "bytes": 1122
         },
         {
           "path": "Source/JavaScriptCore/runtime/temporal/core/LICENSE-icu4x.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/JavaScriptCore/runtime/temporal/core/LICENSE-icu4x.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/JavaScriptCore/runtime/temporal/core/LICENSE-icu4x.txt",
           "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
           "bytes": 2195
         },
         {
           "path": "Source/JavaScriptCore/runtime/temporal/core/LICENSE-temporal_rs.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/JavaScriptCore/runtime/temporal/core/LICENSE-temporal_rs.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/JavaScriptCore/runtime/temporal/core/LICENSE-temporal_rs.txt",
           "sha256": "073d3574ac6389e263360572b331e045dda7ac5cdba239ce5bdb02f299ef47bb",
           "bytes": 1060
         },
         {
           "path": "Source/WTF/LICENSE-LLVM.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/LICENSE-LLVM.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/LICENSE-LLVM.txt",
           "sha256": "f72b120d1385408e9e380acc020756eb6ba1b461d66c328ea67327ba08d7dcfd",
           "bytes": 12263
         },
         {
           "path": "Source/WTF/LICENSE-zmij.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/LICENSE-zmij.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/LICENSE-zmij.txt",
           "sha256": "a69b36adb8d116376bcd580772fa45f08fffecc17833cb9822532f4e4f5ec372",
           "bytes": 1073
         },
         {
           "path": "Source/WTF/LICENSE-libc++.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/LICENSE-libc++.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/LICENSE-libc++.txt",
           "sha256": "c1938c0e9e90639d1e8f5a7f6bebaab83a3642e0ee44295a4c69934686d0bda8",
           "bytes": 3493
         },
         {
           "path": "Source/WTF/LICENSE-simde.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/LICENSE-simde.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/LICENSE-simde.txt",
           "sha256": "75ce0a8c5a7bff42fbd6f8f3b469b518132132c4f4948fb8d02b1ccb5d0df9d8",
           "bytes": 1077
         },
         {
           "path": "Source/WTF/icu/LICENSE",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/icu/LICENSE",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/icu/LICENSE",
           "sha256": "de596f6e3482bab99d2425af16add38f959ebc17a5883c6302970355853b6539",
           "bytes": 21088
         },
         {
           "path": "Source/WTF/wtf/dtoa/COPYING",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/wtf/dtoa/COPYING",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/wtf/dtoa/COPYING",
           "sha256": "4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca",
           "bytes": 1527
         },
         {
           "path": "Source/WTF/wtf/dtoa/LICENSE",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/wtf/dtoa/LICENSE",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/wtf/dtoa/LICENSE",
           "sha256": "4af93c12062c58058378de2397dc1c92bbff9ddfb1d583a01c84127557ce97ca",
           "bytes": 1527
         },
         {
           "path": "Source/WTF/wtf/fast_float/LICENSE",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/wtf/fast_float/LICENSE",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/wtf/fast_float/LICENSE",
           "sha256": "097a889aa954d04e088b790b10a4014d6189561d0a6013935a73ce3d4ddaaf06",
           "bytes": 10767
         },
         {
           "path": "Source/WTF/wtf/simdutf/LICENSE-simdutf.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/WTF/wtf/simdutf/LICENSE-simdutf.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/WTF/wtf/simdutf/LICENSE-simdutf.txt",
           "sha256": "fc8dbc04e03ad4efc08a647ffe7f995b811a95bc04c0e85a56d5277c6593fa5f",
           "bytes": 1059
         },
         {
           "path": "Source/bmalloc/mimalloc/mimalloc/LICENSE",
-          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/6b9bb889bd65b790a1c2b4ca0bad8f9f58797d92/Source/bmalloc/mimalloc/mimalloc/LICENSE",
+          "url": "https://raw.githubusercontent.com/oven-sh/WebKit/98ba5155977261a0fdb17431816ab17b7fff031b/Source/bmalloc/mimalloc/mimalloc/LICENSE",
           "sha256": "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9",
           "bytes": 1096
         }
@@ -1171,31 +1171,6 @@
       ]
     },
     {
-      "id": "crate:errno@0.3.14",
-      "name": "errno (Rust crate)",
-      "version": "0.3.14",
-      "license": "MIT OR Apache-2.0",
-      "source": "https://crates.io/crates/errno/0.3.14",
-      "note": "Linux executables only.",
-      "archive": {
-        "url": "https://static.crates.io/crates/errno/errno-0.3.14.crate",
-        "sha256": "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb",
-        "bytes": 12002
-      },
-      "files": [
-        {
-          "path": "errno-0.3.14/LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "bytes": 10847
-        },
-        {
-          "path": "errno-0.3.14/LICENSE-MIT",
-          "sha256": "8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2",
-          "bytes": 1054
-        }
-      ]
-    },
-    {
       "id": "crate:foldhash@0.1.5",
       "name": "foldhash (Rust crate)",
       "version": "0.1.5",
@@ -1509,41 +1484,6 @@
       ]
     },
     {
-      "id": "crate:linux-raw-sys@0.4.15",
-      "name": "linux-raw-sys (Rust crate)",
-      "version": "0.4.15",
-      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
-      "source": "https://crates.io/crates/linux-raw-sys/0.4.15",
-      "note": "Linux executables only.",
-      "archive": {
-        "url": "https://static.crates.io/crates/linux-raw-sys/linux-raw-sys-0.4.15.crate",
-        "sha256": "d26c52dbd32dccf2d10cac7725f8eae5296885fb5703b261f7d0a0739ec807ab",
-        "bytes": 2150898
-      },
-      "files": [
-        {
-          "path": "linux-raw-sys-0.4.15/COPYRIGHT",
-          "sha256": "3290ae0fbc9ddb77d2239121d710f0bb9d31b3b4744e6d97fe01e652b4c1870b",
-          "bytes": 881
-        },
-        {
-          "path": "linux-raw-sys-0.4.15/LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "bytes": 10847
-        },
-        {
-          "path": "linux-raw-sys-0.4.15/LICENSE-Apache-2.0_WITH_LLVM-exception",
-          "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
-          "bytes": 12243
-        },
-        {
-          "path": "linux-raw-sys-0.4.15/LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
-          "bytes": 1023
-        }
-      ]
-    },
-    {
       "id": "crate:log@0.4.29",
       "name": "log (Rust crate)",
       "version": "0.4.29",
@@ -1765,41 +1705,6 @@
         },
         {
           "path": "rustc-literal-escaper-0.0.8/LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
-          "bytes": 1023
-        }
-      ]
-    },
-    {
-      "id": "crate:rustix@0.38.44",
-      "name": "rustix (Rust crate)",
-      "version": "0.38.44",
-      "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
-      "source": "https://crates.io/crates/rustix/0.38.44",
-      "note": "Linux executables only.",
-      "archive": {
-        "url": "https://static.crates.io/crates/rustix/rustix-0.38.44.crate",
-        "sha256": "fdb5bc1ae2baa591800df16c9ca78619bf65c0488b41b96ccec5d11220d8c154",
-        "bytes": 379347
-      },
-      "files": [
-        {
-          "path": "rustix-0.38.44/COPYRIGHT",
-          "sha256": "377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9",
-          "bytes": 853
-        },
-        {
-          "path": "rustix-0.38.44/LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "bytes": 10847
-        },
-        {
-          "path": "rustix-0.38.44/LICENSE-Apache-2.0_WITH_LLVM-exception",
-          "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
-          "bytes": 12243
-        },
-        {
-          "path": "rustix-0.38.44/LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
           "bytes": 1023
         }
@@ -4122,193 +4027,193 @@
     {
       "id": "bun-bundled",
       "name": "Bun bundled code and upstream credits (clap, uWebSockets, type checker, lint and format tools)",
-      "version": "bun@1.4.5-canary.20261215.1",
+      "version": "bun@1.5.0",
       "license": "MIT AND Apache-2.0",
-      "source": "https://github.com/oven-sh/bun/tree/835db4a3fcb81f76d89aacc6e519953a22c5e296",
+      "source": "https://github.com/oven-sh/bun/tree/9749a871ac9f4fec0bc51eea60116890314e5e37",
       "files": [
         {
           "path": "src/clap/LICENSE",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/src/clap/LICENSE",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/src/clap/LICENSE",
           "sha256": "88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd",
           "bytes": 1210
         },
         {
           "path": "packages/bun-uws/LICENSE",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/packages/bun-uws/LICENSE",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/packages/bun-uws/LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
           "bytes": 11357
         },
         {
           "path": "test/cli/check/typescript-go/LICENSE",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/check/typescript-go/LICENSE",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/check/typescript-go/LICENSE",
           "sha256": "a5e9f9b1575301c7a7a03508fdaa2e05a918cc17fd21c6e898096a96d6a34f61",
           "bytes": 9142
         },
         {
           "path": "test/cli/check/typescript-go/NOTICE.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/check/typescript-go/NOTICE.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/check/typescript-go/NOTICE.txt",
           "sha256": "7550906c9fa208c0d6065cf510ef5d22f10ab3550184f60716c2b66b59e62966",
           "bytes": 46422
         },
         {
           "path": "test/cli/lint/conformance/licenses/@eslint-json.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/@eslint-json.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/@eslint-json.txt",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
           "bytes": 11357
         },
         {
           "path": "test/cli/lint/conformance/licenses/@eslint-markdown.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/@eslint-markdown.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/@eslint-markdown.txt",
           "sha256": "e203beec1e9160d048b328e016764c26899892d62756df6f38d417342757089d",
           "bytes": 1119
         },
         {
           "path": "test/cli/lint/conformance/licenses/@types-json-schema.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/@types-json-schema.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/@types-json-schema.txt",
           "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
           "bytes": 1141
         },
         {
           "path": "test/cli/lint/conformance/licenses/@types-node.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/@types-node.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/@types-node.txt",
           "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
           "bytes": 1141
         },
         {
           "path": "test/cli/lint/conformance/licenses/@types-prop-types.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/@types-prop-types.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/@types-prop-types.txt",
           "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
           "bytes": 1141
         },
         {
           "path": "test/cli/lint/conformance/licenses/@types-react.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/@types-react.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/@types-react.txt",
           "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
           "bytes": 1141
         },
         {
           "path": "test/cli/lint/conformance/licenses/@typescript-eslint-types.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/@typescript-eslint-types.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/@typescript-eslint-types.txt",
           "sha256": "2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0",
           "bytes": 1097
         },
         {
           "path": "test/cli/lint/conformance/licenses/chai.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/chai.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/chai.txt",
           "sha256": "b181da80336ff9dd1043fc8be1a764d7382363433319aa872e4d2cb5ce2a3066",
           "bytes": 1082
         },
         {
           "path": "test/cli/lint/conformance/licenses/csstype.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/csstype.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/csstype.txt",
           "sha256": "11d55bd4541c75ee7879547ac49089c489163dae49551389713c3d026cab383e",
           "bytes": 1062
         },
         {
           "path": "test/cli/lint/conformance/licenses/debug.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/debug.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/debug.txt",
           "sha256": "98c970de440dcfc77471610aec2377c9d9b0db2b3be6d1add524a586e1d7f422",
           "bytes": 1107
         },
         {
           "path": "test/cli/lint/conformance/licenses/eslint-plugin-import-x.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/eslint-plugin-import-x.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/eslint-plugin-import-x.txt",
           "sha256": "7829efc4266fad5f57f7fc489429a3b35d0c62183c0bd617ef6591f64c980c92",
           "bytes": 1078
         },
         {
           "path": "test/cli/lint/conformance/licenses/eslint-plugin-import.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/eslint-plugin-import.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/eslint-plugin-import.txt",
           "sha256": "7829efc4266fad5f57f7fc489429a3b35d0c62183c0bd617ef6591f64c980c92",
           "bytes": 1078
         },
         {
           "path": "test/cli/lint/conformance/licenses/eslint-plugin-n.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/eslint-plugin-n.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/eslint-plugin-n.txt",
           "sha256": "97d87142793695cd73243de7258694abe85b3b6060fca7f247b0a2afa8219678",
           "bytes": 1082
         },
         {
           "path": "test/cli/lint/conformance/licenses/eslint-plugin-prettier.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/eslint-plugin-prettier.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/eslint-plugin-prettier.txt",
           "sha256": "20e80c18f6f0a93b7aa35170293eca4f2adc1e357aa20b534c8768081e836f89",
           "bytes": 1104
         },
         {
           "path": "test/cli/lint/conformance/licenses/eslint-plugin-react-hooks.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/eslint-plugin-react-hooks.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/eslint-plugin-react-hooks.txt",
           "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
           "bytes": 1088
         },
         {
           "path": "test/cli/lint/conformance/licenses/eslint-plugin-react.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/eslint-plugin-react.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/eslint-plugin-react.txt",
           "sha256": "d500a9547fec26f52544f5f2fe52dec4b0c9bdf78177c79f202c98bd13d7c37c",
           "bytes": 1085
         },
         {
           "path": "test/cli/lint/conformance/licenses/eslint.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/eslint.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/eslint.txt",
           "sha256": "3b6be04f862a077a4b97929dbf247299360824d9365f8603c263769303ace18c",
           "bytes": 1094
         },
         {
           "path": "test/cli/lint/conformance/licenses/glob.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/glob.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/glob.txt",
           "sha256": "6236fa0b88a4a0cce3dda0367979491b2052b3c8d6b1c10b3668de083e86a7f0",
           "bytes": 976
         },
         {
           "path": "test/cli/lint/conformance/licenses/lodash.isarray.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/lodash.isarray.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/lodash.isarray.txt",
           "sha256": "25a399d4a42f419445101092a1fc3f9b4bfe06d614f84128222d79e3a2105fe7",
           "bytes": 1233
         },
         {
           "path": "test/cli/lint/conformance/licenses/lodash.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/lodash.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/lodash.txt",
           "sha256": "f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc",
           "bytes": 1952
         },
         {
           "path": "test/cli/lint/conformance/licenses/oxc.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/oxc.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/oxc.txt",
           "sha256": "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3",
           "bytes": 1119
         },
         {
           "path": "test/cli/lint/conformance/licenses/prettier.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/prettier.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/prettier.txt",
           "sha256": "b0f2417199889f1c0d28ec4e0244eacf1a15de5819d61f641dd7d8f45153ac9c",
           "bytes": 1065
         },
         {
           "path": "test/cli/lint/conformance/licenses/redux.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/redux.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/redux.txt",
           "sha256": "f2da73c752c6b87624755edacf927cbd915fa76555d383e74494bad4a5155ab3",
           "bytes": 1086
         },
         {
           "path": "test/cli/lint/conformance/licenses/tsgolint.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/tsgolint.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/tsgolint.txt",
           "sha256": "c211cc5336d2d47f21322aca35c8149699de621edc447294b617048d05a745ce",
           "bytes": 1163
         },
         {
           "path": "test/cli/lint/conformance/licenses/typescript-eslint.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/typescript-eslint.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/typescript-eslint.txt",
           "sha256": "2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0",
           "bytes": 1097
         },
         {
           "path": "test/cli/lint/conformance/licenses/undici-types.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/undici-types.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/undici-types.txt",
           "sha256": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27",
           "bytes": 1090
         },
         {
           "path": "test/cli/lint/conformance/licenses/yargs.txt",
-          "url": "https://raw.githubusercontent.com/oven-sh/bun/835db4a3fcb81f76d89aacc6e519953a22c5e296/test/cli/lint/conformance/licenses/yargs.txt",
+          "url": "https://raw.githubusercontent.com/oven-sh/bun/9749a871ac9f4fec0bc51eea60116890314e5e37/test/cli/lint/conformance/licenses/yargs.txt",
           "sha256": "2f1a503bfab84b3ba7393627308b3274501e459e3b5185bbb56bbf16cb1602d4",
           "bytes": 1146
         }

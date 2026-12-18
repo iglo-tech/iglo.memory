@@ -194,7 +194,7 @@ const depPin = async (file: string) => {
 };
 
 const webkitPin = await read('scripts/build/deps/webkit.ts');
-if (!webkitPin.includes(`export const WEBKIT_VERSION = "${bun.webkit}";`))
+if (!webkitPin.includes(`export const WEBKIT_VERSION = "autobuild-${bun.webkit}";`))
   throw new Error(`Bun ${bun.version} does not pin WebKit ${bun.webkit}`);
 const components: LicensedComponent[] = [];
 

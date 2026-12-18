@@ -80,12 +80,12 @@ reviewer:
   Both release jobs use this path. Docker QA runs the resulting CLI offline.
   There is no separate container build. Keep the native lock addon embedded.
 - Development stays on Bun 1.5.0. The build pins npm
-  `bun@1.4.5-canary.20261215.1` (runtime `1.5.0-canary.1+835db4a3f`) for
+  `bun@1.5.0` (runtime `1.5.0+9749a871a`) for
   experimental `build --compile --aot`. Older Bun can silently ignore the flag.
   Keep the help check and verify the compiler reports a build ID.
-  Never float the canary or fall back to ordinary compilation.
+  Never float the compiler version or fall back to ordinary compilation.
 - To update the compiler, follow docs/third-party.md, regenerate the license
   manifest, then run `sh scripts/package.sh` and
   `sh scripts/qa-install.sh dist/release`. Packaging checks
   `BUN_BE_BUN=1 dist/iglo.memory --revision` against the notices since
-  `--version` drops the canary suffix. A relinked IGLO_MEMORY_BUN must support AOT.
+  `--version` drops the commit suffix. A relinked IGLO_MEMORY_BUN must support AOT.

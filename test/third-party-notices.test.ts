@@ -70,7 +70,7 @@ test('Bun runtime notice names the pinned sources and refuses a different WebKit
   const texts = Object.fromEntries(
     Object.keys(bunSources).map((key) => [key, `<${key}>`]),
   ) as Record<keyof typeof bunSources, string>;
-  texts.webkitPin = `export const WEBKIT_VERSION = "${bun.webkit}";`;
+  texts.webkitPin = `export const WEBKIT_VERSION = "autobuild-${bun.webkit}";`;
   const notice = bunRuntimeNotice(texts);
   for (const expected of [
     `Bun runtime ${bun.version}`,
