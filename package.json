@@ -7,8 +7,8 @@
   "scripts": {
     "tokenizers": "bun scripts/tokenizer-assets.ts",
     "lint": "oxlint --deny-warnings src test scripts",
-    "format": "oxfmt --write .",
-    "format:check": "oxfmt --check .",
+    "format": "bun fmt --no-script .",
+    "format:check": "bun fmt --no-script --check .",
     "test": "sh scripts/check.sh",
     "build": "sh scripts/build.sh",
     "qa": "sh scripts/build.sh && python3 scripts/qa-terminal.py"
@@ -20,7 +20,6 @@
   "devDependencies": {
     "@types/bun": "1.4.1",
     "node-api-headers": "1.9.0",
-    "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "typescript": "7.0.2"
   },

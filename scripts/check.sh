@@ -34,7 +34,7 @@ cd "$root"
 npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" scripts/tokenizer-assets.ts
 sh scripts/native.sh
 node_modules/.bin/oxlint --deny-warnings src test scripts
-node_modules/.bin/oxfmt --check .
+npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" fmt --no-script --check .
 
 # Test temp files go to a private RAM-disk directory on Linux when /dev/shm is
 # writable with room to spare (peak use is a few MB, see docs/decisions.md,
@@ -91,4 +91,4 @@ if [ -n "$changed" ]; then set -- "--changed=$changed" --pass-with-no-tests; fi
 for file in $serial; do set -- "$@" "./$file"; done
 run_tests "$@"
 
-npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" node_modules/typescript/bin/tsc --project tsconfig.json
+npx --yes bun@1.5.0 --no-env-file --no-install --config="$config" check --no-script --project tsconfig.json
