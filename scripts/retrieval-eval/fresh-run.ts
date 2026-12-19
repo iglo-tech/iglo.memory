@@ -1293,10 +1293,7 @@ export async function pinProduct(
   freeze.systems.proposal.build = await readPin(repository);
   validateFreshFreeze(freeze, profile);
   await Bun.write(freezePath, JSON.stringify(freeze, null, 2) + '\n');
-  const format = await spawn(
-    [join(repository, 'node_modules/.bin/oxfmt'), '--write', freezePath],
-    repository,
-  );
+  const format = await spawn([process.execPath, 'fmt', '--no-script', freezePath], repository);
   check(format.code === 0, 'Formatting the freeze failed');
   const after = hash(await Bun.file(freezePath).bytes());
   for (const path of [contractPath, docPath]) {
