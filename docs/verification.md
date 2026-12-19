@@ -24,7 +24,7 @@ npx --yes bun@1.5.0 --no-env-file --no-install --config=/dev/null scripts/qa-cli
 ```
 
 `check.sh` builds the native binding, runs the tests and checks TypeScript.
-It also enforces oxlint and oxfmt. For faster feedback while editing:
+It also enforces oxlint and `bun fmt`. For faster feedback while editing:
 
 ```sh
 bun run lint

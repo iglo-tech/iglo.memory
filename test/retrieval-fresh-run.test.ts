@@ -361,7 +361,7 @@ for (const profile of Object.values(PROFILES)) {
       after.systems.proposal.build = frozen.systems.proposal.build;
       expect(after).toEqual(frozen);
       const formatted = Bun.spawnSync(
-        [join(repo, 'node_modules/.bin/oxfmt'), '--check', profile.freeze],
+        [process.execPath, 'fmt', '--no-script', '--check', profile.freeze],
         { cwd: repo },
       );
       expect(formatted.exitCode).toBe(0);

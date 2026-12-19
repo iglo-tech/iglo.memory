@@ -717,7 +717,7 @@ const result: RuntimeLicenses = {
   components,
 };
 await Bun.write(output, JSON.stringify(result, null, 2) + '\n');
-await run([join(root, 'node_modules/.bin/oxfmt'), '--write', output], root);
+await run([process.execPath, 'fmt', '--no-script', output], root);
 console.log(
   `${components.length} components, ${components.reduce((n, c) => n + c.files.length, 0)} files -> ${output}`,
 );
