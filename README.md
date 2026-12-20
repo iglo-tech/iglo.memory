@@ -1,4 +1,4 @@
-# iglo.memory
+# <img src="assets/mark.svg" width="36" height="36" align="center" alt=""> iglo.memory
 
 Project memory for coding agents. Agents write it, agents read it.
 
