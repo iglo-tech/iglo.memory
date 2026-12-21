@@ -42,6 +42,16 @@
   every store write whole (`atomicWrite`: temporary file, then rename) and
   every reader tolerant of a file that vanishes (`ENOENT` is absent, never
   invalid), or concurrent searches break.
+- The JSON output is not a frozen contract: change it when that makes the tool
+  more useful to agents. Additive fields keep `responseVersion`; removing,
+  renaming or redefining a field bumps it. Keep error codes stable, and update
+  `docs/how-it-works.md` and `docs/agent-skill/` in the same change.
+- Report evaluation and provider costs as billed (`usage.cost`), never as cap
+  reservations. Label estimates and key-usage deltas as such
+  (docs/evaluation/paid-call-cost.md, "How cost is measured").
+- Private evaluation corpora stay outside the repository. Never put their
+  content, quotes, queries or labels in commits, PRs or issues; describe one
+  only as a private corpus with its size, and give aggregate results.
 - Keep durable decisions and reproduction instructions in `docs/`. Keep run
   logs and task state outside tracked project files; do not commit `.ai/work`.
 
@@ -57,6 +67,10 @@ reviewer:
    CI). `scripts/verify --changed` is a faster gate for iteration only. Cross-compile the
    darwin/linux binaries locally if needed. Never push a branch or
    open/update a PR to find out whether something passes.
+   In CI, tests run on macOS only in the release workflow, so a failure there
+   usually shows up only after tagging. In tests that touch file names, encodings, symlinks,
+   permissions, sockets or proxies, use what also works on macOS or skip with
+   `test.skipIf(process.platform === 'darwin')`.
 2. Push only code that is already green locally, with one push per PR whenever
    possible. No WIP pushes, no fixup pushes, no "let's see what CI says".
 3. Workflow triggers stay narrow. "Check and build" runs on `pull_request` and
