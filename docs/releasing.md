@@ -76,6 +76,9 @@ requests. Run checks and builds locally before tagging (see `AGENTS.md`, "CI").
 
 ## Cutting a release
 
+Release each user-facing improvement once it lands on `main`; do not batch
+changes toward 1.0.
+
 1. Open a PR that sets `"version"` in `package.json` (for example `0.2.0`) and
    adds `docs/release-notes/v0.2.0.md` (optional, but keep it short: what to
    install, platforms, caveats). Run `scripts/verify` locally before the one
