@@ -44,6 +44,8 @@ export async function pooled<T, R>(items: T[], work: (item: T) => Promise<R>): P
 /** The text of a completed, unrefused answer by `model`; throws on any other response. */
 export function chatText(body: unknown, model: string): string {
   const root = object(body);
+  // The transport retries a 200 reply that carries an error; it must not be cached first.
+  check(root.error === undefined || root.error === null, 'The provider returned an error');
   check(root.model === model, `Answered by ${String(root.model)}, not ${model}`);
   check(Array.isArray(root.choices) && root.choices.length === 1, 'Expected one choice');
   const choice = object(root.choices[0]);
@@ -98,7 +100,8 @@ export async function runChats<T>(
       }
     },
   );
-  const models = [...new Set(jobs.map((job) => job.payload.model))];
+  const uncached = jobs.filter((job) => cache.lookup(URL, job.payload) === undefined);
+  const models = [...new Set(uncached.map((job) => job.payload.model))];
   const prices =
     options.prices ?? (await currentPrices({ embedding: [], chat: models, rerank: [] }));
   const preflight = chatPreflight(jobs, cache, prices);

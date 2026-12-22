@@ -10,11 +10,16 @@
  */
 import { join } from 'node:path';
 import { labelPage } from '@/scripts/retrieval-eval/answer-label-page';
+import { ARMS, READER_MODEL, readerVersion } from '@/scripts/retrieval-eval/answer-reader';
 import {
   allowedVerdicts,
+  answersHash,
   isAccurate,
+  isNotInNotes,
+  SCORER_MODEL,
+  scorerVersion,
   VERDICTS,
-  type Score,
+  type ScoreFile,
   type Verdict,
 } from '@/scripts/retrieval-eval/answer-scoring';
 import { check, hash, object } from '@/scripts/retrieval-eval/corpus';
@@ -34,13 +39,17 @@ export type Labels = {
   kind: 'human-labels';
   set: string;
   labeller: Labeller;
+  /** Only in consensus labels: `labelsFingerprint` of the A and B labels they settle. */
+  settles?: string;
   labels: Record<string, { verdict: Verdict; referenceDoubtful: boolean }>;
 };
 /** The thresholds of the N2 specification (docs/roadmap-after-1.0.md). */
 export const MINIMUM_KAPPA = 0.8;
 export const MAXIMUM_ARM_DIFFERENCE = 3;
 
-export const labelSetHash = (items: LabelItem[]) => hash(JSON.stringify(items));
+export const labelsFingerprint = (a: Labels, b: Labels) =>
+  hash(JSON.stringify([a, b].map(({ labels }) => Object.entries(labels).toSorted(byId))));
+const byId = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 : 1);
 
 /**
  * Cohen's kappa of two raters over the same items: observed agreement
@@ -62,7 +71,7 @@ export function cohensKappa(pairs: readonly (readonly [string, string])[]): numb
 export function parseSet(value: unknown): LabelSet {
   const set = value as LabelSet;
   check(object(value).version === 1 && Array.isArray(set.items), 'Invalid label set');
-  check(set.hash === labelSetHash(set.items), 'The label set does not match its hash');
+  check(set.hash === answersHash(set.items), 'The label set does not match its hash');
   check(new Set(set.items.map((i) => i.id)).size === set.items.length, 'Duplicate item IDs');
   return set;
 }
@@ -86,6 +95,59 @@ export function parseLabels(value: unknown, set: LabelSet, labeller: Labeller): 
   }
   return value as Labels;
 }
+
+/** Rejects scores of other answers, by another scorer version, or incomplete ones. */
+export function parseScores(value: unknown, set: LabelSet): ScoreFile {
+  const file = value as ScoreFile;
+  check(object(value).version === 1 && object(file.scores), 'Invalid score file');
+  check(file.set === set.hash, 'These scores are for another label set');
+  check(
+    file.scorer.model === SCORER_MODEL && file.scorer.version === scorerVersion(),
+    'These scores are from another version of the scorer',
+  );
+  check(
+    Object.keys(file.scores).length === set.items.length && !file.failures.length,
+    'The scorer has not scored exactly the items of this set',
+  );
+  for (const item of set.items) {
+    const score = file.scores[item.id];
+    check(score, `The scorer has no verdict for ${item.id}`);
+    check(
+      allowedVerdicts(item.reference).includes(score.verdict) &&
+        score.by === (isNotInNotes(item.answer) ? 'phrase' : 'model'),
+      `Invalid score for ${item.id}`,
+    );
+  }
+  return file;
+}
+
+/** Requires the current reader, and one answer per question and arm, each to that question. */
+export function parseKey(value: unknown, set: LabelSet): LabelKey {
+  const key = value as LabelKey;
+  check(object(value).version === 1 && Array.isArray(key.answers), 'Invalid key');
+  check(key.set === set.hash, 'The key is for another label set');
+  check(
+    key.reader.model === READER_MODEL && key.reader.version === readerVersion(),
+    'The key is for another version of the reader',
+  );
+  const items = new Map(set.items.map((item) => [item.id, item]));
+  for (const [question, rows] of Map.groupBy(key.answers, (row) => row.question)) {
+    check(
+      rows.length === ARMS.length && ARMS.every((arm) => rows.some((row) => row.arm === arm)),
+      `The key needs one answer per arm for ${question}`,
+    );
+    check(
+      new Set(rows.map((row) => items.get(row.item)?.question)).size === 1,
+      `The key mixes questions under ${question}`,
+    );
+  }
+  check(
+    key.answers.every((row) => items.has(row.item)) &&
+      new Set(key.answers.map((row) => row.item)).size === items.size,
+    'The key and the label set hold different items',
+  );
+  return key;
+}
 function complete(labels: Labels, ids: string[]) {
   const missing = ids.filter((id) => !labels.labels[id]);
   check(!missing.length, `${labels.labeller} has no label for ${missing.join(', ')}`);
@@ -101,33 +163,25 @@ export function disagreements(set: LabelSet, a: Labels, b: Labels) {
 export function calibrate(
   set: LabelSet,
   key: LabelKey,
-  scores: Record<string, Score>,
+  { scores }: Pick<ScoreFile, 'scores'>,
   a: Labels,
   b: Labels,
   consensus?: Labels,
 ) {
-  check(key.set === set.hash, 'The key is for another label set');
   const split = disagreements(set, a, b).map((item) => item.id);
   if (split.length) {
     check(consensus, `A and B disagree on ${split.join(', ')}; pass their consensus labels`);
+    check(
+      consensus.settles === labelsFingerprint(a, b),
+      'The consensus labels settle other versions of the A and B labels',
+    );
     complete(consensus, split);
   }
   const items = new Map(set.items.map((item) => [item.id, item]));
-  check(
-    key.answers.every((row) => items.has(row.item)) &&
-      new Set(key.answers.map((row) => row.item)).size === items.size,
-    'The key and the label set hold different items',
-  );
-  const unscored = set.items.filter((item) => !scores[item.id]).map((item) => item.id);
-  check(!unscored.length, `The scorer has no verdict for ${unscored.join(', ')}`);
   const rows = key.answers.map((row) => {
     const { reference } = items.get(row.item)!;
     const human = (split.includes(row.item) ? consensus! : a).labels[row.item]!.verdict;
     const score = scores[row.item]!;
-    check(
-      allowedVerdicts(reference).includes(score.verdict),
-      `The scorer's verdict for ${row.item} is not allowed`,
-    );
     return {
       ...row,
       human,
@@ -222,15 +276,16 @@ if (import.meta.main) {
               ...item,
               earlier: { A: a.labels[item.id]!.verdict, B: b.labels[item.id]!.verdict },
             })),
+            labelsFingerprint(a, b),
           ),
         );
       console.log(JSON.stringify({ disagreements: split.length }));
     } else {
       check(command === 'report', 'Usage: see the header of this file');
-      const key = (await read(join(directory, 'key.json'))) as LabelKey;
-      const scores = object(await read(join(directory, 'scores.json'))).scores;
+      const key = parseKey(await read(join(directory, 'key.json')), set);
+      const scores = parseScores(await read(join(directory, 'scores.json')), set);
       const consensus = last ? parseLabels(await read(last), set, 'consensus') : undefined;
-      const report = calibrate(set, key, scores as Record<string, Score>, a, b, consensus);
+      const report = calibrate(set, key, scores, a, b, consensus);
       console.log(JSON.stringify(report, null, 2));
       if (!report.adoptable) process.exitCode = 1;
     }

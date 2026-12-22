@@ -21,7 +21,7 @@ const consensus = data.items.some((item) => item.earlier);
 let who = consensus ? 'consensus' : null;
 let labels = {};
 let at = 0;
-const storageKey = () => 'answer-labels/' + data.set + '/' + who;
+const storageKey = () => 'answer-labels/' + data.set + '/' + who + (consensus ? '/' + data.settles : '');
 const read = () => { try { return JSON.parse(localStorage.getItem(storageKey())) || {}; } catch { return {}; } };
 const keep = () => { try { localStorage.setItem(storageKey(), JSON.stringify(labels)); } catch { $('warning').hidden = false; } };
 const done = () => data.items.filter((item) => labels[item.id]).length;
@@ -74,14 +74,14 @@ $('doubt').onchange = () => {
   keep();
 };
 $('save').onclick = () => {
-  const file = { version: 1, kind: 'human-labels', set: data.set, labeller: who, labels };
+  const file = { version: 1, kind: 'human-labels', set: data.set, labeller: who, settles: data.settles, labels };
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\\n'], { type: 'application/json' }));
   link.download = 'labels-' + who + '.json';
   link.click();
 };
 document.onkeydown = (event) => {
-  if ($('work').hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  if ($('work').hidden || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   const verdict = { 1: 'correct', 2: 'incorrect', 3: 'abstained' }[event.key];
   if (verdict) choose(verdict);
   else if (event.key === 'ArrowLeft') move(-1);
@@ -105,10 +105,12 @@ li { margin: .3rem 0; }
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function labelPage(set: string, items: PageItem[]) {
+/** `settles`: the fingerprint of the two label files whose disagreements the page is for. */
+export function labelPage(set: string, items: PageItem[], settles?: string) {
   // `<` is the only character that could end the script element early.
   const data = JSON.stringify({
     set,
+    settles,
     items: items.map(({ id, question, reference, answer, earlier }) => ({
       id,
       question,
@@ -129,7 +131,11 @@ export function labelPage(set: string, items: PageItem[]) {
 <summary>How to label</summary>
 <ul>
 ${GUIDELINES.map((line) => `<li>${escape(line)}</li>`).join('\n')}
-<li>Work alone: do not discuss an item, look up who wrote an answer or ask an AI model.</li>
+${
+  items.some((item) => item.earlier)
+    ? '<li>A and B labelled these items differently. Settle each one together, without asking an AI model.</li>'
+    : '<li>The questions and answers are in Polish and English, so you need to read both.</li>\n<li>Work alone: do not discuss an item, look up who wrote an answer or ask an AI model.</li>'
+}
 <li>If you think the reference is wrong, label against it anyway and tick the box.</li>
 </ul>
 </details>

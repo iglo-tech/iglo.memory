@@ -3,8 +3,10 @@ import {
   calibrate,
   cohensKappa,
   disagreements,
-  labelSetHash,
+  labelsFingerprint,
+  parseKey,
   parseLabels,
+  parseScores,
   parseSet,
   type LabelItem,
   type LabelKey,
@@ -12,21 +14,10 @@ import {
   type Labels,
 } from '@/scripts/retrieval-eval/answer-calibration';
 import { labelPage } from '@/scripts/retrieval-eval/answer-label-page';
-import {
-  ARMS,
-  blind,
-  READER_MODEL,
-  readerVersion,
-  readReferences,
-} from '@/scripts/retrieval-eval/answer-pilot';
+import { blind, readReferences } from '@/scripts/retrieval-eval/answer-pilot';
+import { ARMS } from '@/scripts/retrieval-eval/answer-reader';
 import { calibrationQuestions, readSets } from '@/scripts/retrieval-eval/answer-questions';
-import {
-  isNotInNotes,
-  SCORER_MODEL,
-  scorerVersion,
-  type Score,
-  type Verdict,
-} from '@/scripts/retrieval-eval/answer-scoring';
+import { answersHash, type Score, type Verdict } from '@/scripts/retrieval-eval/answer-scoring';
 
 const FOLDER = 'docs/evaluation/answer-scoring';
 const repeat = (count: number, a: string, b: string) =>
@@ -67,7 +58,7 @@ function example(n: number) {
     reference: i % 4 === 3 ? 'NOT IN NOTES' : 'Paris',
     answer: `answer ${i}`,
   }));
-  const set = { version: 1 as const, hash: labelSetHash(items), items };
+  const set = { version: 1 as const, hash: answersHash(items), items };
   const key: LabelKey = {
     version: 1,
     set: set.hash,
@@ -94,10 +85,11 @@ function example(n: number) {
       ]),
     ),
   });
-  const scores = (change: Record<string, Verdict> = {}): Record<string, Score> =>
-    Object.fromEntries(
+  const scores = (change: Record<string, Verdict> = {}): { scores: Record<string, Score> } => ({
+    scores: Object.fromEntries(
       items.map((item, i) => [item.id, { verdict: change[item.id] ?? truth(i), by: 'model' }]),
-    );
+    ),
+  });
   return { set, key, labels, scores };
 }
 
@@ -146,12 +138,16 @@ test('disagreements between the two people need their consensus', () => {
   expect(() => calibrate(set, key, scores(), a, b)).toThrow('a1');
   const consensus: Labels = {
     ...labels('consensus'),
+    settles: labelsFingerprint(a, b),
     labels: { a1: { verdict: 'incorrect', referenceDoubtful: true } },
   };
   expect(calibrate(set, key, scores(), a, b, consensus)).toMatchObject({
     scorerDisagreements: ['a1'],
     referencesDoubted: ['a1'],
   });
+  // B changes a label later: the old consensus settled something else.
+  const later = labels('B', { a1: 'abstained' });
+  expect(() => calibrate(set, key, scores(), a, later, consensus)).toThrow('other versions');
 });
 
 test('labels are checked against the set they were made for', () => {
@@ -165,9 +161,6 @@ test('labels are checked against the set they were made for', () => {
   const partial = labels('B');
   delete partial.labels.a2;
   expect(() => calibrate(set, key, scores(), labels('A'), partial)).toThrow('a2');
-  const unscored = scores();
-  delete unscored.a5;
-  expect(() => calibrate(set, key, unscored, labels('A'), labels('B'))).toThrow('a5');
   expect(() => parseSet({ ...set, hash: 'x' })).toThrow('hash');
 });
 
@@ -191,23 +184,46 @@ test('the page cannot be broken by an answer and passes on only what people may 
   const page = labelPage('hash', [Object.assign({ arm: 'secret-arm' }, item)]);
   expect(page.match(/<\/script>/g)).toHaveLength(2);
   expect(page).not.toContain('secret-arm');
+  expect(page).toContain('Work alone');
+  const earlier = { A: 'correct', B: 'incorrect' } as const;
+  expect(labelPage('hash', [{ ...item, earlier }], 'labels')).not.toContain('Work alone');
   const data = page.match(/id="data">(.*)<\/script>/)![1]!;
   expect(JSON.parse(data).items[0].answer).toBe(item.answer);
+});
+
+test('scores and a key that do not belong to the set are refused', async () => {
+  const read = (name: string) => Bun.file(`${FOLDER}/${name}`).json();
+  const set = parseSet(await read('set.json'));
+  const scores = await read('scores.json');
+  const key: LabelKey = await read('key.json');
+  const [first, ...others] = key.answers;
+
+  expect(() => parseScores({ ...scores, set: 'x' }, set)).toThrow('another label set');
+  const old = { ...scores.scorer, version: 'x' };
+  expect(() => parseScores({ ...scores, scorer: old }, set)).toThrow('another version');
+  const { [set.items[0]!.id]: _, ...missing } = scores.scores;
+  expect(() => parseScores({ ...scores, scores: missing }, set)).toThrow('exactly');
+
+  expect(() => parseKey({ ...key, set: 'x' }, set)).toThrow('another label set');
+  expect(() => parseKey({ ...key, reader: { model: 'x' } }, set)).toThrow('another version');
+  expect(() => parseKey({ ...key, answers: others }, set)).toThrow('one answer per arm');
+  const repeated = [...key.answers, ...Array.from({ length: 33 }, () => first!)];
+  expect(() => parseKey({ ...key, answers: repeated }, set)).toThrow('one answer per arm');
+  const other = others.find((row) => row.question !== first!.question)!;
+  const mixed = [{ ...first!, item: other.item }, ...others];
+  expect(() => parseKey({ ...key, answers: mixed }, set)).toThrow('mixes questions');
 });
 
 test('the committed set is complete, blinded and current', async () => {
   const read = (name: string) => Bun.file(`${FOLDER}/${name}`).json();
   const set = parseSet(await read('set.json'));
-  const key = (await read('key.json')) as LabelKey;
-  const scored = await read('scores.json');
+  // Both throw when the reader, the scorer or a prompt has changed: that needs a new pilot and labels.
+  const key = parseKey(await read('key.json'), set);
+  parseScores(await read('scores.json'), set);
   const questions = calibrationQuestions(await readSets('.'));
   const references = await readReferences(`${FOLDER}/references.jsonl`, questions);
   const items = new Map(set.items.map((item) => [item.id, item]));
 
-  // A change of the reader, the scorer or a prompt needs a new pilot and new labels.
-  expect(key.reader).toEqual({ model: READER_MODEL, version: readerVersion() });
-  expect(scored.scorer).toEqual({ model: SCORER_MODEL, version: scorerVersion() });
-  expect(key.set).toBe(set.hash);
   expect(key.answers.map((row) => `${row.question}/${row.arm}`).toSorted()).toEqual(
     questions.flatMap((q) => ARMS.map((arm) => `${q.id}/${arm}`)).toSorted(),
   );
@@ -218,11 +234,8 @@ test('the committed set is complete, blinded and current', async () => {
       reference: references.get(question.id)!,
     });
   }
-  expect(Object.keys(scored.scores).toSorted()).toEqual([...items.keys()].toSorted());
-  for (const item of set.items) {
+  for (const item of set.items)
     expect(Object.keys(item).toSorted()).toEqual(['answer', 'id', 'question', 'reference']);
-    expect(scored.scores[item.id].by).toBe(isNotInNotes(item.answer) ? 'phrase' : 'model');
-  }
   // The formatter rewraps the committed page, so compare its items and its rules.
   const parts = (page: string) => ({
     data: JSON.parse(page.match(/id="data">([^]*?)<\/script>/)![1]!),

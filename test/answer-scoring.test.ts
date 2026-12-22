@@ -12,7 +12,7 @@ import {
   scoreAnswers,
   scorerRequest,
 } from '@/scripts/retrieval-eval/answer-scoring';
-import { READER_MODEL } from '@/scripts/retrieval-eval/answer-pilot';
+import { READER_MODEL } from '@/scripts/retrieval-eval/answer-reader';
 
 const folders: string[] = [];
 afterEach(() => {
@@ -144,6 +144,37 @@ test('verdicts are cached; an invalid response is a failure and is asked again',
   expect(cached.preflight).toMatchObject({ cachedCalls: 1, estimatedUsd: 0 });
   expect(cached.billed).toMatchObject({ usd: 0, paidCalls: 0, cachedCalls: 1 });
   expect(sent).toHaveLength(2);
+});
+
+test('a 200 reply that carries an error is retried, never cached', async () => {
+  const error = { ...verdict('correct'), error: { code: 503, message: 'overloaded' } };
+  const { sent, options } = provider([error, verdict('correct')]);
+  const inputs = [{ id: 'x', question: 'Capital?', reference: 'Paris', answer: 'Paris!' }];
+  expect((await scoreAnswers(inputs, options)).scores).toEqual({
+    x: { verdict: 'correct', by: 'model' },
+  });
+  expect(sent).toHaveLength(2);
+});
+
+test('a fully cached run needs neither a key nor prices', async () => {
+  const { options } = provider([verdict('correct')]);
+  const inputs = [{ id: 'x', question: 'Capital?', reference: 'Paris', answer: 'Paris!' }];
+  await scoreAnswers(inputs, options);
+  const { directory, request, capUsd } = options;
+  const key = () => {
+    throw new Error('No key');
+  };
+  expect((await scoreAnswers(inputs, { directory, request, capUsd, key })).scores).toEqual({
+    x: { verdict: 'correct', by: 'model' },
+  });
+});
+
+test('every string is a usable ID, and an empty one is refused', async () => {
+  const { options } = provider([]);
+  const input = { question: 'Capital?', reference: 'Paris', answer: 'NOT IN NOTES' };
+  const { scores } = await scoreAnswers([{ id: '__proto__', ...input }], options);
+  expect(Object.keys(scores)).toEqual(['__proto__']);
+  await expect(scoreAnswers([{ id: '', ...input }], options)).rejects.toThrow('needs');
 });
 
 test('nothing is sent when the estimate is over the cap', async () => {

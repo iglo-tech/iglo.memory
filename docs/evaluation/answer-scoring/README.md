@@ -44,11 +44,13 @@ two arms gave the same answer to a question, it is labelled once, so people see
 **94 items**. The answers are shuffled and carry no arm.
 
 Billed on 2026-12-22, from `usage.cost`: $0.2137 for the reader, $0.0068 for 34
-searches, $0.0028 to prepare fastify and uv, and $0.0055 to score the 94 items.
-Another 18 embedding requests
-(hedged or timed out) returned no bill, so their cost is unknown; so is that of
-two searches that failed and were repeated. The verdicts are in `scores.json`,
-and mean nothing until the calibration is done.
+searches, $0.0028 to prepare fastify and uv, and $0.0170 for scoring. Scoring
+all items costs about $0.0056; it ran three times because the rules and
+references changed after review, plus six single calls. `billed` in
+`scores.json` covers only the last run, where most calls came from the cache.
+Another 18 embedding requests (hedged or timed out) returned no bill, so their
+cost is unknown; so is that of two searches that failed and were repeated. The
+verdicts in `scores.json` mean nothing until the calibration is done.
 
 | File                                 | Content                                                   |
 | ------------------------------------ | --------------------------------------------------------- |
@@ -58,11 +60,16 @@ and mean nothing until the calibration is done.
 | [key.json](key.json)                 | The arm and slice behind each item. **Not for labellers** |
 | [scores.json](scores.json)           | The scorer's verdicts. **Not for labellers**              |
 
-An agent wrote the references from the reviewed evidence labels, and agents
-reviewed them. No person has checked them yet, so the page has a box for a
-reference that looks wrong. `report` lists those items.
+An agent wrote the references from the reviewed evidence labels, and other
+agents checked them. Each holds only what its question asks for, because an
+answer must state every fact in the reference. No person has checked them yet,
+so the page has a box for a reference that looks wrong. `report` lists those
+items.
 
 ## What the two people do
+
+Both need to read Polish and English: half of the questions are about the mostly
+Polish notes.
 
 1. Each person opens `label.html` in a browser (download it; it works offline),
    picks labeller A or B, and labels every item. The rules are on the page, and
@@ -86,6 +93,11 @@ reference that looks wrong. `report` lists those items.
      docs/evaluation/answer-scoring labels-A.json labels-B.json labels-consensus.json
    ```
 
+If either person ticked "The reference looks wrong" (`referencesDoubted` in the
+report), check that reference against the notes. When it is wrong, do not adopt
+the scorer on these labels: correct the reference, make the set again, score it
+again and label it again.
+
 Labels made by a model are not human labels, and must never be saved as such.
 
 ## Thresholds
@@ -107,10 +119,24 @@ longer matches them.
 
 ## Making the set again
 
-Materialize the held-out 3 corpus ([steps](../README.md#corpus-and-reproduction),
-with `corpus-heldout3.json`) and copy the dog-food notes, as in
-[Capture and fit](../dogfood-pl/README.md#capture-and-fit). Prepare each root,
-then:
+In a fresh checkout, first run `bun install --frozen-lockfile`,
+`bun run tokenizers` and `sh scripts/native.sh`. Materialize the held-out 3
+corpus ([steps](../README.md#corpus-and-reproduction), with
+`corpus-heldout3.json`) and copy the dog-food notes, as in
+[Capture and fit](../dogfood-pl/README.md#capture-and-fit). Each of the three
+roots needs its own Git repository and configuration before `prepare`:
+
+```sh
+# Run for each project: fastify, uv and notatki.
+project=fastify root=ROOT
+mkdir -p "$root/.agent/decisions"
+printf '{"project":"%s","embedding":{"model":"qwen/qwen3-embedding-8b"}}\n' "$project" \
+  > "$root/.agent/memory.json"
+git -C "$root" init -q
+(cd "$root" && iglo.memory prepare)
+```
+
+Then, from this repository:
 
 ```sh
 out=docs/evaluation/answer-scoring

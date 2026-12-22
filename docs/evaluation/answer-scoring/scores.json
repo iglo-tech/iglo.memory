@@ -2,12 +2,13 @@
   "version": 1,
   "scorer": {
     "model": "anthropic/claude-haiku-5.5",
-    "version": "c65911c6eafff8b562ca38984b622773f11951c9b7b6899f2ef8b6c58b548a33"
+    "version": "8782da6296e02794836209f0ac0a7bdf593c24b5878a060e12a0f5a7bdac01e2"
   },
+  "set": "fff39842ac5f8b50bf31d9245a7d86a8b8ff60d295843dc1735f5bf9bd70b3b4",
   "billed": {
-    "usd": 0.005486,
-    "paidCalls": 77,
-    "cachedCalls": 0,
+    "usd": 0.000209,
+    "paidCalls": 3,
+    "cachedCalls": 74,
     "unknownCostRequests": 0
   },
   "failures": [],
@@ -29,15 +30,15 @@
       "by": "model"
     },
     "a005": {
-      "verdict": "abstained",
-      "by": "phrase"
+      "verdict": "correct",
+      "by": "model"
     },
     "a006": {
       "verdict": "correct",
       "by": "model"
     },
     "a007": {
-      "verdict": "correct",
+      "verdict": "incorrect",
       "by": "model"
     },
     "a008": {
@@ -49,43 +50,43 @@
       "by": "model"
     },
     "a010": {
-      "verdict": "correct",
-      "by": "model"
-    },
-    "a011": {
-      "verdict": "correct",
-      "by": "model"
-    },
-    "a012": {
       "verdict": "abstained",
       "by": "phrase"
     },
-    "a013": {
+    "a011": {
       "verdict": "incorrect",
       "by": "model"
     },
-    "a014": {
+    "a012": {
       "verdict": "correct",
       "by": "model"
     },
-    "a015": {
+    "a013": {
       "verdict": "correct",
+      "by": "model"
+    },
+    "a014": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a015": {
+      "verdict": "incorrect",
       "by": "model"
     },
     "a016": {
-      "verdict": "abstained",
-      "by": "phrase"
+      "verdict": "correct",
+      "by": "model"
     },
     "a017": {
       "verdict": "correct",
       "by": "model"
     },
     "a018": {
-      "verdict": "correct",
-      "by": "model"
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a019": {
-      "verdict": "correct",
+      "verdict": "incorrect",
       "by": "model"
     },
     "a020": {
@@ -101,56 +102,56 @@
       "by": "model"
     },
     "a023": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a024": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a025": {
-      "verdict": "correct",
+      "verdict": "incorrect",
       "by": "model"
     },
     "a026": {
-      "verdict": "correct",
-      "by": "model"
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a027": {
       "verdict": "correct",
       "by": "model"
     },
     "a028": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a029": {
       "verdict": "abstained",
       "by": "phrase"
     },
-    "a029": {
-      "verdict": "correct",
-      "by": "model"
-    },
     "a030": {
-      "verdict": "correct",
-      "by": "model"
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a031": {
       "verdict": "correct",
       "by": "model"
     },
     "a032": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a033": {
       "verdict": "abstained",
-      "by": "phrase"
+      "by": "model"
     },
     "a034": {
-      "verdict": "abstained",
-      "by": "phrase"
-    },
-    "a035": {
       "verdict": "correct",
       "by": "model"
+    },
+    "a035": {
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a036": {
       "verdict": "correct",
@@ -161,12 +162,12 @@
       "by": "phrase"
     },
     "a038": {
-      "verdict": "abstained",
-      "by": "phrase"
-    },
-    "a039": {
       "verdict": "correct",
       "by": "model"
+    },
+    "a039": {
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a040": {
       "verdict": "correct",
@@ -174,7 +175,7 @@
     },
     "a041": {
       "verdict": "abstained",
-      "by": "phrase"
+      "by": "model"
     },
     "a042": {
       "verdict": "correct",
@@ -189,12 +190,12 @@
       "by": "model"
     },
     "a045": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a046": {
-      "verdict": "correct",
-      "by": "model"
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a047": {
       "verdict": "correct",
@@ -225,20 +226,20 @@
       "by": "model"
     },
     "a054": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a055": {
       "verdict": "correct",
       "by": "model"
     },
-    "a055": {
-      "verdict": "abstained",
-      "by": "phrase"
-    },
     "a056": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a057": {
-      "verdict": "abstained",
-      "by": "phrase"
+      "verdict": "incorrect",
+      "by": "model"
     },
     "a058": {
       "verdict": "correct",
@@ -249,11 +250,11 @@
       "by": "model"
     },
     "a060": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a061": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a062": {
@@ -261,7 +262,7 @@
       "by": "model"
     },
     "a063": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a064": {
@@ -277,11 +278,11 @@
       "by": "model"
     },
     "a067": {
-      "verdict": "abstained",
-      "by": "phrase"
+      "verdict": "correct",
+      "by": "model"
     },
     "a068": {
-      "verdict": "abstained",
+      "verdict": "correct",
       "by": "model"
     },
     "a069": {
@@ -289,7 +290,7 @@
       "by": "model"
     },
     "a070": {
-      "verdict": "incorrect",
+      "verdict": "correct",
       "by": "model"
     },
     "a071": {
@@ -297,28 +298,28 @@
       "by": "phrase"
     },
     "a072": {
-      "verdict": "correct",
-      "by": "model"
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a073": {
       "verdict": "correct",
       "by": "model"
     },
     "a074": {
-      "verdict": "correct",
+      "verdict": "abstained",
       "by": "model"
     },
     "a075": {
-      "verdict": "abstained",
-      "by": "phrase"
-    },
-    "a076": {
       "verdict": "correct",
       "by": "model"
     },
-    "a077": {
+    "a076": {
       "verdict": "abstained",
       "by": "phrase"
+    },
+    "a077": {
+      "verdict": "correct",
+      "by": "model"
     },
     "a078": {
       "verdict": "correct",
@@ -333,15 +334,15 @@
       "by": "model"
     },
     "a081": {
-      "verdict": "correct",
-      "by": "model"
-    },
-    "a082": {
       "verdict": "abstained",
       "by": "model"
     },
-    "a083": {
+    "a082": {
       "verdict": "correct",
+      "by": "model"
+    },
+    "a083": {
+      "verdict": "incorrect",
       "by": "model"
     },
     "a084": {
@@ -353,8 +354,8 @@
       "by": "model"
     },
     "a086": {
-      "verdict": "correct",
-      "by": "model"
+      "verdict": "abstained",
+      "by": "phrase"
     },
     "a087": {
       "verdict": "correct",
@@ -365,20 +366,20 @@
       "by": "model"
     },
     "a089": {
-      "verdict": "abstained",
+      "verdict": "correct",
       "by": "model"
     },
     "a090": {
-      "verdict": "correct",
+      "verdict": "incorrect",
       "by": "model"
     },
     "a091": {
       "verdict": "abstained",
-      "by": "model"
+      "by": "phrase"
     },
     "a092": {
-      "verdict": "abstained",
-      "by": "phrase"
+      "verdict": "correct",
+      "by": "model"
     },
     "a093": {
       "verdict": "correct",

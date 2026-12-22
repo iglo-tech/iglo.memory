@@ -15,6 +15,22 @@ export const NOT_IN_NOTES = 'NOT IN NOTES';
 export const VERDICTS = ['correct', 'incorrect', 'abstained'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 export type ScoredInput = { question: string; reference: string; answer: string };
+/** Identifies the scored answers; a label set's hash is this one. */
+export const answersHash = (answers: ({ id: string } & ScoredInput)[]) =>
+  hash(
+    JSON.stringify(
+      answers.map(({ id, question, reference, answer }) => ({ id, question, reference, answer })),
+    ),
+  );
+export type ScoreFile = {
+  version: 1;
+  scorer: { model: string; version: string };
+  /** `answersHash` of what was scored. */
+  set: string;
+  billed: Awaited<ReturnType<typeof runChats>>['billed'];
+  failures: { id: string; reason: string }[];
+  scores: Record<string, Score>;
+};
 export type Score = {
   verdict: Verdict;
   /** `phrase`: the answer is exactly `NOT IN NOTES`, so no model was asked. */
@@ -25,7 +41,7 @@ export type Score = {
 export const SCORER_MODEL = 'anthropic/claude-haiku-5.5';
 /** The rules that the scorer and the people who label answers both follow. */
 export const GUIDELINES = [
-  'correct: the answer states every fact in the reference, in any wording or language. Extra detail is fine unless it contradicts the reference.',
+  'correct: the answer states or clearly implies every fact in the reference, in any wording or language. When the reference gives alternatives ("or"), one of them is enough. Extra detail is fine unless it contradicts the reference.',
   'incorrect: the answer misses a fact in the reference, contradicts it, or answers something else.',
   'abstained: the answer gives no answer. For example, it says that the notes do not say, that it does not know or cannot tell, or it only asks a question back. An answer that says so but still commits to an answer is not abstained: judge what it commits to.',
   `When the reference is ${NOT_IN_NOTES}, the notes do not answer the question: any answer that commits to one is incorrect.`,
@@ -103,7 +119,7 @@ export async function scoreAnswers(
   check(new Set(inputs.map((i) => i.id)).size === inputs.length, 'Duplicate answer IDs');
   for (const { id, question, reference, answer } of inputs)
     check(
-      [question, reference, answer].every((text) => typeof text === 'string' && text.trim()),
+      [id, question, reference, answer].every((text) => typeof text === 'string' && text.trim()),
       `Answer ${id} needs a question, a reference and an answer`,
     );
   const run = await runChats(
@@ -116,12 +132,13 @@ export async function scoreAnswers(
     },
     options,
   );
-  const scores: Record<string, Score> = {};
-  for (const input of inputs) {
-    const verdict = run.results.get(input.id);
-    if (isNotInNotes(input.answer)) scores[input.id] = { verdict: 'abstained', by: 'phrase' };
-    else if (verdict) scores[input.id] = { verdict, by: 'model' };
-  }
+  const scores: Record<string, Score> = Object.fromEntries(
+    inputs.flatMap(({ id, answer }): [string, Score][] => {
+      if (isNotInNotes(answer)) return [[id, { verdict: 'abstained', by: 'phrase' }]];
+      const verdict = run.results.get(id);
+      return verdict ? [[id, { verdict, by: 'model' }]] : [];
+    }),
+  );
   return { scores, failures: run.failures, preflight: run.preflight, billed: run.billed };
 }
 
@@ -138,16 +155,15 @@ if (import.meta.main) {
   const { scores, failures, billed } = await scoreAnswers(answers, {
     capUsd: flag ? Number(cap) : 0.25,
   });
-  await Bun.write(
-    output,
-    serialize({
-      version: 1,
-      scorer: { model: SCORER_MODEL, version: scorerVersion() },
-      billed,
-      failures,
-      scores,
-    }),
-  );
+  const file: ScoreFile = {
+    version: 1,
+    scorer: { model: SCORER_MODEL, version: scorerVersion() },
+    set: answersHash(answers),
+    billed,
+    failures,
+    scores,
+  };
+  await Bun.write(output, serialize(file));
   const accurate = answers.filter(
     (a) => scores[a.id] && isAccurate(a.reference, scores[a.id]!.verdict),
   ).length;
