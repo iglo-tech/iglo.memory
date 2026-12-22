@@ -45,9 +45,11 @@ model stays.
 N1–N7 (2026-12-10) are for after 1.0.0. They come from a comparison with
 Memorilla and a literature review; [After 1.0.0](#after-100) summarizes them
 and [their specifications](roadmap-after-1.0.md) give the evidence, design and
-gates. The other items are unchanged proposals. Their **What**, **Why** and
-**Source** text records the repository at `16cbe17`; where it no longer holds,
-the item says so.
+gates. The owner decided the open questions of N4, N6 and N7 on 2026-12-22
+([decision](decisions.md#after-100-n4-n6-and-n7-2026-12-22)): N4 is approved
+if N3 shows the gap, N7 is approved, and N6 is not planned now. The items
+other than N1–N7 are unchanged proposals. Their **What**, **Why** and **Source** text
+records the repository at `16cbe17`; where it no longer holds, the item says so.
 
 ## Ranked summary
 
@@ -91,10 +93,10 @@ the item says so.
 |   36 | N1  | End-to-end answer evaluation with four baselines                        | After 1.0 | M      | Proposal                                               |
 |   37 | N2  | Automatic answer scoring against a reference                            | After 1.0 | S–M    | Proposal                                               |
 |   38 | N3  | Synthetic question sets: multi-fact, implicit and near-miss             | After 1.0 | M      | Proposal                                               |
-|   39 | N4  | Compound questions: rerank per part, cover every part                   | After 1.0 | M      | Proposal, _needs decision_; gated on N3                |
+|   39 | N4  | Compound questions: rerank per part, cover every part                   | After 1.0 | M      | Approved, conditional: build only if N3 shows the gap  |
 |   40 | N5  | Scaling profile of startup and search                                   | After 1.0 | S      | Proposal                                               |
-|   41 | N6  | A lower-trust session source next to the agent's notes                  | After 1.0 | M      | Proposal, _needs decision_; gated on N1, N3            |
-|   42 | N7  | A usage signal so agents can prune and merge their notes                | After 1.0 | S–M    | Proposal, _needs decision_                             |
+|   41 | N6  | A lower-trust session source next to the agent's notes                  | After 1.0 | M      | Not now: reconsider after N1 and N3 results            |
+|   42 | N7  | A usage signal so agents can prune and merge their notes                | After 1.0 | S–M    | Approved; not built                                    |
 
 ## Adopt from upstream
 
@@ -973,7 +975,8 @@ review. None of it is scheduled before 1.0.0. Each item has a full
 specification, with its evidence, design, gates and stop conditions, in
 [After 1.0.0: specifications](roadmap-after-1.0.md). N1–N3 change only how
 quality is measured and come first: N4, N6 and N7 each ship only after a
-measured gain on them.
+measured gain on them. The owner decided N4, N6 and N7 on 2026-12-22
+([decision](decisions.md#after-100-n4-n6-and-n7-2026-12-22)).
 
 - **N1. End-to-end answer evaluation with four baselines (M).** A pinned
   reader answers each question closed book, from `search` output, from every
@@ -990,30 +993,39 @@ measured gain on them.
   identifier and near-miss questions, filtered (closed-book answerable
   dropped) and spot-checked by a person. Each frozen set has 6 two-part
   questions, which scored 0.50 on one set and 0.833 on the other.
-- **N4. Compound questions (M, _needs decision_).** Keep the full question
+- **N4. Compound questions (M, approved conditionally).** Keep the full question
   for retrieval; rerank against each part and give each part at least one
   slot. With our embedder, sub-queries hurt first-stage retrieval but help at
   rerank (Stage-Aware Decomposition, NDCG@10 +5.9). Built only if N3 shows a
-  two-part gap.
+  two-part gap, and shipped only within the specification's gates, including
+  p95 latency at most +1 s and p95 cost at most +$0.0005 per search.
 - **N5. Scaling profile (S).** A sweep from 100 to 30,000 passages, with
   median and interquartile range, replacing the README's "about 500 notes"
   with a measured limit.
-- **N6. A lower-trust session source (M, _needs decision_).** The harness
+- **N6. A lower-trust session source (M, not now).** The harness
   writes short structured session records; iglo.memory indexes them as a
   `trust: "session"` source consulted only when the notes abstain or are low
   confidence. Extraction loses facts (LongMemEval, Mem0), but unfiltered
-  experience hurts agents (2505.16067). Conflicts with the PRD §3 "must not"
-  list and the rejected session hooks.
-- **N7. A usage signal (S–M, _needs decision_).** `search` and `get` log
+  experience hurts agents (2505.16067). Not rejected: reconsidered once N1 and
+  N3 have results.
+- **N7. A usage signal (S–M, approved).** `search` and `get` log
   returned, quoted and fetched passage IDs outside the repository;
   `status --usage` lists never-used notes and merge candidates for the agent
-  to act on. Conservative utility pruning helped 3 of 4 agents; aggressive
+  to act on. No question text, no automatic deletion of notes, and an off
+  switch. Conservative utility pruning helped 3 of 4 agents; aggressive
   pruning hurt 2 of 4.
 
 ## Considered and rejected
 
 Each item conflicts with a principle in the PRD, so none should be built unless
 that principle changes.
+
+Three rows are close to items the owner has since decided on
+([decision](decisions.md#after-100-n4-n6-and-n7-2026-12-22)), and stay
+rejected themselves. N4 (approved conditionally) is not agentic multi-query: it
+keeps one retrieval pass and generates no answer. N6 (not now, not rejected)
+leaves session capture to the harness. N7 (approved) stores no question text,
+unlike a cache of rerank scores.
 
 | Candidate                                                 | Seen in                                                                                                                                                                                        | Reason                                                                                                                                                                              |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

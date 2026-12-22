@@ -2756,3 +2756,31 @@ Reproduce: `IGLO_BENCH_FIXTURE=$TMPDIR/fixture IGLO_BENCH_CLI=1
 IGLO_BENCH_INDEX_CACHE=$TMPDIR/bench-cache scripts/benchmark.ts 4096 5` (add
 `IGLO_BENCH_COLD=1` for cold), and the same without
 `IGLO_BENCH_INDEX_CACHE` for the uncached numbers.
+
+## After 1.0.0: N4, N6 and N7 (2026-12-22)
+
+The owner decided the three open questions in the
+[specifications for after 1.0.0](roadmap-after-1.0.md). None of the three is
+built yet.
+
+- **N4, compound questions: approved, conditionally.** One extra model call
+  to split the question and up to three extra rerank calls fit the PRD's "one
+  search workflow" (principle 3): there is still one command, one retrieval
+  pass on the original question and one response format, and no generated
+  answer. Build it only if N3 shows the specified gap between two-part and
+  single-fact questions. Ship it only within the specification's gates,
+  including p95 latency at most +1 s and p95 cost at most +$0.0005 per search.
+- **N6, a lower-trust session source: not now.** It is not rejected.
+  Reconsider it once N1 and N3 have results. It can surface old mistakes as
+  facts, and capturing sessions in the harness is separate work.
+- **N7, a usage signal: approved.** `search` and `get` may write local usage
+  records outside every repository. The records hold no question text,
+  iglo.memory never deletes a note on its own, and `IGLO_MEMORY_CACHE=off`
+  turns the records off. This does not reopen caching rerank results, which
+  would persist queries.
+
+**PRD.** No amendment is needed for these decisions. The PRD's rules on writes
+cover the repository, the index, Markdown and keys, and N7's records are
+outside all of them. N4 is a reading of principle 3, not a change to it. PRD
+amendments record shipped behaviour, so a change that ships N4 or N7 adds its
+own.
