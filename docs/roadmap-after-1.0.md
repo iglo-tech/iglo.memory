@@ -5,6 +5,8 @@ scheduled work. They come from a comparison with
 [Memorilla](https://github.com/snap-stanford/memorilla) (Stanford SNAP,
 [arXiv 2610.21375](https://arxiv.org/abs/2610.21375)) and a literature review.
 Each item is summarized in the [roadmap](roadmap.md#after-100) as N1–N7.
+The owner decided the open questions of N4, N6 and N7 on 2026-12-22
+([decision](decisions.md#after-100-n4-n6-and-n7-2026-12-22)).
 
 Memorilla trains a neural module that compresses a whole document collection
 into 16 memory tokens for a frozen decoder (Qwen3-8B). The decoder answers
@@ -21,15 +23,15 @@ their authors report them. Internal numbers cite the file they come from.
 
 ## Order and dependencies
 
-| ID  | Item                                                        | Depends on | Effort | Needs a decision               |
-| --- | ----------------------------------------------------------- | ---------- | ------ | ------------------------------ |
-| N1  | End-to-end answer evaluation with four baselines            | N2         | M      | No                             |
-| N2  | Automatic answer scoring against a reference                |            | S–M    | No                             |
-| N3  | Synthetic question sets: multi-fact, implicit and near-miss | N2         | M      | No                             |
-| N4  | Compound questions: rerank per part, cover every part       | N3         | M      | Yes: PRD "one search workflow" |
-| N5  | Scaling profile of startup and search                       |            | S      | No                             |
-| N6  | A lower-trust session source next to the agent's notes      | N1, N3     | M      | Yes: PRD §3 "must not" list    |
-| N7  | A usage signal so agents can prune and merge their notes    |            | S–M    | Yes: a write path for `search` |
+| ID  | Item                                                        | Depends on | Effort | Owner decision                      |
+| --- | ----------------------------------------------------------- | ---------- | ------ | ----------------------------------- |
+| N1  | End-to-end answer evaluation with four baselines            | N2         | M      | None needed                         |
+| N2  | Automatic answer scoring against a reference                |            | S–M    | None needed                         |
+| N3  | Synthetic question sets: multi-fact, implicit and near-miss | N2         | M      | None needed                         |
+| N4  | Compound questions: rerank per part, cover every part       | N3         | M      | Approved if N3 shows the gap        |
+| N5  | Scaling profile of startup and search                       |            | S      | None needed                         |
+| N6  | A lower-trust session source next to the agent's notes      | N1, N3     | M      | Not now; reconsider after N1 and N3 |
+| N7  | A usage signal so agents can prune and merge their notes    |            | S–M    | Approved                            |
 
 N1, N2 and N3 change only how quality is measured. They come first because
 N4, N6 and N7 each have to show a measured gain before they ship. Use the
@@ -338,12 +340,13 @@ only for compound questions.
 
 A simple question takes exactly today's path, so its output is unchanged.
 
-### PRD conflict
+### Decision: approved, conditionally (2026-12-22)
 
 The roadmap rejects "LLM answer synthesis or agentic multi-query" as a
 second workflow, under principle 3 of the PRD ("one search workflow"). This design keeps one workflow and one retrieval pass. It adds a
 model call and up to three rerank calls, like the judge (U24) added one. The
-owner decides whether that is within the principle.
+owner decided that this is within the principle. The approval is conditional:
+build N4 only if N3 shows the gap, and ship it only within the gates below.
 
 ### Measurement and gates
 
@@ -471,14 +474,16 @@ iglo.memory changes:
 - `gc` and `status` treat the folder like any source. Retention (for example,
   keep 90 days) is the harness's job.
 
-### PRD conflict
+### Decision: not now (2026-12-22)
 
 PRD §3 says the application must not "automatically summarize
 conversations" or "automatically decide what should become permanent
 knowledge". The roadmap rejects "hooks that capture or summarize sessions".
 With capture in the harness, iglo.memory itself still does neither, and
-session records are not permanent knowledge. Still, the owner must decide
-whether this layer fits the product before any work starts.
+session records are not permanent knowledge. The owner decided not to do this
+now. It is not rejected: reconsider it once N1 and N3 have results. The
+reasons are that it can surface old mistakes as facts, and that capturing
+sessions in the harness is separate work.
 
 ### Measurement and gates
 
@@ -548,12 +553,14 @@ The evidence supports suggestions for the agent, not automatic deletion.
 - Output is a list of candidates with counts. iglo.memory never deletes or
   edits a note. The agent skill explains how to act on the list.
 
-### Decision needed
+### Decision: approved (2026-12-22)
 
 This gives `search` and `get` a write path. It is outside the repository,
 like the derived index cache and the paid-call cache, and stores no question
 text. The roadmap rejected caching rerank results partly because it would
-persist queries. This design does not. The owner decides whether it fits.
+persist queries. This design does not. The owner approved it as
+specified above: local records outside the repository, no question text, no
+automatic deletion of notes, and an off switch.
 
 ### Measurement and gates
 
