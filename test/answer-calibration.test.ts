@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   calibrate,
+  calibrationId,
   cohensKappa,
   disagreements,
   labelsFingerprint,
@@ -76,7 +77,7 @@ function example(n: number) {
   const labels = (labeller: Labeller, change: Record<string, Verdict> = {}): Labels => ({
     version: 1,
     kind: 'human-labels',
-    set: set.hash,
+    calibration: calibrationId(set),
     labeller,
     labels: Object.fromEntries(
       items.map((item, i) => [
@@ -154,7 +155,7 @@ test('labels are checked against the set they were made for', () => {
   const { set, key, labels, scores } = example(4);
   expect(parseLabels(labels('A'), set, 'A')).toEqual(labels('A'));
   expect(() => parseLabels(labels('A'), set, 'B')).toThrow('labels of B');
-  expect(() => parseLabels({ ...labels('A'), set: 'x' }, set, 'A')).toThrow('another');
+  expect(() => parseLabels({ ...labels('A'), calibration: set.hash }, set, 'A')).toThrow('another');
   expect(() => parseLabels({ ...labels('A'), kind: 'model' }, set, 'A')).toThrow('human');
   // a3 is unanswerable, so nothing can be a correct answer to it.
   expect(() => parseLabels(labels('A', { a3: 'correct' }), set, 'A')).toThrow('a3');
@@ -203,12 +204,21 @@ test('scores and a key that do not belong to the set are refused', async () => {
   expect(() => parseScores({ ...scores, scorer: old }, set)).toThrow('another version');
   const { [set.items[0]!.id]: _, ...missing } = scores.scores;
   expect(() => parseScores({ ...scores, scores: missing }, set)).toThrow('exactly');
+  const phrase = Object.keys(scores.scores).find((id) => scores.scores[id].by === 'phrase')!;
+  const impossible = { ...scores.scores, [phrase]: { verdict: 'incorrect', by: 'phrase' } };
+  expect(() => parseScores({ ...scores, scores: impossible }, set)).toThrow(phrase);
 
   expect(() => parseKey({ ...key, set: 'x' }, set)).toThrow('another label set');
   expect(() => parseKey({ ...key, reader: { model: 'x' } }, set)).toThrow('another version');
   expect(() => parseKey({ ...key, answers: others }, set)).toThrow('one answer per arm');
   const repeated = [...key.answers, ...Array.from({ length: 33 }, () => first!)];
   expect(() => parseKey({ ...key, answers: repeated }, set)).toThrow('one answer per arm');
+  const copied = key.answers
+    .filter((row) => row.question === first!.question)
+    .map((row) => ({ ...row, question: 'copy' }));
+  expect(() => parseKey({ ...key, answers: [...key.answers, ...copied] }, set)).toThrow(
+    'exactly once',
+  );
   const other = others.find((row) => row.question !== first!.question)!;
   const mixed = [{ ...first!, item: other.item }, ...others];
   expect(() => parseKey({ ...key, answers: mixed }, set)).toThrow('mixes questions');
@@ -242,6 +252,6 @@ test('the committed set is complete, blinded and current', async () => {
     rules: page.match(/<ul>([^]*?)<\/ul>/)![1]!.replace(/\s+/g, ''),
   });
   expect(parts(await Bun.file(`${FOLDER}/label.html`).text())).toEqual(
-    parts(labelPage(set.hash, set.items)),
+    parts(labelPage(calibrationId(set), set.items)),
   );
 });

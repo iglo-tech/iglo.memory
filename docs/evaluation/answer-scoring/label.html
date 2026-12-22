@@ -120,7 +120,7 @@
   </main>
   <script type="application/json" id="data">
     {
-      "set": "fff39842ac5f8b50bf31d9245a7d86a8b8ff60d295843dc1735f5bf9bd70b3b4",
+      "calibration": "108223e50f8d7bc0e50f327aed6713386819effb1ec97a43d292c44f2f81e9ed",
       "items": [
         {
           "id": "a001",
@@ -791,7 +791,7 @@
     let labels = {};
     let at = 0;
     const storageKey = () =>
-      'answer-labels/' + data.set + '/' + who + (consensus ? '/' + data.settles : '');
+      'answer-labels/' + data.calibration + '/' + who + (consensus ? '/' + data.settles : '');
     const read = () => {
       try {
         return JSON.parse(localStorage.getItem(storageKey())) || {};
@@ -863,7 +863,7 @@
       const file = {
         version: 1,
         kind: 'human-labels',
-        set: data.set,
+        calibration: data.calibration,
         labeller: who,
         settles: data.settles,
         labels,

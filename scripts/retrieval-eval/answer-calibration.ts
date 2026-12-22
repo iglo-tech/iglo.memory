@@ -37,7 +37,8 @@ export type Labeller = 'A' | 'B' | 'consensus';
 export type Labels = {
   version: 1;
   kind: 'human-labels';
-  set: string;
+  /** `calibrationId` of the set and the rules the labels were made for. */
+  calibration: string;
   labeller: Labeller;
   /** Only in consensus labels: `labelsFingerprint` of the A and B labels they settle. */
   settles?: string;
@@ -47,6 +48,9 @@ export type Labels = {
 export const MINIMUM_KAPPA = 0.8;
 export const MAXIMUM_ARM_DIFFERENCE = 3;
 
+/** Changes with the set, the reader or the scorer, whose prompt holds the labelling rules. */
+export const calibrationId = (set: LabelSet) =>
+  hash(JSON.stringify([set.hash, readerVersion(), scorerVersion()]));
 export const labelsFingerprint = (a: Labels, b: Labels) =>
   hash(JSON.stringify([a, b].map(({ labels }) => Object.entries(labels).toSorted(byId))));
 const byId = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 : 1);
@@ -80,7 +84,10 @@ export function parseSet(value: unknown): LabelSet {
 export function parseLabels(value: unknown, set: LabelSet, labeller: Labeller): Labels {
   const root = object(value);
   check(root.version === 1 && root.kind === 'human-labels', 'Not a file of human labels');
-  check(root.set === set.hash, 'These labels are for another label set');
+  check(
+    root.calibration === calibrationId(set),
+    'These labels are for another label set, reader or scorer version',
+  );
   check(root.labeller === labeller, `Expected the labels of ${labeller}`);
   const items = new Map(set.items.map((item) => [item.id, item]));
   for (const [id, entry] of Object.entries(object(root.labels))) {
@@ -114,7 +121,8 @@ export function parseScores(value: unknown, set: LabelSet): ScoreFile {
     check(score, `The scorer has no verdict for ${item.id}`);
     check(
       allowedVerdicts(item.reference).includes(score.verdict) &&
-        score.by === (isNotInNotes(item.answer) ? 'phrase' : 'model'),
+        score.by === (isNotInNotes(item.answer) ? 'phrase' : 'model') &&
+        (score.by === 'model' || score.verdict === 'abstained'),
       `Invalid score for ${item.id}`,
     );
   }
@@ -131,7 +139,8 @@ export function parseKey(value: unknown, set: LabelSet): LabelKey {
     'The key is for another version of the reader',
   );
   const items = new Map(set.items.map((item) => [item.id, item]));
-  for (const [question, rows] of Map.groupBy(key.answers, (row) => row.question)) {
+  const questions = Map.groupBy(key.answers, (row) => row.question);
+  for (const [question, rows] of questions) {
     check(
       rows.length === ARMS.length && ARMS.every((arm) => rows.some((row) => row.arm === arm)),
       `The key needs one answer per arm for ${question}`,
@@ -142,12 +151,17 @@ export function parseKey(value: unknown, set: LabelSet): LabelKey {
     );
   }
   check(
+    questions.size === new Set(set.items.map((item) => item.question)).size,
+    'The key does not hold each question exactly once',
+  );
+  check(
     key.answers.every((row) => items.has(row.item)) &&
       new Set(key.answers.map((row) => row.item)).size === items.size,
     'The key and the label set hold different items',
   );
   return key;
 }
+
 function complete(labels: Labels, ids: string[]) {
   const missing = ids.filter((id) => !labels.labels[id]);
   check(!missing.length, `${labels.labeller} has no label for ${missing.join(', ')}`);
@@ -258,7 +272,7 @@ if (import.meta.main) {
   const read = (path: string) => Bun.file(path).json() as Promise<unknown>;
   const set = parseSet(await read(join(directory, 'set.json')));
   if (command === 'page') {
-    await Bun.write(rest[0]!, labelPage(set.hash, set.items));
+    await Bun.write(rest[0]!, labelPage(calibrationId(set), set.items));
   } else {
     const [pathA, pathB, last] = rest;
     check(pathA && pathB, 'Usage: see the header of this file');
@@ -271,7 +285,7 @@ if (import.meta.main) {
         await Bun.write(
           last,
           labelPage(
-            set.hash,
+            calibrationId(set),
             split.map((item) => ({
               ...item,
               earlier: { A: a.labels[item.id]!.verdict, B: b.labels[item.id]!.verdict },

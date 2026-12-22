@@ -147,4 +147,6 @@ bun scripts/retrieval-eval/answer-calibration.ts page "$out" "$out/label.html"
 bun run format
 ```
 
-New answers need new labels: a label file is bound to its set by a hash.
+A label file, and the progress kept in the browser, is bound by a hash to the
+set, the reader and the scorer's model and prompt. When any of them changes, the
+old labels are refused.

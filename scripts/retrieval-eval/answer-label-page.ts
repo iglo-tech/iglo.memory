@@ -21,7 +21,7 @@ const consensus = data.items.some((item) => item.earlier);
 let who = consensus ? 'consensus' : null;
 let labels = {};
 let at = 0;
-const storageKey = () => 'answer-labels/' + data.set + '/' + who + (consensus ? '/' + data.settles : '');
+const storageKey = () => 'answer-labels/' + data.calibration + '/' + who + (consensus ? '/' + data.settles : '');
 const read = () => { try { return JSON.parse(localStorage.getItem(storageKey())) || {}; } catch { return {}; } };
 const keep = () => { try { localStorage.setItem(storageKey(), JSON.stringify(labels)); } catch { $('warning').hidden = false; } };
 const done = () => data.items.filter((item) => labels[item.id]).length;
@@ -74,7 +74,7 @@ $('doubt').onchange = () => {
   keep();
 };
 $('save').onclick = () => {
-  const file = { version: 1, kind: 'human-labels', set: data.set, labeller: who, settles: data.settles, labels };
+  const file = { version: 1, kind: 'human-labels', calibration: data.calibration, labeller: who, settles: data.settles, labels };
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\\n'], { type: 'application/json' }));
   link.download = 'labels-' + who + '.json';
@@ -105,11 +105,11 @@ li { margin: .3rem 0; }
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** `settles`: the fingerprint of the two label files whose disagreements the page is for. */
-export function labelPage(set: string, items: PageItem[], settles?: string) {
+/** `calibration`: `calibrationId`, which ties the labels to the set and the rules. `settles`: the fingerprint of the two label files whose disagreements the page is for. */
+export function labelPage(calibration: string, items: PageItem[], settles?: string) {
   // `<` is the only character that could end the script element early.
   const data = JSON.stringify({
-    set,
+    calibration,
     settles,
     items: items.map(({ id, question, reference, answer, earlier }) => ({
       id,
