@@ -1,0 +1,724 @@
+{
+  "version": 1,
+  "set": "ff8cd7f9eeb1912c1440aac66e2bb19c455514d1004685aad7ec336b78bc44a3",
+  "reader": {
+    "model": "openai/gpt-6-luna",
+    "version": "5a5a01875eea3d5521734936176be60bb46df8679615fad4d55b98dc2d28579d"
+  },
+  "answers": [
+    {
+      "item": "a024",
+      "question": "g24",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a060",
+      "question": "g24",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a025",
+      "question": "g24",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a040",
+      "question": "g36",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a048",
+      "question": "g36",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a088",
+      "question": "g36",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a074",
+      "question": "g17",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a004",
+      "question": "g17",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a031",
+      "question": "g17",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a090",
+      "question": "g02",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a062",
+      "question": "g02",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a044",
+      "question": "g02",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a063",
+      "question": "g33",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a059",
+      "question": "g33",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a036",
+      "question": "g33",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a037",
+      "question": "g47",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "unanswerable"
+    },
+    {
+      "item": "a037",
+      "question": "g47",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "unanswerable"
+    },
+    {
+      "item": "a037",
+      "question": "g47",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "unanswerable"
+    },
+    {
+      "item": "a041",
+      "question": "g23",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a058",
+      "question": "g23",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a065",
+      "question": "g23",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a084",
+      "question": "g35",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a021",
+      "question": "g35",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a009",
+      "question": "g35",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a026",
+      "question": "g20",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a051",
+      "question": "g20",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a087",
+      "question": "g20",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a075",
+      "question": "g12",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a003",
+      "question": "g12",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a035",
+      "question": "g12",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a054",
+      "question": "g32",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a050",
+      "question": "g32",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a001",
+      "question": "g32",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a013",
+      "question": "g45",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "unanswerable"
+    },
+    {
+      "item": "a034",
+      "question": "g45",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "unanswerable"
+    },
+    {
+      "item": "a034",
+      "question": "g45",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "unanswerable"
+    },
+    {
+      "item": "a043",
+      "question": "g27",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a094",
+      "question": "g27",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a039",
+      "question": "g27",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "ambiguous"
+    },
+    {
+      "item": "a070",
+      "question": "g38",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a023",
+      "question": "g38",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a069",
+      "question": "g38",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "facets"
+    },
+    {
+      "item": "a008",
+      "question": "g15",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a073",
+      "question": "g15",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a030",
+      "question": "g15",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "identifiers"
+    },
+    {
+      "item": "a045",
+      "question": "g06",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a064",
+      "question": "g06",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a027",
+      "question": "g06",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "paraphrase"
+    },
+    {
+      "item": "a022",
+      "question": "g28",
+      "arm": "closed-book",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a047",
+      "question": "g28",
+      "arm": "iglo.memory",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a086",
+      "question": "g28",
+      "arm": "full-context",
+      "set": "g",
+      "slice": "suffix"
+    },
+    {
+      "item": "a082",
+      "question": "p01",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "analogue"
+    },
+    {
+      "item": "a085",
+      "question": "p01",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "analogue"
+    },
+    {
+      "item": "a093",
+      "question": "p01",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "analogue"
+    },
+    {
+      "item": "a067",
+      "question": "p03",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "deploy"
+    },
+    {
+      "item": "a029",
+      "question": "p03",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "deploy"
+    },
+    {
+      "item": "a020",
+      "question": "p03",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "deploy"
+    },
+    {
+      "item": "a005",
+      "question": "p31",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "english"
+    },
+    {
+      "item": "a017",
+      "question": "p31",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "english"
+    },
+    {
+      "item": "a053",
+      "question": "p31",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "english"
+    },
+    {
+      "item": "a068",
+      "question": "h03",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "how-to"
+    },
+    {
+      "item": "a014",
+      "question": "h03",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "how-to"
+    },
+    {
+      "item": "a076",
+      "question": "h03",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "how-to"
+    },
+    {
+      "item": "a077",
+      "question": "u01",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "near-miss"
+    },
+    {
+      "item": "a077",
+      "question": "u01",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "near-miss"
+    },
+    {
+      "item": "a077",
+      "question": "u01",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "near-miss"
+    },
+    {
+      "item": "a091",
+      "question": "p28",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "other"
+    },
+    {
+      "item": "a072",
+      "question": "p28",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "other"
+    },
+    {
+      "item": "a011",
+      "question": "p28",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "other"
+    },
+    {
+      "item": "a071",
+      "question": "p15",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "person-said"
+    },
+    {
+      "item": "a052",
+      "question": "p15",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "person-said"
+    },
+    {
+      "item": "a079",
+      "question": "p15",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "person-said"
+    },
+    {
+      "item": "a055",
+      "question": "p27",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "short"
+    },
+    {
+      "item": "a080",
+      "question": "p27",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "short"
+    },
+    {
+      "item": "a066",
+      "question": "p27",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "short"
+    },
+    {
+      "item": "a061",
+      "question": "u15",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "unrelated"
+    },
+    {
+      "item": "a012",
+      "question": "u15",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "unrelated"
+    },
+    {
+      "item": "a012",
+      "question": "u15",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "unrelated"
+    },
+    {
+      "item": "a056",
+      "question": "y07",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "yes-no"
+    },
+    {
+      "item": "a007",
+      "question": "y07",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "yes-no"
+    },
+    {
+      "item": "a042",
+      "question": "y07",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "yes-no"
+    },
+    {
+      "item": "a028",
+      "question": "p02",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "analogue"
+    },
+    {
+      "item": "a046",
+      "question": "p02",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "analogue"
+    },
+    {
+      "item": "a002",
+      "question": "p02",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "analogue"
+    },
+    {
+      "item": "a016",
+      "question": "p14",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "deploy"
+    },
+    {
+      "item": "a006",
+      "question": "p14",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "deploy"
+    },
+    {
+      "item": "a049",
+      "question": "p14",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "deploy"
+    },
+    {
+      "item": "a057",
+      "question": "p30",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "english"
+    },
+    {
+      "item": "a083",
+      "question": "p30",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "english"
+    },
+    {
+      "item": "a081",
+      "question": "p30",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "english"
+    },
+    {
+      "item": "a092",
+      "question": "h09",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "how-to"
+    },
+    {
+      "item": "a078",
+      "question": "h09",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "how-to"
+    },
+    {
+      "item": "a018",
+      "question": "h09",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "how-to"
+    },
+    {
+      "item": "a089",
+      "question": "v02",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "near-miss"
+    },
+    {
+      "item": "a038",
+      "question": "v02",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "near-miss"
+    },
+    {
+      "item": "a038",
+      "question": "v02",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "near-miss"
+    },
+    {
+      "item": "a032",
+      "question": "p44",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "other"
+    },
+    {
+      "item": "a019",
+      "question": "p44",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "other"
+    },
+    {
+      "item": "a019",
+      "question": "p44",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "other"
+    },
+    {
+      "item": "a033",
+      "question": "p33",
+      "arm": "closed-book",
+      "set": "dogfood",
+      "slice": "person-said"
+    },
+    {
+      "item": "a015",
+      "question": "p33",
+      "arm": "iglo.memory",
+      "set": "dogfood",
+      "slice": "person-said"
+    },
+    {
+      "item": "a010",
+      "question": "p33",
+      "arm": "full-context",
+      "set": "dogfood",
+      "slice": "person-said"
+    }
+  ]
+}

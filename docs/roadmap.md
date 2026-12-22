@@ -91,7 +91,7 @@ records the repository at `16cbe17`; where it no longer holds, the item says so.
 |   34 | M6  | Return folder context from index files                                  | P3        | M      | Evaluated, not built: corpora lack them; ranking worse |
 |   35 | U26 | Walk source folders by file descriptor, so a swapped parent is refused  | P3        | S–M    | Done: Linux; macOS keeps last-part checks              |
 |   36 | N1  | End-to-end answer evaluation with four baselines                        | After 1.0 | M      | Proposal                                               |
-|   37 | N2  | Automatic answer scoring against a reference                            | After 1.0 | S–M    | Proposal                                               |
+|   37 | N2  | Automatic answer scoring against a reference                            | After 1.0 | S–M    | Built; awaiting calibration by two people              |
 |   38 | N3  | Synthetic question sets: multi-fact, implicit and near-miss             | After 1.0 | M      | Proposal                                               |
 |   39 | N4  | Compound questions: rerank per part, cover every part                   | After 1.0 | M      | Approved, conditional: build only if N3 shows the gap  |
 |   40 | N5  | Scaling profile of startup and search                                   | After 1.0 | S      | Proposal                                               |
@@ -984,11 +984,14 @@ measured gain on them. The owner decided N4, N6 and N7 on 2026-12-22
   retrieval metrics track answer quality loosely (eRAG). Our private corpus
   (68,747 tokens) fits in one context window, so "read everything" is a real
   competitor.
-- **N2. Automatic answer scoring against a reference (S–M).** A small LLM
+- **N2. Automatic answer scoring against a reference (S–M, built, awaiting
+  calibration).** A small LLM
   matches the answer to a reference answer, with a separate path for
   `NOT IN NOTES`. Reference matching agrees with humans at π 0.97–0.98, a
   reference-free judge at 0.72. Adopted after κ ≥ 0.8 against about 100 human
   labels. Frozen human-adjudicated evaluations stay the release gate.
+  The labelling set and steps are in
+  [answer scoring](evaluation/answer-scoring/README.md).
 - **N3. Synthetic question sets (M).** Generated two-part, implicit,
   identifier and near-miss questions, filtered (closed-book answerable
   dropped) and spot-checked by a person. Each frozen set has 6 two-part

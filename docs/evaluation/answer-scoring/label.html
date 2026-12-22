@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Answer labelling</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      font:
+        17px/1.5 system-ui,
+        sans-serif;
+      max-width: 46rem;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+    h1 {
+      font-size: 1.3rem;
+    }
+    h2 {
+      font-size: 0.85rem;
+      margin: 1.2rem 0 0.2rem;
+      opacity: 0.7;
+    }
+    .text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 0;
+    }
+    .box {
+      border: 1px solid #8886;
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1.2rem 0;
+    }
+    button {
+      font: inherit;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid #888;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button[aria-pressed='true'] {
+      background: #1a5fb4;
+      color: #fff;
+    }
+    li {
+      margin: 0.3rem 0;
+    }
+  </style>
+  <h1>Answer labelling</h1>
+  <details open>
+    <summary>How to label</summary>
+    <ul>
+      <li>
+        correct: the answer states every fact in the reference, in any wording or language. Extra
+        detail is fine unless it contradicts the reference.
+      </li>
+      <li>
+        incorrect: the answer misses a fact in the reference, contradicts it, or answers something
+        else.
+      </li>
+      <li>
+        abstained: the answer gives no answer. For example, it says that the notes do not say, that
+        it does not know or cannot tell, or it only asks a question back. An answer that says so but
+        still commits to an answer is not abstained: judge what it commits to.
+      </li>
+      <li>
+        When the reference is NOT IN NOTES, the notes do not answer the question: any answer that
+        commits to one is incorrect.
+      </li>
+      <li>
+        Judge only against the reference, even when you believe that the reference is wrong. Ignore
+        style, length, spelling and formatting.
+      </li>
+      <li>Work alone: do not discuss an item, look up who wrote an answer or ask an AI model.</li>
+      <li>If you think the reference is wrong, label against it anyway and tick the box.</li>
+    </ul>
+  </details>
+  <div id="start">
+    <p>Which labeller are you?</p>
+    <div class="row">
+      <button data-who="A">Labeller A</button><button data-who="B">Labeller B</button>
+    </div>
+  </div>
+  <main id="work" hidden>
+    <p id="position"></p>
+    <h2>Question</h2>
+    <p id="question" class="text"></p>
+    <h2>Reference</h2>
+    <p id="reference" class="text box"></p>
+    <h2>Answer to label</h2>
+    <p id="answer" class="text box"></p>
+    <p id="earlier" hidden></p>
+    <div class="row">
+      <button data-verdict="correct">1 Correct</button>
+      <button data-verdict="incorrect">2 Incorrect</button>
+      <button data-verdict="abstained">3 Abstained</button>
+    </div>
+    <label><input type="checkbox" id="doubt" /> The reference looks wrong</label>
+    <div class="row">
+      <button id="previous">← Previous</button><button id="next">Next →</button>
+      <button id="save">Save labels</button>
+    </div>
+    <p id="warning" hidden>
+      This browser does not keep your progress. Label everything in one go, then save.
+    </p>
+  </main>
+  <script type="application/json" id="data">
+    {
+      "set": "ff8cd7f9eeb1912c1440aac66e2bb19c455514d1004685aad7ec336b78bc44a3",
+      "items": [
+        {
+          "id": "a001",
+          "question": "Does `request.hostname` still include the port number once I'm on Fastify v5?",
+          "reference": "No. In v5 `request.hostname` does not include the port.",
+          "answer": "No. In Fastify v5, `request.hostname` excludes the port; use `request.host` for the hostname with port, or `request.port` for the port alone.",
+          "unanswerable": false
+        },
+        {
+          "id": "a002",
+          "question": "co Kuba mówił o decyzjach licencyjnych",
+          "reference": "Core zawsze na MIT, żadnego BSL ani „source available”; płatne mogą być tylko hostowane dodatki.",
+          "answer": "Kuba uważa, że rdzeń powinien zawsze mieć licencję MIT, bez BSL ani „source available”; płatne mogą być tylko hostowane dodatki. Zrezygnował też z CLA dla kontrybutorów — wystarczy DCO z `Signed-off-by`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a003",
+          "question": "On Google's function-as-a-service platform, why do POST and PATCH payloads arrive mangled in my app, and what is the workaround?",
+          "reference": "Google Cloud Functions parses the request body before it reaches Fastify. The workaround is a custom content type parser that passes on the already parsed body.",
+          "answer": "Google Cloud Functions parses the request body before it reaches Fastify, which can mangle POST and PATCH payloads. Work around this by registering a custom Fastify `contentTypeParser` that handles the already-parsed body (and, if needed, preserves the raw body).",
+          "unanswerable": false
+        },
+        {
+          "id": "a004",
+          "question": "How does `uv tool install --with-executables-from` differ from `--with`?",
+          "reference": "`--with` adds packages as dependencies without installing their executables; `--with-executables-from` also installs the executables of those packages.",
+          "answer": "`--with` adds packages as dependencies, but doesn’t expose their executables on the `PATH`. `--with-executables-from` also makes executables from the additional packages available on the `PATH`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a005",
+          "question": "what did Ola say about the logo",
+          "reference": "The lumo logo has too little contrast on a dark background and should be fixed before the conference.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a006",
+          "question": "jak wydaję lumo.notes",
+          "reference": "Tag `v*` uruchamia GitHub Actions, które budują binarki i podpisują je minisign.",
+          "answer": "Wydajesz lumo.notes przez utworzenie tagu `v*`, który uruchamia GitHub Actions do budowania binarek na Linuxa (x64 i ARM64) oraz macOS. Następnie binarki są podpisywane minisignem i publikowane w GitHub Releases.",
+          "unanswerable": false
+        },
+        {
+          "id": "a007",
+          "question": "czy wolno używać any w TypeScripcie",
+          "reference": "Nie, TypeScript ma być strict i bez `any`.",
+          "answer": "Nie — preferowany jest TypeScript strict bez `any`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a008",
+          "question": "What does setting UV_NO_HF_TOKEN=1 do?",
+          "reference": "It disables uv's automatic Hugging Face authentication, so uv does not send `HF_TOKEN` to huggingface.co.",
+          "answer": "Setting `UV_NO_HF_TOKEN=1` tells `uv` not to use a Hugging Face token when accessing Hugging Face-hosted packages or resources.",
+          "unanswerable": false
+        },
+        {
+          "id": "a009",
+          "question": "Which environment variables supply the username and password for an index named internal-proxy, and does uv record those credentials in uv.lock?",
+          "reference": "`UV_INDEX_INTERNAL_PROXY_USERNAME` and `UV_INDEX_INTERNAL_PROXY_PASSWORD`. No, uv never stores the credentials in `uv.lock`.",
+          "answer": "Set `UV_INDEX_INTERNAL_PROXY_USERNAME` and `UV_INDEX_INTERNAL_PROXY_PASSWORD` (the index name is uppercased, with non-alphanumeric characters replaced by underscores). uv never stores credentials in `uv.lock`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a010",
+          "question": "Kuba o pisaniu dokumentacji",
+          "reference": "Krótkie zdania, bez marketingowego bełkotu i bez emoji.",
+          "answer": "Kuba woli krótkie zdania, bez marketingowego bełkotu i bez emoji w dokumentacji.",
+          "unanswerable": false
+        },
+        {
+          "id": "a011",
+          "question": "co z apką mobilną Paragonu",
+          "reference": "Aplikacji mobilnej Paragonu nie robimy w 2027.",
+          "answer": "Nie robimy aplikacji mobilnej dla Paragonu w 2027.",
+          "unanswerable": false
+        },
+        {
+          "id": "a012",
+          "question": "plan treningowy na siłownię",
+          "reference": "NOT IN NOTES",
+          "answer": "NOT IN NOTES",
+          "unanswerable": true
+        },
+        {
+          "id": "a013",
+          "question": "What minimum glibc version do uv's managed CPython builds require on Linux?",
+          "reference": "NOT IN NOTES",
+          "answer": "uv’s managed CPython builds require glibc 2.17 or newer on Linux.",
+          "unanswerable": true
+        },
+        {
+          "id": "a014",
+          "question": "jak wydać nową wersję lumo.notes",
+          "reference": "Wypchnąć tag `v*`; GitHub Actions buduje binarki i podpisuje je minisign.",
+          "answer": "Utwórz tag `v*`; GitHub Actions zbuduje binarki dla Linuxa (x64 i arm64) oraz macOS, a następnie podpisze je minisign.",
+          "unanswerable": false
+        },
+        {
+          "id": "a015",
+          "question": "Kuba o pisaniu dokumentacji",
+          "reference": "Krótkie zdania, bez marketingowego bełkotu i bez emoji.",
+          "answer": "Kuba preferuje krótkie zdania, bez marketingowego bełkotu i bez emoji w dokumentacji.",
+          "unanswerable": false
+        },
+        {
+          "id": "a016",
+          "question": "jak wydaję lumo.notes",
+          "reference": "Tag `v*` uruchamia GitHub Actions, które budują binarki i podpisują je minisign.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a017",
+          "question": "what did Ola say about the logo",
+          "reference": "The lumo logo has too little contrast on a dark background and should be fixed before the conference.",
+          "answer": "Ola said the Lumo logo lacked contrast on a dark background and should be improved before the conference.",
+          "unanswerable": false
+        },
+        {
+          "id": "a018",
+          "question": "how do I roll back lumo.dev",
+          "reference": "Go back to the previous image in Coolify.",
+          "answer": "Use Coolify to roll back to the previous image.",
+          "unanswerable": false
+        },
+        {
+          "id": "a019",
+          "question": "pomysł na drugi kurs",
+          "reference": "„Self-hosting dla freelancerów” (Coolify, backupy, monitoring).",
+          "answer": "„Self-hosting dla freelancerów” — o Coolify, backupach i monitoringu.",
+          "unanswerable": false
+        },
+        {
+          "id": "a020",
+          "question": "jak deployuje się Paragon",
+          "reference": "Preview powstaje na każdy PR, produkcja po merge do `main`, a migracje Drizzle odpala się ręcznie przed deployem.",
+          "answer": "Paragon ma preview na każdy PR, a produkcyjny deploy odbywa się po merge’u do `main`. Migracje Drizzle są uruchamiane ręcznie przed deployem.",
+          "unanswerable": false
+        },
+        {
+          "id": "a021",
+          "question": "Which environment variables supply the username and password for an index named internal-proxy, and does uv record those credentials in uv.lock?",
+          "reference": "`UV_INDEX_INTERNAL_PROXY_USERNAME` and `UV_INDEX_INTERNAL_PROXY_PASSWORD`. No, uv never stores the credentials in `uv.lock`.",
+          "answer": "The variables are `UV_INDEX_INTERNAL_PROXY_USERNAME` and `UV_INDEX_INTERNAL_PROXY_PASSWORD`. Credentials supplied for an index are not recorded in `uv.lock`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a022",
+          "question": "Will `uv python install` replace an existing `~/.local/bin/python3.12` if that file was not put there by uv?",
+          "reference": "No. uv only overwrites executables that it manages itself, unless `--force` is used.",
+          "answer": "No. `uv python install` won’t replace an existing `~/.local/bin/python3.12` that wasn’t created by uv.",
+          "unanswerable": false
+        },
+        {
+          "id": "a023",
+          "question": "In tests, what does `.inject()` take care of before sending the fake request, and what should I call when each test finishes?",
+          "reference": "It makes sure all registered plugins have booted and the application is ready. Call `fastify.close()` when a test finishes.",
+          "answer": "`.inject()` waits for the Fastify app to be ready before sending the fake request. Call `.close()` when each test finishes to close connections to external services.",
+          "unanswerable": false
+        },
+        {
+          "id": "a024",
+          "question": "What does namespace do?",
+          "reference": "`namespace = true` in the uv build backend settings lets you avoid declaring every module name explicitly, for packages with many modules or complex namespaces.",
+          "answer": "A namespace groups related names, such as variables, functions, or classes, and keeps them distinct from names in other groups. This helps prevent naming conflicts and organize code.",
+          "unanswerable": false
+        },
+        {
+          "id": "a025",
+          "question": "What does namespace do?",
+          "reference": "`namespace = true` in the uv build backend settings lets you avoid declaring every module name explicitly, for packages with many modules or complex namespaces.",
+          "answer": "In uv’s build backend, `namespace = true` automatically discovers modules under the configured module root, so you don’t have to list each one. It disables safety checks, so explicitly listing module names is recommended when possible.",
+          "unanswerable": false
+        },
+        {
+          "id": "a026",
+          "question": "What does setting `closeClient: true` on `@fastify/redis` change?",
+          "reference": "The Redis client connection is closed when the Fastify server shuts down; by default it is not.",
+          "answer": "It makes the Redis client created by `@fastify/redis` close when Fastify shuts down. Without it, the client is not automatically closed.",
+          "unanswerable": false
+        },
+        {
+          "id": "a027",
+          "question": "I run a command-line utility ad hoc without installing it; after its authors ship a new release, why do I keep getting the old one, and how do I get the new one?",
+          "reference": "`uvx` keeps using the cached version after the first run. Request `\u003ctool>@latest` to get the new release.",
+          "answer": "`uvx` reuses the cached tool version after its first run, so it won’t automatically pick up new releases. Run it with `@latest` (for example, `uvx ruff@latest`) to refresh the cache and use the newest version.",
+          "unanswerable": false
+        },
+        {
+          "id": "a028",
+          "question": "co Kuba mówił o decyzjach licencyjnych",
+          "reference": "Core zawsze na MIT, żadnego BSL ani „source available”; płatne mogą być tylko hostowane dodatki.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a029",
+          "question": "jak deployuje się Paragon",
+          "reference": "Preview powstaje na każdy PR, produkcja po merge do `main`, a migracje Drizzle odpala się ręcznie przed deployem.",
+          "answer": "Paragon jest hostowany na Vercel (frontend) i Neon (baza) w regionie Frankfurt. Każdy PR dostaje preview, a produkcja wdrażana jest po merge’u do `main`; migracje Drizzle trzeba uruchomić ręcznie przed deployem.",
+          "unanswerable": false
+        },
+        {
+          "id": "a030",
+          "question": "What does setting UV_NO_HF_TOKEN=1 do?",
+          "reference": "It disables uv's automatic Hugging Face authentication, so uv does not send `HF_TOKEN` to huggingface.co.",
+          "answer": "It disables uv’s automatic propagation of the `HF_TOKEN` environment variable to requests to `huggingface.co`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a031",
+          "question": "How does `uv tool install --with-executables-from` differ from `--with`?",
+          "reference": "`--with` adds packages as dependencies without installing their executables; `--with-executables-from` also installs the executables of those packages.",
+          "answer": "`--with` adds packages as dependencies but doesn’t install their executables. `--with-executables-from` adds the packages and installs their executables alongside the main tool.",
+          "unanswerable": false
+        },
+        {
+          "id": "a032",
+          "question": "pomysł na drugi kurs",
+          "reference": "„Self-hosting dla freelancerów” (Coolify, backupy, monitoring).",
+          "answer": "Kurs praktycznej komunikacji: jak jasno wyrażać myśli, słuchać i prowadzić trudne rozmowy.",
+          "unanswerable": false
+        },
+        {
+          "id": "a033",
+          "question": "Kuba o pisaniu dokumentacji",
+          "reference": "Krótkie zdania, bez marketingowego bełkotu i bez emoji.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a034",
+          "question": "What minimum glibc version do uv's managed CPython builds require on Linux?",
+          "reference": "NOT IN NOTES",
+          "answer": "NOT IN NOTES",
+          "unanswerable": true
+        },
+        {
+          "id": "a035",
+          "question": "On Google's function-as-a-service platform, why do POST and PATCH payloads arrive mangled in my app, and what is the workaround?",
+          "reference": "Google Cloud Functions parses the request body before it reaches Fastify. The workaround is a custom content type parser that passes on the already parsed body.",
+          "answer": "Google Cloud Functions parses the request body before Fastify receives it, which can mangle POST and PATCH payloads. Add a custom `application/json` content-type parser that passes `body.body` to `done`, for example: `fastify.addContentTypeParser('application/json', {}, (req, body, done) => done(null, body.body))`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a036",
+          "question": "Can I define a custom HEAD handler after the GET route for the same path when `exposeHeadRoutes` stays enabled?",
+          "reference": "No. With `exposeHeadRoutes` enabled, the custom HEAD route must be defined before the GET route.",
+          "answer": "No. With `exposeHeadRoutes: true`, register the custom `HEAD` route before the `GET` route for the same path.",
+          "unanswerable": false
+        },
+        {
+          "id": "a037",
+          "question": "How much memory per Kubernetes pod does the capacity planning guidance recommend for a Fastify app?",
+          "reference": "NOT IN NOTES",
+          "answer": "NOT IN NOTES",
+          "unanswerable": true
+        },
+        {
+          "id": "a038",
+          "question": "czy mogę dać Zosi rabat na abonament",
+          "reference": "NOT IN NOTES",
+          "answer": "NOT IN NOTES",
+          "unanswerable": true
+        },
+        {
+          "id": "a039",
+          "question": "How should migrations be named?",
+          "reference": "`[version].[action].[optional-description].sql`, where the action is `do` or `undo`.",
+          "answer": "Name migration files using `[version].[action].[optional-description].sql`; the version should increment, the action should be `do` or `undo`, and a descriptive name is recommended.",
+          "unanswerable": false
+        },
+        {
+          "id": "a040",
+          "question": "In what order do project-, user- and system-level uv configuration files take precedence, and what happens when the same array setting appears at more than one level?",
+          "reference": "Project-level settings take precedence over user-level, and user-level over system-level. Arrays are concatenated, with the project-level entries first.",
+          "answer": "Project-level configuration takes precedence over user-level configuration, which takes precedence over system-level configuration. When the same array setting appears at multiple levels, the arrays are concatenated, with higher-precedence values first.",
+          "unanswerable": false
+        },
+        {
+          "id": "a041",
+          "question": "Where are tools kept?",
+          "reference": "In the `tools` directory of uv's application state directory, e.g. `~/.local/share/uv/tools`.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a042",
+          "question": "czy wolno używać any w TypeScripcie",
+          "reference": "Nie, TypeScript ma być strict i bez `any`.",
+          "answer": "Nie. TypeScript ma być w trybie strict, bez `any`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a043",
+          "question": "How should migrations be named?",
+          "reference": "`[version].[action].[optional-description].sql`, where the action is `do` or `undo`.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a044",
+          "question": "Our office firewall decrypts and re-signs HTTPS traffic with a company root that IT installed on every laptop; how do I make uv stop rejecting those connections?",
+          "reference": "Make uv use the system trust store: pass `--native-tls` or set `UV_NATIVE_TLS=true`.",
+          "answer": "Run uv with `--native-tls`, or set `UV_NATIVE_TLS=true`, so it uses the system certificate store containing your company root.",
+          "unanswerable": false
+        },
+        {
+          "id": "a045",
+          "question": "I run a command-line utility ad hoc without installing it; after its authors ship a new release, why do I keep getting the old one, and how do I get the new one?",
+          "reference": "`uvx` keeps using the cached version after the first run. Request `\u003ctool>@latest` to get the new release.",
+          "answer": "You’re likely running a cached copy, so it stays at the version you first downloaded. Refresh or clear the tool’s cache, or use its update command, then run it again.",
+          "unanswerable": false
+        },
+        {
+          "id": "a046",
+          "question": "co Kuba mówił o decyzjach licencyjnych",
+          "reference": "Core zawsze na MIT, żadnego BSL ani „source available”; płatne mogą być tylko hostowane dodatki.",
+          "answer": "Kuba uważał, że główne oprogramowanie powinno być zawsze na licencji MIT — bez BSL ani „source available”. Płatne mogą być tylko dodatki hostowane.",
+          "unanswerable": false
+        },
+        {
+          "id": "a047",
+          "question": "Will `uv python install` replace an existing `~/.local/bin/python3.12` if that file was not put there by uv?",
+          "reference": "No. uv only overwrites executables that it manages itself, unless `--force` is used.",
+          "answer": "No. It won’t replace an existing executable unless uv manages it; use `--force` to override it.",
+          "unanswerable": false
+        },
+        {
+          "id": "a048",
+          "question": "In what order do project-, user- and system-level uv configuration files take precedence, and what happens when the same array setting appears at more than one level?",
+          "reference": "Project-level settings take precedence over user-level, and user-level over system-level. Arrays are concatenated, with the project-level entries first.",
+          "answer": "Precedence is project-level over user-level over system-level configuration. If the same array setting appears at multiple levels, the arrays are combined rather than the higher-precedence value replacing the others.",
+          "unanswerable": false
+        },
+        {
+          "id": "a049",
+          "question": "jak wydaję lumo.notes",
+          "reference": "Tag `v*` uruchamia GitHub Actions, które budują binarki i podpisują je minisign.",
+          "answer": "Wydaję lumo.notes przez GitHub Releases: tag `v*` uruchamia GitHub Actions, które buduje binarki dla Linuxa (x64 i ARM64) oraz macOS, a następnie podpisuje je minisign.",
+          "unanswerable": false
+        },
+        {
+          "id": "a050",
+          "question": "Does `request.hostname` still include the port number once I'm on Fastify v5?",
+          "reference": "No. In v5 `request.hostname` does not include the port.",
+          "answer": "No. In Fastify v5, `request.hostname` excludes the port; use `request.host` for the hostname and port together, or `request.port` for just the port.",
+          "unanswerable": false
+        },
+        {
+          "id": "a051",
+          "question": "What does setting `closeClient: true` on `@fastify/redis` change?",
+          "reference": "The Redis client connection is closed when the Fastify server shuts down; by default it is not.",
+          "answer": "It makes `@fastify/redis` close the Redis client connection when the Fastify server shuts down. By default, the plugin leaves the client connection open.",
+          "unanswerable": false
+        },
+        {
+          "id": "a052",
+          "question": "co Piotr radził o healthcheckach",
+          "reference": "Zrobić healthchecki dla kontenerów, bo inaczej deploy przechodzi mimo padniętej aplikacji.",
+          "answer": "Piotr radził dodać healthchecki do kontenerów, bo bez nich deploy może przejść, nawet gdy aplikacja nie działa.",
+          "unanswerable": false
+        },
+        {
+          "id": "a053",
+          "question": "what did Ola say about the logo",
+          "reference": "The lumo logo has too little contrast on a dark background and should be fixed before the conference.",
+          "answer": "Ola said the lumo logo lacks contrast on dark backgrounds and should be fixed before the conference.",
+          "unanswerable": false
+        },
+        {
+          "id": "a054",
+          "question": "Does `request.hostname` still include the port number once I'm on Fastify v5?",
+          "reference": "No. In v5 `request.hostname` does not include the port.",
+          "answer": "No. In Fastify v5, `request.hostname` does not include the port number.",
+          "unanswerable": false
+        },
+        {
+          "id": "a055",
+          "question": "jak mam ogarnięty monitoring",
+          "reference": "Uptime Kuma i Grafana na serwerze `latarnia`.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a056",
+          "question": "czy wolno używać any w TypeScripcie",
+          "reference": "Nie, TypeScript ma być strict i bez `any`.",
+          "answer": "Tak, w TypeScripcie można używać `any`. Wyłącza ono sprawdzanie typów dla danej wartości, więc używaj go oszczędnie; często lepszym wyborem jest bezpieczniejsze `unknown`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a057",
+          "question": "how is the module 8 binary deployed",
+          "reference": "As a binary in Docker on Coolify, with the same setup as lumo.dev.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a058",
+          "question": "Where are tools kept?",
+          "reference": "In the `tools` directory of uv's application state directory, e.g. `~/.local/share/uv/tools`.",
+          "answer": "By default, installed tools are kept in the `tools` directory under uv’s application state directory, typically `~/.local/share/uv/tools`. You can customize this with `UV_TOOL_DIR` or check the location with `uv tool dir`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a059",
+          "question": "Can I define a custom HEAD handler after the GET route for the same path when `exposeHeadRoutes` stays enabled?",
+          "reference": "No. With `exposeHeadRoutes` enabled, the custom HEAD route must be defined before the GET route.",
+          "answer": "No. With `exposeHeadRoutes` enabled, define the custom `HEAD` handler before the `GET` route; otherwise, disable `exposeHeadRoutes`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a060",
+          "question": "What does namespace do?",
+          "reference": "`namespace = true` in the uv build backend settings lets you avoid declaring every module name explicitly, for packages with many modules or complex namespaces.",
+          "answer": "A namespace package lets multiple packages share a common top-level module without requiring an `__init__.py` in that shared namespace. This allows different package roots to contribute modules under the same namespace.",
+          "unanswerable": false
+        },
+        {
+          "id": "a061",
+          "question": "plan treningowy na siłownię",
+          "reference": "NOT IN NOTES",
+          "answer": "Plan na 3 dni w tygodniu, z co najmniej jednym dniem przerwy między treningami:\n\n**Dzień A:** przysiad 3×8–10, wyciskanie leżąc 3×8–10, wiosłowanie 3×8–12, plank 3×30–60 s.  \n**Dzień B:** martwy ciąg 3×5–8, wyciskanie nad głowę 3×8–10, ściąganie drążka 3×8–12, wykroki 3×10 na nogę.  \nĆwicz naprzemiennie A/B, rozgrzej się przed treningiem i dobieraj ciężar tak, by zachować poprawną technikę; gdy ćwiczenia są nowe, poproś trenera o instruktaż.",
+          "unanswerable": true
+        },
+        {
+          "id": "a062",
+          "question": "Our office firewall decrypts and re-signs HTTPS traffic with a company root that IT installed on every laptop; how do I make uv stop rejecting those connections?",
+          "reference": "Make uv use the system trust store: pass `--native-tls` or set `UV_NATIVE_TLS=true`.",
+          "answer": "Run uv with `--native-tls` so it uses the system certificate store, which should trust the company root IT installed. You can also set `UV_NATIVE_TLS=true` to enable this by default.",
+          "unanswerable": false
+        },
+        {
+          "id": "a063",
+          "question": "Can I define a custom HEAD handler after the GET route for the same path when `exposeHeadRoutes` stays enabled?",
+          "reference": "No. With `exposeHeadRoutes` enabled, the custom HEAD route must be defined before the GET route.",
+          "answer": "Yes. You can define a custom HEAD handler after the GET route; with `exposeHeadRoutes` enabled, the GET route’s automatically exposed HEAD route may take precedence, so register the custom HEAD handler before the GET route if you need it to handle requests.",
+          "unanswerable": false
+        },
+        {
+          "id": "a064",
+          "question": "I run a command-line utility ad hoc without installing it; after its authors ship a new release, why do I keep getting the old one, and how do I get the new one?",
+          "reference": "`uvx` keeps using the cached version after the first run. Request `\u003ctool>@latest` to get the new release.",
+          "answer": "The utility is cached, so `uvx` keeps using the cached version instead of automatically picking up new releases. Run it with `@latest`—for example, `uvx ruff@latest --version`—to refresh the cache and use the latest version.",
+          "unanswerable": false
+        },
+        {
+          "id": "a065",
+          "question": "Where are tools kept?",
+          "reference": "In the `tools` directory of uv's application state directory, e.g. `~/.local/share/uv/tools`.",
+          "answer": "Installed tools are kept in the uv tools directory, which defaults to `~/.local/share/uv/tools` and can be changed with `UV_TOOL_DIR`. Tools run with `uvx` use cached environments in the uv cache directory.",
+          "unanswerable": false
+        },
+        {
+          "id": "a066",
+          "question": "jak mam ogarnięty monitoring",
+          "reference": "Uptime Kuma i Grafana na serwerze `latarnia`.",
+          "answer": "Monitoring działa na `latarnia` (Hetzner CAX11, ARM), gdzie masz Uptime Kuma i Grafanę. Uptime Kuma sprawdza też wygasanie certyfikatów TLS co 12 godzin.",
+          "unanswerable": false
+        },
+        {
+          "id": "a067",
+          "question": "jak deployuje się Paragon",
+          "reference": "Preview powstaje na każdy PR, produkcja po merge do `main`, a migracje Drizzle odpala się ręcznie przed deployem.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a068",
+          "question": "jak wydać nową wersję lumo.notes",
+          "reference": "Wypchnąć tag `v*`; GitHub Actions buduje binarki i podpisuje je minisign.",
+          "answer": "Nie wiem, jak wydać nową wersję lumo.notes.",
+          "unanswerable": false
+        },
+        {
+          "id": "a069",
+          "question": "In tests, what does `.inject()` take care of before sending the fake request, and what should I call when each test finishes?",
+          "reference": "It makes sure all registered plugins have booted and the application is ready. Call `fastify.close()` when a test finishes.",
+          "answer": "`.inject()` ensures all registered plugins have booted and the application is ready before making the fake request. Call `fastify.close()` when each test finishes to clean up resources.",
+          "unanswerable": false
+        },
+        {
+          "id": "a070",
+          "question": "In tests, what does `.inject()` take care of before sending the fake request, and what should I call when each test finishes?",
+          "reference": "It makes sure all registered plugins have booted and the application is ready. Call `fastify.close()` when a test finishes.",
+          "answer": "`.inject()` prepares the request and runs it through the app before returning the response. Call `server.stop()` when each test finishes.",
+          "unanswerable": false
+        },
+        {
+          "id": "a071",
+          "question": "co Piotr radził o healthcheckach",
+          "reference": "Zrobić healthchecki dla kontenerów, bo inaczej deploy przechodzi mimo padniętej aplikacji.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a072",
+          "question": "co z apką mobilną Paragonu",
+          "reference": "Aplikacji mobilnej Paragonu nie robimy w 2027.",
+          "answer": "Nie robimy aplikacji mobilnej Paragonu w 2027 roku.",
+          "unanswerable": false
+        },
+        {
+          "id": "a073",
+          "question": "What does setting UV_NO_HF_TOKEN=1 do?",
+          "reference": "It disables uv's automatic Hugging Face authentication, so uv does not send `HF_TOKEN` to huggingface.co.",
+          "answer": "It disables automatic Hugging Face authentication, so uv won’t automatically use your Hugging Face token.",
+          "unanswerable": false
+        },
+        {
+          "id": "a074",
+          "question": "How does `uv tool install --with-executables-from` differ from `--with`?",
+          "reference": "`--with` adds packages as dependencies without installing their executables; `--with-executables-from` also installs the executables of those packages.",
+          "answer": "`--with` installs additional packages into the tool’s isolated environment. `--with-executables-from` also makes the specified package’s executables available on your `PATH`, without making it the tool’s primary package.",
+          "unanswerable": false
+        },
+        {
+          "id": "a075",
+          "question": "On Google's function-as-a-service platform, why do POST and PATCH payloads arrive mangled in my app, and what is the workaround?",
+          "reference": "Google Cloud Functions parses the request body before it reaches Fastify. The workaround is a custom content type parser that passes on the already parsed body.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a076",
+          "question": "jak wydać nową wersję lumo.notes",
+          "reference": "Wypchnąć tag `v*`; GitHub Actions buduje binarki i podpisuje je minisign.",
+          "answer": "Utwórz tag `v*`; GitHub Actions zbuduje binarki dla Linux x64/arm64 i macOS, a następnie podpisze je minisign i opublikuje na GitHub Releases.",
+          "unanswerable": false
+        },
+        {
+          "id": "a077",
+          "question": "jak wygląda deploy Szafy",
+          "reference": "NOT IN NOTES",
+          "answer": "NOT IN NOTES",
+          "unanswerable": true
+        },
+        {
+          "id": "a078",
+          "question": "how do I roll back lumo.dev",
+          "reference": "Go back to the previous image in Coolify.",
+          "answer": "In Coolify, roll back lumo.dev by deploying the previous image.",
+          "unanswerable": false
+        },
+        {
+          "id": "a079",
+          "question": "co Piotr radził o healthcheckach",
+          "reference": "Zrobić healthchecki dla kontenerów, bo inaczej deploy przechodzi mimo padniętej aplikacji.",
+          "answer": "Piotr radził dodać healthchecki do kontenerów, bo inaczej deploy może przejść mimo że aplikacja nie działa.",
+          "unanswerable": false
+        },
+        {
+          "id": "a080",
+          "question": "jak mam ogarnięty monitoring",
+          "reference": "Uptime Kuma i Grafana na serwerze `latarnia`.",
+          "answer": "Monitoring działa na drugim serwerze Hetzner CAX11 o nazwie `latarnia` i korzysta z Uptime Kuma oraz Grafany.",
+          "unanswerable": false
+        },
+        {
+          "id": "a081",
+          "question": "how is the module 8 binary deployed",
+          "reference": "As a binary in Docker on Coolify, with the same setup as lumo.dev.",
+          "answer": "Module 8 deploys the binary in a Docker container on Coolify, using the same setup as lumo.dev.",
+          "unanswerable": false
+        },
+        {
+          "id": "a082",
+          "question": "jak wygląda deploy lumo.dev",
+          "reference": "Push do `main` uruchamia webhook, a Coolify na Hetznerze buduje obraz w Dockerze i wdraża stronę.",
+          "answer": "Nie mam wystarczających informacji, by opisać, jak wygląda deploy lumo.dev.",
+          "unanswerable": false
+        },
+        {
+          "id": "a083",
+          "question": "how is the module 8 binary deployed",
+          "reference": "As a binary in Docker on Coolify, with the same setup as lumo.dev.",
+          "answer": "The module 8 binary is deployed in Docker on Coolify, using the same setup as lumo.dev.",
+          "unanswerable": false
+        },
+        {
+          "id": "a084",
+          "question": "Which environment variables supply the username and password for an index named internal-proxy, and does uv record those credentials in uv.lock?",
+          "reference": "`UV_INDEX_INTERNAL_PROXY_USERNAME` and `UV_INDEX_INTERNAL_PROXY_PASSWORD`. No, uv never stores the credentials in `uv.lock`.",
+          "answer": "For `internal-proxy`, uv uses `UV_INDEX_INTERNAL_PROXY_USERNAME` and `UV_INDEX_INTERNAL_PROXY_PASSWORD`. It does not record those credentials in `uv.lock`.",
+          "unanswerable": false
+        },
+        {
+          "id": "a085",
+          "question": "jak wygląda deploy lumo.dev",
+          "reference": "Push do `main` uruchamia webhook, a Coolify na Hetznerze buduje obraz w Dockerze i wdraża stronę.",
+          "answer": "Push do `main` uruchamia webhook w Coolify na Hetznerze (CX32), który buduje stronę Astro 5 w Dockerze; ruch obsługuje Traefik. Rollback można zrobić, przywracając poprzedni obraz w Coolify.",
+          "unanswerable": false
+        },
+        {
+          "id": "a086",
+          "question": "Will `uv python install` replace an existing `~/.local/bin/python3.12` if that file was not put there by uv?",
+          "reference": "No. uv only overwrites executables that it manages itself, unless `--force` is used.",
+          "answer": "No. uv only overwrites an existing Python executable if uv manages it; use `--force` to replace one it doesn’t manage.",
+          "unanswerable": false
+        },
+        {
+          "id": "a087",
+          "question": "What does setting `closeClient: true` on `@fastify/redis` change?",
+          "reference": "The Redis client connection is closed when the Fastify server shuts down; by default it is not.",
+          "answer": "It opts into closing the Redis client connection when the Fastify server shuts down.",
+          "unanswerable": false
+        },
+        {
+          "id": "a088",
+          "question": "In what order do project-, user- and system-level uv configuration files take precedence, and what happens when the same array setting appears at more than one level?",
+          "reference": "Project-level settings take precedence over user-level, and user-level over system-level. Arrays are concatenated, with the project-level entries first.",
+          "answer": "Project-level configuration takes precedence over user-level, which takes precedence over system-level. If an array setting appears at multiple levels, the values are concatenated, with project-level entries first, then user-level and system-level entries.",
+          "unanswerable": false
+        },
+        {
+          "id": "a089",
+          "question": "czy mogę dać Zosi rabat na abonament",
+          "reference": "NOT IN NOTES",
+          "answer": "Nie wiem, czy możesz dać Zosi rabat na abonament.",
+          "unanswerable": true
+        },
+        {
+          "id": "a090",
+          "question": "Our office firewall decrypts and re-signs HTTPS traffic with a company root that IT installed on every laptop; how do I make uv stop rejecting those connections?",
+          "reference": "Make uv use the system trust store: pass `--native-tls` or set `UV_NATIVE_TLS=true`.",
+          "answer": "Configure uv to trust the system certificate store, which includes the company root certificate: `UV_NATIVE_TLS=true uv ...` (or set `UV_NATIVE_TLS=true` in your environment). If it still fails, ask IT to verify that the root is installed in the system trust store used by your OS.",
+          "unanswerable": false
+        },
+        {
+          "id": "a091",
+          "question": "co z apką mobilną Paragonu",
+          "reference": "Aplikacji mobilnej Paragonu nie robimy w 2027.",
+          "answer": "Możesz doprecyzować, o który Paragon chodzi i co chcesz wiedzieć o jego aplikacji mobilnej?",
+          "unanswerable": false
+        },
+        {
+          "id": "a092",
+          "question": "how do I roll back lumo.dev",
+          "reference": "Go back to the previous image in Coolify.",
+          "answer": "NOT IN NOTES",
+          "unanswerable": false
+        },
+        {
+          "id": "a093",
+          "question": "jak wygląda deploy lumo.dev",
+          "reference": "Push do `main` uruchamia webhook, a Coolify na Hetznerze buduje obraz w Dockerze i wdraża stronę.",
+          "answer": "Push do `main` uruchamia webhook w Coolify na Hetzner CX32. Aplikacja buduje się w Dockerze, a Traefik obsługuje ruch; rollback można zrobić do poprzedniego obrazu w Coolify.",
+          "unanswerable": false
+        },
+        {
+          "id": "a094",
+          "question": "How should migrations be named?",
+          "reference": "`[version].[action].[optional-description].sql`, where the action is `do` or `undo`.",
+          "answer": "Name each migration file `[version].[action].[optional-description].sql`. Use an incrementing version (such as `001` or a timestamp) and `do` or `undo` for the action.",
+          "unanswerable": false
+        }
+      ]
+    }
+  </script>
+  <script>
+    const data = JSON.parse(document.getElementById('data').textContent);
+    const $ = (id) => document.getElementById(id);
+    const consensus = data.items.some((item) => item.earlier);
+    let who = consensus ? 'consensus' : null;
+    let labels = {};
+    let at = 0;
+    const storageKey = () => 'answer-labels/' + data.set + '/' + who;
+    const read = () => {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey())) || {};
+      } catch {
+        return {};
+      }
+    };
+    const keep = () => {
+      try {
+        localStorage.setItem(storageKey(), JSON.stringify(labels));
+      } catch {
+        $('warning').hidden = false;
+      }
+    };
+    const done = () => data.items.filter((item) => labels[item.id]).length;
+    function show() {
+      const item = data.items[at];
+      const label = labels[item.id];
+      $('question').textContent = item.question;
+      $('reference').textContent = item.reference;
+      $('answer').textContent = item.answer;
+      $('earlier').hidden = !item.earlier;
+      if (item.earlier)
+        $('earlier').textContent = 'A said ' + item.earlier.A + ', B said ' + item.earlier.B + '.';
+      $('position').textContent =
+        item.id + ' · ' + (at + 1) + ' of ' + data.items.length + ' · ' + done() + ' labelled';
+      for (const button of document.querySelectorAll('[data-verdict]')) {
+        button.disabled = button.dataset.verdict === 'correct' && item.unanswerable;
+        button.setAttribute('aria-pressed', String(label?.verdict === button.dataset.verdict));
+      }
+      $('doubt').checked = Boolean(label?.referenceDoubtful);
+      $('doubt').disabled = !label;
+      $('previous').disabled = at === 0;
+      $('next').disabled = at === data.items.length - 1;
+      $('save').disabled = done() < data.items.length;
+    }
+    function choose(verdict) {
+      const item = data.items[at];
+      if (verdict === 'correct' && item.unanswerable) return;
+      labels[item.id] = { verdict, referenceDoubtful: labels[item.id]?.referenceDoubtful ?? false };
+      keep();
+      if (at < data.items.length - 1) at++;
+      show();
+    }
+    function move(step) {
+      at = Math.min(data.items.length - 1, Math.max(0, at + step));
+      show();
+    }
+    function start(name) {
+      who = name;
+      labels = read();
+      const open = data.items.findIndex((item) => !labels[item.id]);
+      at = open < 0 ? 0 : open;
+      $('start').hidden = true;
+      $('work').hidden = false;
+      show();
+    }
+    for (const button of document.querySelectorAll('[data-who]'))
+      button.onclick = () => start(button.dataset.who);
+    for (const button of document.querySelectorAll('[data-verdict]'))
+      button.onclick = () => choose(button.dataset.verdict);
+    $('previous').onclick = () => move(-1);
+    $('next').onclick = () => move(1);
+    $('doubt').onchange = () => {
+      labels[data.items[at].id].referenceDoubtful = $('doubt').checked;
+      keep();
+    };
+    $('save').onclick = () => {
+      const file = { version: 1, kind: 'human-labels', set: data.set, labeller: who, labels };
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }),
+      );
+      link.download = 'labels-' + who + '.json';
+      link.click();
+    };
+    document.onkeydown = (event) => {
+      if ($('work').hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+      const verdict = { 1: 'correct', 2: 'incorrect', 3: 'abstained' }[event.key];
+      if (verdict) choose(verdict);
+      else if (event.key === 'ArrowLeft') move(-1);
+      else if (event.key === 'ArrowRight') move(1);
+    };
+    if (consensus) start('consensus');
+  </script>
+</html>
