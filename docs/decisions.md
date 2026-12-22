@@ -2784,3 +2784,29 @@ cover the repository, the index, Markdown and keys, and N7's records are
 outside all of them. N4 is a reading of principle 3, not a change to it. PRD
 amendments record shipped behaviour, so a change that ships N4 or N7 adds its
 own.
+
+## Answer scorer: a small model against a reference (2026-12-22)
+
+Roadmap N2, built as specified and awaiting calibration
+([answer scoring](evaluation/answer-scoring/README.md)). The choices that the
+specification left open:
+
+- **Scorer and reader.** The scorer is `anthropic/claude-haiku-5.5` and the
+  pilot's reader is `openai/gpt-6-luna`, the product's judge model. Both are
+  cheap and from different families. A scorer with closed weights has fewer
+  hosts, so OpenRouter's routing changes less about it than about an
+  open-weights model that many hosts serve at different precisions.
+- **An answer that is exactly `NOT IN NOTES` is not sent to the model.** The
+  phrase is the reader's contract, so a rule reads it without error or cost.
+  The calibration report gives κ without these answers too, because they are
+  easy agreements that raise κ.
+- **`correct` is not an allowed verdict for an unanswerable question.** The
+  schema leaves it out, for the scorer and for people.
+- **Three arms of 34 answers, not four of 25.** The 3-point limit per arm is
+  finer than one answer in an arm of 25 (4 points), which would demand perfect
+  net agreement. The lexical arm was left out because its answers also come from a
+  few retrieved passages, like those of the search arm. N1 adds it, with the
+  same reader prompt.
+- **`PaidCache` takes an optional check for evaluation chats.** It used to
+  store only responses that the product's own parsers accept. Without the
+  option, which only scripts pass, nothing changes.

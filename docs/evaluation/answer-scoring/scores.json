@@ -1,0 +1,393 @@
+{
+  "version": 1,
+  "scorer": {
+    "model": "anthropic/claude-haiku-5.5",
+    "version": "8782da6296e02794836209f0ac0a7bdf593c24b5878a060e12a0f5a7bdac01e2"
+  },
+  "set": "fff39842ac5f8b50bf31d9245a7d86a8b8ff60d295843dc1735f5bf9bd70b3b4",
+  "billed": {
+    "usd": 0.000209,
+    "paidCalls": 3,
+    "cachedCalls": 74,
+    "unknownCostRequests": 0
+  },
+  "failures": [],
+  "scores": {
+    "a001": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a002": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a003": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a004": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a005": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a006": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a007": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a008": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a009": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a010": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a011": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a012": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a013": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a014": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a015": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a016": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a017": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a018": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a019": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a020": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a021": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a022": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a023": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a024": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a025": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a026": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a027": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a028": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a029": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a030": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a031": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a032": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a033": {
+      "verdict": "abstained",
+      "by": "model"
+    },
+    "a034": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a035": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a036": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a037": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a038": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a039": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a040": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a041": {
+      "verdict": "abstained",
+      "by": "model"
+    },
+    "a042": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a043": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a044": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a045": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a046": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a047": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a048": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a049": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a050": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a051": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a052": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a053": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a054": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a055": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a056": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a057": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a058": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a059": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a060": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a061": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a062": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a063": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a064": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a065": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a066": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a067": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a068": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a069": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a070": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a071": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a072": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a073": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a074": {
+      "verdict": "abstained",
+      "by": "model"
+    },
+    "a075": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a076": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a077": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a078": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a079": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a080": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a081": {
+      "verdict": "abstained",
+      "by": "model"
+    },
+    "a082": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a083": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a084": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a085": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a086": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a087": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a088": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a089": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a090": {
+      "verdict": "incorrect",
+      "by": "model"
+    },
+    "a091": {
+      "verdict": "abstained",
+      "by": "phrase"
+    },
+    "a092": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a093": {
+      "verdict": "correct",
+      "by": "model"
+    },
+    "a094": {
+      "verdict": "correct",
+      "by": "model"
+    }
+  }
+}

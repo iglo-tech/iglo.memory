@@ -136,6 +136,9 @@ const json = (text: string): unknown => {
 const replay = (text: string) =>
   new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
 
+/** Whether a chat response may be stored, for calls the product does not make. */
+export type ChatContract = (value: unknown, body: Record<string, unknown>) => boolean;
+
 type Entry = { header: Record<string, unknown>; payload: Buffer };
 
 export class PaidCache {
@@ -150,8 +153,15 @@ export class PaidCache {
   writeFailures = 0;
   private writable: boolean;
 
-  /** `directory: null` meters calls without caching them. */
-  constructor(readonly directory: string | null) {
+  /**
+   * `directory: null` meters calls without caching them. `chat` is for
+   * evaluation scripts only: every chat call through this instance is then
+   * their own, counted and stored as `judge` when `chat` accepts the response.
+   */
+  constructor(
+    readonly directory: string | null,
+    private readonly chat?: ChatContract,
+  ) {
     this.writable = directory !== null;
   }
 
@@ -247,6 +257,10 @@ export class PaidCache {
     }
   }
 
+  private chatKind(body: Record<string, unknown>) {
+    return this.chat ? 'judge' : chatKind(body);
+  }
+
   private embeddingKey(origin: string, model: string, dimensions: number | null, input: string) {
     return [origin, model, dimensions, hashOf(input)];
   }
@@ -310,7 +324,7 @@ export class PaidCache {
       return '';
     }
     const kind = path.endsWith('/chat/completions')
-      ? chatKind(body)
+      ? this.chatKind(body)
       : path.endsWith('/rerank')
         ? 'rerank'
         : undefined;
@@ -334,7 +348,7 @@ export class PaidCache {
       if (path.endsWith('/embeddings'))
         return this.embeddings(upstream, target, init!, body, onAttempt);
       if (path.endsWith('/chat/completions')) {
-        const kind = chatKind(body);
+        const kind = this.chatKind(body);
         return this.whole(
           kind,
           upstream,
@@ -342,7 +356,12 @@ export class PaidCache {
           init!,
           body,
           chatKey(body),
-          (value) => (kind === 'judge' ? judgeValid(value, body) : expansionValid(value, body)),
+          (value) =>
+            this.chat
+              ? this.chat(value, body)
+              : kind === 'judge'
+                ? judgeValid(value, body)
+                : expansionValid(value, body),
           onAttempt,
         );
       }

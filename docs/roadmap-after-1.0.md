@@ -137,6 +137,12 @@ questions.
 
 ## N2. Automatic answer scoring against a reference
 
+**Status, 2026-12-22: built, awaiting calibration.** The scorer, the labelling
+set and the calibration script are ready
+([answer scoring](evaluation/answer-scoring/README.md)). Two people have not
+labelled the set yet, so the scorer is not adopted. The optional embedding
+pre-score was left out.
+
 ### Problem
 
 Today two reviewers adjudicate every displayed excerpt (548 for held-out 3).

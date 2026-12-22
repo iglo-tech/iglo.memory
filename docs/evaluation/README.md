@@ -28,6 +28,9 @@ scores captures of g or f against their reviews, and of the dog-food set by
 its evidence snippets. `abstention-veto-fit.ts` tests lexical overrides of
 abstention from the same captures, offline
 ([decision](../decisions.md#polish-aware-lexical-search-2026-12-03)).
+[Answer scoring](answer-scoring/README.md) scores free-text answers against a
+reference (roadmap N2). It is built and awaits calibration by two people, so its
+scores are not results yet.
 
 ## Corpus and reproduction
 

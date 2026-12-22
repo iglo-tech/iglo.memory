@@ -49,6 +49,11 @@
 - Report evaluation and provider costs as billed (`usage.cost`), never as cap
   reservations. Label estimates and key-usage deltas as such
   (docs/evaluation/paid-call-cost.md, "How cost is measured").
+- The answer scorer (`scripts/retrieval-eval/answer-scoring.ts`) is not adopted
+  until two people have calibrated it: never report its scores as results before
+  that, and never save labels made by a model as human labels. Changing its
+  model or prompt, or the reader prompt, needs a new set and new labels
+  (docs/evaluation/answer-scoring/README.md).
 - Private evaluation corpora stay outside the repository. Never put their
   content, quotes, queries or labels in commits, PRs or issues; describe one
   only as a private corpus with its size, and give aggregate results.
